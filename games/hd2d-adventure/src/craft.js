@@ -2,7 +2,9 @@
 import { ITEMS, IDS, GRADES, join, give, price } from './wares.js';
 import { mark } from './ledger.js';
 
-const MATS = [null, { ore: 6 }, { ore: 12, tusk: 6, core: 1 }, { ore: 20, flake: 6, core: 4 }, { ore: 30, shard: 10, core: 8 }, { ore: 45, shard: 20, core: 16 }, { ore: 70, shard: 35, core: 34 }, { ore: 110, shard: 60, core: 70 }], COIN = [0, 330, 420, 1300, 3400, 8500, 24000, 64000], SURE = [1, 1, 0.92, 0.84, 0.75, 0.66, 0.58, 0.5];
+const MATS = [null, { ore: 6, core: 1 }, { ore: 12, tusk: 6, core: 1 }, { ore: 20, flake: 6, core: 4 }, { ore: 30, shard: 10, core: 8 }, { ore: 45, shard: 20, core: 16 }, { ore: 70, shard: 35, core: 34 }, { ore: 110, shard: 60, core: 70 }], COIN = [0, 330, 420, 1300, 3400, 8500, 24000, 64000], SURE = [1, 1, 0.92, 0.84, 0.75, 0.66, 0.58, 0.5];
+/* No recipe is made of what a shop sells alone: each asks for at least one core, and those only creatures leave behind. Else a purse full of coins would become a fuller
+ * one at the anvil, for ever and as fast as somebody can ask (r28/t/econ.mjs counts all of them) */
 /** what can be made: weapons of every class, hats, masks, mouth pieces, and things for companions */
 export const MADE = IDS.filter(id => { const I = ITEMS[id]; return I.pslot || (I.slot && !I.fashion && !I.wing && I.cls !== 'novice' && !['straw', 'grass'].includes(id)); });
 /** the weapons of the ways, by their step */
@@ -10,7 +12,7 @@ const WAY_MATS = [null, { ore: 45, shard: 20, core: 16 }, { ore: 62, shard: 30, 
 export const isSmith = t => t.job === 'merchant' && t.adv === true;
 /** { gold, need: { what: how many }, sure: chance that it works } ; craft = stats(t).craft */
 export function recipe(id, craft = 0) { const I = ITEMS[id]; if (!MADE.includes(id)) return null; if (I.step) return { gold: WAY_COIN[I.step], need: WAY_MATS[I.step], sure: Math.min(1, WAY_SURE[I.step] + craft * 0.6) }; if (I.tier) return { gold: COIN[I.tier], need: MATS[I.tier], sure: Math.min(1, SURE[I.tier] + craft * 0.6) };
-  const n = I.lv, need = { ore: 4 + Math.floor(n / 2) }; if (n >= 12) need.core = Math.ceil(n / 9); need[I.pslot || id === 'lolly' ? 'jelly' : I.slot === 'hat' ? 'tusk' : I.slot === 'mask' ? 'claw' : 'herb'] = 4 + Math.floor(n / 6); return { gold: Math.round(price(id) * 0.45 / 10) * 10, need, sure: Math.min(1, 0.95 - n * 0.004 + craft * 0.6) }; }
+  const n = I.lv, need = { ore: 4 + Math.floor(n / 2), core: Math.ceil(n / 9) }; need[I.pslot || id === 'lolly' ? 'jelly' : I.slot === 'hat' ? 'tusk' : I.slot === 'mask' ? 'claw' : 'herb'] = 4 + Math.floor(n / 6); return { gold: Math.round(price(id) * 0.45 / 10) * 10, need, sure: Math.min(1, 0.95 - n * 0.004 + craft * 0.6) }; }
 /** how the grades of a finished piece are shared out. Adds up to 1 */
 export function odds(craft = 0) { const k = 1 + craft * 2.5, o = [0, 0.28, 0.13 * k, 0.045 * k, 0.009 * k]; o[0] = Math.max(0, 1 - o[1] - o[2] - o[3] - o[4]); return o; }
 /** why it cannot be made, in words; '' = it can */

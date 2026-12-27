@@ -27,7 +27,7 @@ const KEY = /^[A-Za-z_][\w-]{0,31}$/, NO = ['constructor', 'prototype', '__proto
 let one = null;
 export class Online {
   constructor() {
-    if (one) return one; one = this; Object.assign(this, { up: false, peer: null, by: null, key: null, n: 0, skew: 0, people: new Map(), near: new Map(), lines: [], build: null, ws: null, began: false, tries: 0, heard: 0, saidT: 0, room: {}, mine: {}, told: new Map(), patchT: 0, patchAt: 0, where: null, sent: '', moveAt: 0, moveT: 0, says: 3, saysT: 0, change: null, seen: null, subs: new Map(), dog: 0, again: 0, gone: 0, old: null, token: null, left: false, quiet: false, toAt: 0 }); }
+    if (one) return one; one = this; Object.assign(this, { up: false, peer: null, by: null, key: null, n: 0, skew: 0, people: new Map(), near: new Map(), lines: [], build: null, ws: null, began: false, tries: 0, heard: 0, saidT: 0, room: {}, mine: {}, told: new Map(), patchT: 0, patchAt: 0, where: null, sent: '', moveAt: 0, moveT: 0, says: 3, saysT: 0, change: null, seen: null, subs: new Map(), dog: 0, again: 0, gone: 0, eager: false /* a traveller is being played: the world stands still without a line, so it is tried again sooner */, old: null, token: null, left: false, quiet: false, toAt: 0 }); }
 
   // ---- listening
   on(kind, fn) { let S = this.subs.get(kind); if (!S) this.subs.set(kind, S = new Set()); S.add(fn); if (kind === 'open' && this.up) queueMicrotask(() => { if (S.has(fn) && this.up) this.call(fn, this.hello()); }); return () => S.delete(fn); }
@@ -43,7 +43,7 @@ export class Online {
     /* a page that is left says so, or the others would see it stand there for a while */ addEventListener('pagehide', () => { this.left = true; this.drop(1000); }); addEventListener('pageshow', e => { if (e.persisted && this.left) { this.left = false; this.retry(0); } });
     const wake = () => { if (this.left) return; if (!this.ws) this.retry(0); else if (this.up) this.look(35000); }; addEventListener('online', wake); document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); }); }
   /** nothing heard for too long: the line is dead, only nobody has said so */
-  look(limit = DEAD) { if (this.ws && Date.now() - this.heard > /* Date: the other clock may stand still while a computer sleeps */ (this.up ? limit : 15000)) this.drop(4002); }
+  look(limit = DEAD) { if (this.ws && Date.now() - this.heard > /* Date: the other clock may stand still while a computer sleeps */ (this.up ? limit : this.eager && this.tries < 4 ? 8000 : 15000)) this.drop(4002); }
   retry(ms) { clearTimeout(this.again); this.again = setTimeout(() => this.open(), ms); }
   open() {
     if (this.ws || this.left) return; clearTimeout(this.again); let ws; try { ws = new WebSocket(at('ws', true)); } catch { return this.retry(20000); } this.ws = ws; this.heard = Date.now(); let hiT = 0;
@@ -54,7 +54,7 @@ export class Online {
   drop(code) { const ws = this.ws; if (!ws) return; try { ws.close(code); } catch { /* it was not even open */ } this.lost(code); }
   lost(code) {
     this.ws = null; const was = this.up; this.up = false; clearTimeout(this.patchT); clearTimeout(this.moveT); this.patchT = this.moveT = 0; if (was && performance.now() - this.saidT > 20000) this.tries = 0;
-    /* 1012 = the server starts anew, 1013 = full, 1008 = we were too loud, 4000 = this page is too old, 4001 = our name went to another line */ if (code === 4001) this.key = null; const wait = code === 1012 && this.tries < 3 ? rnd(600, 3000) : code === 1013 ? rnd(12000, 20000) : code === 1008 ? rnd(20000, 40000) : code === 4000 ? 6e5 : Math.min(20000, 1000 * 2 ** this.tries) * rnd(0.7, 1.3); this.tries++;
+    /* 1012 = the server starts anew, 1013 = full, 1008 = we were too loud, 4000 = this page is too old, 4001 = our name went to another line */ if (code === 4001) this.key = null; const wait = code === 1012 && this.tries < 3 ? rnd(600, 3000) : code === 1013 ? rnd(12000, 20000) : code === 1008 ? rnd(20000, 40000) : code === 4000 ? 6e5 : Math.min(!this.eager ? 20000 : this.tries < 8 ? 2500 : 8000, 1000 * 2 ** this.tries) * rnd(0.7, 1.3); this.tries++;
     if (was) { clearTimeout(this.gone); this.gone = setTimeout(() => { if (!this.up) this.empty(); }, KEEP); } if (code === 4000) this.tell('new', {}); if (was || !this.quiet) { this.quiet = true; this.tell('close', { code, wait, full: code === 1013 }); } if (!this.left) this.retry(wait); }
   empty() { const L = [...this.people.keys()]; if (!L.length) return; this.people.clear(); this.near.clear(); for (const k of L) this.note('left', k); this.tell('out', L); }
   welcome(q, hiT) {

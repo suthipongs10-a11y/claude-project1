@@ -17,6 +17,8 @@ export class Herald {
   constructor(h, c) { Object.assign(this, { h, c, L: [], q: null, t: 0, tick: 0, unsent: [] }); this.box = el('div'); this.box.id = 'cry'; this.box.setAttribute('role', 'status'); $('boss').after(this.box); c.net.on('news', q => this.hear(q)); }
   /** something of mine that is worth it: k and v as in deeds.js */
   cry(k, v) { const h = this.h; if (!h.T || h.who !== 'me' || !parts(k, v)) return; this.tell({ n: h.T.name, k, v, mine: true }); if (this.c.net.state !== 'none' && !this.c.net.news(k, v)) { this.unsent.push({ k, v, at: performance.now() }); this.unsent = this.unsent.slice(-3); } }
+  /** the server tells the others of it, and here it is said by the page */
+  mine(k, v) { if (this.h.T && parts(k, v)) this.tell({ n: this.h.T.name, k, v, mine: true }); }
   /** what came over the line: { n: name, k, v, peer } */
   hear(q) { const chat = this.c.chat; if (!parts(q.k, q.v) || chat.muted.has(q.n) || chat.deaf.has(q.peer)) return; this.tell(q); if (this.h.playing) this.h.sound.tone(1320, 1320, 0.12, 0.02, 'sine'); }
   tell(q) { q.at = performance.now(); this.c.chat.news(q, this.bits(q)); this.L.push(q); if (this.L.length > MOST) this.L.shift(); }

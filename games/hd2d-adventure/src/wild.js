@@ -11,7 +11,7 @@ import { gift } from './mvp.js';
 import { clamp, TAU } from './util.js';
 
 const R = Math.random, sec = () => performance.now() / 1000, r2 = v => Math.round(v * 100) / 100 || 0, r3 = v => Math.round(v * 1000) / 1000 || 0;
-const IN = 52, OUT = 64 /* metres: from how near a foe has a body here, and up to where it keeps it */, FAR = 1.1 /* great ones are seen from a little further away; the server tells of a place up to 73 m */, SAY = 0.125, BLOWS = 0.1, WORD = 0.9 /* seconds: so often at least a foe of mine is told of */;
+const IN = 52, OUT = 64 /* metres: from how near a foe has a body here, and up to where it keeps it */, FAR = 1.1 /* great ones are seen from a little further away; the server tells of a place up to 73 m */, SAY = 0.125, BLOWS = 0.1, WORD = 0.9 /* seconds: so often at least a foe of mine is told of */, REEL = 2.2 /* seconds a foe without life waits at most for the server's word */;
 /** what lies on a foe for a while: [word on the wire, seconds left, set it] */
 const MARKS = [['chill', m => m.chill, (m, k, s) => { m.chill = Math.max(m.chill, s); }], ['weak', (m, t) => m.weakT - t, (m, k, s, t) => { m.weakT = Math.max(m.weakT || 0, t + s); }], ['crack', (m, t) => m.crackT - t, (m, k, s, t) => { m.crackK = t < m.crackT ? Math.max(m.crackK, k) : k; m.crackT = Math.max(m.crackT, t + s); }, m => m.crackK],
   ['bound', (m, t) => m.boundT - t, (m, k, s, t) => { m.boundT = Math.max(m.boundT, t + s); if (m.sk && m.mine) m.drop(); }], ['burn', m => m.burn, (m, k, s, t, far) => { if (m.burn > 0) return; m.burn = s; m.burnBy = far; m.burnAu = k === 2 ? AURA.venom : AURA.fire; }, m => m.burnAu?.id === 'venom' ? 2 : 1]];
@@ -79,13 +79,13 @@ export class Wild {
   wv(q) { for (const i of q.m) { const r = this.rows.get(i); if (!r) continue; this.rows.delete(i); this.heap.delete(i); this.lose(r, String(r.home)[0] === 'M' && this.falls.has(+String(r.home).slice(1))); } }
   /** the body goes. fell = its master fell, and it falls with him */
   lose(r, fell) { const m = r.m; r.m = null; if (!m || m.row !== r) return; m.row = null; if (Object.hasOwn(m, 'update')) return; /* it hangs in an orb: catch.js puts it away when the scene is over */ if (!m.alive) return; const near = Math.hypot(m.x - this.h.P.x, m.z - this.h.P.z) < 40; if (fell && near) { const V = this.h.vfx; m.die(); V.motes(m.x, m.y, m.z, 0.6, AURA.foe, 16, 2.6); V.burst(m.x, m.y + 0.5, m.z, AURA.foe, 16, 5); } else { if (near && !m.under) m.puff(); m.vanish(); } }
-  wz(q) { const r = this.rows.get(q.i); if (!r) return; r.x = q.x; r.z = q.z; Object.assign(r.told, { x: q.x, z: q.z, at: sec() }); const m = r.m; if (!m?.alive) return; if (m.sk) m.drop(); m.free = m.air = false; m.lp = null; m.vx = m.vz = 0; m.put(q.x, q.z); m.puff(); }
+  wz(q) { const r = this.rows.get(q.i); if (!r) return; r.x = q.x; r.z = q.z; Object.assign(r.told, { x: q.x, z: q.z, at: sec() }); const m = r.m; if (!m?.alive) return; if (m.sk) m.drop(); m.free = m.air = m.wet = false /* the water has given it back */; m.lp = null; m.vx = m.vz = 0; m.put(q.x, q.z); m.puff(); }
 
   /** what I got for a foe. It is in the bag already (acts); here is only what there is to see: lights that fly, things that lie there for a moment */
   won(q) {
     const h = this.h, A = h.arena, K = KINDS[q.kind], P = h.P; if (!K || !this.on) return; if (q.share) { h.people.shared = (h.people.shared || 0) + q.exp; h.show?.({ do: 'slay', kind: q.kind, lv: q.lv, share: 1 }, q.L || []); return; }
     const { x, z } = q, y = heightAt(x, z) + 0.5, n = q.part || q.best ? K.boss ? 26 : K.mini ? 14 : 4 : 2; for (let i = 0; i < n; i++) { const a = R() * TAU, v = 1.5 + R() * 2.5; A.orbs.push({ x, y, z, vx: Math.cos(a) * v, vy: 3 + R() * 2.5, vz: Math.sin(a) * v, t: 0, heal: K.boss || K.mini ? i < (K.boss ? 3 : 2) : i === 0 && R() < 0.22, exp: 0 }); }
-    if (q.present?.length && h.mvp) { const s = gift(q.lv, q.present).say; h.mvp.say = h.mvp.say ? `${h.mvp.say} และ ${s.replace(/^.*?: /, '')}` : s; } if (q.loot?.length) h.loot.drop(x, y - 0.5, z, q.loot); if ((K.boss || K.mini) && h.F.trial > h.F.level && h.F.level + 8 < q.lv && q.part) h.hud.hint(`ใช้เลเวลยืมอยู่ จึงยังไม่ได้อุปกรณ์จาก${K.boss ? 'บอส' : 'มินิบอส'}ตัวนี้`, 5);
+    if (q.present?.length && h.mvp) { const s = gift(q.lv, q.present).say; h.mvp.say = h.mvp.say ? `${h.mvp.say} และ ${s.replace(/^.*?: /, '')}` : s; } if (q.loot?.length) h.loot.drop(x, y - 0.5, z, q.loot); if (q.best) h.crowd?.herald?.mine('mvp', q.kind); if ((K.boss || K.mini) && h.F.trial > h.F.level && h.F.level + 8 < q.lv && q.part) h.hud.hint(`ใช้เลเวลยืมอยู่ จึงยังไม่ได้อุปกรณ์จาก${K.boss ? 'บอส' : 'มินิบอส'}ตัวนี้`, 5);
     if (q.pocket?.length) h.pets?.picked({ x, y: y - 0.5, z, tall: K.tall || 0.8 }); if (q.full?.length && !(h.fullT > performance.now())) { h.fullT = performance.now() + 90000; h.hud.hint('กระเป๋าเต็มแล้ว ของใหม่ที่เก็บได้ส่งเข้าคลังให้เอง', 6); } h.show?.({ do: 'slay', kind: q.kind, lv: q.lv }, q.L || []); }
 
   // ---- what I do
@@ -97,8 +97,10 @@ export class Wild {
   /** thrown, or dizzy for u seconds. Only for foes that are moved somewhere else: mine are thrown right here */
   shove(m, x, y, z, u) { const r = m.row; if (!r || r.mine) return; if (m.shoveT < this.now) m.shove0 = this.now; m.shoveT = this.now + 0.12 + Math.min(u, 0.3); const b = this.bundle(r.i); b.v = [x, y, z, Math.max(u, b.v?.[3] || 0)]; }
   taunt(m, s) { if (m.row && !(m.tauntT > this.now)) { m.tauntT = this.now + 0.5; this.out({ t: 'wt', i: m.row.i, s: r2(s) }); } }
-  /** no life left as far as I know. It reels until the server says that it fell */
-  down(m, f) { if (m.fallT > 0) return; m.fallT = 0.4; m.felledBy = f; m.stun = Math.max(m.stun, 0.3); this.flush(); }
+  /** is there a blow of mine at this one that the server has not counted yet */
+  owes(i) { return this.heap.get(i)?.life > 0 || this.blows.some(b => b[1].has(i)); }
+  /** no life left as far as I know. It reels until the server says that it fell, or has counted my last blow and it lives */
+  down(m, f) { if (m.fallT > 0) return; m.fallT = 0.4; m.row.downT = sec(); m.felledBy = f; m.stun = Math.max(m.stun, 0.3); this.flush(); }
   mend(m, k) { const r = m.row; r.back = (r.back || 0) + k; }
   call(m, k, n) { this.out({ t: 'wc', i: m.row.i, k, n }); }
   said(m, s, d) { const r = m.row, q = { t: 'ws', i: r.i, s, h: r3(m.h), x: r2(m.x), z: r2(m.z) }; if (d) q.d = d.map(r2); if (!(s === 39 && !this.h.crowd.men.size)) this.out(q); if (r.K.skills?.[s]?.hp) r.did[s] = (r.did[s] || 0) + 1; if (s === 38) r.did.roars = (r.did.roars || 0) + 1; }
@@ -114,7 +116,7 @@ export class Wild {
   update(dt) {
     const h = this.h, D = h.director, A = h.arena, P = h.P, t = this.now = sec(); A.timid = !!D.quiet; if (this.l !== h.land.id) { /* the land of the page and that of the server are not yet the same */ if (t > this.askT) { if (this.askT) this.out({ t: 'wq' }); this.askT = t + 3; } this.places(dt); return; } this.askT = t + 3; let made = 0;
     for (const r of this.rows.values()) {
-      let m = r.m; if (m && m.row !== r) m = r.m = null; const great = r.K.boss || r.K.mini; if (m) { if (m.alive) { r.x = m.x; r.z = m.z; } if (Math.hypot(P.x - r.x, P.z - r.z) > OUT * (great ? FAR : 1) && !(r.mine && m.target)) { m.vanish(); r.m = null; r.born = false; } else if (m.alive) this.aim(r); continue; }
+      let m = r.m; if (m && m.row !== r) m = r.m = null; const great = r.K.boss || r.K.mini; if (m) { if (m.alive) { r.x = m.x; r.z = m.z; } if (Math.hypot(P.x - r.x, P.z - r.z) > OUT * (great ? FAR : 1) && !(r.mine && m.target)) { m.vanish(); r.m = null; r.born = false; } else if (m.alive) { this.aim(r); if (m.fallT > 0 && m.fallT < 0.2 && t - r.downT < REEL && this.owes(r.i)) m.fallT = 0.2; /* a long line: it does not get up in between */ } continue; }
       if (made < 3 && Math.hypot(P.x - r.x, P.z - r.z) < IN * (great ? FAR : 1) && !(r.f & 8)) { if (this.body(r)) made++; } }
     /* nothing but the server's walks here */ if (t > (this.sweepT || 0)) { this.sweepT = t + 1; for (const m of A.mobs) if (m.alive && !m.row && !m.tame && !Object.hasOwn(m, 'update')) m.vanish(); } this.watch(); if (t > (this.sayT || 0)) { this.sayT = t + SAY; this.report(t); } if ((this.blowT -= dt) <= 0) this.flush(); this.places(dt); if (t > (this.bandT || 0)) { this.bandT = t + 0.5; if (t > this.crewT || this.crew !== this.band()) this.tellCrew(t); } }
   body(r) {

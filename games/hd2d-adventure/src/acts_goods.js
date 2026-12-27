@@ -8,12 +8,17 @@ import { DISHES, DISH, cook, cookLv, twice } from './food.js';
 import { tree } from './jobs.js';
 import { vals } from './ways.js';
 import { TALE, stage, taleStep } from './tales.js';
-import { hearthOf, warpsOf, SQUARE } from './places.js';
+import { hearths, warpsOf, SQUARE } from './places.js';
 import { TOWN } from './map.js';
 
 const list = (v, n) => Array.isArray(v) && v.length > 0 && v.length <= n, gap = (w, x, z) => Math.hypot(w.x - x, w.z - z), LATE = 4 /* m: the word where somebody is comes a moment later than he does */, STAFF = /ผู้ดูแลคลัง/;
 /** every shopkeeper buys what one has */
 export const KEEPERS = new RegExp(`^(${Object.keys(SHOPS).join('|')})$`);
+
+// ---- how fast somebody can go on
+/** true as long as he keeps to it: one every `each` seconds, and `some` that may come at once */
+const pace = (M, w, each, some) => { const now = w.now(), p = M.get(w) || { n: some, t: now }; p.n = Math.min(some, p.n + Math.max(0, now - p.t) / 1000 / each); p.t = now; M.set(w, p); if (p.n < 1) return false; p.n--; return true; };
+const ANVIL = new WeakMap(), HIT = 0.3 /* s: whoever skips the hammering waits longer than that for his piece (bench.js) */;
 
 // ---- shops and the smith
 /** what the running errands still want to be brought: { id: how many }. The smith and the heap of materials leave it alone */
@@ -29,17 +34,17 @@ add({
   dump: (w, L) => { if (!list(L, 200) || !w.near(KEEPERS, 4)) return null; const g = stats(w.t).gold, o = { got: 0, n: 0 }; for (const q of L) if (Array.isArray(q) && holds(w.t, q[0]) && int(q[1], 1, FULL)) { const c = sell(w.t, q[0], q[1], g); if (c) { o.got += c; o.n += q[1]; } } return o.n ? o : null; },
   smelt: (w, id, n) => SMELT.some(q => q[0] === id) && int(n, 1, FULL) && w.near(SMITH, 4) && smelt(w.t, id, n, wanted(w.t, w.lv)),
   /** at the smith's, or at one's own stall */
-  make: (w, id, hot) => { const { t } = w, S = t.stall; return own(ITEMS, id) && MADE.includes(id) && isSmith(t) && (w.near(SMITH, 5.5) || (S?.open && S.land === w.land && gap(w, S.at[0], S.at[1]) < 4 + LATE)) ? make(t, id, craftOf(t, hot), w.rnd) : null; },
+  make: (w, id, hot) => { const { t } = w, S = t.stall; return own(ITEMS, id) && MADE.includes(id) && isSmith(t) && (w.near(SMITH, 5.5) || (S?.open && S.land === w.land && gap(w, S.at[0], S.at[1]) < 4 + LATE)) && (!w.server || pace(ANVIL, w, HIT, 8)) ? make(t, id, craftOf(t, hot), w.rnd) : null; },
 }, ['make']);
 
 // ---- the kitchen
 const PANS = new WeakMap(), POT = 1.3 /* s that one pot over the fire takes at the very least */;
 /** the fire was minded by hand: is that possible so soon after the last one */
-const minded = w => { const now = w.now(), p = PANS.get(w) || { n: 3, t: now }; p.n = Math.min(3, p.n + Math.max(0, now - p.t) / 1000 / POT); p.t = now; PANS.set(w, p); if (p.n < 1) return false; p.n--; return true; };
+const minded = w => pace(PANS, w, POT, 3);
 export const EASY = 0.4 /* how well the fire is minded when nobody looks */;
 add({
   /** n pots of a dish; care = how well the fire was minded (0..1, only for a single pot). { n: plates, pots, care, luck, xp, was: the level before, up: the new one or 0 } */
-  cook: (w, id, n = 1, care = EASY) => { const { t } = w, h = hearthOf(w.land); if (!own(DISHES, id) || !int(n, 1, FULL) || typeof care !== 'number' || !(care >= 0 && care <= 1) || !h || gap(w, h[0], h[1]) > h[2] + LATE) return null; if (n > 1 || (care > EASY && !minded(w))) care = EASY;
+  cook: (w, id, n = 1, care = EASY) => { const { t } = w; if (!own(DISHES, id) || !int(n, 1, FULL) || typeof care !== 'number' || !(care >= 0 && care <= 1) || !hearths(w.land).some(h => gap(w, h[0], h[1]) <= h[2] + LATE)) return null; if (n > 1 || (care > EASY && !minded(w))) care = EASY;
     const was = cookLv(t), x0 = t.cook, luck = twice(t, care); let got = 0, pots = 0; for (; pots < n; pots++) { const k = cook(t, id, care, w.rnd); if (!k) break; got += k; } if (!got) return null; for (let i = 0; i < pots; i++) w.tell({ do: 'cook', id }); const lv = cookLv(t); return { id, n: got, pots, care, luck, xp: t.cook - x0, was, up: lv > was ? lv : 0 }; },
 }, ['cook']);
 /** what a new level in the kitchen opens */

@@ -2,7 +2,7 @@
 //
 // Of a traveller t it uses  bag, gold, stall: null | { open, land, at: [x, z, heading], list: [[key, how many, price of one]], till: coins
 //   waiting to be picked up, sold: [[key, how many, coins]] the last few, when: the time (ms) it was last looked after }
-import { ITEMS, IDS, GRADES, FULL, RICH, SLOTS, valid, item, base, join, graded, give, spare, price, label } from './wares.js';
+import { ITEMS, IDS, GRADES, FULL, RICH, SLOTS, valid, item, base, grade, join, graded, give, spare, price, label } from './wares.js';
 import { JOBS, JOB, TOP } from './jobs.js';
 import { BEASTS, rollGrade } from './bestiary.js';
 import { DISH, DISHES } from './food.js';
@@ -39,7 +39,7 @@ export const canStall = t => t.job === 'merchant', PLACES = t => t.adv ? 8 : 6, 
 /** seconds until somebody buys one lot, when it is offered at `ask1` and is worth `worth`; gold = stats(t).gold */
 export const patience = (ask1, worth, gold = 0) => (22 + 2.2 * Math.sqrt(worth)) * Math.exp(2.4 * (Math.max(0.3, ask1 / worth) - 1)) / (1 + gold);
 /** what the fashion house has new for less, nobody buys at a stall: else a merchant could live on carrying it from there to here */
-const HOUSE = new Set(SHOPS['ช่างเสื้อแพรพลอย'].goods); export const dear = (key, cost) => HOUSE.has(key) && cost >= ask(key);
+const HOUSE = new Set(SHOPS['ช่างเสื้อแพรพลอย'].goods); export const dear = (key, cost) => HOUSE.has(base(key)) && !grade(key) && cost >= ask(key);
 /** cheap things go by the handful */
 export const lot = worth => Math.min(10, Math.max(1, Math.floor(50 / worth)));
 export function openStall(t, land, at, when = 0) { if (!canStall(t)) return false; t.stall ||= { open: false, land, at, list: [], till: 0, sold: [], when }; Object.assign(t.stall, { open: true, land, at, when }); return true; }

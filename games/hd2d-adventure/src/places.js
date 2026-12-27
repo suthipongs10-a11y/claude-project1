@@ -67,8 +67,8 @@ export const warpsOf = id => REALMS[id]?.warps || WARPS;
 export const arrive = id => id === 'home' ? SPAWN : REALMS[id].warps[0].to;
 /** the chest of a land */
 export const chestOf = id => id === 'home' ? [-22.8, -3.4] : REALMS[id].chest;
-/** where one can cook: [x, z, how far from there one may stand]. The corner by the vegetable stall, and the fire in the middle of every camp */
-export const HEARTH = [-123.4, -46.35], hearthOf = id => id === 'home' ? [...HEARTH, 5] : Object.hasOwn(REALMS, id) ? [REALMS[id].camp.x, REALMS[id].camp.z, 6.5] : null;
+/** where one can cook: [[x, z, how far from there one may stand]]. The corner by the vegetable stall, the fire in the middle of every camp, and fires elsewhere that burn low enough for a pan (far_crimson.js) */
+export const HEARTH = [-123.4, -46.35], hearthOf = id => id === 'home' ? [...HEARTH, 5] : Object.hasOwn(REALMS, id) ? [REALMS[id].camp.x, REALMS[id].camp.z, 6.5] : null, hearths = id => [hearthOf(id), ...(id === 'crimson' ? [[-96.1, -27.8, 3], [-89.9, -27.8, 3], [-3.1, -30.8, 3], [3.1, -30.8, 3]] : [])].filter(Boolean);
 const lists = new Map();
 /** everybody who lives in a land: [{ name, x, z, route? }] in the metres of the world */
 export const folkOf = id => { let L = lists.get(id); if (!L) lists.set(id, L = id === 'home' ? FOLK : !Object.hasOwn(REALMS, id) ? [] : [...(KEEPER[id] ? [{ name: 'ผู้ดูแลคลัง', x: KEEPER[id][0], z: KEEPER[id][1] }] : []), ...CAMPERS[id].map(f => ({ ...f, x: f.x + S, route: f.route?.map(([x, z]) => [x + S, z]) }))]); return L; };

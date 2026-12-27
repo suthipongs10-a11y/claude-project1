@@ -49,7 +49,9 @@ add({
   set: ({ t }, k, gem) => key(k) && key(gem) ? setSoul(t, k, gem) : null,
   forge: (w, k, boost = null) => { if (!holds(w.t, k) || (boost !== null && !(key(boost) && ITEMS[boost]?.boost)) || !w.near(SMITH, 5.5)) return null; const r = forge(w.t, k, boost, w.rnd); if (r?.ok) { if (plus(r.key) === PEAK) w.cry('plus', r.key); w.tell({ do: 'forge' }); } return r; },
 }, ['forge']);
-TICKS.push(({ t }, dt) => { let on = digest(t, dt); if (t.coat && (t.coat[1] -= dt) <= 0) { t.coat = null; on = true; } return on; });
+/** the page has said nothing for a while: it is hidden, and there the world stands still. Everybody who looks at it says every two seconds where he is; what the browser answers by itself does not count */
+export const asleep = w => { const l = w.hero?.p?.line?.wire; return !!l && Date.now() - l.said > 8000; };
+TICKS.push((w, dt) => { if (asleep(w)) return false; const { t } = w; let on = digest(t, dt); if (t.coat && (t.coat[1] -= dt) <= 0) { t.coat = null; on = true; } return on; });
 
 // ---- the same traveller in two places
 const plain = v => typeof v === 'object' && v !== null && !Array.isArray(v);

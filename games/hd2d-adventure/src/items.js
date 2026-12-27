@@ -8,7 +8,8 @@
 import { green, JOBS, JOB, NOVICE, FIRST, TOP, LEGEND, isJob, isWay, wayNo, tree, rank, perks, purse, spent, forget, spread, keepKeys, keepWays, layKeys, usualKeys } from './jobs.js';
 import { WAYS, ARMORY, SUITS, SECOND, suits, armOf } from './ways.js';
 import { ITEMS, IDS, SLOTS, SLOT, base, grade, plus, split, join, item, gives, valid, graded, give, take, all, has, owns, mine, whose, ownArm, adds, fits, wornAt, wings, don, wayArm, wayFor, legendOf, price, SEEN, FULL, RICH } from './wares.js';
-import { BEASTS, dropsOf, rollGrade } from './bestiary.js';
+import { BEASTS, dropsOf, rollGrade, shares } from './bestiary.js';
+import { RARE } from './orders.js';
 import { DISHES, dishWords, mealGives } from './food.js';
 import { PETS, PET, TRAIT, YARD, STARS, CLOSE, BONDS, petGives, prune, powerOf } from './pets.js';
 import { keepEggs, dexGives, LAMP, LAMPS } from './eggs.js';
@@ -49,15 +50,20 @@ export const pal = t => t.pets[t.pet] || null;
 
 /** what falls from one foe of level lv: [[key, n], ...]. rnd gives 0..1. Something to wear comes in a random grade; the first of its kind is
  *  sure to come after so many misses. part < 1: the share of somebody who only helped (deeds.js): less often, fewer of a heap, and what is sure
- *  after so many misses goes on being counted, but is handed over only to the one who did the most */
-export function roll(t, kind, boss, rnd = Math.random, lv = BEASTS[kind]?.lv || 1, part = 1) {
-  const out = [], luck = 1 + stats(t).luck;
+ *  after so many misses goes on being counted, but is handed over only to the one who did the most
+ *  ease < 1: beaten by the auto mode (orders.js): all but the rare things fall less often, and only so many misses are counted */
+export const roll = (...a) => fall(...a).map(([key, n]) => [key, n]);
+/** the same, and behind each thing how often it falls by hand: [key, n, 0..1] */
+export function fall(t, kind, boss, rnd = Math.random, lv = BEASTS[kind]?.lv || 1, part = 1, ease = 1) {
+  const out = [], luck = 1 + stats(t).luck, G = ease < 1 ? shares(lv, boss) : null;
   for (const [q, p, sure = 0, n = 1] of dropsOf(kind, boss)) {
     const id = q[0] === '%' ? wayArm(t, +q[1]) : q[0] === '&' ? ARMORY.filter(a => a[3] === +q[1])[Math.min(14, Math.floor(rnd() * 15))][0] : q[0] === '@' ? ownArm(t, +q[1]) : q[0] === '*' ? JOBS[JOB[Math.min(JOB.length - 1, Math.floor(rnd() * JOB.length))]].arms[+q[1] - 1] : q; if (!id) continue;
-    if (ITEMS[id].soul) { if (rnd() < SOUL_RATE * part) out.push([id, 1]); continue; } /* the same for everybody, however lucky */
-    if (!graded(id)) { if (rnd() < p * luck * (n > 1 ? 1 : part)) { const m = part < 1 && n > 1 ? Math.floor(n * part + rnd()) : n; if (m) out.push([id, m]); } continue; }
-    const first = sure && mine(t, id) && !owns(t, id); if (first) t.pity[id] = (t.pity[id] || 0) + 1; if (rnd() < p * luck * part || (first && part >= 1 && t.pity[id] >= sure)) { delete t.pity[id]; out.push([join(id, rollGrade(lv, boss, luck, rnd)), n]); } }
+    if (ITEMS[id].soul) { if (rnd() < SOUL_RATE * part && !lost(SOUL_RATE, ease, rnd)) out.push([id, 1, SOUL_RATE]); continue; } /* the same for everybody, however lucky */
+    if (!graded(id)) { if (rnd() < p * luck * (n > 1 ? 1 : part) && !lost(p, ease, rnd)) { const m = part < 1 && n > 1 ? Math.floor(n * part + rnd()) : n; if (m) out.push([id, m, p]); } continue; }
+    const first = sure && mine(t, id) && !owns(t, id); if (first && !lost(p, ease, rnd)) t.pity[id] = (t.pity[id] || 0) + 1; const now = first && part >= 1 && t.pity[id] >= sure; if (rnd() < p * luck * part || now) { const g = rollGrade(lv, boss, luck, rnd), c = G ? p * G[g] : p; if (!now && lost(c, ease, rnd)) continue; delete t.pity[id]; out.push([join(id, g), n, c]); } }
   return out; }
+/** the auto mode gets it less often, unless it is one of the rare ones. c = how often it falls by hand */
+export const lost = (c, ease, rnd = Math.random) => ease < 1 && c >= RARE && rnd() >= ease;
 /** one more for the book of monsters */
 export const beaten = (t, kind) => { if (BEASTS[kind]) t.book[kind] = Math.min(999999, (t.book[kind] || 0) + 1); };
 

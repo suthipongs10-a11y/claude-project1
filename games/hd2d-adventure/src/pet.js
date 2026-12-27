@@ -279,7 +279,7 @@ export class Pets {
   /** its cold keeps somebody off him */
   chill(m) { const v = this.foot('frost'); if (!v) return; const C = clock(this.rec), V = this.h.vfx, au = AURA.frost; if (C.power > 0) return; C.power = v.wait; m.chill = Math.max(m.chill || 0, m.great ? 1.2 : v.secs + 0.5); stun([m], v.secs, 'แช่แข็ง!'); V.ring(m.x, m.y, m.z, m.size + 0.9, au, 0.4, 0.9); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; sprout(V, m.x + Math.sin(a) * (m.size + 0.3), m.z + Math.cos(a) * (m.size + 0.3), m.y, au, { life: 0.5 }); } this.h.sound.chime(2); }
   /** a second look into the pockets of whoever has just fallen: [[id, n]] */
-  pockets(m) { const d = this.foot('imp') ? pockets(this.h.T, m.kind, m.lv) : []; if (d.length) this.picked(m); return d; }
+  pockets(m, ease) { const d = this.foot('imp') ? pockets(this.h.T, m.kind, m.lv, Math.random, ease) : []; if (d.length) this.picked(m); return d; }
   picked(m) { if (!this.rec) return; this.h.overlay.text(m.x, m.y + m.tall * 2 + 0.7, m.z, `${this.rec.name}ล้วงเพิ่ม`, AURA.gold.css, 0.85); this.h.sound.orb(); }
   /** off its back: the second jump */
   spring() { const { P, vfx: V, sound } = this.h, q = this.now, au = AURA[PETS.slime.au]; sound.boing(); const g = V.gain; V.gain = 0.1; V.ring(P.x, P.y - 0.1, P.z, 1.1, au, 0.3, 6); V.gain = g; V.burst(P.x, P.y, P.z, au, 7, 3); q?.play1('cushion'); }

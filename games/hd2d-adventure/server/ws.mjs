@@ -22,7 +22,7 @@ export class Wire {
   /** o: { max: longest message, heap: most bytes that may wait for a slow reader, rate, burst: how much work a second it may cause (1 = a small message),
    *  patience: ms of being slowed down until it is closed, text(string) -> extra cost, end(code or 0, kicked), drain() } */
   constructor(socket, head, o) {
-    Object.assign(this, { socket, o, shut: false, kicked: false, code: 0, over: false, heard: Date.now(), purse: new Bucket(o.rate, o.burst), slow: 0, slowT: 0, stops: 0, held: null, h: Buffer.alloc(14), hn: 0, body: null, bn: 0, op: 0, fin: false, parts: null, size: 0, kind: 0 });
+    Object.assign(this, { socket, o, shut: false, kicked: false, code: 0, over: false, heard: Date.now(), said: Date.now() /* the last whole message; heard: any sign of life, the answers of the browser to our pings too */, purse: new Bucket(o.rate, o.burst), gap: 0, gapT: 0, slow: 0, slowT: 0, stops: 0, held: null, h: Buffer.alloc(14), hn: 0, body: null, bn: 0, op: 0, fin: false, parts: null, size: 0, kind: 0 });
     socket.setTimeout(0); socket.setNoDelay(true); socket.setKeepAlive(true, 60000);
     socket.on('error', () => { }); socket.on('close', () => this.finish()); /* http sockets stay half open: a line that ended without a word is dead */ socket.on('end', () => socket.destroy()); socket.on('drain', () => { if (!this.shut) o.drain?.(); });
     socket.on('data', b => this.feed(b)); if (head?.length) this.feed(head); }
@@ -41,7 +41,7 @@ export class Wire {
   whole(p) {
     if (this.op === 8) return this.bye(p); let cost = 0.5 + p.length / 1024; if (this.op === 9) this.send(frame(p, 10));
     else if (this.op < 8) { if (this.op) this.kind = this.op; this.size += p.length; if (!this.fin || this.parts) { this.parts ||= []; if (p.length) this.parts.push(p); /* thousands of little pieces: put together now and then */ if (this.parts.length > 64) this.parts = [Buffer.concat(this.parts)]; }
-      if (this.fin) { const q = this.parts ? Buffer.concat(this.parts) : p; this.parts = null; this.kind = this.size = 0; let s; try { s = utf8.decode(q); } catch { return this.close(1007, 'not utf-8'); } try { cost += this.o.text(s) || 0; } catch (e) { this.o.fail?.(e); return this.close(1011, 'sorry'); } } }
+      if (this.fin) { const t = Date.now(); const n = t - this.said; if (n > 500 && !(t - this.gapT < 2500 && n < this.gap)) { this.gap = n; this.gapT = t; /* it was silent for so long until now (wild.mjs: pay) */ } this.said = t; const q = this.parts ? Buffer.concat(this.parts) : p; this.parts = null; this.kind = this.size = 0; let s; try { s = utf8.decode(q); } catch { return this.close(1007, 'not utf-8'); } try { cost += this.o.text(s) || 0; } catch (e) { this.o.fail?.(e); return this.close(1011, 'sorry'); } } }
     this.charge(cost); }
   bye(p) { let code = 1005; if (p.length) { code = p.length > 1 ? p.readUInt16BE(0) : 0; let ok = codeOk(code); try { utf8.decode(p.subarray(2)); } catch { ok = false; } if (!ok) return this.close(1002, 'close code'); } this.code = code; this.finalize(code === 1005 ? Buffer.alloc(0) : p.subarray(0, 2)); }
 

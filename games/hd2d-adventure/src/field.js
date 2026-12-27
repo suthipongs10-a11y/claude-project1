@@ -52,7 +52,7 @@ export const field = {
   /** drawn towards (x, z), v = metres a second. Every frame */
   pull(m, x, z, v, dt) { const dx = x - m.x, dz = z - m.z, d = Math.hypot(dx, dz); if (d < 0.5 || !m.alive) return; if (m.heavy) { if (m.puppet) return; m.walk(dx / d, dz / d, v * 0.12, dt); return; } m.stun = Math.max(m.stun, 0.12); const k = Math.min(v, d / 0.12) / d; m.vx = dx * k; m.vz = dz * k; m.thrown = null; if (m.puppet) this.wild.shove(m, m.vx, 0, m.vz, 0.12); },
   /** at an end: a small one with no more than this share of its life falls at once */
-  finish(m, f, share) { if (f.far || !m.alive || m.heavy || m.hp > m.max * share) return false; this.overlay.num(m.x, m.y + m.tall * 1.9, m.z, Math.round(m.hp), '#ffe27a', 1.45, m); if (m.row) this.wild.hit(m, f, m.hp, 3); m.hp = 0; this.kill(m, f, { big: true }); return true; },
+  finish(m, f, share) { if (f.far || !m.alive || m.heavy || m.hp > m.max * share) return false; this.overlay.num(m.x, m.y + m.tall * 1.9, m.z, Math.round(m.hp), '#ffe27a', 1.45, m, !f.bot); if (m.row) this.wild.hit(m, f, m.hp, 3); m.hp = 0; this.kill(m, f, { big: true }); return true; },
 
   // ---- things that stand on the field for a while
   /** o: { f, t = seconds, x, y, z, every = seconds between two ticks, tick(a, i), update(a, dt), end(a) }. What it does belongs to the skill that called it */

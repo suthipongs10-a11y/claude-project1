@@ -4,7 +4,7 @@
 //   choose(class)  rise()                                                      with a teacher at hand: a class, its greater form
 //   step(part or null)                                                         the first errands (lessons.js): one of its parts was done, or the step is over by itself
 //   accept(errand)  talk(errand)  refill(errand)  drop(errand)  track(errand)  the errands of tales.js
-//   chest()  gem(number)  self()  lend(on)                                     the chest of a land, its crystals, a priest who calls himself back, strength on loan
+//   chest()  gem(number)  self()  lend(on)  auto(on)                                     the chest of a land, its crystals, a priest who calls himself back, strength on loan
 import { add, STORIES, RISES, own, int } from './acts.js';
 import { item, base, choose, rise, armed, winged, best } from './items.js';
 import { JOBS, KEYS, FIRST, tree, rank, learn, spread, forget, setKey, layKeys, ready, climb } from './jobs.js';
@@ -64,4 +64,6 @@ add({
   self: w => { const { t } = w, now = w.now(); if (t.job !== 'priest' || !t.arm || !(rank(t, 'x12') > 0) || now < (t.woke || 0) + SELF * 1000 - (w.server ? 5000 : 0) /* two clocks */) return false; t.woke = now; return true; },
   /** strength on loan, to look at a land one is too weak for (game.lent says what that costs) */
   lend: (w, on) => { if (typeof on !== 'boolean') return false; if (w.hero) w.hero.lend = on; return true; },
+  /** the auto mode was switched on or off: what falls from the foes it beats, falls less often (orders.js, ease) */
+  auto: (w, on) => { if (typeof on !== 'boolean') return false; if (w.hero) w.hero.auto = on; return true; },
 });

@@ -73,7 +73,7 @@ class Book {
 
 export class Net {
   /** o: { use() -> promise of the room or null, me() -> { id, name, sex, job, adv, lv, wear, land, x, z } or null when nobody may be seen, T() the traveller,
-   *  keep() store the traveller now, led() does a server hold the travellers, ask(q, then) a word to it about a trade, news(kind, data) something the player should hear of, store() the storage, k: all times are multiplied by it } */
+   *  keep() store the traveller now, led() does a server hold the travellers, ready() has it said how things stand since the line is there, ask(q, then) a word to it about a trade, news(kind, data) something the player should hear of, store() the storage, k: all times are multiplied by it } */
   constructor(o) { Object.assign(this, { o, k: o.k || 1, room: null, state: 'wait', on: false, peer: null, peers: [], dirty: false, cache: new Map(), list: [], asks: [], mine: null, no: null, deal: null, id: null, twin: false, s: 0, sent: {}, back: 0, mute: new Map(), used: new Set(), owed: [], past: [], pastT: -1e9, spot: null, spotT: -1e9, soonT: 0 }); this.book = new Book(o.store || (() => localStorage)); }
   /** asks for the room, once. It may take a minute until the answer is no */
   async open() { if (this.opened) return; this.opened = true; let room = null; try { room = await this.o.use(); } catch { /* the same as no */ } if (!room) { this.state = 'none'; return; } this.room = room; this.state = 'on'; const dead = () => { if (this.deal) this.doubt('gone'); this.state = 'none'; this.on = false; this.room = null; clearInterval(this.timer); this.drop(); this.list = this.asks = []; }; room.onPeers(({ peers }) => { this.peers = peers; this.dirty = true; this.soon(60 * this.k); }, dead); if (this.room) this.timer = setInterval(() => this.tick(), Math.max(4, 250 * this.k)); }
@@ -107,7 +107,7 @@ export class Net {
 
   // ---- the round: read, act, say
   tick() {
-    if (!this.room) return; const me = this.o.me(), now = performance.now(); this.on = !!this.room.connected();
+    if (!this.room) return; const me = this.o.me(), now = performance.now(); this.on = !!this.room.connected() && (!this.o.ready || !!this.o.ready()) /* or the empty table of the other one is seen before the word that the swap is done */;
     if ((me?.id || null) !== this.id) { this.drop(); this.id = me?.id || null; this.pastT = this.spotT = -1e9; this.owed = this.id ? this.book.all().filter(e => e.me === this.id && (e.state === 'bound' || e.state === 'free')) : []; this.dirty = true; } if (this.led) this.owed = [];
     if (this.dirty) this.look(); if (me) { this.invite(now); if (this.deal) this.step(now); if (this.owed.length && this.on && !this.twin) this.late(now); } this.tell(me, now); }
   /** who is here. Only what changed is read again, and at most so and so many, however fast somebody talks */

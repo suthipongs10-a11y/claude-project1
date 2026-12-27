@@ -298,6 +298,9 @@ export const order = (a, b) => { const [i, g, p] = split(a), [j, h, q] = split(b
 
 // ---- worth
 const TAG = [0, 260, 900, 2800, 7200, 18000, 52000, 140000];
+/** what it takes a blacksmith to bring something that is worn from +0 to +p: ore and coins for all the blows it needs (the row a of RATE in refine.js), a little less than that. Whatever the fashion
+ *  house has can be bought new without end, so a plus on it is worth no more than this: wings for half a million would else be worth three times that after thirty blows */
+const sweat = (lv, p) => { let s = 0; for (let i = 0; i < p; i++) s += (500 + (i < 3 ? 0 : (10 + lv * 2.5) * (i - 1))) / [1, 1, 1, 1, 0.6, 0.4, 0.4, 0.2, 0.2, 0.09][i]; return Math.round(s / 1.3); };
 /** what a thing is worth among travellers */
-export function price(key) { const [id, g, p, S] = split(key); if (!id) return 0; const I = ITEMS[id]; let v = I.worth || 0; if (!v) v = I.slot === 'arm' ? (I.tier ? TAG[I.tier] : 60 + I.atk * 26) : I.slot ? 90 + I.lv * (I.slot === 'hat' ? 34 : I.slot === 'ring' ? 60 : I.gear ? 38 : 28) : PLAIN[id] || 6; return Math.max(1, Math.round(v * GRADES[g].worth * (1 + 0.1 * p ** 1.35))) + S.reduce((s, k) => s + price(soul(k)), 0); }
+export function price(key) { const [id, g, p, S] = split(key); if (!id) return 0; const I = ITEMS[id]; let v = I.worth || 0; if (!g && p && v && I.from.startsWith(SHOP)) return v + Math.min(Math.round(v * 0.1 * p ** 1.35), sweat(I.lv, p)) + S.reduce((s, k) => s + price(soul(k)), 0); if (!v) v = I.slot === 'arm' ? (I.tier ? TAG[I.tier] : 60 + I.atk * 26) : I.slot ? 90 + I.lv * (I.slot === 'hat' ? 34 : I.slot === 'ring' ? 60 : I.gear ? 38 : 28) : PLAIN[id] || 6; return Math.max(1, Math.round(v * GRADES[g].worth * (1 + 0.1 * p ** 1.35))) + S.reduce((s, k) => s + price(soul(k)), 0); }
 const PLAIN = { jelly: 4, berry: 9, honey: 14, tusk: 7, claw: 9, shard: 13, ore: 11 };

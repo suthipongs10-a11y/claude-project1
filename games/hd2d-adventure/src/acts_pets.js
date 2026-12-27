@@ -3,8 +3,8 @@
 // A companion is named by its place in t.pets, an egg in a nest by its place and its key: what is said comes in order, so both sides count alike.
 // What goes by the clock (hunger, warmth, presents, a stroke that counts again) and by the way that was gone together is in live1(): on the server it runs once
 // a second with metres out of `mv`, in a game without a server the page calls it itself in every frame (Pets.tend).
-import { add, told, STORIES, TICKS, own, int, key, holds, lesson } from './acts.js';
-import { item, give, dress, tidy, roll } from './items.js';
+import { add, told, STORIES, TICKS, own, int, key, holds, lesson, asleep } from './acts.js';
+import { item, give, dress, tidy, fall, lost } from './items.js';
 import { pocket } from './trade.js';
 import { mark } from './ledger.js';
 import { PETS, POWER, YARD, tame, whyThrow, toss, release, starUp, teach, teachAll, unteach, raise, petNeed, deed, toil as hungrier, mood, bondLv, powerOf, clock, egg } from './pets.js';
@@ -80,7 +80,7 @@ add({
 }, ['aim', 'throw', 'hatch']);
 
 /** a second look into the pockets of somebody who has just fallen, by the imp that walks along: [[key, n], ...]. riding = he sits on it (never an imp) */
-export function pockets(t, kind, lv, rnd = Math.random) { const p = t.pets[t.pet], v = p?.k === 'imp' ? powerOf(p) : null; if (!v || rnd() > v.p) return []; let d = []; for (let i = 0; i < 6 && !d.length; i++) d = roll({ ...t, pity: { ...t.pity } }, kind, false, rnd, lv); return d; }
+export function pockets(t, kind, lv, rnd = Math.random, ease = 1) { const p = t.pets[t.pet], v = p?.k === 'imp' ? powerOf(p) : null; if (!v || rnd() > v.p) return []; let d = []; for (let i = 0; i < 6 && !d.length; i++) d = fall({ ...t, pity: { ...t.pity } }, kind, false, rnd, lv); return d.filter(q => !lost(q[2], ease, rnd)).map(([k, n]) => [k, n]); }
 
 // ---- what the two go through together
 /** n points closer, food points hungrier. What the errands say about a step closer */
@@ -110,7 +110,7 @@ export function live1(w, dt, o) {
 const NONE = { foot: 0, swim: 0, ride: 0, dig: 0, all: 0 };
 /** only the server has clocks like this: what the page said about where he is and how he gets on (h.way, server/hero.mjs) becomes metres here */
 TICKS.push((w, dt) => {
-  const h = w.hero, { t } = w, m = mem(t), W = h.way, line = h.p?.line; if (m.aim && w.now() > m.aim.until) loose(w); const far = W.splice(0, 16, ...Array(16).fill(0)); if (line?.wire && Date.now() - line.wire.heard > 8000) return false; /* the page is hidden: there the world stands still */
+  const h = w.hero, { t } = w, m = mem(t), W = h.way; if (m.aim && w.now() > m.aim.until) loose(w); const far = W.splice(0, 16, ...Array(16).fill(0)); if (asleep(w)) return false;
   const s = steedOf(t); m.trot = Math.min(BURST, m.trot + dt * TROT); let all = 0, ride = 0; for (let i = 0; i < 16; i++) { all += far[i]; if (i > 7) ride += far[i]; } const k = !ride || !s || whyRide(t, s) ? 0 : Math.min(1, m.trot / ride); m.trot -= ride * k;
   const L = [t.pets[t.pet], s].filter(Boolean), how = () => `${rideRank(t)} ${t.nest.filter(ready).length} ${L.map(p => `${p.lv} ${bondLv(p)} ${mood(p)}`)}`, was = how(), out = live1(w, dt, { ...NONE, foot: far[0], swim: far[3], ride: ride * k, dig: far[8] * k, all: Math.min(all, m.trot + BURST), up: !(h.p?.m?.[5] <= 0), calm: true });
   if (out.length) h.push({ ev: out.map(e => ({ t: 'pet', ...e })) }); return was !== how(); /* else it is told now and then, with the rest */ });

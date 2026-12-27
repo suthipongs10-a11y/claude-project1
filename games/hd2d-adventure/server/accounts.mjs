@@ -81,6 +81,7 @@ export class Accounts {
   load(w) { const { q } = w; return { rev: q.rev, saves: q.saves, name: q.name, at: q.at, sid: q.sid || null, n: q.n || 0 }; }
   /** b: { rev: the version this one was made from, saves, sid, n: optional, which page wrote it and its how manieth. A page whose answer got lost asks again: that is no quarrel } */
   async store(w, b) {
+    /* a page from before the server kept the travellers: 'stored' would be a lie, and he would play on for hours for nothing. It shows him this text */ if (b.saves?.me) throw new No(400, 'old', 'หน้าเกมนี้เป็นรุ่นเก่า โหลดหน้านี้ใหม่ก่อนเล่นต่อ');
     const saves = sane(b.saves), rev = b.rev; if (!saves || !Number.isSafeInteger(rev) || rev < 0) throw new No(400, 'save', 'ข้อมูลเกมที่ส่งมาไม่ถูกต้อง'); const sid = typeof b.sid === 'string' && /^[\w-]{8,32}$/.test(b.sid) ? b.sid : null, n = Number.isSafeInteger(b.n) ? b.n : 0;
     return this.lock(w.id, async () => { const q = await this.read(w.id); if (!q || !this.find(q, w.t)) throw new No(401, 'token', 'ต้องเข้าสู่ระบบใหม่');
       const mine = sid && q.sid === sid; if (mine && n && n <= q.n) return { rev: q.rev }; /* the traveller itself is the server's own business (hero.mjs): only the one that tries out the classes comes from the page */ saves.me = q.saves?.me || null; if (JSON.stringify(q.saves) !== JSON.stringify(saves)) { q.saves = saves; q.rev = Math.max(q.rev, rev) + 1; } q.at = q.seen = Date.now(); q.sid = sid; q.n = n; await this.write(w.id, q); return { rev: q.rev }; }); }

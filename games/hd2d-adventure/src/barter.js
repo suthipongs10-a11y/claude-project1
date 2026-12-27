@@ -37,7 +37,7 @@ export class Barter {
   constructor(h) {
     this.h = h; this.t = 0; this.men = []; this.folk = null; this.owner = null; this.page = 'list'; this.d = null; this.note = ''; this.result = null; this.act = null; this.show = 'give'; this.marks = new Map(); this.sig = ''; this.sigT = 0; this.gone = 0; this.heard = -99; this.down = false; css('bt-css', LOOK);
     this.win = new Win('barter', 'แลกเปลี่ยน', { wide: true, purse: () => h.T ? h.T.gold : null, fill: w => this.fill(w), closed: () => this.closed() }); this.win.d.addEventListener('pointerdown', () => { this.down = true; }); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => { this.down = false; });
-    this.net = new Net({ use: () => served ? room() : window.claude?.use?.('room'), me: () => this.me(), T: () => h.T, keep: () => h.note(), led: () => h.led, ask: (q, then) => h.ask('deal', [q], then), news: (k, d) => this.news(k, d) }); }
+    this.net = new Net({ use: () => served ? room() : window.claude?.use?.('room'), me: () => this.me(), T: () => h.T, keep: () => h.note(), led: () => h.led, ready: () => !h.led || h.link.told, ask: (q, then) => h.ask('deal', [q], then), news: (k, d) => this.news(k, d) }); }
   /** what others may know of me. A trial traveller stays out: what it has was never earned */
   me() { const h = this.h, T = h.T; return h.playing && h.who === 'me' && T?.id ? { away: !h.P.hearts /* lies on the ground */, id: T.id, name: T.name, sex: T.sex, job: T.job, adv: T.adv, lv: h.F.level, way: wayFor(T), wear: [base(T.hat), base(T.mask), base(T.mouth), base(T.arm), plus(T.arm), base(T.shield), base(T.cape)], land: h.land.id, x: h.P.x, z: h.P.z } : null; }
 

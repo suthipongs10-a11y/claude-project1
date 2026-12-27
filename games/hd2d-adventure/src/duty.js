@@ -1,6 +1,6 @@
 // The orders for the auto mode: a window where one picks the foes, the place on the map and how the skills are used. What is chosen here is
 // kept with the save, foes and place for every land by itself. The rules stand in orders.js, the brain that obeys in auto.js.
-import { WAYS, SIZES, SLOTS, usual, isUsual, clean, rule, holds, say } from './orders.js';
+import { WAYS, SIZES, SLOTS, usual, isUsual, clean, rule, holds, say, LAZY, RARE } from './orders.js';
 import { BEASTS } from './bestiary.js';
 import { KINDS } from './beasts.js';
 import { X0, Z0, CELL, heightAt, waterAt } from './map.js';
@@ -56,7 +56,7 @@ export class Duty {
 
   // ---- in the game
   /** the auto mode was switched on */
-  start() { const s = say(this.o, this.h.land.id, name, one); this.told = false; this.idle = 0; this.showT = SHOW; this.h.hud.hint(s ? `ออโต้ ${s}` : `ออโต้ทำงานอยู่ ขยับเองได้ทุกเมื่อ ตั้งค่าได้ที่${this.h.touch() ? 'ปุ่มเฟือง' : 'ปุ่มเฟืองหรือกด 0'}`, 4.5); }
+  start() { const s = say(this.o, this.h.land.id, name, one); this.told = false; this.idle = 0; this.showT = SHOW; this.h.hud.hint(s ? `ออโต้ ${s} ไอเท็มดรอป ${LAZY * 100}%` : `ออโต้ทำงาน ไอเท็มดรอป ${LAZY * 100}% ตั้งค่าที่${this.h.touch() ? 'ปุ่มเฟือง' : 'ปุ่ม 0'}`, 5); }
   /** somebody is on the way to hunt a kind (none: to somebody else), and the auto mode, which was told otherwise, would carry him off again. Said after the tip of the errand, if it is still true by then */
   mind(kind) { const E = this.h.errands; E.queue = E.queue.filter(e => !e.duty); if (this.warn(kind)) E.queue.push({ t: 0.6, duty: kind }); }
   warn(kind) { const { h } = this, land = BEASTS[kind]?.land, p = this.o.l[land]; if (!h.auto || !p) return null; const s = p.t.length && !p.t.includes(kind) ? `ออโต้ตั้งไว้ให้ตีเฉพาะตัวอื่น ถ้าจะล่า${name(kind)}ด้วยออโต้ ให้เลือกเพิ่มในตั้งค่าออโต้` : p.a && land === h.land.id && !this.found().includes(kind) ? `ออโต้ตั้งไว้ให้อยู่ในบริเวณที่ปักไว้ ซึ่งไม่มี${name(kind)} ย้ายบริเวณได้ในตั้งค่าออโต้` : ''; return s ? [s, 7] : null; }
@@ -93,7 +93,7 @@ export class Duty {
     const S = F.keys ? F.keys.filter(n => n && F.cls.skills[n]) : SLOTS.slice(0, 4).filter(n => F.cls.skills[n]), J = this.job, no = o.off[J] || []; if (S.length && o.way !== 'hand') { const L = el('div', 'duty-row duty-skills'); L.style.marginTop = '7px'; for (const n of S) { const known = F.rank(n) > 0, on = known && !no.includes(n), e = press('', on, 's-' + n, () => { const q = on ? [...no, n] : no.filter(s => s !== n); if (q.length) o.off[J] = SLOTS.filter(s => q.includes(s)); else delete o.off[J]; this.set(); }), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 24 24'); svg.innerHTML = F.cls.icons[n]; /* our own drawings */ e.append(svg, el('span', '', whole(F.cls.skills[n].name)), el('small', '', !known ? 'ยังไม่ได้เรียน' : on ? 'ใช้' : 'ไม่ใช้')); e.disabled = !known; L.append(e); } b.append(L); }
     // the rest
     head('อื่นๆ'); b.append(tick('เก็บคริสตัลที่อยู่ใกล้ทาง', o.gems, 'gems', v => { o.gems = v; this.set(); }));
-    const s = say(o, h.land.id, name, one), acts = el('div', 'acts'); acts.append(key(button('คืนค่าเริ่มต้น', () => { const { l } = this.o; delete l[h.land.id]; this.o = { ...usual(), l }; this.note = ''; this.set(); }, '', !this.r && isUsual({ ...o, l: {} })), 'reset'), key(button(h.auto ? 'เสร็จแล้ว' : 'เริ่มออโต้', () => { if (!h.auto) h.actions.auto(); w.close(); }, 'main'), 'go')); w.foot.append(el('p', '', s ? `ออโต้จะ${s}` : 'ออโต้จะตีทุกตัวที่เหมาะกับเลเวล ทั่วทั้งแผนที่'), acts);
+    const s = say(o, h.land.id, name, one), acts = el('div', 'acts'); acts.append(key(button('คืนค่าเริ่มต้น', () => { const { l } = this.o; delete l[h.land.id]; this.o = { ...usual(), l }; this.note = ''; this.set(); }, '', !this.r && isUsual({ ...o, l: {} })), 'reset'), key(button(h.auto ? 'เสร็จแล้ว' : 'เริ่มออโต้', () => { if (!h.auto) h.actions.auto(); w.close(); }, 'main'), 'go')); w.foot.append(el('p', '', s ? `ออโต้จะ${s}` : 'ออโต้จะตีทุกตัวที่เหมาะกับเลเวล ทั่วทั้งแผนที่'), el('p', 'dim', `ระหว่างเปิดออโต้ โอกาสดรอปไอเท็มเหลือ ${LAZY * 100}% ของการเล่นมือ ยกเว้นของหายากที่โอกาสต่ำกว่า ${RARE * 100}% ซึ่งตกเท่าเดิม EXP กับเหรียญก็ได้เท่าเดิม`), acts);
     if (keep) { const e = w.d.querySelector(`[data-f="${keep}"]`); (e && !e.disabled ? e : any).focus({ preventScroll: true }); } this.play(); }
   /** here is the middle of the place. A finger that comes down near a camp means the camp */
   middle(x, z, near) {
