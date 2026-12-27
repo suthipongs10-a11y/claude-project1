@@ -1,50 +1,119 @@
-// All sound is synthesised: no audio files.
-import { clamp, lerp } from './util.js';
+// Everything one hears. The recordings lie in one file (assets/sound.mp3, cut in sounds.js) that is fetched beside the game; until it is there, or
+// where it cannot be had, most things have a plain sound that is made here. The music is in music.js. Three sliders: music, blows and voices, nature.
+import { clamp } from './util.js';
+import { CUTS, MARK } from './sounds.js';
+import { ARMS, LIGHTS, FAMILY, pitch } from './voices.js';
+import { Music } from './music.js';
+
+const KEEP = 'hd2d-sound', R = Math.random, HEAR = 24 /* metres: farther away it is silent */, MOST = 26 /* sounds at once */;
 export class Sound {
-  constructor() { this.on = true; this.birds = 1; this.root = 0; }
+  constructor() { this.on = true; this.vol = { music: 0.7, fx: 0.8, air: 0.7 }; this.birds = 1; this.root = 0; this.last = {}; this.was = {}; this.live = 0; this.ear = { x: 0, z: 0, yaw: 0 }; this.f = null; this.music = new Music(this);
+    try { const q = JSON.parse(localStorage.getItem(KEEP) || 'null'); if (q && typeof q === 'object') { this.on = q.on !== false; for (const k in this.vol) if (Number.isFinite(q[k])) this.vol[k] = clamp(q[k]); } } catch { /* as it came */ } }
   /** each land sings in its own key, and not every land has birds */
   place(T) { this.birds = T.birds; this.root = T.root; }
   start() {
-    if (this.c) { this.c.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = this.c = new C(), m = this.m = c.createGain(); m.gain.value = this.on ? 0.55 : 0; m.connect(c.destination);
-    const len = c.sampleRate * 2, b = this.noise = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-    const loop = (type, f, q) => { const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; s.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; s.connect(fl).connect(g).connect(m); s.start(Math.random()); s.playbackRate.value = 0.7 + Math.random() * 0.3; return { g, fl }; };
-    this.wind = loop('bandpass', 420, 0.5); this.fall = loop('lowpass', 900, 0.3); this.river = loop('bandpass', 1400, 0.6); this.next = c.currentTime + 1.2; this.bar = 0; }
-  toggle() { this.on = !this.on; if (this.c) { this.c.resume(); this.m.gain.setTargetAtTime(this.on ? 0.55 : 0, this.c.currentTime, 0.05); } return this.on; }
-  nz(f, q, dur, vol, type = 'bandpass', rate = 1) { const c = this.c; if (!c || !this.on) return; const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime; s.buffer = this.noise; s.playbackRate.value = rate; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); s.connect(fl).connect(g).connect(this.m); s.start(t, Math.random() * 1.5, dur + 0.05); }
-  tone(f0, f1, dur, vol, type = 'sine', when = 0) { const c = this.c; if (!c || !this.on) return; const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + when; o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); o.connect(g).connect(this.m); o.start(t); o.stop(t + dur + 0.05); }
-  step(kind, run, wet) { const r = 0.85 + Math.random() * 0.3; if (wet) this.nz(1500 * r, 0.8, 0.13, 0.20); else if (kind === 'wood') { this.nz(420 * r, 3, 0.08, 0.5); this.tone(150 * r, 90, 0.07, 0.10); } else if (kind === 'stone') this.nz(2100 * r, 1.2, 0.05, 0.20); else if (kind === 'dirt') this.nz(780 * r, 0.9, 0.08, run ? 0.30 : 0.18); else this.nz(3000 * r, 0.6, 0.10, run ? 0.13 : 0.08); }
-  jump() { this.nz(900, 0.6, 0.16, 0.16, 'bandpass', 1.4); this.tone(240, 420, 0.12, 0.05, 'triangle'); } land(k) { this.nz(240, 0.7, 0.16, 0.35 + k * 0.6, 'lowpass'); this.tone(110, 48, 0.16, 0.12 + k * 0.25); } grab() { this.nz(1300, 1, 0.07, 0.2); } climb(l) { this.nz(l ? 520 : 1700, l ? 3 : 1, 0.06, l ? 0.35 : 0.14); }
-  splash(k) { this.nz(900, 0.4, 0.55, 0.25 + k * 0.5, 'lowpass', 1.2); this.nz(2600, 0.5, 0.4, 0.10 + k * 0.2); } stroke() { this.nz(1100, 0.6, 0.26, 0.09); } gem(n) { const s = [0, 2, 4, 7, 9][n % 5], f = 880 * 2 ** (s / 12); this.tone(f, f, 0.5, 0.13, 'triangle'); this.tone(f * 1.5, f * 1.5, 0.7, 0.09, 'sine', 0.07); this.tone(f * 2, f * 2, 0.9, 0.05, 'sine', 0.14); } hurt() { this.tone(320, 110, 0.22, 0.16, 'square'); } boing() { this.tone(180, 620, 0.22, 0.16, 'triangle'); } chest() { [0, 4, 7, 12, 16].forEach((s, i) => this.tone(523 * 2 ** (s / 12), 523 * 2 ** (s / 12), 0.7, 0.10, 'triangle', i * 0.09)); }
-  // ---- combat. Each kind has a short rest, so ten hits in one frame stay one clear sound.
-  rest(k, t = 0.045) { const c = this.c; if (!c) return true; this.last ||= {}; if (c.currentTime - (this.last[k] || -1) < t) return true; this.last[k] = c.currentTime; return false; }
-  slash(i = 0, v = 1) { if (this.rest('sl')) return; const r = [1, 1.18, 0.78][+i] || 1; this.nz(2600 * r, 0.9, 0.20, 0.30 * v, 'bandpass', 1.5); this.nz(6200 * r, 1.4, 0.10, 0.12 * v, 'highpass'); this.tone(1250 * r, 420 * r, 0.16, 0.035 * v, 'sawtooth'); }
-  // each class has its own voice
-  cast(i = 0) { if (this.rest('ca')) return; const f = [520, 620, 390][i] || 520; this.tone(f, f * 2.1, 0.16, 0.06, 'triangle'); this.tone(f * 3, f * 1.4, 0.24, 0.025, 'sine', 0.03); this.nz(2200, 1.2, 0.2, 0.12, 'bandpass', 1.3); }
-  bow(i = 0) { if (this.rest('bw')) return; this.tone([330, 300, 210][i] || 330, 95, 0.10, 0.10, 'triangle'); this.nz(3600, 1.6, 0.14 + i * 0.05, 0.16 + i * 0.05, 'bandpass', 1.8); this.nz(700, 2, 0.05, 0.22); } arrow() { if (this.rest('ar', 0.05)) return; this.nz(900 + Math.random() * 500, 2.2, 0.06, 0.18); }
-  chime(i = 0) { if (this.rest('ch')) return; const f = 784 * 2 ** ([0, 4, 7][i % 3] / 12); this.tone(f, f, 0.55, 0.055, 'sine'); this.tone(f * 1.5, f * 1.5, 0.7, 0.03, 'sine', 0.04); this.tone(f * 3, f * 3, 0.3, 0.012, 'sine', 0.02); } ward() { if (this.rest('wa')) return; this.tone(440, 880, 0.3, 0.06, 'triangle'); this.tone(1320, 1320, 0.5, 0.03, 'sine', 0.05); this.nz(4200, 2, 0.18, 0.08); }
-  fist(i = 0) { if (this.rest('fi', 0.05)) return; const r = [1, 1.12, 0.74][i % 3]; this.nz(1500 * r, 0.8, 0.11, 0.26, 'bandpass', 1.4); this.nz(4200 * r, 1.2, 0.06, 0.08, 'highpass'); this.tone(190 * r, 70 * r, 0.12, 0.10, 'triangle'); }
-  stab(i = 0) { if (this.rest('st', 0.04)) return; const r = [1, 1.16, 1.08, 0.8][i % 4]; this.nz(5200 * r, 1.6, 0.09, 0.22, 'highpass', 1.7); this.tone(2100 * r, 700 * r, 0.08, 0.03, 'sawtooth'); } shade() { if (this.rest('sh')) return; this.tone(300, 70, 0.3, 0.10, 'triangle'); this.nz(520, 0.8, 0.3, 0.22, 'lowpass', 0.8); }
-  hit(k = 0.5) { if (this.rest('hi', 0.05)) return; this.nz(420, 0.9, 0.11 + k * 0.08, 0.30 + k * 0.30, 'lowpass', 1.2); this.nz(3400, 0.8, 0.06, 0.16 + k * 0.10); this.tone(210, 70, 0.12 + k * 0.06, 0.12 + k * 0.10, 'triangle'); }
-  dash() { this.nz(1700, 0.7, 0.22, 0.22, 'bandpass', 1.7); this.tone(380, 900, 0.14, 0.03, 'sine'); } wave() { this.tone(900, 260, 0.42, 0.06, 'sawtooth'); this.nz(1900, 1.2, 0.42, 0.16); }
-  charge(t) { this.tone(180, 760, t, 0.05, 'triangle'); this.tone(271, 1140, t, 0.03, 'sine', 0.02); } lance() { if (this.rest('la', 0.07)) return; const f = 1400 + Math.random() * 500; this.tone(f, f * 0.4, 0.18, 0.06, 'triangle'); this.nz(1100, 0.8, 0.14, 0.18); }
-  boom(k) { if (this.rest('bo', 0.06)) return; this.nz(240 + k * 60, 0.5, 0.5 + k * 0.45, 0.45 + k * 0.35, 'lowpass', 0.9); this.tone(120, 32, 0.4 + k * 0.35, 0.20 + k * 0.14); this.nz(2300, 0.5, 0.25, 0.10 + k * 0.08); }
-  roar() { for (const [f, d] of [[92, 0], [118, 0.04], [71, 0.09]]) this.tone(f * 1.5, f * 0.7, 1.15, 0.11, 'sawtooth', d); this.nz(300, 0.6, 1.2, 0.4, 'lowpass', 0.6); }
-  dry() { this.tone(230, 150, 0.12, 0.06, 'triangle'); this.tone(180, 120, 0.14, 0.05, 'triangle', 0.09); }
-  /** riding: a hoof or a paw comes down (k = how heavy, on = what it stands on), a horse, an elephant, a pair of wings */
+    if (this.c) { this.c.resume(); return; } const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = this.c = new C(), m = this.m = c.createGain(), k = c.createDynamicsCompressor(); /* many blows at once must not crackle */ k.threshold.value = -12; k.ratio.value = 6; k.attack.value = 0.003; k.release.value = 0.16; m.gain.value = +this.on; m.connect(k).connect(c.destination);
+    const bus = v => { const g = c.createGain(); g.gain.value = v; g.connect(m); return g; }; this.fx = bus(this.vol.fx); this.air = bus(this.vol.air); this.tune = bus(this.vol.music); this.out = this.fx;
+    const len = c.sampleRate * 2, b = this.noise = c.createBuffer(1, len, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < len; i++) d[i] = R() * 2 - 1;
+    const loop = (type, f, q) => { const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(); s.buffer = b; s.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; s.connect(fl).connect(g).connect(this.air); s.start(R()); s.playbackRate.value = 0.7 + R() * 0.3; return { g, fl }; };
+    this.wind = loop('bandpass', 420, 0.5); this.fall = loop('lowpass', 900, 0.3); this.river = loop('bandpass', 1400, 0.6); this.fetch(); }
+  /** the recordings. An mp3 begins with a little silence, in every browser another one: a needle at the very beginning says where to count from */
+  async fetch() {
+    for (let i = 0; i < 3 && !this.buf; i++) try { const r = await fetch('./assets/sound.mp3'); if (!r.ok) throw new Error(r.status); const b = await this.c.decodeAudioData(await r.arrayBuffer()), d = b.getChannelData(0), n = Math.round(b.sampleRate * 0.24); let at = 0; for (let j = 1; j < n; j++) if (Math.abs(d[j]) > Math.abs(d[at])) at = j; let a = at; while (a > 0 && Math.abs(d[a]) > Math.abs(d[at]) * 0.5) a--; this.shift = a / b.sampleRate - MARK; this.buf = b; } catch (e) { if (i > 1) console.warn('sound', e); await new Promise(r => setTimeout(r, 2500 * (i + 1))); } }
+  keep() { try { localStorage.setItem(KEEP, JSON.stringify({ on: this.on, ...this.vol })); } catch { /* until the page is closed */ } }
+  toggle(on = !this.on) { this.on = on; if (this.c) { this.c.resume(); this.m.gain.setTargetAtTime(+on, this.c.currentTime, 0.05); } this.keep(); return on; }
+  /** k: music, fx or air */
+  mix(k, v) { this.vol[k] = clamp(v); if (this.c) this[{ music: 'tune', fx: 'fx', air: 'air' }[k]].gain.setTargetAtTime(this.vol[k], this.c.currentTime, 0.04); this.keep(); }
+
+  /** one of the recordings of this name, never the same twice in a row and never quite the same. False = there are none yet, make one yourself.
+   *  o: r = faster and higher, at = [x, z] where it comes from, wait = seconds, same = no change of pitch */
+  play(k, v = 1, o) {
+    const c = this.c, L = CUTS[k]; if (!c || !this.buf || !L) return false; if (!this.on || this.live >= MOST || c.state !== 'running') return true; let p = 0; const at = o?.at || (this.f?.bot ? [this.f.P.x, this.f.P.z] : null); if (at) { const dx = at[0] - this.ear.x, dz = at[1] - this.ear.z, d = Math.hypot(dx, dz); v *= clamp(1.12 - d / HEAR) ** 1.6; if (d > 1.5) p = clamp((dx * Math.cos(this.ear.yaw) - dz * Math.sin(this.ear.yaw)) / d, -1, 1) * Math.min(0.6, d / 14); } if (this.f?.bot) v *= 0.42; if (v < 0.015) return true;
+    let i = Math.floor(R() * L.length); if (L.length > 1 && i === this.was[k]) i = (i + 1) % L.length; this.was[k] = i; const S = Object.getPrototypeOf(this) === Sound.prototype ? this : Object.getPrototypeOf(this) /* the count is one for all voices */, s = c.createBufferSource(), g = c.createGain(); s.buffer = this.buf; s.playbackRate.value = (o?.r || 1) * (o?.same ? 1 : 0.95 + R() * 0.1); g.gain.value = v; let n = s.connect(g); if (p && c.createStereoPanner) { const q = c.createStereoPanner(); q.pan.value = p; n = n.connect(q); } n.connect(this.fx); S.live++; s.onended = () => { S.live--; }; s.start(c.currentTime + (o?.wait || 0), Math.max(0, L[i][0] + this.shift), L[i][1]); return true; }
+  /** the same, but not more often than every t seconds */
+  now(k, v, o, t = 0.05, key = k) { return this.rest(key, t) || this.play(k, v, o); }
+  nz(f, q, dur, vol, type = 'bandpass', rate = 1) { const c = this.c; if (!c || !this.on || this.f?.bot) return; const s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain(), t = c.currentTime; s.buffer = this.noise; s.playbackRate.value = rate; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.setValueAtTime(vol * 0.6, t); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); s.connect(fl).connect(g).connect(this.out); s.start(t, R() * 1.5, dur + 0.05); }
+  tone(f0, f1, dur, vol, type = 'sine', when = 0) { const c = this.c; if (!c || !this.on || this.f?.bot) return; const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + when; o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol * 0.6, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0008, t + dur); o.connect(g).connect(this.out); o.start(t); o.stop(t + dur + 0.05); }
+  /** several notes one after the other */
+  notes(f, L, each, dur, vol, type = 'sine', wait = 0) { L.forEach((s, i) => { const q = f * 2 ** (s / 12); this.tone(q, q, dur, vol, type, wait + i * each); }); }
+  // ---- each kind has a short rest, so ten hits in one frame stay one clear sound
+  rest(k, t = 0.045) { const c = this.c; if (!c) return true; if (c.currentTime - (this.last[k] ?? -9) < t) return true; this.last[k] = c.currentTime; return false; }
+
+  // ---- on foot
+  step(kind, run, wet) { const v = run ? 0.30 : 0.18, k = wet ? 'mud' : kind === 'wood' ? 'wood' : kind === 'stone' ? 'stone' : 'step'; if (this.play(k, wet ? v * 0.8 : v)) return; const r = 0.85 + R() * 0.3; if (wet) this.nz(1500 * r, 0.8, 0.13, 0.20); else if (kind === 'wood') this.nz(420 * r, 3, 0.08, 0.5); else if (kind === 'stone') this.nz(2100 * r, 1.2, 0.05, 0.20); else this.nz(780 * r, 0.9, 0.08, run ? 0.30 : 0.18); }
+  jump() { if (!this.play('cloth', 0.3, { r: 1.3 })) this.nz(900, 0.6, 0.16, 0.16, 'bandpass', 1.4); }
+  land(k) { if (!this.play('land', 0.3 + k * 0.5)) this.nz(240, 0.7, 0.16, 0.35 + k * 0.6, 'lowpass'); if (k > 0.3) this.play('thud', k * 0.5); }
+  grab() { if (!this.play('cloth', 0.4)) this.nz(1300, 1, 0.07, 0.2); } climb(l) { if (!this.play(l ? 'wood' : 'step', l ? 0.3 : 0.2, { r: 1.2 })) this.nz(l ? 520 : 1700, l ? 3 : 1, 0.06, l ? 0.35 : 0.14); }
+  splash(k) { if (this.play('splash', 0.3 + k * 0.5)) return; this.nz(900, 0.4, 0.55, 0.25 + k * 0.5, 'lowpass', 1.2); this.nz(2600, 0.5, 0.4, 0.10 + k * 0.2); } stroke() { if (!this.play('mud', 0.25, { r: 0.8 })) this.nz(1100, 0.6, 0.26, 0.09); }
+  boing() { this.tone(180, 620, 0.22, 0.16, 'triangle'); } dodge() { this.play('swing', 0.6, { r: 1.3 }); this.tone(1500, 2300, 0.18, 0.05, 'sine'); this.tone(760, 1500, 0.3, 0.04, 'triangle', 0.04); }
+  /** the hero is struck */
+  hurt() { if (this.rest('hurt', 0.16)) return; if (this.play('punch', 0.7, { r: 0.85 })) this.play('mail', 0.25); else this.tone(320, 110, 0.22, 0.16, 'square'); }
+
+  // ---- blows. Who strikes (this.f) decides whether it is a sword, a knife, a bow or a fist; without anybody it is the claw of a beast
+  get arms() { return ARMS[this.f?.cls?.id] || ARMS.traveller; }
+  /** the noise of a light: k 0 = small, 1 = great */
+  light(k, v, au = this.f?.aura, o) { const L = LIGHTS[au?.id] || LIGHTS.gold, n = k && au?.id === 'fire' && R() < 0.4 ? 'bigblast' : L[k + (L.length > 2 && R() < 0.5 ? 2 : 0)]; return this.play(n, v, o); }
+  slash(i = 0, v = 1) { if (this.rest('sl', 0.055)) return; const big = +i === 2; if (this.f && this.arms[0] !== 'bow' && this.f.cls?.id !== 'mage' ? this.play(this.arms[+big], v * (big ? 0.62 : 0.5)) : this.play(big ? 'swingbig' : 'swing', v * 0.5)) return; const r = [1, 1.18, 0.78][+i] || 1; this.nz(2600 * r, 0.9, 0.20, 0.30 * v, 'bandpass', 1.5); this.nz(6200 * r, 1.4, 0.10, 0.12 * v, 'highpass'); }
+  stab(i = 0) { if (this.rest('st', 0.05)) return; if (this.play('knife', 0.5)) return; const r = [1, 1.16, 1.08, 0.8][i % 4]; this.nz(5200 * r, 1.6, 0.09, 0.22, 'highpass', 1.7); }
+  fist(i = 0) { if (this.rest('fi', 0.05)) return; if (this.play(i % 3 === 2 ? 'swingbig' : 'swing', 0.5)) return; const r = [1, 1.12, 0.74][i % 3]; this.nz(1500 * r, 0.8, 0.11, 0.26, 'bandpass', 1.4); this.tone(190 * r, 70 * r, 0.12, 0.10, 'triangle'); }
+  bow(i = 0) { if (this.rest('bw')) return; if (this.play(i === 2 ? 'bowbig' : 'bow', 0.6)) return; this.tone([330, 300, 210][i] || 330, 95, 0.10, 0.10, 'triangle'); this.nz(3600, 1.6, 0.14 + i * 0.05, 0.16 + i * 0.05, 'bandpass', 1.8); }
+  arrow() { if (this.rest('ar', 0.05)) return; if (!this.play('arrow', 0.45)) this.nz(900 + R() * 500, 2.2, 0.06, 0.18); }
+  cast(i = 0) { if (this.rest('ca')) return; if (this.play('cast', 0.34, { r: [1.15, 1.3, 0.95][i] || 1.1 })) return; const f = [520, 620, 390][i] || 520; this.tone(f, f * 2.1, 0.16, 0.06, 'triangle'); this.nz(2200, 1.2, 0.2, 0.12, 'bandpass', 1.3); }
+  /** it lands. k: 1 = hard; au = the light of a skill */
+  hit(k = 0.5, au) { if (this.rest('hi', 0.055)) return; const big = k >= 0.8, n = this.f ? this.arms[big ? 3 : 2] : 'punch'; if (n ? this.play(n, big ? 0.8 : 0.6) : this.light(0, big ? 0.62 : 0.46, au)) { if (big && !n) this.play('punchbig', 0.45); return; } this.nz(420, 0.9, 0.11 + k * 0.08, 0.30 + k * 0.30, 'lowpass', 1.2); this.nz(3400, 0.8, 0.06, 0.16 + k * 0.10); this.tone(210, 70, 0.12 + k * 0.06, 0.12 + k * 0.10, 'triangle'); }
+  dash() { if (this.now('gust', 0.42, null, 0.08)) return; this.nz(1700, 0.7, 0.22, 0.22, 'bandpass', 1.7); }
+  wave() { if (this.rest('wv', 0.09)) return; const id = this.f?.cls?.id; if (id === 'mage' || id === 'priest' ? this.light(0, 0.55) : this.play(id === 'knight' || id === 'assassin' ? 'swordbig' : 'gust', 0.55, { r: 0.85 })) return; this.tone(900, 260, 0.42, 0.06, 'sawtooth'); this.nz(1900, 1.2, 0.42, 0.16); }
+  charge(t) { if (this.rest('cg', 0.09)) return; const id = this.f?.cls?.id; if (id === 'mage' || id === 'priest' ? this.play('cast', 0.34, { r: t > 0.5 ? 0.85 : 1.1 }) : id === 'knight' || id === 'assassin' ? this.play('draw', 0.34) : t > 0.45 && this.play('charge', 0.22)) return; this.tone(180, 760, t, 0.05, 'triangle'); this.tone(271, 1140, t, 0.03, 'sine', 0.02); }
+  lance() { if (this.rest('la', 0.07)) return; if (this.f?.cls?.id === 'archer' ? this.play('arrow', 0.5) : this.light(0, 0.5)) return; const f = 1400 + R() * 500; this.tone(f, f * 0.4, 0.18, 0.06, 'triangle'); this.nz(1100, 0.8, 0.14, 0.18); }
+  /** something bursts: k from a stone that falls (0.1) to the end of the world (1.5) */
+  boom(k) { if (this.rest('bo', 0.07)) return; if (k < 0.4 ? this.play('thud', 0.3 + k * 0.6) : this.light(+(k > 0.6), 0.32 + Math.min(1, k) * 0.4)) { if (k > 1) this.play('thud', 0.7); return; } this.nz(240 + k * 60, 0.5, 0.5 + k * 0.45, 0.45 + k * 0.35, 'lowpass', 0.9); this.tone(120, 32, 0.4 + k * 0.35, 0.20 + k * 0.14); this.nz(2300, 0.5, 0.25, 0.10 + k * 0.08); }
+  shade() { if (this.now('shade', 0.4, null, 0.08)) return; this.tone(300, 70, 0.3, 0.10, 'triangle'); this.nz(520, 0.8, 0.3, 0.22, 'lowpass', 0.8); }
+  chime(i = 0) { if (this.rest('ch')) return; if (this.f?.cls?.id === 'priest' && this.play('heal', 0.3)) return; const f = 784 * 2 ** ([0, 4, 7][i % 3] / 12); this.tone(f, f, 0.55, 0.055, 'sine'); this.tone(f * 1.5, f * 1.5, 0.7, 0.03, 'sine', 0.04); this.tone(f * 3, f * 3, 0.3, 0.012, 'sine', 0.02); }
+  ward() { if (this.now('ward', 0.4, null, 0.09)) return; this.tone(440, 880, 0.3, 0.06, 'triangle'); this.tone(1320, 1320, 0.5, 0.03, 'sine', 0.05); }
+  fuse() { if (this.rest('fu', 0.12)) return; if (!this.play('bigblast', 0.6)) this.boom(0.7); this.play('storm', 0.4); this.notes(660, [0, 7, 12, 19], 0.035, 0.5, 0.05, 'triangle'); }
+  pop() { if (this.rest('po')) return; this.tone(520, 130, 0.2, 0.05, 'triangle'); this.nz(1500, 0.7, 0.25, 0.08); }
+
+  // ---- voices
+  /** a creature speaks: 'cry' when it goes for somebody, 'hurt', 'die' */
+  say(m, what, v = 0.55) {
+    const f = FAMILY[m.kind]; if (!f || Math.abs(m.x - this.ear.x) > HEAR || Math.abs(m.z - this.ear.z) > HEAR || this.rest(f + what, what === 'cry' ? 0.8 : what === 'hurt' ? 0.22 : 0.07)) return; if (what === 'cry' && this.rest('cry', 0.35)) return; const near = clamp(1.12 - Math.hypot(m.x - this.ear.x, m.z - this.ear.z) / HEAR);
+    if (f === 'horse') { if (what === 'hurt') this.play('pighurt', v * 0.6, { at: [m.x, m.z], r: 1.1 }); else this.neigh(m.kind === 'mare' ? 0.72 : what === 'die' ? 0.8 : 1, near); return; } if (f === 'elephant') { if (what === 'hurt') this.play('bighurt', v * 0.7, { at: [m.x, m.z], r: 0.9 }); else this.trumpet(near); return; }
+    this.play(f + what, v * (m.great ? 1.25 : 1), { at: [m.x, m.z], r: pitch((m.tall || 0.7) * (m.scale || 1)) }); if (m.great && what === 'die') this.play('roar', 0.6, { at: [m.x, m.z], r: 0.85 }); }
+  roar() { if (this.rest('ro', 0.25)) return; if (this.play('roar', 0.8)) return; for (const [f, d] of [[92, 0], [118, 0.04], [71, 0.09]]) this.tone(f * 1.5, f * 0.7, 1.15, 0.11, 'sawtooth', d); this.nz(300, 0.6, 1.2, 0.4, 'lowpass', 0.6); }
+  neigh(low = 1, v = 1) { if (this.rest('ne', 0.5)) return; for (let i = 0; i < 5; i++) this.tone((760 - i * 70) * low, (620 - i * 80) * low, 0.13, 0.035 * v, 'sawtooth', i * 0.09); this.nz(1800 * low, 1.4, 0.5, 0.05 * v, 'bandpass', 0.7); }
+  trumpet(v = 1) { if (this.rest('tr', 0.5)) return; this.tone(190, 420, 0.28, 0.07 * v, 'sawtooth'); this.tone(420, 350, 0.55, 0.07 * v, 'sawtooth', 0.26); this.tone(633, 520, 0.5, 0.025 * v, 'sawtooth', 0.28); }
+  howl() { if (this.now('howl', 0.55, null, 0.5)) return; this.tone(310, 560, 0.45, 0.05, 'triangle'); this.tone(560, 430, 0.9, 0.05, 'triangle', 0.42); }
+  wail() { if (this.now('wail', 0.5, null, 0.4)) return; this.tone(980, 420, 0.8, 0.035, 'sine'); this.nz(1400, 3, 0.7, 0.06); }
+  /** riding: a hoof or a paw comes down (k = how heavy, on = what it stands on), a pair of wings */
   hoof(k = 0.5, on = 'grass') { if (this.rest('hf', 0.045)) return; const w = on === 'water', h = on === 'stone' || on === 'wood'; this.nz(w ? 1500 : h ? 900 : 330, w ? 0.7 : 1.1, w ? 0.16 : 0.07 + k * 0.05, (w ? 0.10 : 0.12) + k * 0.14, w ? 'bandpass' : 'lowpass', h ? 1.5 : 1.1); if (!w) this.tone((h ? 260 : 120) - k * 40, 60, 0.06 + k * 0.05, 0.05 + k * 0.07); }
-  neigh(low = 1) { if (this.rest('ne', 0.5)) return; for (let i = 0; i < 5; i++) this.tone((760 - i * 70) * low, (620 - i * 80) * low, 0.13, 0.035, 'sawtooth', i * 0.09); this.nz(1800 * low, 1.4, 0.5, 0.05, 'bandpass', 0.7); }
-  trumpet() { if (this.rest('tr', 0.5)) return; this.tone(190, 420, 0.28, 0.07, 'sawtooth'); this.tone(420, 350, 0.55, 0.07, 'sawtooth', 0.26); this.tone(633, 520, 0.5, 0.025, 'sawtooth', 0.28); }
-  flap() { if (this.rest('fl', 0.12)) return; this.nz(420, 0.6, 0.22, 0.26, 'bandpass', 0.45); }
-  /** a wolf calls the pack; a ghost cries */
-  howl() { if (this.rest('hw', 0.5)) return; this.tone(310, 560, 0.45, 0.05, 'triangle'); this.tone(560, 430, 0.9, 0.05, 'triangle', 0.42); } wail() { if (this.rest('wl', 0.4)) return; this.tone(980, 420, 0.8, 0.035, 'sine'); this.tone(1040, 460, 0.8, 0.03, 'sine', 0.05); this.nz(1400, 3, 0.7, 0.06); }
-  /** cloth and leather when something is put on; hammer on steel, bright when it worked */
-  cloth() { this.nz(1500, 0.6, 0.10, 0.14, 'bandpass', 0.8); this.nz(700, 0.8, 0.09, 0.12, 'bandpass', 1.3); } anvil(ok) { this.nz(3800, 2.5, 0.09, 0.22, 'bandpass', 1); this.tone(1240, 1190, 0.35, 0.07, 'triangle'); this.tone(2310, 2280, 0.22, 0.04, 'sine', 0.01); if (ok) [0, 4, 7].forEach((s, i) => this.tone(784 * 2 ** (s / 12), 784 * 2 ** (s / 12), 0.4, 0.05, 'sine', 0.12 + i * 0.08)); else this.tone(300, 170, 0.28, 0.06, 'triangle', 0.12); }
-  fuse() { if (this.rest('fu', 0.12)) return; this.boom(0.7); [0, 7, 12, 19].forEach((s, i) => this.tone(660 * 2 ** (s / 12), 660 * 2 ** (s / 12), 0.5, 0.06, 'triangle', i * 0.035)); } pop() { if (this.rest('po')) return; this.tone(520, 130, 0.2, 0.08, 'triangle'); this.nz(1500, 0.7, 0.25, 0.14); }
-  orb() { if (this.rest('or', 0.05)) return; this.on2 = ((this.on2 || 0) + 1) % 8; const f = 990 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16][this.on2] / 12); this.tone(f, f, 0.16, 0.035, 'sine'); } dodge() { this.tone(1500, 2300, 0.18, 0.05, 'sine'); this.tone(760, 1500, 0.3, 0.04, 'triangle', 0.04); } level() { [0, 4, 7, 12, 16, 19].forEach((s, i) => this.tone(440 * 2 ** (s / 12), 440 * 2 ** (s / 12), 0.8, 0.09, 'triangle', i * 0.07)); } /** the best of all: a call of trumpets that climbs, and bells after it */
-  mvp() { [[0, 0], [0, 0.13], [0, 0.26], [4, 0.39], [2, 0.56], [4, 0.7], [7, 0.84], [12, 1.06]].forEach(([s, t], i) => { const f = 440 * 2 ** (s / 12), l = i === 7 ? 1.3 : 0.26; this.tone(f, f, l, 0.075, 'sawtooth', t); this.tone(f * 1.005, f * 1.005, l, 0.05, 'square', t); this.tone(f / 2, f / 2, l, 0.06, 'triangle', t); }); [0, 4, 7, 12, 16].forEach((s, i) => { const f = 1760 * 2 ** (s / 12); this.tone(f, f, 0.7, 0.03, 'sine', 1.1 + i * 0.07); }); this.nz(5200, 1.4, 0.9, 0.07, 'bandpass', 1); } aura(i) { const f = [330, 440, 550][i] || 440; this.tone(f, f * 1.5, 0.35, 0.07, 'triangle'); this.tone(f * 2, f * 3, 0.45, 0.03, 'sine', 0.05); }
+  flap() { if (this.now('swingbig', 0.3, { r: 0.6 }, 0.12, 'fl')) return; this.nz(420, 0.6, 0.22, 0.26, 'bandpass', 0.45); }
+
+  // ---- hands and pockets
+  gem(n) { const f = 880 * 2 ** ([0, 2, 4, 7, 9][n % 5] / 12); this.tone(f, f, 0.5, 0.13, 'triangle'); this.tone(f * 1.5, f * 1.5, 0.7, 0.09, 'sine', 0.07); this.tone(f * 2, f * 2, 0.9, 0.05, 'sine', 0.14); }
+  /** experience flies in: very soft, there is much of it */
+  orb() { if (this.rest('or', 0.05)) return; this.on2 = ((this.on2 || 0) + 1) % 8; const f = 990 * 2 ** ([0, 2, 4, 7, 9, 12, 14, 16][this.on2] / 12); this.tone(f, f, 0.16, 0.035, 'sine'); }
+  coin(many) { if (!this.now(many ? 'coins' : 'coin', 0.4, null, 0.09, 'coin')) this.orb(); } pick() { if (!this.now('pick', 0.5, null, 0.07)) this.orb(); } drink() { if (!this.now('drink', 0.55, null, 0.1)) this.orb(); }
+  cloth() { if (this.now('cloth', 0.55, null, 0.05)) return; this.nz(1500, 0.6, 0.10, 0.14, 'bandpass', 0.8); } /** something is put on or taken off: a weapon is drawn, iron rattles, cloth rustles */
+  wear(slot) { if (slot === 'arm' ? this.play('draw', 0.5) : (slot === 'armor' || slot === 'shield' || slot === 'shoes') && this.play('mail', 0.45)) return; this.cloth(); }
+  page() { if (this.rest('pg', 0.12)) return; this.play('page', 0.45); } tick() { if (this.rest('tk', 0.04)) return; this.play('tick', 0.12, { same: true }); }
+  anvil(ok) { if (this.play('anvil', 0.6, { r: 1 })) { if (ok) this.play('treasure', 0.5, { wait: 0.22, same: true }); else this.play('shatter', 0.6, { wait: 0.18 }); return; } this.nz(3800, 2.5, 0.09, 0.22, 'bandpass', 1); this.tone(1240, 1190, 0.35, 0.07, 'triangle'); if (ok) this.notes(784, [0, 4, 7], 0.08, 0.4, 0.05, 'sine', 0.12); else this.tone(300, 170, 0.28, 0.06, 'triangle', 0.12); }
+  dry() { this.tone(230, 150, 0.12, 0.06, 'triangle'); this.tone(180, 120, 0.14, 0.05, 'triangle', 0.09); } aura(i) { const f = [330, 440, 550][i] || 440; this.tone(f, f * 1.5, 0.35, 0.07, 'triangle'); this.tone(f * 2, f * 3, 0.45, 0.03, 'sine', 0.05); }
+
+  // ---- good news
+  chest() { if (this.rest('cs', 0.2)) return; if (!this.play('treasure', 0.6, { same: true })) this.notes(523, [0, 4, 7, 12, 16], 0.09, 0.7, 0.10, 'triangle'); }
+  /** something is done, somebody joins, somebody stands up again */
+  level() { if (this.rest('lv', 0.2)) return; if (!this.play('treasure', 0.7, { r: 0.75, same: true })) this.notes(440, [0, 4, 7, 12, 16, 19], 0.07, 0.8, 0.09, 'triangle'); }
+  /** a new level: wings open, a harp, a choir in the light. at = it is somebody else */
+  ascend(at) { if (this.rest(at ? 'as2' : 'as', 0.6)) return; if (!this.play('level', at ? 0.4 : 1.0, { same: true, at }) && !at) this.notes(440, [0, 4, 7, 12, 16, 19, 24], 0.07, 1.1, 0.09, 'triangle'); }
+  /** a boss lies there */
+  win() { if (this.rest('wn', 0.5)) return; if (!this.play('win', 0.75, { same: true })) this.notes(523, [0, 0, 0, 4, 7, 12], 0.12, 0.6, 0.08, 'sawtooth'); }
+  /** the best of all: a call of trumpets that climbs, and bells after it */
+  mvp() { this.last.wn = this.c?.currentTime; if (!this.play('win', 0.9, { same: true })) this.notes(440, [0, 0, 0, 4, 2, 4, 7, 12], 0.14, 0.5, 0.075, 'sawtooth'); this.notes(1760, [0, 4, 7, 12, 16], 0.07, 0.7, 0.03, 'sine', 1.1); }
+
+  /** what lies over a land: wind, water, birds. ear = where one stands and looks */
   ambient(dt, fall, river, high) {
-    const c = this.c; if (!c) return; const t = c.currentTime; this.wind.g.gain.setTargetAtTime(0.035 + high * 0.05 + Math.sin(t * 0.37) * 0.012, t, 0.4); this.fall.g.gain.setTargetAtTime(fall * 0.34, t, 0.25); this.river.g.gain.setTargetAtTime(river * 0.05, t, 0.3);
-    if (Math.random() < dt * 0.16 * this.birds) { const f = 2300 + Math.random() * 1700, n = 2 + Math.floor(Math.random() * 4); for (let i = 0; i < n; i++) this.tone(f * (1 + Math.random() * 0.12), f * (0.85 + Math.random() * 0.3), 0.09, 0.018, 'sine', i * 0.13); }
-    if (t > this.next && this.on) { // slow plucked harmony, pentatonic over four chords
-      const roots = [0, -5, -3, -7], low = this.root < -3, root = 220 * 2 ** ((roots[(this.bar >> 1) % 4] + this.root) / 12), sc = low ? [0, 3, 7, 10, 12, 15, 17, 19] : [0, 4, 7, 9, 12, 14, 16, 19], beat = 0.46; if (this.bar % 2 === 0) this.tone(root / 2, root / 2, 3.4, 0.05, 'sine'); for (let i = 0; i < 4; i++) if (Math.random() < 0.72) { const f = root * 2 ** (sc[Math.floor(Math.random() * sc.length)] / 12); this.tone(f, f, 1.9, 0.026, 'triangle', i * beat); this.tone(f * 2, f * 2, 0.9, 0.008, 'sine', i * beat); } this.bar++; this.next = t + beat * 4; } }
+    const c = this.c; if (!c) return; const t = c.currentTime; this.wind.g.gain.setTargetAtTime(0.028 + high * 0.04 + Math.sin(t * 0.37) * 0.010, t, 0.4); this.fall.g.gain.setTargetAtTime(fall * 0.26, t, 0.25); this.river.g.gain.setTargetAtTime(river * 0.04, t, 0.3);
+    if (R() < dt * 0.16 * this.birds) { const f = 2300 + R() * 1700, n = 2 + Math.floor(R() * 4); this.out = this.air; for (let i = 0; i < n; i++) this.tone(f * (1 + R() * 0.12), f * (0.85 + R() * 0.3), 0.09, 0.024, 'sine', i * 0.13); this.out = this.fx; } this.music.update(dt); }
+  /** the voice of a fighter: the same sounds, made by what he holds. His own rests, so that friends do not silence him */
+  of(f) { return f.voice ||= Object.assign(Object.create(this), { f, last: {}, was: {} }); }
 }

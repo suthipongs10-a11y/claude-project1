@@ -552,6 +552,58 @@ curl -fsSL https://raw.githubusercontent.com/suthipongs10-a11y/claude-project1/c
   - ตัวที่ตีและบริเวณจำแยกแต่ละแผนที่ เก็บไว้กับเซฟ เพื่อนร่วมทีมจำลองตีตามที่ตั้งไว้ด้วย
 - **ของดรอปตอนเปิดออโต้** เหลือครึ่งหนึ่งของการเล่นมือ ยกเว้นของที่โอกาสต่ำกว่า 0.1% เช่น ผลึกวิญญาณ ซึ่งตกเท่าเดิม EXP เหรียญ และของขวัญ MVP ไม่ลด ตัวที่ตีทั้งมือและออโต้ลดตามสัดส่วนดาเมจของออโต้ (`src/orders.js`)
 
+## เสียงและดนตรี
+
+กดปุ่มสามขีด แล้วเลือก "เสียง" ปรับความดังของดนตรี เสียงเอฟเฟกต์ และเสียงธรรมชาติแยกกันได้ เครื่องจำค่าไว้ให้
+
+- **อาวุธ** นักดาบเป็นเสียงดาบ นักฆ่าเป็นเสียงมีด นักธนูเป็นเสียงสายธนูกับลูกธนูปัก พ่อค้าเป็นเสียงของหนัก มือใหม่เป็นเสียงหมัดเตะ นักเวทกับนักบวชดังตามธาตุของสกิล
+- **มอนสเตอร์** ร้องตอนเข้าหา ตอนโดนตี และตอนล้ม แต่ละวงศ์มีเสียงของตัวเอง ตัวใหญ่เสียงต่ำกว่า และเบาลงตามระยะ
+- **เลเวลอัพ** ปีกนางฟ้าสีขาวกางเหนือหัว มีแสง ขนนกร่วง และเสียงของตัวเอง คนที่อยู่ใกล้เห็นด้วย
+
+เสียงบันทึกรวมอยู่ในไฟล์เดียวคือ `assets/sound.mp3` ถ้ายังโหลดไม่เสร็จ เกมใช้เสียงสังเคราะห์ไปก่อน เสียงเลเวลอัพ เปิดสมบัติ และชนะบอสสร้างขึ้นใหม่สำหรับเกมนี้
+
+### เพลงประจำแผนที่
+
+เอาไฟล์เพลงมาตั้งชื่อตามที่ในตาราง แล้วสั่ง `python3 tools/bake_music.py town.mp3 forest.mp3 ...` เกมจะเล่นเอง วนและค่อย ๆ เปลี่ยนเพลงเมื่อย้ายที่ ที่ไหนยังไม่มีเพลงจะยืมเพลงที่เข้ากันมาใช้ ถ้าไม่มีเลยเกมจะแต่งทำนองเอง คำสั่งสำหรับสร้างเพลงอยู่ใน [MUSIC.md](MUSIC.md)
+
+| ชื่อไฟล์ | เล่นที่ |
+|---|---|
+| `title` | หน้าแรก |
+| `town` | ในเมืองแดนผาสายน้ำ |
+| `field` | ทุ่งนอกกำแพงเมือง |
+| `forest` | ป่าเห็ดพันปี |
+| `desert` | ทะเลทรายสุริยัน |
+| `snow` | ยอดเขาหิมะนิรันดร์ |
+| `volcano` | หุบเขาไฟอเวจี |
+| `graveyard` | สุสานจันทร์ดับ |
+| `bamboo` | ป่าไผ่พยัคฆ์ |
+| `webs` | หุบเหวใยราตรี |
+| `ossuary` | นครอัฐิ |
+| `crimson` | ทะเลทรายโลหิต |
+| `boss` | ศึกบอส |
+
+### เจ้าของเสียง
+
+ทุกชุดแจกแบบ CC0 ขอบคุณทุกคนครับ รายชื่อเดียวกันนี้อยู่ในหน้าต่างเสียงในเกม
+
+| ผู้สร้าง | ชุดเสียง | ที่มา |
+|---|---|---|
+| StarNinjas | 20 Sword Sound Effects (Attacks and Clashes) | opengameart.org/content/20-sword-sound-effects-attacks-and-clashes |
+| Kenney | 50 RPG sound effects · Impact Sounds · Sci-fi Sounds | kenney-assets.itch.io · kenney.nl |
+| lentikula | Basic / Druid / Healing Spell Impacts | lentikula.itch.io |
+| Cosmo Myzrail Gorynych | CoMiGo\'s Bleeps and Bloops | comigo.itch.io/bleeps-n-bloops |
+| Kronbits | 200 Free SFX | kronbits.itch.io/freesfx |
+| untamedpixels | 150 Combat Sound Effects | opengameart.org/content/150-combat-sound-effects |
+| artisticdude | RPG Sound Pack · Goblins · Zombies · Battle Sound Effects | opengameart.org/content/rpg-sound-pack |
+| rubberduck | 80 CC0 RPG SFX · 80 CC0 creature SFX 1–2 · 40 CC0 water / splash / slime SFX | opengameart.org/content/80-cc0-rpg-sfx |
+| Vehicle (Jan Schupke) | Fantasy Sound Effects · Fantasy Weapons and Apparel | opengameart.org/content/fantasy-sound-effects-tinysized-sfx |
+| Independent.nu | 37 hits/punches | opengameart.org/content/37-hitspunches |
+| Ogrebane | Monster Sound Pack, Volume 1 | opengameart.org/content/monster-sound-pack-volume-1 |
+| ArcadeParty | Zombie / Skeleton / Monster Voice Effects | opengameart.org/content/zombie-skeleton-monster-voice-effects |
+| Someoneman | Cure Magic | opengameart.org/content/cure-magic |
+| JaggedStone | Magic Spell SFX | opengameart.org/content/magic-spell-sfx |
+| trazzz123 | CC0 Deep Monster Roar | opengameart.org/content/cc0-deep-monster-roar |
+
 ## ปรับแต่ง
 
 - ระดับภาพ: ต่อท้าย URL ด้วย `?q=high`, `?q=mid` หรือ `?q=low` ถ้าไม่ระบุ มือถือใช้ `mid` คอมใช้ `high` และเกมลดความละเอียดเองเมื่อเฟรมเรตตก
@@ -591,6 +643,9 @@ src/                โค้ดเกม (ES modules ไม่ผ่าน bund
   tales.js          เควสพิเศษ (ไม่พึ่งหน้าจอ)
   ui.js             ชิ้นส่วนของหน้าต่างที่ใช้ร่วมกัน
   look.js           ซ้อนชั้นภาพ ตัว ผม หน้ากาก ปาก หมวก อาวุธ ให้เป็นแผ่นเดียว
+  audio.js voices.js  เสียงทั้งหมด และใครเสียงแบบไหน (sounds.js คือตำแหน่งของแต่ละเสียงในไฟล์ เขียนโดย tools/bake_sounds.py)
+  music.js mixer.js  เพลงประจำแผนที่ และหน้าต่างปรับเสียง
+  ascend.js         ปีกสีขาวเหนือหัวตอนเลเวลอัพ (ภาพจาก tools/bake_ascend.py)
   wings.js pins.js  ปีกบนหลัง กระพือตามท่า และตำแหน่งของหลังในทุกภาพของทุกตัว
   jobs.js           อาชีพ 3 ช่วง สกิล แต้ม และเงื่อนไขเลื่อนขั้น (ไม่พึ่งหน้าจอ)
   traveller.js      ท่าและสกิลของนักผจญภัยมือใหม่
