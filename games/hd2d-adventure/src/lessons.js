@@ -14,12 +14,14 @@ export const AT = Object.fromEntries(LESSONS.map((s, i) => [s.id, i]));
 /** the first errands are over: companions may come along, and foes stop holding back */
 export const PLAY = AT.train;
 /** steps that simply look at how far somebody is: the number, done at the full one. -1 = this step has to be told */
-export function reached(t, lv, id = LESSONS[t.quest[0]]?.id) { switch (id) { case 'dress': return (t.arm ? 1 : 0) + (t.hat ? 1 : 0) + (t.mouth ? 1 : 0); case 'learn': return spent(t) > 0 || t.job ? 1 : 0; case 'train': return Math.min(FIRST, t.job ? FIRST : lv); case 'job': return t.job ? 1 : 0; case 'adept': return t.adv || ready(t, lv) ? 6 : t.job ? steps(t, lv).filter(s => s.ok).length : 0; case 'rise': return t.adv ? 1 : 0; } return -1; }
+export function reached(t, lv, id = LESSONS[t.quest[0]]?.id) { switch (id) { case 'dress': return t.poor ? 3 /* he got nothing to put on */ : (t.arm ? 1 : 0) + (t.hat ? 1 : 0) + (t.mouth ? 1 : 0); case 'learn': return spent(t) > 0 || t.job ? 1 : 0; case 'train': return Math.min(FIRST, t.job ? FIRST : lv); case 'job': return t.job ? 1 : 0; case 'adept': return t.adv || ready(t, lv) ? 6 : t.job ? steps(t, lv).filter(s => s.ok).length : 0; case 'rise': return t.adv ? 1 : 0; } return -1; }
 /** is this part of the step still to be done */
 export const missing = (t, part) => { const P = LESSONS[t.quest[0]]?.parts, i = P ? P.indexOf(part) : -1; return i >= 0 && !((t.quest[2] || 0) >> i & 1); };
 
-/** the step is over: pays, turns over. What comes back is for the eyes: { lesson: id, i: which one, now, of, over, things, exp } */
-function end(w, paid) { const { t } = w, i = t.quest[0], s = LESSONS[i], r = { lesson: s.id, i, now: s.n, of: s.n, over: true, things: [], exp: 0 }; t.quest = [i + 1, 0]; if (!paid) { for (const id in s.gift || {}) if (!ITEMS[id].slot || mine(t, id)) { give(t, id, s.gift[id]); r.things.push([id, s.gift[id]]); } mark(t, 'quest'); if (s.exp) { r.exp = s.exp; w.grow(s.exp); } } return r; }
+/** Whoever begins again and again within a short while, on the game's own server (hero.mjs, born), gets nothing from the farmer this time, or his things would be coins without end. Everything goes on without them */
+export const POOR = 'ช่วงนี้เริ่มใหม่หลายรอบแล้ว รอบนี้ลุงไม่มีของให้ มือเปล่าก็สู้ได้ ไปต่อได้เลย';
+/** the step is over: pays, turns over. What comes back is for the eyes: { lesson: id, i: which one, now, of, over, things, exp, say: words for him } */
+function end(w, paid) { const { t } = w, i = t.quest[0], s = LESSONS[i], r = { lesson: s.id, i, now: s.n, of: s.n, over: true, things: [], exp: 0 }; t.quest = [i + 1, 0]; if (!paid) { const none = t.poor && s.id === 'farmer'; if (none) r.say = POOR; for (const id in !none && s.gift || {}) if (!ITEMS[id].slot || mine(t, id)) { give(t, id, s.gift[id]); r.things.push([id, s.gift[id]]); } mark(t, 'quest'); if (s.exp) { r.exp = s.exp; w.grow(s.exp); } } return r; }
 /** one more of what the step asks for */
 export function count(w, part) { const { t } = w, [i, n, had = 0] = t.quest, s = LESSONS[i]; if (n >= s.n) return { ...end(w, true), quiet: true }; if (n + 1 >= s.n) return end(w); t.quest = s.parts ? [i, n + 1, had | 1 << s.parts.indexOf(part)] : [i, n + 1]; return { lesson: s.id, i, now: n + 1, of: s.n, over: false, things: [], exp: 0 }; }
 /** turns over whatever is over by itself. An old save may have a step that was paid already and only not turned over yet */

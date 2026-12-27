@@ -46,7 +46,8 @@ add({
   eat: ({ t }, id) => own(ITEMS, id) && ITEMS[id].eat && holds(t, id) ? eat(t, id) : null,
   dine: (w, id) => { const r = own(DISHES, id) && holds(w.t, id) ? dine(w.t, id) : null; if (r) w.tell({ do: 'eat', id }); return r; },
   coat: ({ t }, id) => !own(ITEMS, id) || !ITEMS[id].coat ? false : !t.arm ? 'ต้องถืออาวุธก่อน' : holds(t, id) && coat(t, id),
-  set: ({ t }, k, gem) => key(k) && key(gem) ? setSoul(t, k, gem) : null,
+  /** { key: what the thing is called now }. Bare words would mean 'no' (done) */
+  set: ({ t }, k, gem) => { const r = key(k) && key(gem) ? setSoul(t, k, gem) : null; return r ? { key: r } : null; },
   forge: (w, k, boost = null) => { if (!holds(w.t, k) || (boost !== null && !(key(boost) && ITEMS[boost]?.boost)) || !w.near(SMITH, 5.5)) return null; const r = forge(w.t, k, boost, w.rnd); if (r?.ok) { if (plus(r.key) === PEAK) w.cry('plus', r.key); w.tell({ do: 'forge' }); } return r; },
 }, ['forge']);
 /** the page has said nothing for a while: it is hidden, and there the world stands still. Everybody who looks at it says every two seconds where he is; what the browser answers by itself does not count */

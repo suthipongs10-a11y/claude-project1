@@ -156,7 +156,7 @@ export class Arena {
   // ---- what foes throw and draw on the ground
   quakeAt(m, k) { const d = Math.hypot(m.x - this.hero.P.x, m.z - this.hero.P.z); if (d < 18) this.cam.shake = Math.max(this.cam.shake, k * (1 - d / 22)); }
   /** a red circle that goes off after t seconds. keep = it no longer needs whoever drew it */
-  tell(m, x, z, r, t, fn, { keep = false, y = m.y } = {}) { const g = groundAt(x, z, y + 0.6).h, w = { x, y: g, z, r, t: t + 0.05 }, p = { m, x, y: g, z, r, t, fn, keep, w: [w], s: this.vfx.warn(x, g, z, r, t) }; this.warns.push(w); this.plots.push(p); return p; }
+  tell(m, x, z, r, t, fn, { keep = false, y = m.y } = {}) { if (!Number.isFinite(x + z + r + t)) return { m, x: m.x, y: m.y, z: m.z, r, t, fn, keep, w: [], s: {} }; /* a circle that is nowhere would never end: it is not drawn, and nothing comes of it */ const g = groundAt(x, z, y + 0.6).h, w = { x, y: g, z, r, t: t + 0.05 }, p = { m, x, y: g, z, r, t, fn, keep, w: [w], s: this.vfx.warn(x, g, z, r, t) }; this.warns.push(w); this.plots.push(p); return p; }
   /** a lane ahead of a foe that is about to run */
   lane(m, len, half, t) { const s = Math.sin(m.h), c = Math.cos(m.h), V = this.vfx, y = m.y, w = []; for (let d = half; d <= len; d += half * 1.3) w.push({ x: m.x + s * d, y, z: m.z + c * d, r: half, t: t + d / 14, lane: [s, c] }); const S = V.shape({ type: T.WARN, x: m.x + s * len / 2, y: y + 0.09, z: m.z + c * len / 2, w: half, h: len / 2, face: [V.dirR(m.h), V.dirF(m.h)], aura: AURA.foe, life: t + 0.1, a: 0.75, bias: 0.9 }); this.warns.push(...w); this.plots.push({ m, t, w, s: S }); }
   /** the foe was stopped: what it had drawn is gone, unless already on its way */

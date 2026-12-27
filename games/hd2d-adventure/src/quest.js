@@ -48,7 +48,7 @@ export class Quest {
   tell(part) { const r = this.wait > 0 ? null : this.o.act('step', part); if (r) this.heard([r]); }
   /** what became of it: the answers of lessons.js among all those of the errands */
   heard(L) { for (const r of L) { if (!r.lesson) continue; if (r.back || r.quiet) { this.show = ''; if (r.quiet && r.i === PLAY - 1) this.o.done(true); } else if (r.over) this.finish(r); else { this.o.sound.orb(); this.show = ''; } } }
-  finish(r) { const o = this.o, P = o.P; if (this.due) this.o.done(true); this.old = r.i; this.wait = SHOW; this.show = ''; o.sound.chest(); o.vfx.ring(P.x, P.y, P.z, 2, AURA.gold, 0.5); o.vfx.motes(P.x, P.y, P.z, 0.7, AURA.gold, 14, 2.6); o.overlay.text(P.x, P.y + 2.5, P.z, 'สำเร็จ', AURA.gold.css, 1.1); for (const [id, n] of r.things) o.got(id, n); }
+  finish(r) { const o = this.o, P = o.P; if (this.due) this.o.done(true); this.old = r.i; this.wait = SHOW; this.show = ''; o.sound.chest(); o.vfx.ring(P.x, P.y, P.z, 2, AURA.gold, 0.5); o.vfx.motes(P.x, P.y, P.z, 0.7, AURA.gold, 14, 2.6); o.overlay.text(P.x, P.y + 2.5, P.z, 'สำเร็จ', AURA.gold.css, 1.1); for (const [id, n] of r.things) o.got(id, n); if (r.say) o.hud.hint(r.say, 8); }
   /** where the step wants you, nearest first; null = nowhere in particular */
   goal() { const s = this.step, P = this.o.P; if (!s?.at || !this.o.home()) return null; let b = null, bd = 1e9; for (const a of Array.isArray(s.at) ? s.at : [s.at]) { let x, z, y; if (typeof a === 'string') { if (s.parts && !missing(this.o.T(), a)) continue; const f = this.o.folk().find(f => f.name === a); if (!f) continue; ({ x, z, y } = f); } else [x, z] = a; const d = Math.hypot(x - P.x, z - P.z); if (d < bd) { bd = d; b = { x, z, y, d }; } } return b; }
   update(dt) {

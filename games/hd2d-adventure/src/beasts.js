@@ -19,7 +19,7 @@ import { clamp, lerp, angDiff, TAU } from './util.js';
 const R = Math.random, { fire, frost, foe, heal, shadow, venom, earth, silk, wind } = AURA, dir = (m, g) => Math.atan2(g.P.x - m.x, g.P.z - m.z);
 const ahead = (m, d, a = 0) => [m.x + Math.sin(m.h + a) * d, m.z + Math.cos(m.h + a) * d];
 /** where the target will be in t seconds */
-const lead = (g, t = 0.5) => [g.P.x + g.P.vx * t, g.P.z + g.P.vz * t];
+const lead = (g, t = 0.5) => [g.P.x + (g.P.vx || 0) * t, g.P.z + (g.P.vz || 0) * t];
 const around = (x, z, r, a = R() * TAU) => [x + Math.sin(a) * r, z + Math.cos(a) * r];
 
 // ---- shared moves
