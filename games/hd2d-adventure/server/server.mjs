@@ -10,6 +10,7 @@ import { Files } from './files.mjs';
 import { Hall } from './hall.mjs';
 import { Accounts, No } from './accounts.mjs';
 import { Realm } from './realm.mjs';
+import { Game } from './hero.mjs';
 import { greet, refuse } from './ws.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), BODY = 524288, SMALL = 4096;
@@ -22,7 +23,8 @@ export async function start(o = {}) {
   fs.mkdirSync(o.data, { recursive: true, mode: 0o750 }); const files = new Files(path.resolve(o.root), log); await files.open();
   const tally = new Tally(), accounts = new Accounts({ dir: path.resolve(o.data), tally, log, joins: o.joins, ...o.accounts }), key = await accounts.open();
   const realm = await new Realm({ dir: path.resolve(o.data), accounts, log, touch: ids => { const S = new Set(ids); hall.touch(by => S.has(realm.id(by))); } }).open();
-  const hall = new Hall({ badge: by => realm.badge(by), max: o.max, house: o.house, secret: key, build: files.build, log, who: async t => (await accounts.who(t))?.q.name || null, ...o.hall });
+  const game = new Game({ accounts, realm, log, hall: () => hall, ...o.game });
+  const hall = new Hall({ game, badge: by => realm.badge(by), max: o.max, house: o.house, secret: key, build: files.build, log, who: async t => { const w = await accounts.who(t); return w && { id: w.id, name: w.q.name, guest: !!w.q.guest }; }, ...o.hall });
   const own = new Set(o.origins.map(s => s.trim().toLowerCase().replace(/\/+$/, '')).filter(Boolean)); let ending = false, reading = 0;
 
   /** the page that asks must be ours: its origin is the name it was called by, or one of the list */
@@ -46,14 +48,15 @@ export async function start(o = {}) {
   const often = (w, k, n) => { const wait = tally.hit(`${k}:${w.id}`, n, 60e3); if (wait) throw new No(429, 'slow', 'กดถี่เกินไป รอสักครู่', { wait }); };
   const API = {
     '/api/guild': { POST: async (req, ip, w) => { often(w, 'g', 60); return realm.guild(w, await body(req, SMALL)); }, key: true }, '/api/market': { POST: async (req, ip, w) => { often(w, 'm', 90); return realm.market(w, await body(req, 16384)); }, key: true }, '/api/crest': { GET: async req => realm.crests(req.url) },
-    '/api/join': { POST: async (req, ip) => accounts.join(await body(req, SMALL), ip) }, '/api/login': { POST: async (req, ip) => accounts.login(await body(req, SMALL), ip) },
+    '/api/guest': { POST: async (req, ip) => { await body(req, SMALL); return accounts.guest(ip); } }, '/api/join': { POST: async (req, ip) => { const b = await body(req, SMALL), g = await bearer(req); if (g?.q.guest) await game.part(g.id); return accounts.join(b, ip, g); } }, '/api/login': { POST: async (req, ip) => accounts.login(await body(req, SMALL), ip) },
     '/api/logout': { POST: async (req, ip, w) => accounts.logout(w), key: true }, '/api/pass': { POST: async (req, ip, w) => { const r = await accounts.pass(w, await body(req, SMALL), ip); /* open lines of this account come back, and only with a key that still fits */ for (const p of hall.people.values()) if (p.by === w.q.name) p.line?.wire.close(1012, 'new password'); return r; }, key: true },
     '/api/save': { GET: async (req, ip, w) => accounts.load(w), PUT: async (req, ip, w) => { const wait = tally.hit(`s:${w.id}`, 60, 60e3); if (wait) throw new No(429, 'slow', 'บันทึกถี่เกินไป', { wait }); return accounts.store(w, await body(req, BODY)); }, key: true } };
+  const bearer = req => { const m = /^Bearer ([\w.-]{1,120})$/.exec(req.headers.authorization || ''); return m && accounts.who(m[1]); };
   async function api(req, res, url) {
     try {
       const A = Object.hasOwn(API, url) && API[url]; if (!A) throw new No(404, 'none', 'ไม่มีคำสั่งนี้'); const f = /^[A-Z]+$/.test(req.method) && Object.hasOwn(A, req.method) && A[req.method]; if (!f) throw new No(405, 'method', 'ไม่มีคำสั่งนี้'); const ip = address(req, o.proxy), wait = tally.hit(`a:${house(ip)}`, 240 * (local(ip) ? 25 : 1), 60e3); if (wait) throw new No(429, 'slow', 'ถี่เกินไป รอสักครู่', { wait });
       /* another page cannot use a visitor's browser to try names and passwords here */ if (req.method !== 'GET') { if (req.headers.origin !== undefined && !ours(req)) throw new No(403, 'origin', 'เปิดจากหน้าเว็บอื่นไม่ได้'); if (url !== '/api/logout' && !/^application\/json\s*(;|$)/i.test(req.headers['content-type'] || '')) throw new No(415, 'type', 'รูปแบบข้อมูลไม่ถูกต้อง'); } if (/^(cross-site|same-site)$/.test(req.headers['sec-fetch-site'] || '') && !ours(req)) throw new No(403, 'origin', 'เปิดจากหน้าเว็บอื่นไม่ได้');
-      let w = null; if (A.key) { const m = /^Bearer ([\w.-]{1,120})$/.exec(req.headers.authorization || ''); w = m && await accounts.who(m[1]); if (!w) throw new No(401, 'token', 'ต้องเข้าสู่ระบบใหม่'); } const r = await f(req, ip, w); json(res, 200, { ok: true, ...r });
+      let w = null; if (A.key) { w = await bearer(req); if (!w) throw new No(401, 'token', 'ต้องเข้าสู่ระบบใหม่'); } const r = await f(req, ip, w); json(res, 200, { ok: true, ...r });
     } catch (e) { const no = e instanceof No ? e : null; if (!no) log(`api ${req.method} ${url}: ${e.code || ''} ${e.stack}`); if (res.headersSent || res.destroyed) return; /* what is still coming is not wanted */ const cut = !req.complete; json(res, no?.status || 500, { ok: false, code: no?.code || 'error', why: no?.why || 'เซิร์ฟเวอร์มีปัญหา ข้อมูลเดิมยังอยู่ครบ ลองใหม่อีกครั้ง', ...no?.more }, { ...(no?.more?.wait && { 'Retry-After': no.more.wait }), ...(cut && { Connection: 'close' }) }); if (cut) { req.resume(); setTimeout(() => req.socket?.destroy(), 1000).unref(); } } }
 
   const server = http.createServer({ headersTimeout: 15000, requestTimeout: 60000, connectionsCheckingInterval: 5000, keepAliveTimeout: 75000, maxHeaderSize: 16384, ...o.http }, (req, res) => {
@@ -63,11 +66,11 @@ export async function start(o = {}) {
   /* without a proxy in front, one address cannot take all the places */ const doors = new Map(); server.on('connection', s => { const a = house(plain(s.remoteAddress)); if (local(a) || o.proxy === 'private') return; const n = (doors.get(a) || 0) + 1; if (n > o.house * 3) return s.destroy(); doors.set(a, n); s.on('close', () => { const n = doors.get(a) - 1; if (n > 0) doors.set(a, n); else doors.delete(a); }); });
   server.on('upgrade', (req, socket, head) => { socket.on('error', () => { }); try { if (req.url.split('?', 1)[0] !== '/ws') return refuse(socket, 404, 'Not Found'); if (ending) return refuse(socket, 503, 'Service Unavailable'); if (!ours(req)) return refuse(socket, 403, 'Forbidden'); const ip = address(req, o.proxy); if (tally.hit(`w:${house(ip)}`, 60 * (local(ip) ? 25 : 1), 60e3)) return refuse(socket, 429, 'Too Many Requests'); if (greet(req, socket)) hall.enter(socket, head, ip); } catch (e) { log('upgrade: ' + e.stack); socket.destroy(); } });
   await new Promise((ok, no) => { server.once('error', no); server.listen(o.port, o.host, ok); }); const port = server.address().port; log(`phasai ${o.version} (${files.build}) on http://${o.host}:${port} data ${path.resolve(o.data)} accounts ${accounts.count}`); files.warm().catch(e => log('warm: ' + e.message));
-  let last = 0; const tell = setInterval(() => { tally.sweep(); if (hall.n !== last) log(`${last = hall.n} online`); }, 300000); tell.unref();
+  let last = 0; const old = setInterval(() => accounts.sweep().catch(e => log('sweep: ' + e.message)), 6 * 36e5); old.unref(); const tell = setInterval(() => { tally.sweep(); if (hall.n !== last) log(`${last = hall.n} online`); }, 300000); tell.unref();
 
   /** everything that has begun is finished, everybody is told to come back */
-  let over = null; const stop = () => over ||= (async () => { ending = true; clearInterval(tell); hall.close(); const shut = new Promise(r => server.close(r)); server.closeIdleConnections?.(); const late = setTimeout(() => server.closeAllConnections?.(), o.grace); await shut; clearTimeout(late); await realm.close(); await accounts.close(); log('stopped'); })();
-  return { port, server, hall, accounts, realm, files, stop, log };
+  let over = null; const stop = () => over ||= (async () => { ending = true; clearInterval(tell); clearInterval(old); await game.close(); hall.close(); const shut = new Promise(r => server.close(r)); server.closeIdleConnections?.(); const late = setTimeout(() => server.closeAllConnections?.(), o.grace); await shut; clearTimeout(late); await realm.close(); await accounts.close(); log('stopped'); })();
+  return { port, server, hall, game, accounts, realm, files, stop, log };
 }
 
 const main = process.argv[1] && fs.realpathSync(process.argv[1]) === fileURLToPath(import.meta.url);

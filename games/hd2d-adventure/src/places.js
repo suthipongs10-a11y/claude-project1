@@ -1,0 +1,74 @@
+// Where everything stands that belongs to a place and not to a player: who lives where, where one arrives, which foes are at home in which spot and when they
+// are back. Numbers and names only: the pages build the world from it, and the game's own server (server/) looks up in the same tables who is close to whom.
+import { REALMS, FAR, S } from './realms.js';
+import { spotsOf } from './minis.js';
+
+export const SPAWN = [-109.8, -10.5]; // on the road, facing the city gate
+export const SQUARE = [-114.4, -36.2]; // by the fountain, where the teachers are
+// the river land, 1 to 10: the field before the city first, then west and south, then the island. [kind, x, z, how many, level]
+export const CAMPS = [['slime', -97, -1, 3, 1], ['slime', -119, 5, 3, 1], ['boar', -80, 30, 3], ['boar', -102, 41, 2], ['wasp', -131, -5, 3], ['wasp', -76, 4, 3], ['goblin', -149, 2, 3], ['goblin', -118, 33, 3, 6],
+  ['slime', 3, 0, 3, 2], ['slime', 0, 24, 3, 2], ['wasp', -8, -9, 3], ['crab', -6, 47, 4], ['goblin', -26, -29, 3], ['shade', 3, -10, 2], ['shade', -29, -3, 3], ['shade', -14, 32, 3], ['shade', 30, -4, 2], ['shade', -4, -32, 3], ['shade', -34, -48, 3]], KING = { kind: 'king', x: -144, z: 32 }, GOLEM = [[1, -4], [-128, -3]];
+
+/** where the crystals stand, and where you arrive */
+export const WARPS = [{ id: 'gate', name: 'หน้าประตูเมือง', x: -114.4, z: -9.6, to: [-111.6, -8.6] }, { id: 'square', name: 'ลานน้ำพุ', x: -116.2, z: -36.6, to: [-114.4, -36.2] }, { id: 'isle', name: 'แดนผาสายน้ำ', x: -4.6, z: 5.2, to: [-2.6, 5.6] }];
+/** the way round something, as a loop of points */
+const ring = (x, z, r, a0) => Array.from({ length: 10 }, (_, i) => [x + Math.cos(a0 + i * Math.PI / 5) * r, z + Math.sin(a0 + i * Math.PI / 5) * r]);
+export const FOLK = [
+  // six teachers behind the fountain, one for every class a traveller can grow into
+  { x: -115.0, z: -47.6, h: 0.35, name: 'ครูนักดาบ', sheet: 'hero', au: 'frost', show: ['slashA', 'slashB', 'slashC'], say: 'นักดาบฟันต่อเนื่องระยะประชิด HP สูงที่สุด เลือกอาชีพกับพวกเราได้ตั้งแต่เลเวล 10' },
+  { x: -112.6, z: -49.3, h: 0.15, name: 'ครูนักเวทย์', sheet: 'mage', au: 'fire', far: 'cast', show: ['castA', 'castB', 'castC'], say: 'นักเวทย์ร่ายจากระยะไกล ระเบิดเป็นวงกว้าง ใช้ได้ทั้งไฟ น้ำแข็ง และสายฟ้า' },
+  { x: -110.0, z: -50.0, h: 0, name: 'ครูนักบวช', sheet: 'priest', au: 'holy', far: 'beam', show: ['castA', 'castB', 'castC'], say: 'นักบวชเรียกแสงลงใส่ศัตรู รักษาและกางโล่ให้ทั้งทีม ไปไหนใครก็อยากได้ไปด้วย' },
+  { x: -107.4, z: -49.3, h: -0.15, name: 'ครูนักธนู', sheet: 'archer', au: 'wind', far: 'dart', show: ['shoot'], say: 'นักธนูยิงไวและยิงไกลที่สุด ศัตรูยังไม่ทันถึงตัวก็ล้มแล้ว' },
+  { x: -102.7, z: -45.0, h: -0.55, name: 'ครูพ่อค้า', sheet: 'merchant', au: 'fire', show: ['slashA', 'slashB', 'slashC'], say: 'พ่อค้าทุบหนักและตั้งร้านขายของได้ ถึงขั้นแบล็กสมิธเมื่อไหร่ก็สร้างอาวุธเองได้เลย' },
+  { x: -105.0, z: -47.6, h: -0.35, name: 'ครูนักฆ่า', sheet: 'assassin', au: 'shadow', show: ['stabA', 'stabB', 'stabC'], say: 'นักฆ่าแทงรัว แล้ววาร์ปไปโผล่ข้างหลัง ถ้าใจร้อนอาชีพนี้เหมาะกับเจ้า' },
+  { x: -112.35, z: -23.3, h: 0, name: 'ทหารยาม', sheet: 'folk', who: 'guard', say: 'ยินดีต้อนรับสู่เมืองธารศิลา ในกำแพงไม่มีมอนสเตอร์ พักให้เต็มที่' },
+  { x: -107.65, z: -23.3, h: 0, name: 'ทหารยาม', sheet: 'folk', who: 'guard', say: 'บันไดด้านในประตูขึ้นไปบนกำแพงได้ เห็นทั้งทุ่งเลย' },
+  { x: -119.5, z: -34.2, h: 3.14, name: 'แม่ค้าผลไม้', sheet: 'mage', say: 'แอปเปิลจากทุ่งกังหันวันนี้หวานมาก ร้านยังไม่เปิดขายนะ' },
+  { x: -105.4, z: -39.6, h: 0.6, name: 'นักบวชประจำเมือง', sheet: 'priest', say: 'SP หมดเมื่อไร ตีธรรมดาหรือกลับมาพักในเมือง จะฟื้นเร็วขึ้น' },
+  { x: -112.6, z: -54.6, h: 0.2, name: 'ยามประตูใน', sheet: 'hero', dress: { tunic: [0.30, 0.42, 1.1], scarf: [0.9, 0.72, 0.25], hair: [0.3, 0.3, 0.34] }, say: 'เขตปราสาทยังไม่เปิดให้เข้า' },
+  { x: -100.3, z: -42.2, h: -1.4, name: 'พรานป่า', sheet: 'archer', say: 'ฝูงก๊อบลินอยู่ทางตะวันตกของทุ่ง ไปกันหลายคนจะปลอดภัยกว่า' },
+  { x: -118.4, z: -38.7, h: 0.5, name: 'ปราชญ์นักเดินทาง', sheet: 'folk', who: 'elder', say: 'เปิดแผนที่แล้วเลือกดินแดนด้านบนได้เลย ป่าเห็ดพันปีเริ่มที่เลเวล 11 สุสานจันทร์ดับโหดสุด' },
+  { x: -100.6, z: -34.3, h: 3.14, name: 'ช่างตีเหล็ก', sheet: 'folk', who: 'smith', say: 'เลขเลเวลมอนสเตอร์สีส้มคือเก่งกว่าเรา สีแดงคืออย่าเพิ่งไปแหย่' },
+  { x: -99.6, z: -47.5, h: -0.35, name: 'ช่างเสื้อแพรพลอย', sheet: 'stylist', say: 'ปีกคู่ใหม่ ลองสวมฟรี หมวกแฟชั่นก็เพิ่งเข้าร้านครบ 20 ใบเลยค่ะ' },
+  { x: -117.4, z: -44.3, h: 0.5, name: 'ป้าขายผัก', sheet: 'folk', who: 'lady', say: 'เห็นวงแดงบนพื้นเมื่อไร กดพุ่งหลบออกมาก่อนนะลูก' },
+  { x: -114.8, z: -42, h: 0, name: 'เจ้าหนูต้นน้ำ', sheet: 'folk', who: 'kid', route: ring(-110, -42, 4.9, 0), say: 'ราชาสไลม์ตัวเบ้อเริ่มอยู่ทุ่งตะวันตก หนูเห็นมากับตา' },
+  { x: -113.6, z: -38.4, h: 0, name: 'น้องใบบัว', sheet: 'folk', who: 'girl', route: ring(-110, -42, 4.9, 1.1), say: 'เจ้าขนฟูวิ่งเร็วกว่าพี่ชายอีก' },
+  { x: -104, z: -46, h: 0, name: 'เจ้าขนฟู', sheet: 'folk', who: 'dog', route: [[-104, -46], [-103.6, -39.6], [-106.4, -36.2], [-103.4, -41.8]], say: 'โฮ่ง' },
+  { x: -104.8, z: -12.3, h: -0.6, name: 'ลุงชื่น', sheet: 'folk', who: 'farmer', say: 'ขี่สัตว์ได้ทุกอาชีพนะ ขอแค่มันไว้ใจเรา' },
+  { x: -108.4, z: -12.6, h: 0, name: 'ยามเดินตรวจ', sheet: 'folk', who: 'guard', route: [[-108.5, -12.4], [-108.5, -21], [-111.4, -21], [-111.4, -12.4]], say: 'หมูป่าถูขาหน้าเมื่อไร มันจะพุ่งชน หลบให้มันชนหินมันจะมึน' },
+  { x: -88.2, z: 26.6, h: -0.6, name: 'ลุงชาวไร่', sheet: 'folk', who: 'farmer', act: 'work', say: 'หมูป่าลงมากินไร่อีกแล้ว ช่วยไล่ไปที' },
+  { x: -91.6, z: 25.4, h: 1, name: 'แม่ไก่', sheet: 'folk', who: 'hen', route: [[-91.6, 25.4], [-92.6, 27.2], [-90.8, 28]], say: 'กุ๊ก กุ๊ก' },
+  { x: -87.4, z: 28.9, h: 2, name: 'ไก่น้อย', sheet: 'folk', who: 'hen', route: [[-87.4, 28.9], [-89.2, 29.4], [-88.4, 27.9]], say: 'จิ๊บ' },
+  { x: -97.0, z: -42.9, h: -0.5, name: 'ผู้ดูแลคลัง', sheet: 'keeper', say: 'ฝากของไว้กับเราได้ทุกแมพ ของในคลังไม่หายและไม่ถูกขายพลาดแน่นอน' },
+  { x: -121.5, z: -43.9, h: 0.3, name: 'เสมียนตลาดกลาง', sheet: 'folk', who: 'lady', say: 'ฝากของขายไว้ที่ตลาดกลางได้เลยค่ะ ออกจากเกมไปนอนแล้วของก็ยังขายอยู่' },
+  { x: -122.2, z: -38.3, h: 0.5, name: 'นายทะเบียนกิลด์', sheet: 'folk', who: 'guard', say: 'อยากตั้งกิลด์ต้องเลเวล 15 ขึ้นไป ตราของกิลด์จะขึ้นบนผืนธงด้านหลังข้านี่แหละ' },
+  { x: -7.6, z: 7.6, h: 0.9, name: 'หมอยาสมุนไพร', sheet: 'folk', who: 'lady', say: 'ปูที่ชายหาดใต้หดกระดองเมื่อไร ตีไปก็แทบไม่เข้า รอให้มันโผล่ก่อน' },
+];
+
+/** who lives there. x, z are local metres; who = which figure of the folk sheet; route = where they walk */
+export const CAMPERS = {
+  forest: [{ x: -13.6, z: 40.4, h: 0.6, name: 'พรานเฒ่า', sheet: 'folk', who: 'elder', say: 'เห็ดเดินได้จะพ่นสปอร์พิษ เห็นวงแดงให้รีบเดินออก อย่ายืนแช่' }, { x: -7.2, z: 43.4, h: -0.6, name: 'คนเก็บเห็ด', sheet: 'folk', who: 'lady', say: 'แมงมุมชอบอยู่บนชั้นผาทางเหนือ ใยของมันทำให้เดินช้าลง' }, { x: -8, z: 36.4, h: 0, name: 'ทหารลาดตระเวน', sheet: 'folk', who: 'guard', route: [[-14, 35.6], [-4.4, 35.4], [-2.6, 40]], say: 'ผู้เฒ่าแห่งพงไพรอยู่บนลานเหนือน้ำตก เลเวลสัก 18 ค่อยขึ้นไป' }, { x: -11, z: 45.6, h: 0.4, name: 'เจ้าด่าง', sheet: 'folk', who: 'dog', route: [[-13, 45.4], [-6, 46], [-4.6, 42.4]], say: 'โฮ่ง!' }],
+  desert: [{ x: -32.4, z: 43.6, h: 0.3, name: 'พ่อค้าคาราวาน', sheet: 'folk', who: 'smith', say: 'แมงป่องชูหางเมื่อไร พุ่งหลบไปด้านข้างได้เลย' }, { x: -26.6, z: 41.8, h: -0.5, name: 'หญิงโอเอซิส', sheet: 'folk', who: 'lady', say: 'ในวิหารมีมัมมี่เฝ้าหีบสมบัติอยู่ ผ้าพันของมันเหวี่ยงได้ไกลมาก' }, { x: -34.8, z: 37.4, h: 0.9, name: 'นักโบราณคดี', sheet: 'folk', who: 'elder', say: 'หลุมทรายทางตะวันออกคือรังของราชันหนอน พื้นสั่นเมื่อไรให้วิ่ง' }, { x: -25, z: 45, h: 0, name: 'ไก่ทะเลทราย', sheet: 'folk', who: 'hen', route: [[-27, 46], [-23.6, 44], [-24, 47]], say: 'กุ๊ก กุ๊ก' }],
+  snow: [{ x: -2.6, z: 43.4, h: 0.9, name: 'ผู้ใหญ่บ้าน', sheet: 'folk', who: 'elder', say: 'เส้นทางไต่ขึ้นสี่ชั้น หมาป่าอยู่ล่างสุด แมมมอธอยู่บนยอด' }, { x: 6, z: 47.4, h: -0.4, name: 'ช่างไม้', sheet: 'folk', who: 'farmer', act: 'work', say: 'เวลาหมาป่าหอน มันกำลังเรียกพวก จัดการตัวที่หอนก่อน' }, { x: 1, z: 46.4, h: 0, name: 'หนูน้ำแข็ง', sheet: 'folk', who: 'girl', route: [[-1, 47.4], [4, 46.6], [5.4, 42], [0, 40.6]], say: 'บนทะเลสาบน้ำแข็งเดินได้นะ หนูลองมาแล้ว!' }, { x: 4.6, z: 38.4, h: 0, name: 'ยามหมู่บ้าน', sheet: 'folk', who: 'guard', route: [[-3, 37.6], [6, 37.8]], say: 'เยติขว้างก้อนหิมะไกลมาก เข้าไปใกล้ ๆ จะปลอดภัยกว่า' }],
+  volcano: [{ x: 23.4, z: 45.4, h: 0.5, name: 'ช่างตีเหล็ก', sheet: 'folk', who: 'smith', act: 'work', say: 'ไฟของที่นี่ตีเหล็กได้ดีที่สุดในแผ่นดิน แต่อย่าตกลาวาล่ะ' }, { x: 28.6, z: 38.2, h: -0.3, name: 'นักสำรวจ', sheet: 'folk', who: 'lady', say: 'เต่าภูเขาไฟหดหัวเมื่อไร ตีไปก็ไม่เข้า รอให้มันโผล่ก่อน' }, { x: 22.6, z: 36.4, h: 0, name: 'ทหารหน้าด่าน', sheet: 'folk', who: 'guard', route: [[19.6, 38], [24, 34.6], [29.4, 35.4]], say: 'มังกรบินขึ้นเมื่อไร ดูวงแดงบนพื้นให้ดี มันจะทิ้งตัวลงตรงนั้น' }],
+  graveyard: [{ x: 3, z: 45.2, h: 0.6, name: 'คนเฝ้าสุสาน', sheet: 'folk', who: 'elder', say: 'โครงกระดูกล้มแล้วลุกได้อีกครั้งหนึ่ง อย่าเพิ่งหันหลังให้มัน' }, { x: 9, z: 40, h: -0.4, name: 'แม่ชีจันทร์', sheet: 'priest', say: 'วิญญาณจะหายตัวไปโผล่ด้านหลัง ฟังเสียงกรีดร้องให้ดี' }, { x: 1.6, z: 37.4, h: 0, name: 'อัศวินผู้รอดชีวิต', sheet: 'folk', who: 'guard', say: 'ราชาลิชเรียกกองทัพได้ไม่จบสิ้น ถ้าเลเวลไม่ถึง 50 อย่าเพิ่งเข้าไป' }],
+};
+for (const p of FAR) CAMPERS[p.id] = p.folk;
+/** the storehouse has somebody in every camp: where he stands */
+export const KEEPER = { forest: [-61.8, 33.7], desert: [-71.9, 33.5], snow: [-50.6, 35.1], volcano: [-31, 35], graveyard: [-44.7, 35.1], bamboo: [-93.1, 30.5], webs: [-60.6, 33.9], ossuary: [-47.9, 34.1], crimson: [-79.8, 39.5] };
+
+/** the rhythm of the wild, in seconds and metres: when the next one of a camp comes, a boss, the golem; from how near and up to how far they are there */
+export const WILD = { camp: 17, boss: 90, golem: 130, first: 60, kills: 55, kills0: 12, see: 52, lose: 64, seeGreat: 56, loseGreat: 78, crowd: 7, wake: 20 };
+/** the foes of a land: camps [[kind, x, z, how many, level?]], the lairs of the great ones, the places of the golem */
+export const wildOf = id => { const R = REALMS[id]; return { camps: R ? R.mobs : CAMPS, lairs: [R ? R.boss : KING, ...spotsOf(id)], ...(R ? {} : { golemAt: GOLEM }) }; };
+export const isLand = id => id === 'home' || Object.hasOwn(REALMS, id);
+export const warpsOf = id => REALMS[id]?.warps || WARPS;
+/** where one arrives who comes from another land */
+export const arrive = id => id === 'home' ? SPAWN : REALMS[id].warps[0].to;
+/** the chest of a land */
+export const chestOf = id => id === 'home' ? [-22.8, -3.4] : REALMS[id].chest;
+const lists = new Map();
+/** everybody who lives in a land: [{ name, x, z, route? }] in the metres of the world */
+export const folkOf = id => { let L = lists.get(id); if (!L) lists.set(id, L = id === 'home' ? FOLK : !Object.hasOwn(REALMS, id) ? [] : [...(KEEPER[id] ? [{ name: 'ผู้ดูแลคลัง', x: KEEPER[id][0], z: KEEPER[id][1] }] : []), ...CAMPERS[id].map(f => ({ ...f, x: f.x + S, route: f.route?.map(([x, z]) => [x + S, z]) }))]); return L; };
+/** how far (x, z) is from the townsman of that name, or from the nearest one whose name fits; 1e9 = he does not live here */
+export const farFrom = (id, name, x, z) => { let d = 1e9; for (const f of folkOf(id)) if (typeof name === 'string' ? f.name === name : name.test(f.name)) for (const [a, b] of [[f.x, f.z], ...(f.route || [])]) d = Math.min(d, Math.hypot(a - x, b - z)); return d; };

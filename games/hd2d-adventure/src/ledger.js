@@ -17,3 +17,5 @@ export function mark(t, why = '', who = '') {
 export const tellOf = (t, e) => { const b = books.get(t); if (b) write(b, { why: '', who: '', got: {}, lost: {}, gold: 0, ...e }); };
 /** the entries since the last time */
 export function news(t) { const b = books.get(t); if (!b) return []; mark(t); const L = b.out; if (L.length) b.out = []; return L.filter(e => e.gold || Object.keys(e.got).length || Object.keys(e.lost).length); }
+/** the server has said what changed and why (E = its own entries): they are written down as they are, and what the bag looks like now is no news any more */
+export function rebase(t, E = []) { const b = books.get(t); if (!b) return; for (const e of E) write(b, { why: e.why || '', who: e.who || '', got: { ...e.got }, lost: { ...e.lost }, gold: e.gold || 0 }); b.was = page(t); }

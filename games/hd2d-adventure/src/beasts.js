@@ -9,7 +9,7 @@
 // interrupted by light blows), hp [..] (once each time health falls below), p (how fond it is of it), shy (no attack: a calm one may do it too).
 //   go(m, g) = it begins   hit(m, g) = it lands   run(m, dt, u, g) = it goes on; true = done early
 // g = the target: { x, z, dx, dz, d, dy, P }. All danger is shown as red circles first: m.tell(x, z, r, t, fn).
-import { AURA } from './vfx.js';
+import { AURA } from './kinds.js';
 import { heightAt } from './map.js';
 import { toil } from './jobs.js';
 import { FAR } from './realms.js';

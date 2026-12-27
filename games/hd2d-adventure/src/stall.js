@@ -9,7 +9,7 @@ import { isSmith } from './craft.js';
 import { Builder, mat, SOLID, colliders, features } from './props.js';
 import { withShadow, material, loadTexture, U, SUN } from './shading.js';
 import { heightAt, waterAt, inTown, REALMS, X0, Z0, SX, SZ } from './map.js';
-import { WARPS } from './town.js';
+import { WARPS } from './places.js';
 import { indexColliders, groundAt } from './player.js';
 import { Sprite, PX } from './sprite.js';
 import { AURA } from './vfx.js';

@@ -4,25 +4,10 @@
 import * as THREE from 'three';
 import { material, ADD_BLEND, U } from './shading.js';
 import { clamp, lerp, TAU } from './util.js';
+import { AURA } from './kinds.js';
 import { T, Matter, ROWS, rampTexture, shock, furrow, erupt } from './matter.js';
-export { T }; export { cross, rock, stuck, bird, wings, crumb, sprout, coin, sledge, cart, orb, heart, twinkle } from './matter.js';
+export { T }; export { AURA }; export { cross, rock, stuck, bird, wings, crumb, sprout, coin, sledge, cart, orb, heart, twinkle } from './matter.js';
 
-export const AURA = {
-  fire: { id: 'fire', i: 0, name: 'เพลิง', c: [2.8, 0.36, 0.03], hot: [2.7, 1.15, 0.24], css: '#ff8b3d' },
-  frost: { id: 'frost', i: 1, name: 'วารี', c: [0.06, 0.92, 2.9], hot: [0.75, 2.0, 2.8], css: '#5fcbff' },
-  storm: { id: 'storm', i: 2, name: 'อัสนี', c: [1.15, 0.20, 3.0], hot: [1.9, 1.2, 3.0], css: '#b78cff' },
-  foe: { id: 'foe', i: 3, c: [2.6, 0.10, 0.30], hot: [2.6, 1.0, 0.9], css: '#ff4a63' },
-  gold: { id: 'gold', i: 4, c: [2.5, 1.45, 0.28], hot: [2.7, 2.3, 1.3], css: '#ffd76a' },
-  heal: { id: 'heal', i: 5, c: [0.35, 2.3, 0.75], hot: [1.4, 2.7, 1.6], css: '#7dffa8' },
-  wind: { id: 'wind', i: 8, name: 'วายุ', c: [0.16, 2.0, 0.95], hot: [1.3, 2.7, 1.7], css: '#7df0b0' },
-  holy: { id: 'holy', i: 9, name: 'แสงเทพ', c: [2.5, 1.18, 0.14], hot: [2.7, 1.95, 0.80], css: '#ffd76a' },
-  shadow: { id: 'shadow', i: 10, name: 'เงา', c: [1.5, 0.08, 1.42], hot: [2.5, 0.75, 2.2], css: '#ee84e4' },
-  // what only monsters use: poison, stones and roots, threads and bandages
-  venom: { id: 'venom', name: 'พิษ', i: 12, c: [1.05, 1.75, 0.08], hot: [2.0, 2.5, 0.7], css: '#cde84a' },
-  earth: { id: 'earth', name: 'ดิน', i: 6, dull: true, c: [1.45, 0.86, 0.34], hot: [2.0, 1.55, 0.85], css: '#f0c078' },
-  wood: { id: 'wood', i: 6, dull: true /* no element: leaves no mark on a foe */, c: [1.25, 0.92, 0.50], hot: [1.8, 1.6, 1.2], css: '#ffd9a0' },
-  silk: { id: 'silk', i: 7, c: [0.95, 1.05, 1.15], hot: [1.5, 1.6, 1.7], css: '#e6f0ff' },
-};
 const quiet = new Map(), STEEL = [0.62, 0.70, 0.80];
 /** the same aura with most of its colour taken out: a normal attack, where the steel shows more than the element */
 export const plain = au => { let q = quiet.get(au); if (!q) quiet.set(au, q = { ...au, c: au.c.map((v, i) => v * 0.60 + STEEL[i] * 0.42), hot: au.hot.map((v, i) => v * 0.62 + STEEL[i] * 0.80) }); return q; };

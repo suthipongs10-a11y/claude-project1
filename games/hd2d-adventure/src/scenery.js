@@ -6,6 +6,7 @@ import { heightAt as H, sample, world, waterAt, inland } from './map.js';
 import { Builder, toolsFor, layProps, mat } from './props.js';
 import { mason } from './town.js';
 import { rng, lerp, clamp, TAU } from './util.js';
+import { CAMPERS as FOLK, KEEPER } from './places.js';
 
 const WOOD = '#a08a74', DARKW = '#6f5a48', IRON = '#33302e', GOLD = '#e0b04a';
 
@@ -99,14 +100,3 @@ export function buildScenery(scene, runs, D) {
   feet(runs); lips(); layProps(scene, b); void clamp; void quad; void face;
 }
 
-/** who lives there. x, z are local metres; who = which figure of the folk sheet; route = where they walk */
-const FOLK = {
-  forest: [{ x: -13.6, z: 40.4, h: 0.6, name: 'พรานเฒ่า', sheet: 'folk', who: 'elder', say: 'เห็ดเดินได้จะพ่นสปอร์พิษ เห็นวงแดงให้รีบเดินออก อย่ายืนแช่' }, { x: -7.2, z: 43.4, h: -0.6, name: 'คนเก็บเห็ด', sheet: 'folk', who: 'lady', say: 'แมงมุมชอบอยู่บนชั้นผาทางเหนือ ใยของมันทำให้เดินช้าลง' }, { x: -8, z: 36.4, h: 0, name: 'ทหารลาดตระเวน', sheet: 'folk', who: 'guard', route: [[-14, 35.6], [-4.4, 35.4], [-2.6, 40]], say: 'ผู้เฒ่าแห่งพงไพรอยู่บนลานเหนือน้ำตก เลเวลสัก 18 ค่อยขึ้นไป' }, { x: -11, z: 45.6, h: 0.4, name: 'เจ้าด่าง', sheet: 'folk', who: 'dog', route: [[-13, 45.4], [-6, 46], [-4.6, 42.4]], say: 'โฮ่ง!' }],
-  desert: [{ x: -32.4, z: 43.6, h: 0.3, name: 'พ่อค้าคาราวาน', sheet: 'folk', who: 'smith', say: 'แมงป่องชูหางเมื่อไร พุ่งหลบไปด้านข้างได้เลย' }, { x: -26.6, z: 41.8, h: -0.5, name: 'หญิงโอเอซิส', sheet: 'folk', who: 'lady', say: 'ในวิหารมีมัมมี่เฝ้าหีบสมบัติอยู่ ผ้าพันของมันเหวี่ยงได้ไกลมาก' }, { x: -34.8, z: 37.4, h: 0.9, name: 'นักโบราณคดี', sheet: 'folk', who: 'elder', say: 'หลุมทรายทางตะวันออกคือรังของราชันหนอน พื้นสั่นเมื่อไรให้วิ่ง' }, { x: -25, z: 45, h: 0, name: 'ไก่ทะเลทราย', sheet: 'folk', who: 'hen', route: [[-27, 46], [-23.6, 44], [-24, 47]], say: 'กุ๊ก กุ๊ก' }],
-  snow: [{ x: -2.6, z: 43.4, h: 0.9, name: 'ผู้ใหญ่บ้าน', sheet: 'folk', who: 'elder', say: 'เส้นทางไต่ขึ้นสี่ชั้น หมาป่าอยู่ล่างสุด แมมมอธอยู่บนยอด' }, { x: 6, z: 47.4, h: -0.4, name: 'ช่างไม้', sheet: 'folk', who: 'farmer', act: 'work', say: 'เวลาหมาป่าหอน มันกำลังเรียกพวก จัดการตัวที่หอนก่อน' }, { x: 1, z: 46.4, h: 0, name: 'หนูน้ำแข็ง', sheet: 'folk', who: 'girl', route: [[-1, 47.4], [4, 46.6], [5.4, 42], [0, 40.6]], say: 'บนทะเลสาบน้ำแข็งเดินได้นะ หนูลองมาแล้ว!' }, { x: 4.6, z: 38.4, h: 0, name: 'ยามหมู่บ้าน', sheet: 'folk', who: 'guard', route: [[-3, 37.6], [6, 37.8]], say: 'เยติขว้างก้อนหิมะไกลมาก เข้าไปใกล้ ๆ จะปลอดภัยกว่า' }],
-  volcano: [{ x: 23.4, z: 45.4, h: 0.5, name: 'ช่างตีเหล็ก', sheet: 'folk', who: 'smith', act: 'work', say: 'ไฟของที่นี่ตีเหล็กได้ดีที่สุดในแผ่นดิน แต่อย่าตกลาวาล่ะ' }, { x: 28.6, z: 38.2, h: -0.3, name: 'นักสำรวจ', sheet: 'folk', who: 'lady', say: 'เต่าภูเขาไฟหดหัวเมื่อไร ตีไปก็ไม่เข้า รอให้มันโผล่ก่อน' }, { x: 22.6, z: 36.4, h: 0, name: 'ทหารหน้าด่าน', sheet: 'folk', who: 'guard', route: [[19.6, 38], [24, 34.6], [29.4, 35.4]], say: 'มังกรบินขึ้นเมื่อไร ดูวงแดงบนพื้นให้ดี มันจะทิ้งตัวลงตรงนั้น' }],
-  graveyard: [{ x: 3, z: 45.2, h: 0.6, name: 'คนเฝ้าสุสาน', sheet: 'folk', who: 'elder', say: 'โครงกระดูกล้มแล้วลุกได้อีกครั้งหนึ่ง อย่าเพิ่งหันหลังให้มัน' }, { x: 9, z: 40, h: -0.4, name: 'แม่ชีจันทร์', sheet: 'priest', say: 'วิญญาณจะหายตัวไปโผล่ด้านหลัง ฟังเสียงกรีดร้องให้ดี' }, { x: 1.6, z: 37.4, h: 0, name: 'อัศวินผู้รอดชีวิต', sheet: 'folk', who: 'guard', say: 'ราชาลิชเรียกกองทัพได้ไม่จบสิ้น ถ้าเลเวลไม่ถึง 50 อย่าเพิ่งเข้าไป' }],
-};
-for (const p of FAR) FOLK[p.id] = p.folk;
-/** the storehouse has somebody in every camp: where he stands */
-const KEEPER = { forest: [-61.8, 33.7], desert: [-71.9, 33.5], snow: [-50.6, 35.1], volcano: [-31, 35], graveyard: [-44.7, 35.1], bamboo: [-93.1, 30.5], webs: [-60.6, 33.9], ossuary: [-47.9, 34.1], crimson: [-79.8, 39.5] };
