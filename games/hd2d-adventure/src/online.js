@@ -12,7 +12,7 @@
 //   net.patch({key: value or null})      my presence. Merged, kept, and told again after the line broke
 //   net.move(land or null, [x, y, z, heading, code, phase])   as often as you like
 //   net.act('s1', heading)  net.say(text, 'all' | 'land' | 'near') -> {ok} or {ok: false, why}
-//   net.news('soul', 'slime')            what everybody should hear of (heard.js); the others hear 'news' {peer, n: name, k, v}
+//   net.news('soul', 'slime')            what everybody should hear of (deeds.js); the others hear 'news' {peer, n: name, k, v}
 //   net.to([peer, ...], kind, data)      to these pages alone; they hear 'to' {peer: who sent it, k: kind, d: data}
 //
 // The trades (net.js) write into the same presence: v s id name sex job adv lv wear land at busy ask no deal past. Use other names in patch(); where both say

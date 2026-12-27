@@ -7,7 +7,7 @@
 // Keys are explained in wares.js. The level is not in it: whoever asks says at which level.
 import { green, JOBS, JOB, NOVICE, FIRST, TOP, LEGEND, isJob, isWay, wayNo, tree, rank, perks, purse, spent, forget, spread, keepKeys, keepWays, layKeys, usualKeys } from './jobs.js';
 import { WAYS, ARMORY, SUITS, SECOND, suits, armOf } from './ways.js';
-import { ITEMS, IDS, SLOTS, SLOT, base, grade, plus, split, join, item, gives, valid, graded, give, take, all, has, mine, whose, ownArm, adds, fits, wornAt, wings, don, wayArm, wayFor, legendOf, price, SEEN, FULL, RICH } from './wares.js';
+import { ITEMS, IDS, SLOTS, SLOT, base, grade, plus, split, join, item, gives, valid, graded, give, take, all, has, owns, mine, whose, ownArm, adds, fits, wornAt, wings, don, wayArm, wayFor, legendOf, price, SEEN, FULL, RICH } from './wares.js';
 import { BEASTS, dropsOf, rollGrade } from './bestiary.js';
 import { DISHES, dishWords, mealGives } from './food.js';
 import { PETS, PET, TRAIT, YARD, STARS, CLOSE, BONDS, petGives, prune, powerOf } from './pets.js';
@@ -54,7 +54,7 @@ export function roll(t, kind, boss, rnd = Math.random, lv = BEASTS[kind]?.lv || 
     const id = q[0] === '%' ? wayArm(t, +q[1]) : q[0] === '&' ? ARMORY.filter(a => a[3] === +q[1])[Math.min(14, Math.floor(rnd() * 15))][0] : q[0] === '@' ? ownArm(t, +q[1]) : q[0] === '*' ? JOBS[JOB[Math.min(JOB.length - 1, Math.floor(rnd() * JOB.length))]].arms[+q[1] - 1] : q; if (!id) continue;
     if (ITEMS[id].soul) { if (rnd() < SOUL_RATE * part) out.push([id, 1]); continue; } /* the same for everybody, however lucky */
     if (!graded(id)) { if (rnd() < p * luck * (n > 1 ? 1 : part)) { const m = part < 1 && n > 1 ? Math.floor(n * part + rnd()) : n; if (m) out.push([id, m]); } continue; }
-    const first = sure && mine(t, id) && !has(t, id); if (first) t.pity[id] = (t.pity[id] || 0) + 1; if (rnd() < p * luck * part || (first && part >= 1 && t.pity[id] >= sure)) { delete t.pity[id]; out.push([join(id, rollGrade(lv, boss, luck, rnd)), n]); } }
+    const first = sure && mine(t, id) && !owns(t, id); if (first) t.pity[id] = (t.pity[id] || 0) + 1; if (rnd() < p * luck * part || (first && part >= 1 && t.pity[id] >= sure)) { delete t.pity[id]; out.push([join(id, rollGrade(lv, boss, luck, rnd)), n]); } }
   return out; }
 /** one more for the book of monsters */
 export const beaten = (t, kind) => { if (BEASTS[kind]) t.book[kind] = Math.min(999999, (t.book[kind] || 0) + 1); };
@@ -82,7 +82,7 @@ export function revive(q, lv = 1) {
   if (q.woke > 0 && q.woke <= Date.now()) t.woke = Math.floor(q.woke); /* when somebody called himself back to life */ t.gold = whole(q.gold, 0, RICH); const bag = obj(q.bag); for (const key of Object.keys(bag).slice(0, 2000)) if (valid(key)) { const n = whole(bag[key], 0, FULL); if (n) t.bag[key] = n; }
   for (const id of IDS) { const p = whole(q.pity?.[id], 0, 99); if (p) t.pity[id] = p; }
   const T = tree(t); for (const n in T) { const r = whole(q.sk?.[n], 0, T[n].max); if (r && (!T[n].adv || t.adv)) t.sk[n] = r; } keepWays(t, lv); keepKeys(t, q.keys); if (t.job && !t.sk.s1) t.sk.s1 = 1; if (spent(t) > purse(t, lv)) forget(t); if (t.adv && Array.isArray(q.armed)) { const g = [...new Set(q.armed.map(Number))].filter(b => WAYS[t.job][b - 1]); if (g.length) t.armed = g; } if (t.adv && !(q.v >= 8)) t.paths = true; /* told once that there are ways now */ keepAttr(t, q.st, lv);
-  if (t.job && t.gold < ask(JOBS[t.job].arms[0]) && !JOBS[t.job].arms.some(id => has(t, id))) give(t, JOBS[t.job].arms[0]); /* a class is never without its weapon: who cannot pay the smith for a new one finds it in the bag */
+  if (t.job && t.gold < ask(JOBS[t.job].arms[0]) && !JOBS[t.job].arms.some(id => has(t, id) || Object.keys(obj(q.store)).some(k => base(k) === id))) give(t, JOBS[t.job].arms[0]); /* a class is never without its weapon: who cannot pay the smith for a new one finds it in the bag */
   for (const s of SLOTS) if (typeof q[s] === 'string' && fits(q[s], s) && t.bag[q[s]] && !(item(q[s]).wing && wings(t)) && !(s === 'ring2' && base(q[s]) === base(t.ring))) t[s] = q[s];
   if (Array.isArray(q.coat) && own(COATS, q.coat[0])) { const s = Math.min(COAT_SECS, Number(q.coat[1]) || 0); if (s > 0) t.coat = [q.coat[0], s]; } const store = obj(q.store); for (const key of Object.keys(store).slice(0, 2000)) if (valid(key)) { const n = whole(store[key], 0, FULL); if (n) t.store[key] = n; }
   let [i, n] = [whole(q.quest?.[0], 0, 99), whole(q.quest?.[1], 0, 9999)]; if (T0) { if (i > 2) { give(t, 'grass'); give(t, 'wrap'); } if (i === 3) n = 0; i = ERRANDS[Math.min(i, 8)]; } t.quest = [i, n];
@@ -105,7 +105,7 @@ export function choose(t, job, lv) { if (t.job || !isJob(job) || lv < FIRST) ret
 /** the first skill of a way was learned: once for every way the teacher has its first weapon for you. Returns its key, or null */
 export function armed(t, n) { if (!isWay(n) || !t.adv || !rank(t, n)) return null; const b = wayNo(n); if (t.armed?.includes(b)) return null; const id = armOf(WAYS[t.job][b - 1], 1); t.armed = [...(t.armed || []), b]; give(t, id); mark(t, 'gift'); return id; }
 /** level 100 in the greater form: the wings of legend of the class, once for all. Returns their key if they are new */
-export function winged(t, lv) { const id = legendOf(t.job); if (!t.adv || lv < LEGEND || has(t, id)) return null; give(t, id + '.4'); mark(t, 'gift'); return id + '.4'; }
+export function winged(t, lv) { const id = legendOf(t.job); if (!t.adv || lv < LEGEND || owns(t, id)) return null; give(t, id + '.4'); mark(t, 'gift'); return id + '.4'; }
 /** what stands before the name of whoever has come to the very end of a way: { name, css }, or null */
 export const honor = (job, way, lv) => { const W = lv >= TOP && WAYS[job]?.[way - 1]; return W ? { name: W.honor, css: W.css } : null; };
 /** the greater form. Its weapon has to be won */

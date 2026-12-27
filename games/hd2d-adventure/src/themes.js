@@ -1,6 +1,6 @@
 // The light, the ground colours, the water and the weather of each land. Numbers are linear light.
 // `home` holds the values the island has always had; the others start from it.
-import { FAR } from './far.js';
+import { FAR } from './realms.js';
 const home = {
   day: { uSunCol: [3.55, 2.72, 1.72], uSky: [0.42, 0.56, 0.78], uBounce: [0.32, 0.30, 0.17], uFog: [0.52, 0.66, 0.74] },
   night: { uSunCol: [0.36, 0.58, 1.18], uSky: [0.085, 0.14, 0.31], uBounce: [0.04, 0.06, 0.11], uFog: [0.035, 0.07, 0.15] }, dusk: 0,

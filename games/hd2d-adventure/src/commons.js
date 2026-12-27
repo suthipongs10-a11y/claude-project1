@@ -42,7 +42,7 @@ export class Commons {
   post() { this.postT ||= setTimeout(() => { this.postT = 0; const L = this.box.map(q => q.e); this.put({ po: L.length ? L : null }); }, 40); }
   word(to, k, d) { if (!this.room) return false; if (k === 'bf') this.box = this.box.filter(q => q.e[2] !== 'bf' || q.e[3].b !== d.b || q.e[3].f); /* sums: only the newest counts, and that it fell */ /* a short break is no reason: what I say stays there for some seconds and is seen when the line is back */ this.box.push({ at: Date.now(), e: [this.no = Math.max(this.no + 1, Date.now() - 17e11) /* counts on after a line that broke */, to, k, d] }); while (this.box.length > WORDS || (this.box.length > 1 && size(JSON.stringify(this.box.map(q => q.e))) > BYTES)) this.box.shift(); this.post(); return true; }
   act(k, h = 0) { return this.word(0, 'do', [k, Math.round(h * 100) / 100 || 0]); }
-  /** something everybody should hear of, see heard.js. It is not told back to me */
+  /** something everybody should hear of, see deeds.js. It is not told back to me */
   news(k, v) { return this.up && this.word(0, 'news', [k, v]); }
   /** to some pages alone: a list of peers */
   to(peers, k, d) { return peers.length ? this.word(peers.slice(0, 8), k, d) : false; }

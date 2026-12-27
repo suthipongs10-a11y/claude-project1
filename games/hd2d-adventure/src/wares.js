@@ -28,7 +28,7 @@ const arm = (cls, tier, name, aura, glow, css) => ({ slot: 'arm', cls, tier, nam
 /** the weapons of the ways (ways.js): five for each, only for the greater form */
 const STEP_FROM = ['', 'ครูอาชีพให้หนึ่งชิ้นเมื่อเริ่มเรียนสายนี้ ราชาลิชผู้ไร้กาล เลเวล 52 และแบล็กสมิธสร้างได้', 'พยัคฆ์อัสนีเก้าฟ้า เลเวล 70 มังกรเมฆาสายฝน เลเวล 68 และแบล็กสมิธสร้างได้', 'ราชินีแมงมุมพันตา เลเวล 87 บุปผากลืนวิญญาณ เลเวล 84 และแบล็กสมิธสร้างได้', 'ราชากระดูกอมตะ เลเวล 104 เพชฌฆาตหน้ากากเหล็ก เลเวล 101 และแบล็กสมิธสร้างได้', 'จักรพรรดิแมงป่องโลหิต เลเวล 120 เทวทูตปีกดำ เลเวล 120 และแบล็กสมิธสร้างได้'], STEP_WORTH = [0, 20000, 44000, 76000, 110000, 170000];
 const armory = () => Object.fromEntries(ARMORY.map(([id, cls, way, step, name, aura, glow, css]) => [id, { slot: 'arm', cls, way, step, name, lv: STEP_LV[step], atk: STEP_ATK[step], from: STEP_FROM[step], worth: STEP_WORTH[step], aura, glow, css, adv: true }]));
-const fist = (name, lv, atk, from, aura, glow, css) => ({ slot: 'arm', cls: 'novice', tier: 0, name, lv, atk, from, aura, glow, css }), cap = (cls, name, o) => ({ slot: 'hat', cls, name, lv: FIRST, from: FROM[1], ...o });
+const fist = (name, lv, atk, from, aura, glow, css) => ({ slot: 'arm', cls: 'novice', tier: 0, name, lv, atk, from, aura, glow, css }), cap = (cls, name, o) => ({ slot: 'hat', cls, name, lv: FIRST, from: 'ครูอาชีพให้ตอนเปลี่ยนอาชีพ', ...o });
 
 /** clothes for the eye: a hat of the fashion house, for everybody and early on. It gives a little; worth = what it is worth */
 const chic = (name, lv, from, worth, o) => ({ slot: 'hat', name, lv, from, worth, fashion: true, ...o });
@@ -218,6 +218,8 @@ export const ITEMS = {
 };
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 export const IDS = Object.keys(ITEMS), SLOTS = ['hat', 'mask', 'mouth', 'arm', 'armor', 'shield', 'cape', 'shoes', 'ring', 'ring2'], SLOT = { hat: 'หมวก', mask: 'หน้ากาก', mouth: 'ปาก', arm: 'อาวุธ', armor: 'เกราะ', shield: 'โล่', cape: 'ผ้าคลุม', shoes: 'รองเท้า', ring: 'เครื่องประดับ', ring2: 'เครื่องประดับ 2' };
+/** what can be worn, in heaps: wings and the hats of the fashion house have one of their own */
+export const WARDROBE = [['arm', SLOT.arm], ['wing', 'ปีก', 'ใส่ช่องปากหรือช่องหน้ากากก็ได้'], ['hat', SLOT.hat], ['fashion', 'หมวกแฟชั่น'], ['mask', SLOT.mask], ['mouth', SLOT.mouth], ['armor', SLOT.armor], ['shield', SLOT.shield], ['cape', SLOT.cape], ['shoes', SLOT.shoes], ['ring', SLOT.ring, 'ใส่ได้สองชิ้น คนละแบบ']], pile = I => I.wing ? 'wing' : I.fashion ? 'fashion' : I.slot;
 /** what can be seen on the figure when it is put on */
 export const SEEN = { hat: 1, mask: 1, mouth: 1, arm: 1, shield: 1, cape: 1 };
 /** how many crystals fit into a thing */
@@ -289,6 +291,8 @@ export const legendOf = job => job ? `${job}wing` : null;
 export const all = (t, id) => Object.keys(t.bag).filter(k => base(k) === id).sort((a, b) => grade(b) - grade(a) || plus(b) - plus(a));
 /** is there any, whatever its grade */
 export const has = (t, id) => Object.keys(t.bag).some(k => base(k) === id);
+/** the same with what lies in the storehouse */
+export const owns = (t, id) => has(t, id) || Object.keys(t.store || {}).some(k => base(k) === id);
 /** the order of a tidy bag */
 export const order = (a, b) => { const [i, g, p] = split(a), [j, h, q] = split(b); return IDS.indexOf(i) - IDS.indexOf(j) || h - g || q - p || (a < b ? -1 : a > b ? 1 : 0); };
 

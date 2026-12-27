@@ -27,7 +27,7 @@ export const NOVICE = { id: 'novice', name: 'นักผจญภัยมื�
   s3: { name: 'ปฐมพยาบาล', lv: 2, max: 3, say: 'คุกเข่าทำแผล ฟื้น HP ให้ตัวเอง', heal: 2 } } };
 
 export const JOBS = {
-  knight: { id: 'knight', name: 'นักดาบ', up: 'จอมอัศวิน', teacher: 'ครูนักดาบ', css: '#8fdcff', hat: 'helm', arms: ['iron', 'axe', 'ice', 'flame', 'sun', 'fang', 'tyrant'], hearts: 1, line: 'ฟันระยะประชิด กวาดศัตรูได้ทั้งวง HP สูงที่สุด', tool: 'ดาบ', skills: {
+  knight: { id: 'knight', name: 'นักดาบ', up: 'จอมอัศวิน', teacher: 'ครูนักดาบ', css: '#8fdcff', hat: 'helm', arms: ['iron', 'axe', 'ice', 'flame', 'sun', 'fang', 'tyrant'], hearts: 1, line: 'ฟันระยะประชิด กวาดศัตรูได้ทั้งวง HP สูง ทนทาน', tool: 'ดาบ', skills: {
     s1: act('จันทร์เสี้ยว', 'จันทร์คู่', 10, 'ฟันคลื่นดาบพุ่งไปข้างหน้า ทะลุศัตรูทุกตัว', 2, 1, 'คลื่นดาบสองสาย', { more: { hit: 1.5, times: 2 } }),
     s2: act('วงวายุ', 'มหาวงวายุ', 12, 'หมุนดาบรอบตัว ดูดศัตรูเข้ามาแล้วระเบิดออก', 0.55, 6, 'ปล่อยคลื่นดาบหกทิศตอนจบ', { end: 1.8 }),
     s3: act('หอกแสง', 'ฝนหอกแสง', 15, 'เรียกหอกแสงตกใส่พื้นที่ตรงหน้า', 1, 11, 'หอกเพิ่มเป็น 18 เล่ม', { more: { times: 18 } }),

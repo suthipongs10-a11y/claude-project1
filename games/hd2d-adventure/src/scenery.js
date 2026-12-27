@@ -1,7 +1,7 @@
 // What people and time left behind in the lands beyond the island: camps, ruins, bones, tombs, a dragon's hoard.
 import * as THREE from 'three';
 import { S } from './realms.js';
-import { FAR, farOf } from './far.js';
+import { FAR, farOf } from './realms.js';
 import { heightAt as H, sample, world, waterAt, inland } from './map.js';
 import { Builder, toolsFor, layProps, mat } from './props.js';
 import { mason } from './town.js';
@@ -92,7 +92,7 @@ export function buildScenery(scene, runs, D) {
       for (const [x, z, s] of [[30, 12, 1.4], [-10, 30, 1.3], [54, -20, 1.6], [-54, -8, 1.4]]) rock(X(x), z, s, s * 0.8, s, { moss: 0.6, col: '#c4c0d0' });
     },
   };
-  /** what a pack of far.js builds with: all pieces above, and the parts they are made of */
+  /** what a pack (realms.js) builds with: all pieces above, and the parts they are made of */
   const kit = { THREE, S, X, H, D, b, R, T, M, at, cone, clear, plan, tint: (c, a, z) => { tint(c, a, z); return M.C.clone(); }, mat, rng, lerp, clamp, TAU, sample, world, waterAt, inland, runs, cx, cz, WOOD, DARKW, IRON, GOLD, rock, ladder, pot, barrel, crate, chest, circle, boxCol, features, brick, face, quad,
     fire, log, hut, tent, column, fallen, obelisk, bones, ruin, spike, post, pyramid, tomb, railing, scenes };
   if (scenes[D.id]) scenes[D.id](); else farOf(D.id).scene(kit);

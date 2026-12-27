@@ -1,6 +1,6 @@
 // The mini-bosses: two or three of them in every land, each with a few places of its own. One stands there, somebody fells it, and after a
 // while it comes back at another of its places. Stronger than all ordinary creatures of the land and weaker than its boss: a few moves with a
-// name and a plain blow, rage once near the end, none of the great patterns. Imports nothing, like the packs of far.js: a server can read it.
+// name and a plain blow, rage once near the end, none of the great patterns. Imports nothing, like the packs in realms.js: a server can read it.
 //
 //   WHO: { kind: [level, name, land, drops (see bestiary.js)] }     SPOTS: { kind: [[x, z], ...] } in the measure of its land
 //   kinds(k): { kind: the rest of its line in beasts.js }, k = the moves that are handed out there

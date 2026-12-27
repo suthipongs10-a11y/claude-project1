@@ -1,7 +1,7 @@
 // What grows in the lands beyond the island: giant mushrooms, palms and cacti, snowy pines, burnt trunks, bare graveyard trees.
 import * as THREE from 'three';
 import { S } from './realms.js';
-import { FAR } from './far.js';
+import { FAR } from './realms.js';
 import { heightAt, gradAt, sample, world, waterAt, bounds, inland, inTown, sdRegion } from './map.js';
 import { colliders, features, Builder, SOLID, mat, boulder } from './props.js';
 import { Culled, Cards, LEAF, nrm, tube, broadleaf, pine, bush, crossed, board, pad, treeSpots } from './flora.js';

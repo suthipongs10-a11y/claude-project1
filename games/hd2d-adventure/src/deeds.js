@@ -7,6 +7,9 @@
 // The one with the most is the MVP and gets everything that falls, as if he had been alone, and a present on top. All others who took part get
 // less and less, down the list. Everybody rolls for himself (items.js, roll):
 // nobody can take anything away from anybody else.
+import { BEASTS } from './bestiary.js';
+import { SOUL_RATE, soul } from './souls.js';
+import { GRADES, item, split, valid, label, graded } from './items.js';
 
 export const LIFE = { heal: 0.06, healed: 20 /* no more than so many: what another page believes ends there, too */, guard: 0.04, most: 0.2 };
 export const PART = [1, 0.6, 0.45, 0.35, 0.25], LEAST = 0.03 /* of all deeds: whoever did less only watched, unless it was a tenth of its life */, MORE = 0.4 /* so much more life has a boss for each further fighter */;
@@ -35,3 +38,16 @@ export const fair = (t, life = 1) => (0.2 + t / 10) * life;
 
 /** the present for the MVP of a real boss: something everybody can use, better with its level */
 export function present(lv, rnd = Math.random) { const L = lv < 20 ? [['ore', 4], ['honey', 2]] : [['core', 1 + Math.floor(lv / 30)], ['ore', 4 + Math.floor(lv / 20)]]; L.push(lv < 18 ? ['bronze', 5] : lv < 40 ? ['lunar', 3] : ['stellar', 2]); if (rnd() < 0.06 + lv / 1500) L.push(['sunlamp', 1]); return L; }
+
+// ---- What everybody in the game hears of. Rules only, no picture: herald.js shows it. A page never sends a sentence, only what happened and to which
+// thing or creature, and every page makes the words itself: so nobody can put anything of his own into them.
+/** the last step of the anvil */
+export const PEAK = 10;
+const own = k => typeof k === 'string' && k.length < 40 && Object.hasOwn(BEASTS, k), of = {
+  soul: k => own(k) && valid(soul(k)) && [['', ' ได้รับ '], ['it', soul(k)], ['', ` 1 ea อัตราดรอป ${+(SOUL_RATE * 100).toFixed(3)}%`]],
+  plus: k => { if (typeof k !== 'string' || k.length > 60 || !valid(k) || !item(k).slot || split(k)[2] !== PEAK) return null; const g = split(k)[1]; return [['', ' ตีบวกสำเร็จ '], ['it', k], ['', g && graded(split(k)[0]) ? ` ระดับ${GRADES[g].name}` : '']]; },
+  mvp: k => own(k) && !!BEASTS[k].boss && [['', ' กำจัดบอส'], ['foe', BEASTS[k].name], ['', ' ได้เป็น MVP']] };
+/** what comes after the name: [[kind, text or key], ...], '' = words, it = a thing, foe = the name of a boss. null = no such news */
+export const parts = (k, v) => { const L = typeof k === 'string' && Object.hasOwn(of, k) && of[k](v); return L ? L.filter(p => p[1]) : null; };
+/** the same in one line */
+export const words = (n, k, v) => { const L = parts(k, v); return L ? n + L.map(([t, s]) => t === 'it' ? label(s) : s).join('') : ''; };

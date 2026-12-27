@@ -9,7 +9,7 @@
 import { ITEMS, RICH, item, valid, give, take, join, ownArm, wayArm } from './wares.js';
 import { WAYS, armOf } from './ways.js';
 import { BEASTS } from './bestiary.js';
-import { FAR } from './far.js';
+import { FAR } from './realms.js';
 import { learnCook } from './food.js';
 import { learnRide as learn } from './riding.js';
 import { isEgg } from './eggs.js';

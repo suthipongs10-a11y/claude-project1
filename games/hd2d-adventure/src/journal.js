@@ -1,5 +1,6 @@
 // The book: every errand with its steps, and every creature that has a page: how strong it is, how many you beat, what it drops and how
 // often, and how likely it is to follow you home. What stands in it comes from tales.js, bestiary.js and pets.js.
+// The manual and the catalogue of everything that can be worn are parts of the same book (almanac.js).
 import { TALES, TALE, DONE, stage, meant, taleStep, giftOf, drop } from './tales.js';
 import { BEASTS, BEAST, page, tame } from './bestiary.js';
 import { PETS, POWERS, chance } from './pets.js';
@@ -12,6 +13,7 @@ import { STEPS } from './quest.js';
 import { LANDS } from './lands.js';
 import { GREEN, PALE, landName, plan, reel, gifts, steps } from './errand.js';
 import { $, el, css, num, pic, named, button, Win } from './ui.js';
+import { Almanac } from './almanac.js';
 
 /** 0.0825 -> 8.3%, 0.45 -> 45%, 0.0004 -> 0.04%, 0.00002 -> 0.002% */
 export const pc = p => { const v = p * 100; return `${+v.toFixed(v >= 9.95 ? 0 : v >= 0.1 ? 1 : v >= 0.01 ? 2 : 3)}%`; };
@@ -37,15 +39,15 @@ const STYLE = `
 
 export class Journal {
   constructor(h) { this.h = h; css('journal-css', STYLE); this.jobs = []; this.pics = []; this.sure = null; this.t = 0;
-    this.win = new Win('journal', 'สมุดบันทึก', { wide: true, tabs: [['tales', 'เควส'], ['beasts', 'มอนสเตอร์']], fill: w => this.fill(w), closed: () => this.end() });
-    this.win.d.addEventListener('keydown', e => { if (e.code === 'KeyL') { e.preventDefault(); e.stopPropagation(); this.win.close(); } });
+    this.win = new Win('journal', 'สมุดผจญภัย', { wide: true, tabs: [['tales', 'เควส'], ['guide', 'คู่มือ'], ['wear', 'ของสวมใส่'], ['beasts', 'มอนสเตอร์']], fill: w => this.fill(w), closed: () => this.end() }); this.al = new Almanac(h, this.win);
+    this.win.d.addEventListener('keydown', e => { if (e.code === 'KeyL' && !/^(INPUT|SELECT)$/.test(e.target.tagName)) { e.preventDefault(); e.stopPropagation(); this.win.close(); } });
     this.eye = new IntersectionObserver(L => { for (const e of L) e.target.on = e.isIntersecting; }, { root: this.win.body, rootMargin: '160px 0px' }); }
   get safe() { return this.win.shown; }
   enter() { this.win.close(); }
   leave() { this.win.close(); }
   open(tab) { const h = this.h; if (!h.T || h.busy) return; h.alone('journal'); this.sure = null; h.errands.seen(); this.win.show(tab); }
-  end() { this.jobs.length = 0; this.pics.length = 0; this.eye.disconnect(); this.sure = null; }
-  fill(w) { this.jobs.length = 0; this.pics.length = 0; this.eye.disconnect(); if (!this.h.T) return; if (w.tab === 'beasts') this.beasts(w); else this.tales(w); }
+  end() { this.al.end(); this.jobs.length = 0; this.pics.length = 0; this.eye.disconnect(); this.sure = null; }
+  fill(w) { this.al.end(); this.jobs.length = 0; this.pics.length = 0; this.eye.disconnect(); if (!this.h.T) return; w.body.onscroll = null; if (w.tab === 'beasts') this.beasts(w); else if (w.tab === 'guide') this.al.guide(w); else if (w.tab === 'wear') this.al.wear(w); else this.tales(w); if (!w.d.contains(document.activeElement)) { w.body.tabIndex = -1; w.body.focus({ preventScroll: true }); } /* the button that was pressed is gone: the keys still belong to the book */ }
 
   /** its element and its people, and which elements hurt it most */
   made(kind) { const K = kindOf(kind), E = ELEMENTS[K.el], w = fears(K), e = el('span', 'el', `ธาตุ${E.name}`); e.style.setProperty('--c', E.css); const L = line('journal-tags', e, el('span', 'got', RACES[K.race])); for (const a of w) { const q = el('span', 'el', `แพ้ธาตุ${ELEMENTS[a].name}`); q.style.setProperty('--c', ELEMENTS[a].css); L.append(q); } return L; }
@@ -96,6 +98,6 @@ export class Journal {
 
   /** pages that are not written yet, and the pictures: they breathe while they can be seen */
   update(g, dt) {
-    if (!this.win.shown) return; if (this.jobs.length) { if (this.build(this.jobs[0], 1)) this.jobs.shift(); } if (this.moved) { this.moved = false; if (this.win.tab === 'beasts') this.light(); } this.t += dt; let fresh = 1;
+    if (!this.win.shown) return; this.al.update(dt); if (this.jobs.length) { if (this.build(this.jobs[0], 1)) this.jobs.shift(); } if (this.moved) { this.moved = false; if (this.win.tab === 'beasts') this.light(); } this.t += dt; let fresh = 1;
     for (const c of this.pics) { if (!c.on) continue; const K = KINDS[c.kind], ready = c.r; if (!ready && fresh-- <= 0) continue; const r = c.r ||= reel(this.h, c.kind, 'idle', 0, K.au?.css); if (!r) continue; const i = Math.floor(this.t * Math.min(9, r.fps)) % r.f.length; if (c.i === i) continue; c.i = i; const [x, y, w, hh] = r.box, cx = c.getContext('2d'), k = Math.min(1, 70 / w, 54 / hh); if (!ready && k < 1) { c.width = 144; c.height = 112; } const m = c.width / 72, W = Math.round(w * (m > 1 ? Math.min(2 * k, 1) : 1)), H = Math.round(hh * (m > 1 ? Math.min(2 * k, 1) : 1)); cx.imageSmoothingEnabled = false; cx.clearRect(0, 0, c.width, c.height); cx.drawImage(r.f[i], x, y, w, hh, (c.width - W) >> 1, c.height - H - 3, W, H); } }
 }

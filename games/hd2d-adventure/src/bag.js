@@ -2,7 +2,7 @@
 // change, and the buttons to put it on, eat it or have it refined; a double click puts it on at once. The figure beside the list (and
 // the one in the world) changes with it. What you do not own yet can be tried on: it is seen, but gives nothing. What another class
 // or a higher level needs says so. The colour of a tile is its grade.
-import { ITEMS, SLOT, IDS, quote, whyForge, rowName, hosts, gemsFor, gemFacts, souls, SEEN, look, mine, why, whose, item, base, plus, label, order, graded, GRADES, grade, join, sheet, wornAt } from './items.js';
+import { ITEMS, SLOT, IDS, quote, whyForge, rowName, hosts, gemsFor, gemFacts, souls, SEEN, look, mine, why, whose, item, base, plus, label, order, graded, GRADES, grade, join, sheet, wornAt, WARDROBE, pile } from './items.js';
 import { title } from './jobs.js';
 import { attrPoints } from './attr.js';
 import { nests } from './eggs.js';
@@ -14,8 +14,6 @@ import { $, el, tile, coins, num, button } from './ui.js';
 const SHOW = { knight: 'slashC', mage: 'castC', archer: 'shoot', priest: 'castC', assassin: 'stabC', merchant: 'slashC', novice: 'kick' };
 /** what is not worn, in heaps: [heading, which things] */
 const HEAPS = [['ผลึกวิญญาณ', I => I.soul], ['น้ำมันเคลือบอาวุธ', I => I.coat], ['แร่ตีบวก', I => I.ore || I.boost], ['อาหารและของกิน', I => I.dish || I.eat], ['ไข่และตะเกียง', I => I.egg || I.lamp], ['ของล่อมอนสเตอร์ ใช้จับแล้วได้ไข่', I => I.lure], ['อุปกรณ์คู่หู', I => I.pslot], ['วัสดุและวัตถุดิบ', I => I.stuff || I.part || I.raw]], WEAR = ['arm', 'hat', 'mask', 'mouth', 'ring', 'shield', 'armor', 'cape', 'shoes', 'ring2'], BRIEF = { ring: 'ประดับ', ring2: 'ประดับ' };
-/** what can be worn, in heaps: wings and the hats of the fashion house have one of their own */
-const WARDROBE = [['arm', SLOT.arm], ['wing', 'ปีก', 'ใส่ช่องปากหรือช่องหน้ากากก็ได้'], ['hat', SLOT.hat], ['fashion', 'หมวกแฟชั่น'], ['mask', SLOT.mask], ['mouth', SLOT.mouth], ['armor', SLOT.armor], ['shield', SLOT.shield], ['cape', SLOT.cape], ['shoes', SLOT.shoes], ['ring', SLOT.ring, 'ใส่ได้สองชิ้น คนละแบบ']], heap = I => I.wing ? 'wing' : I.fashion ? 'fashion' : I.slot;
 export class Bag {
   /** o: { T() the traveller, F the fighter, P, touch(), smith() is the smith near, act(what, key) does it and returns true when something changed } */
   constructor(o) { this.o = o; this.d = $('bag'); this.sel = this.peek = null; this.t = 0; this.move = null; this.all = false; this.c = this.d.querySelector('canvas'); this.g = this.c.getContext('2d'); this.box = $('bCard'); this.last = ['', 0, 0, 0];
@@ -38,7 +36,7 @@ export class Bag {
     const one = key => { const I = item(key), n = T.bag[key] || 0, my = !I.slot || mine(T, base(key)), on = !!wornAt(T, key), no = I.slot ? why(T, key, lv) : ''; const b = tile(key, { n, all: !graded(base(key)), dim: !n, note: !I.slot ? '' : !my ? whose(I.cls) : lv < I.lv ? `Lv ${I.lv}` : I.adv && !T.adv ? 'ขั้นสูง' : '', on: I.slot ? on : undefined, click: e => this.tap(key, e) }); b.classList.toggle('other', !my); b.classList.toggle('sel', key === this.sel); const g = n && graded(base(key)) ? ` ${GRADES[grade(key)].name}` : ''; b.setAttribute('aria-label', `${label(key)}${g} ${I.slot ? (on ? 'ใส่อยู่' : no || (n ? 'มีแล้ว' : 'ยังไม่มี')) : n + ' ชิ้น'}`); return b; };
     // what is worn, beside the figure: one place for each kind
     $('bOn').replaceChildren(...WEAR.map(s => { const k = T[s], b = k ? tile(k, { click: e => this.tap(k, e) }) : button('', () => { }, 'tile none'); if (!k) { b.append(el('i', 'gap'), el('span', '', 'ว่าง')); b.disabled = true; } b.prepend(el('small', '', BRIEF[s] || SLOT[s])); b.classList.toggle('sel', !!k && k === this.sel); b.setAttribute('aria-label', `${SLOT[s]} ${k ? `${label(k)} ใส่อยู่` : 'ยังไม่ได้ใส่'}`); return b; }));
-    for (const [q, name, small = ''] of WARDROBE) { const have = keys.filter(k => heap(item(k)) === q).sort((a, b) => mine(T, base(b)) - mine(T, base(a)) || order(a, b)), none = IDS.filter(i => heap(ITEMS[i]) === q && !own.has(i) && (this.all || mine(T, i))); box(name, small, [...have, ...none].map(one)); }
+    for (const [q, name, small = ''] of WARDROBE) { const have = keys.filter(k => pile(item(k)) === q).sort((a, b) => mine(T, base(b)) - mine(T, base(a)) || order(a, b)), none = IDS.filter(i => pile(ITEMS[i]) === q && !own.has(i) && (this.all || mine(T, i))); box(name, small, [...have, ...none].map(one)); }
     const more = button(this.all ? 'ซ่อนของอาชีพอื่น' : 'ดูของอาชีพอื่น', () => { this.all = !this.all; this.fill(); }); more.id = 'bMore'; out.push(more);
     for (const [name, is] of HEAPS) { const have = keys.filter(k => is(item(k)) && !item(k).slot); if (have.length) box(name, '', have.map(one), 'small'); }
     if (T.show) { const p = el('p', 'tip trying', 'กำลังลองใส่ดู ไม่เพิ่มพลัง '); p.append(button('เลิกลอง', () => { this.o.act('try', null); this.fill(); })); out.unshift(p); } else out.unshift(el('p', 'tip', this.o.touch() ? 'แตะของเพื่อดูคุณสมบัติ แตะสองครั้งเพื่อใส่เลย' : 'คลิกของเพื่อดูคุณสมบัติ ดับเบิลคลิกเพื่อใส่เลย')); all.replaceChildren(...out); all.scrollTop = y; if (focus) this.find(focus)?.focus({ preventScroll: true }); this.card(T, lv); }

@@ -150,7 +150,7 @@ export class Catch {
   lost(G) { G.open = Math.min(3, 1 + Math.floor(G.t / 0.05)); G.orb.u.uSolve.value = clamp((G.t - 0.12) / 0.3); if (G.t > 0.45) this.end(); }
 
   /** weakened, close, and nothing to catch it with: once for every kind */
-  tip() { const { T, P, hud, arena, quest, touch } = this.h; if (!T || quest.lesson || !P.hearts) return; for (const m of arena.mobs) if (m.hp < m.max * 0.5 && !T.bag[lure(m.kind)] && this.fits(m, 6)) { const p = PETS[m.kind], k = 'no-' + m.kind; if (hud.seen.has(k)) continue; hud.hint(`${p.of}ให้ไข่กับเราได้ถ้ามี${p.lure} มันทำตกเองเป็นบางครั้ง ${touch() ? 'แตะสมุดบันทึก' : 'กด L'} ดูสมุดมอนสเตอร์`, 7, k); return; } }
+  tip() { const { T, P, hud, arena, quest, touch } = this.h; if (!T || quest.lesson || !P.hearts) return; for (const m of arena.mobs) if (m.hp < m.max * 0.5 && !T.bag[lure(m.kind)] && this.fits(m, 6)) { const p = PETS[m.kind], k = 'no-' + m.kind; if (hud.seen.has(k)) continue; hud.hint(`${p.of}ให้ไข่กับเราได้ถ้ามี${p.lure} มันทำตกเองเป็นบางครั้ง ${touch() ? 'แตะสมุดผจญภัย' : 'กด L'} ดูสมุดมอนสเตอร์`, 7, k); return; } }
 
   /** the picture leans towards the creature, and in when it stands close. The lens follows the hero with a pull of 11 (camera.js):
    *  what is added here is just as much as that takes away again, so it arrives and goes without a jerk */
