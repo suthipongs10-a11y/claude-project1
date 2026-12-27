@@ -8,8 +8,13 @@ import { WAYS, ENDS, DEEP, isWay, wayNo, partNo, ids, branch, vals } from './way
 export const FIRST = 10, SECOND = 50, TOP = 120;   // the level for a class, for its greater form, and the last one there is
 /** at these levels a light goes round whoever got that far, see aura.js */
 export const LEGEND = 100;
-/** what the step from a level to the next one takes. Up to 60 it grows evenly; behind that every level is a longer road */
-export const toil = lv => 90 + lv * 70 /* what foes are worth is measured with it, too */, WIDER = 1.25, climb = lv => Math.round(toil(lv) * WIDER * (1 + 4 * (Math.max(0, Math.min(lv, TOP) - 60) / 60) ** 1.3));
+/** what foes are worth is measured with this, and the five classes to try out climb by it, as ever */
+export const toil = lv => 90 + lv * 70;
+/** how wide the bar of a level is, in toils: a traveller's first levels fly by, at EASY it is what it always was, and from there on every level is a longer road */
+export const EASY = 20, FIRST_BAR = 0.45, EASY_BAR = 1.25, LONG = 12, wide = lv => { const l = Math.max(1, Math.min(lv, TOP)); return l <= EASY ? FIRST_BAR + (EASY_BAR - FIRST_BAR) * ((l - 1) / (EASY - 1)) ** 1.3 : EASY_BAR * (1 + LONG * ((l - EASY) / (TOP - EASY)) ** 1.5); };
+export const climb = lv => Math.round(toil(lv) * wide(lv));
+/** the bar of a save. Those of before (no `bar` in them) were filled against another width: they keep the share they had, nobody loses any of it */
+export const BAR = 2, was = lv => Math.round(toil(lv) * 1.25 * (1 + 4 * (Math.max(0, Math.min(lv, TOP) - 60) / 60) ** 1.3)), filled = q => { const lv = Math.max(1, Math.min(TOP, Math.floor(+q?.l?.[0]) || 1)), e = Math.max(0, +q?.l?.[1] || 0); return q?.bar === BAR || !q?.t ? e : Math.min(0.999, e / was(lv)) * climb(lv); };
 /** whoever has no class yet and has only just set out hits softly, and is as strong as ever when the class is near */
 export const GREEN = 0.6, green = (lv, job) => job ? 1 : GREEN + (1 - GREEN) * Math.max(0, Math.min(1, (lv - 1) / (FIRST - 1)));
 /** power of a skill by its rank: at five it is what the trainers show, at ten nearly a third more. A little less waiting, too */
