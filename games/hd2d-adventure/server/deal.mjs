@@ -1,0 +1,99 @@
+// What a traveller does together with others: a swap between two people, the central market, the guilds. No part of it can be done in advance by a page,
+// because the other side of it belongs to somebody else. Money and things come out of the traveller the server holds (hero.mjs), and so do his name and
+// his level; what a page says is only what its player wants.
+//
+//   { t: 'a', a: 'deal', v: [{ do: 'yes', n: word of the trade, to: page of the other one, give: offer, get: offer }] }     { do: 'no', n }
+//   { t: 'a', a: 'fair', v: [{ do: 'look' | 'sell' | 'buy' | 'back' | 'take', ... }] }
+//   { t: 'a', a: 'guild', v: [{ do: 'state' | 'board' | everything of src/clan.js, ... }] }
+//
+// Three books are written here one after the other: the travellers, and what belongs to everybody. So that a machine that stops in between neither doubles
+// nor loses anything, every wish is written down in the traveller's own book first (t.fair.out), with a word that is used once. The other book remembers the
+// word, too, and at the next beginning the two are compared. A swap is written down once for both, before either of them is.
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { webcrypto } from 'node:crypto';
+import { fitOffer, covers, fitsIn, swap, seal, toSell, toBuy, settled, collectAll, fairOf, word } from '../src/trade.js';
+import { base, give, FULL, RICH } from '../src/items.js';
+import { COST, GIFT, TAG, THING, rung, worth } from '../src/clan.js';
+import { STORIES } from '../src/acts.js';
+import { mark } from '../src/ledger.js';
+import { idOf, name } from './accounts.mjs';
+import { Bucket } from './limits.mjs';
+
+globalThis.crypto ||= webcrypto; // Node 18
+const FAR = 12 /* m between two who swap: 8 on the page, and both walk */, YES = 90000 /* ms a yes holds */, PEER = /^[\w-]{8}$/, WORD = /^[a-z0-9]{12}$/;
+const isObj = v => typeof v === 'object' && v !== null && !Array.isArray(v), int = (n, a, b) => Number.isSafeInteger(n) && n >= a && n <= b, no = (why, more) => ({ ...more, ok: false, why }), text = (s, n) => typeof s === 'string' && s.length <= n ? s : '';
+/* what falls is worth something to the guild of everybody who had a part in it (wild.mjs tells of it) */ STORIES.push((w, ev) => { if (w.server && w.hero && ev.do === 'slay') w.game.guildPoints?.(w.hero, worth(ev.lv || 1)); });
+const SLOW = 'กดถี่เกินไป รอสักครู่', BAD = 'คำสั่งไม่ถูกต้อง';
+
+export class Deals {
+  /** o: { dir, accounts, realm, log, hall() } */
+  constructor(o) { this.o = o; this.dir = path.join(o.dir, 'deals'); this.n = 0; }
+  get acts() { return { deal: (g, h, q) => this.often(h) ? isObj(q) ? this.deal(h, q) : no(BAD) : no(SLOW), fair: (g, h, q) => this.often(h) ? this.turn(h, () => this.fair(h, isObj(q) ? q : {})) : no(SLOW), guild: (g, h, q) => this.often(h) ? this.turn(h, () => this.guild(h, isObj(q) ? q : {})) : no(SLOW) }; }
+  /** one after the other for each traveller, also when his page is loaded anew in the middle of one */
+  turn(h, fn) { const p = (h.turn || Promise.resolve()).then(fn); h.turn = p.catch(() => { }); return p; }
+  often(h) { return (h.often ||= new Bucket(...this.o.game.o.often || [2, 40])).may(); }
+
+  // ---- a swap
+  /** an offer as it was said, or null if a single thing in it is not as it should be */
+  offer(q) { if (!isObj(q) || !int(q.gold, 0, RICH) || !isObj(q.items)) return null; const o = fitOffer(q), K = Object.keys(q.items); return K.length === Object.keys(o.items).length && K.every(k => o.items[k] === q.items[k]) ? o : null; }
+  /** both have said yes to the same two offers: then it is done, here and now, for both */
+  deal(h, q) {
+    if (typeof q.n !== 'string' || !WORD.test(q.n)) return no(BAD); if (q.do === 'no') { if (h.yes?.n === q.n) h.yes = null; return { ok: true }; } const mine = this.offer(q.give), theirs = this.offer(q.get); if (q.do !== 'yes' || !mine || !theirs || typeof q.to !== 'string' || !PEER.test(q.to)) return no(BAD); if (!(mine.gold || theirs.gold || Object.keys(mine.items).length || Object.keys(theirs.items).length)) return no(BAD);
+    h.yes = null; const f = this.other(q.to), why = this.may(h, f, mine, theirs); if (why) return no(why); h.yes = { n: q.n, to: f, give: mine, get: theirs, at: Date.now() }; const y = f.yes; if (!y || y.n !== q.n || y.to !== h || Date.now() - y.at > YES || seal(y.give) !== seal(theirs) || seal(y.get) !== seal(mine)) return { ok: true, wait: true }; return this.both(h, f, q.n, mine, theirs); }
+  other(peer) { const p = this.o.hall().people.get(peer); return p && this.o.game.of(p); }
+  may(h, f, mine, theirs) {
+    if (!f || f === h || !f.t || !h.t) return 'อีกฝ่ายไม่ได้อยู่ในเกมแล้ว'; if (f.land !== h.land || Math.hypot(f.x - h.x, f.z - h.z) > FAR) return 'อยู่ไกลกันเกินไป เดินเข้ามาใกล้กันก่อน'; if (!covers(h.t, mine)) return 'ของหรือเหรียญของคุณมีไม่ครบ'; if (!covers(f.t, theirs)) return 'ของหรือเหรียญของอีกฝ่ายมีไม่ครบ'; if (!fitsIn(h.t, theirs, mine)) return 'กระเป๋าของคุณรับไม่ได้'; if (!fitsIn(f.t, mine, theirs)) return 'กระเป๋าของอีกฝ่ายรับไม่ได้'; return ''; }
+  /** nobody else writes one of the two while this goes on. What is in memory is swapped in one step; on the disk one file says it for both before each of them does */
+  async both(h, f, n, mine, theirs) {
+    const A = this.o.accounts, G = this.o.game, [a, b] = [h, f].sort((x, y) => x.id < y.id ? -1 : 1), file = path.join(this.dir, `${Date.now()}-${++this.n}.json`); h.yes = f.yes = null;
+    return A.lock(a.id, () => A.lock(b.id, async () => {
+      if (G.heroes.get(h.id) !== h || G.heroes.get(f.id) !== f) return no('อีกฝ่ายไม่ได้อยู่ในเกมแล้ว'); const why = this.may(h, f, mine, theirs); if (why) return no(why); swap(h.t, mine, theirs, f.t.name); swap(f.t, theirs, mine, h.t.name);
+      for (const [x, o] of [[h, theirs], [f, mine]]) { x.dirty = true; for (const k in o.items) G.story(x, { do: 'get', id: base(k) }); } f.push({ ev: [{ t: 'dealt', n, give: theirs, get: mine }] });
+      try { await fs.mkdir(this.dir, { recursive: true, mode: 0o700 }); await A.put(file, JSON.stringify([h, f].map(x => [x.id, x.save()]))); await G.put(h); await G.put(f); await fs.rm(file, { force: true }); } catch (e) { /* it counts all the same: both are written again soon */ h.dirty = f.dirty = true; this.o.log('deal: ' + e.stack); } return { ok: true, done: true, give: mine, get: theirs }; })); }
+  /** swaps that were cut off by the end of the machine: whoever was not written yet is written now */
+  async open() {
+    for (const f of (await fs.readdir(this.dir).catch(() => [])).sort()) { const file = path.join(this.dir, f); if (f.endsWith('.tmp')) { await fs.rm(file, { force: true }); continue; } let L = null; try { L = JSON.parse(await fs.readFile(file, 'utf8')); } catch (e) { this.o.log(`${file}: ${e.message}`); } for (const [id, me] of Array.isArray(L) ? L : []) await this.o.accounts.lock(id, async () => { const q = await this.o.accounts.read(id); if (q && !(q.saves?.me?.d?.[1] >= me.d[1])) { q.saves = { lab: null, ...q.saves, me }; await this.o.accounts.write(id, q); this.o.log(`a swap of ${q.name || 'a guest'} was written after all`); } }); await fs.rm(file, { force: true }); } return this; }
+
+  // ---- the central market
+  who(h) { const { name, job, sex } = h.t; return { id: h.id, by: h.name, name, lv: h.lv, job, sex }; }
+  async fair(h, q) {
+    if (!h.name) return no('', { out: true }); const R = this.o.realm, F = R.fair, t = h.t, rev = int(q.rev, 0, 1e15) ? q.rev : 0, look = () => F.look({ id: h.id }, rev); await this.mend(h); let r = { ok: true };
+    switch (q.do) {
+      case 'look': break;
+      case 'sell': { if (typeof q.k !== 'string' || !THING.test(q.k) || !int(q.n, 1, FULL) || !int(q.c, 1, RICH)) return no(BAD); const o = toSell(t, q.k, q.n, q.c); r = o ? await this.book(h, o) : no('ของชิ้นนี้มีไม่ครบแล้ว'); break; }
+      case 'buy': { const o = typeof q.id === 'string' && F.rows.get(q.id); if (!o) return no('ของชิ้นนี้ขายไปแล้ว', look()); if (!int(q.n, 1, FULL)) return no(BAD); if (q.c !== o.c) return no('ราคาเปลี่ยนไปแล้ว ดูใหม่อีกครั้ง', look()); if ((t.bag[o.k] || 0) + q.n > FULL && (t.store[o.k] || 0) + q.n > FULL) return no('ที่เก็บเต็มแล้ว'); const w = toBuy(t, o.id, o.k, q.n, o.c); r = w ? await this.book(h, w) : no('เหรียญไม่พอ'); if (r.ok) r.got = await this.take(h, 'got'); break; }
+      case 'back': r = F.act(this.who(h), { do: 'back', id: q.id }, Date.now(), word); if (r.ok) { await R.keep(); r.got = await this.take(h, 'back'); } break;
+      case 'take': r.got = await this.take(h); break;
+      default: return no(BAD); } return { ...look(), ...r }; }
+  /** what he gives is his no longer and is on the disk like that; then the market has it; then the wish is forgotten */
+  async book(h, o) { const G = this.o.game, R = this.o.realm; await G.store(h, true); const r = R.fair.act(this.who(h), o, Date.now(), word); if (r.ok) await R.keep(); settled(h.t, o, r.ok); h.dirty = true; return r.ok ? { ok: true } : no(r.why); }
+  /** the letters of the box go into the bag and the purse; the market forgets them when they are on the disk there. kind: only those */
+  async take(h, kind) { const R = this.o.realm, L = (R.fair.box.get(h.id) || []).filter(m => !kind || m.t === kind).slice(0, 200), had = new Set(fairOf(h.t).got), ids = collectAll(h.t, L); if (!ids.length) return []; const got = L.filter(m => ids.includes(m.id) && !had.has(m.id)); h.dirty = true; for (const m of got) if (m.t !== 'sold') this.o.game.story(h, { do: 'get', id: base(m.k) }); await this.o.game.store(h, true); R.fair.act({ id: h.id }, { do: 'took', ids }, Date.now()); await R.keep(); return got.map(m => [m.t, m.k, m.n, m.g]); }
+  /** wishes that were cut off in the middle: whoever keeps the other book knows whether they count */
+  async mend(h) {
+    const L = fairOf(h.t).out; if (!L.length) return; const R = this.o.realm; for (const o of [...L]) if (o.do === 'guild') this.settle(h, o, R.clans.all.has(o.op) || [...R.clans.all.values()].some(g => g.gifts.includes(o.op))); else { const r = R.fair.act(this.who(h), o, Date.now(), word); if (r.ok) await R.keep(); settled(h.t, o, r.ok); } h.dirty = true; }
+
+  // ---- the guilds
+  settle(h, o, ok) { const F = fairOf(h.t); if (!F.out.some(e => e.op === o.op)) return; F.out = F.out.filter(e => e.op !== o.op); if (!ok) { h.t.gold = Math.min(RICH, h.t.gold + o.c); mark(h.t, 'guild'); } h.dirty = true; }
+  async guild(h, q) {
+    const R = this.o.realm, C = R.clans, now = Date.now(), me = this.who(h); if (q.do === 'board') return { ok: true, board: C.board() }; if (!h.name) return no('', { out: true }); const state = () => { const s = C.state(me, now); this.fill(h); return s; }; if (q.do === 'state') return state(); if (q.do === 'work') return no(BAD);
+    const w = { do: q.do }; for (const k of ['g', 'n', 'em', 's', 'id']) if (k in q) w[k] = text(q[k], 600); if ('r' in q) w.r = int(q.r, 0, 9) ? q.r : -1;
+    if (w.do === 'invite') { const n = name(q.by), to = n && idOf(n), f = to && await this.o.accounts.read(to); if (!f) return no('คนนี้ไม่ได้เล่นด้วยบัญชี จึงยังเข้ากิลด์ไม่ได้'); w.to = to; }
+    let pay = 0; if (w.do === 'make') pay = COST; if (w.do === 'gift') { if (!int(q.gold, GIFT, 1e9)) return no(`บริจาคอย่างน้อย ${GIFT} เหรียญ`); pay = w.gold = Math.floor(q.gold / GIFT) * GIFT; }
+    let o = null; if (pay) { if (fairOf(h.t).out.length) await this.mend(h); if (h.t.gold < pay) return no(`เหรียญไม่พอ ต้องใช้ ${pay.toLocaleString('en')} เหรียญ`); if (w.do === 'gift' ? !C.mine(h.id) : C.mine(h.id)) return { ...no(w.do === 'gift' ? 'ยังไม่ได้อยู่ในกิลด์' : 'อยู่ในกิลด์อยู่แล้ว'), ...pick(state()) }; o = { op: word(), do: 'guild', c: pay }; h.t.gold -= pay; fairOf(h.t).out.push(o); mark(h.t, 'guild'); w.op = o.op; await this.o.game.store(h, true); }
+    const r = C.act(me, w, now); if (r.ok) await R.keep(); if (o) this.settle(h, o, r.ok); if (r.touched) this.touch(r.touched.filter(id => id !== h.id)); if (r.ok) this.o.realm.o.touch([h.id]); return { ...pick(state()), ...(r.ok ? { ok: true, up: r.up } : no(r.why)) }; }
+  /** a foe fell: its worth goes to the guild of whoever fought. n = points (worth(lv) of src/clan.js for one foe) */
+  points(h, n) { const C = this.o.realm.clans, g = h.name ? C.mine(h.id) : null, m = g?.men.find(m => m.id === h.id); if (!m || !(n > 0)) return 0; n = Math.min(1000, Math.floor(n)); const was = rung(g.x); g.x = Math.min(1e9, g.x + n); m.x = Math.min(1e9, m.x + n); this.o.realm.later(); if (rung(g.x) > was) this.touch(g.men.map(m => m.id)); return n; }
+  /** what stands in the traveller's own book about his guild, for his numbers and over his head. Only from here */
+  fill(h) { const g = h.name ? this.o.realm.clans.mine(h.id) : null, m = g?.men.find(m => m.id === h.id), q = m ? { i: g.id, n: g.n, em: g.em, l: rung(g.x), r: m.r } : null, was = h.t.guild; if (JSON.stringify(q) === JSON.stringify(was ?? null)) return false; if (q && was && was.i === q.i) { for (const k in was) if (!(k in q)) delete was[k]; Object.assign(was, q); } else h.t.guild = q; h.dirty = true; return true; }
+  /** these people should look again: their guild is not what it was */
+  touch(ids) { const S = [...new Set(ids)]; if (!S.length) return; for (const id of S) { const h = this.o.game.heroes.get(id); if (h?.t && this.fill(h) && h.p) h.push(); } this.o.realm.o.touch(S); }
+
+  /** somebody begins to play: what was cut off is brought to its end, and what only the server knows is put in */
+  begin(h) { return this.turn(h, () => this.started(h)); }
+  async started(h) {
+    const F = h.t.fair; if (F?.here) { /* the little market of a page that had no server: whatever lay there comes back */ const { rows, box } = F.here; for (const r of Array.isArray(rows) ? rows : []) if (r.by === h.t.id && !r.bot) this.back(h.t, r.k, r.n); collectAll(h.t, box?.[h.t.id] || []); F.here = null; } if (F?.out.length) { if (h.name) await this.mend(h); } this.fill(h); }
+  back(t, k, n) { if ((t.bag[k] || 0) + n <= FULL) give(t, k, n); else t.store[k] = Math.min(FULL, (t.store[k] || 0) + n); }
+}
+const pick = s => 'guild' in s ? { guild: s.guild, calls: s.calls } : {};

@@ -22,8 +22,8 @@ const bounce = u => u >= 1 ? 0 : u < 0.5 ? 1 - (u / 0.5) ** 2 : u < 0.8 ? 0.16 *
 export class Mvp {
   constructor(h) {
     Object.assign(this, { h, shows: [], ended: [], past: new Map(), by: new Map() /* since when somebody is close */, byT: 0, rowsT: 0, seenAt: new Map(), well: 6, wellT: 0, sendT: 0 }); const A = h.arena, css = document.createElement('style'); css.textContent = CSS; document.head.append(css); this.box = el('div'); this.box.id = 'deeds'; this.box.setAttribute('role', 'status'); this.box.className = 'hud'; document.getElementById('top').after(this.box); this.skills = document.getElementById('skill'); this.bar = document.getElementById('boss'); this.holdT = this.lateT = 0;
-    A.deed = (m, f, v, k = 'dmg') => { if (v > 0) this.mine(m, f)[k] += k === 'dmg' ? v / lifeOf(m.K, m.lv) : v; };
-    A.cared = (by, v) => { for (const m of this.fights()) if (Math.hypot(m.x - by.P.x, m.z - by.P.z) < 34) this.mine(m, by).heal += v; };
+    A.deed = (m, f, v, k = 'dmg') => { if (h.led) { if (m.row && k !== 'dmg') h.wild.deed(m, f, k, v); return; } /* the server keeps the book */ if (v > 0) this.mine(m, f)[k] += k === 'dmg' ? v / lifeOf(m.K, m.lv) : v; };
+    A.cared = (by, v) => { if (h.led) return h.wild?.cared(by, v); for (const m of this.fights()) if (Math.hypot(m.x - by.P.x, m.z - by.P.z) < 34) this.mine(m, by).heal += v; };
     A.worthy = (m, mine) => {
       if (mine && m.deeds && !m.deeds.peers.size && !m.deeds.rows.has('me')) this.mine(m, A.hero).dmg = 1e-6; /* alone with made-up friends: what they win is mine, as ever */
       const r = m.deeds?.rows.get('me'); if (!r && mine && m.deeds) return Math.min(1, this.pals(m.deeds.list) * 2); if (!r || (!mine && !m.deeds.peers.size)) return 0; const L = m.deeds.list, q = L.find(q => q.me), low = m.deeds.peers.size && h.people?.soc.beside.length ? SHARE : 0; /* a friend of the party who tried is not paid less than one who only stood by */ return !q ? 0 : L.filter(q => !q.bot).length < 2 ? (q.part ? 1 : low) : Math.max(low, Math.min(1, q.pts / L.reduce((s, q) => s + (q.bot ? 0 : q.pts), 0) / LEAST)); };
@@ -49,7 +49,7 @@ export class Mvp {
   /** one word goes to eight at the most: with more of them about, to all in turn */
   turn(D, L) { if (L.length > 8) { const at = D.turn = ((D.turn ?? -8) + 8) % L.length; L.push(...L.splice(0, at)); } return L; }
   hear(peer, d) {
-    const h = this.h, A = h.arena, t = sec(); if (!d || typeof d !== 'object' || !h.playing || h.moving /* who lies on the ground still hears it: he had his part in it */ || h.who !== 'me' || !h.T) return; const b = d.b, K = typeof b === 'string' && own(KINDS, b) ? KINDS[b] : null, id = typeof d.i === 'string' && /^[a-z0-9]{6}$/.test(d.i) ? d.i : null; if (!K || !(K.boss || K.mini) || !id || !Array.isArray(d.w)) return; const names = Array.isArray(d.j) ? d.j.slice(0, 4).filter(i => typeof i === 'string' && /^[a-z0-9]{6}$/.test(i)) : [];
+    const h = this.h, A = h.arena, t = sec(); if (h.led || !d || typeof d !== 'object' || !h.playing || h.moving /* who lies on the ground still hears it: he had his part in it */ || h.who !== 'me' || !h.T) return; const b = d.b, K = typeof b === 'string' && own(KINDS, b) ? KINDS[b] : null, id = typeof d.i === 'string' && /^[a-z0-9]{6}$/.test(d.i) ? d.i : null; if (!K || !(K.boss || K.mini) || !id || !Array.isArray(d.w)) return; const names = Array.isArray(d.j) ? d.j.slice(0, 4).filter(i => typeof i === 'string' && /^[a-z0-9]{6}$/.test(i)) : [];
     const man = h.crowd.men.get(peer), x = num(d.x, -2000, 2000), z = num(d.z, -2000, 2000); let m = A.mobs.find(m => m.kind === b && m.great && m.alive); const Q = this.ended.find(q => q.D.ids.has(id)) || (m ? null : this.ended.find(q => q.kind === b && t - q.at < 8 && Math.hypot(q.x - x, q.z - z) < 40)); /* somebody whose first blow came when it had just fallen */
     if (Q) { /* that one is over. Whoever has not heard so is told again */ Q.D.ids.add(id); if (Q.open) this.count(Q.D, peer, d, null); else if (!d.f && Q.last && t - (Q.saidT || 0) > 2) { Q.saidT = t; h.crowd.net.to([peer], 'bf', Q.last); } return; }
     if (!man?.steps.length || man.near > HEAR + 12 || Math.hypot(man.P.x - x, man.P.z - z) > 60 || (!m?.deeds && !d.g && !d.f)) return;
@@ -81,6 +81,12 @@ export class Mvp {
     if (top && q.boss) { if (top.me) { if (q.mine || many) { this.show(h.P, top.name, true); h.crowd?.net?.act('mvp'); h.crowd?.herald?.cry('mvp', q.kind); } } else { const o = h.crowd.men.get(top.peer); if (o) this.crown(top.peer, o, top.name); } }
     else if (top && many) { const P = top.me ? h.P : h.crowd.men.get(top.peer)?.P; if (P) { h.overlay.text(P.x, P.y + 2.4, P.z, 'ผลงานอันดับ 1', '#ffd76a', 1.15); h.vfx.motes(P.x, P.y, P.z, 0.6, AURA.gold, 14, 2.4); } }
     if (more) h.exp(more); /* after the letters: a new level waits behind them, and does not wipe out the word of the victory */ if (L.length > 1 && (me || L.some(r => r.id[0] === 'b'))) this.list(q, L, me); }
+  /** the same moment when the server kept the book: L = his list, the best first, q = the foe that fell */
+  over(q, L) {
+    const h = this.h, me = L.find(r => r.me), top = L.find(r => r.mvp), many = L.filter(r => !r.bot).length > 1; this.ended = this.ended.filter(e => sec() - e.at < 400).slice(-20); this.ended.push({ ...q, D: { ids: new Set(), rows: new Map() }, open: false, at: sec() });
+    if (top && q.boss) { if (top.me) this.show(h.P, top.name, true); else { const o = h.crowd.men.get(top.peer); if (o) this.crown(top.peer, o, top.name); } }
+    else if (top && many) { const P = top.me ? h.P : h.crowd.men.get(top.peer)?.P; if (P) { h.overlay.text(P.x, P.y + 2.4, P.z, 'ผลงานอันดับ 1', '#ffd76a', 1.15); h.vfx.motes(P.x, P.y, P.z, 0.6, AURA.gold, 14, 2.4); } }
+    if (L.length > 1 && me) this.list(q, L, me); }
   /** somebody else struck once, too, but my made-up friends did the work and I none of it: what they win stays mine, as if they were one fighter. 0 = nothing */
   pals(L) { const sum = Q => Q.reduce((s, r) => s + r.pts, 0), v = sum(L.filter(r => r.id[0] === 'b')), men = L.filter(r => !r.bot), all = v + sum(men); return !v || v / all < LEAST ? 0 : men.every(r => r.pts <= v) ? 1 : 0.6 * clamp(v / all * (men.length + 1) * 2, 0.2, 1); }
   /** before anybody leaves: what is still open is handed out now */
@@ -140,7 +146,7 @@ export class Mvp {
       g.restore(); o.dirty = true; } }
 }
 /** what the MVP of a boss finds besides: [[key, n], ...], and how that is said */
-export const gift = lv => { const L = present(lv); return { L, say: `ของขวัญ MVP: ${L.map(([id, n]) => (item(id) ? label(id) : id) + (n > 1 ? ` x${n}` : '')).join(' ')}` }; };
+export const gift = (lv, L = present(lv)) => { return { L, say: `ของขวัญ MVP: ${L.map(([id, n]) => (item(id) ? label(id) : id) + (n > 1 ? ` x${n}` : '')).join(' ')}` }; };
 
 const CSS = `
 #deeds{display:none;right:16px;top:76px;width:264px;padding:6px 10px 8px;border-radius:9px;background:rgba(12,14,18,.82);box-shadow:inset 0 0 0 1px rgba(255,215,106,.4);font-size:14px;line-height:1.35;text-align:left;pointer-events:none}

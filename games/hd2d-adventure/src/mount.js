@@ -3,7 +3,7 @@
 // (powers.js) it cannot do under the saddle either: no wings, no hooves on water, and its key only makes it hurry.
 //
 // Combat, foes and loot only ever ask the fighter for its  steed  (this module): on, def, firm, veil, skill(dir), off().
-import { RIDES, RIDE, steedOf, whyRide, rideStats, rode } from './riding.js';
+import { RIDES, RIDE, steedOf, whyRide, rideStats, rideRank } from './riding.js';
 import { PETS, POWERS, clock, greatWait, nature } from './pets.js';
 import { cry } from './powers.js';
 import { look } from './items.js';
@@ -27,7 +27,7 @@ const DEEP = 1;   // metres of water under the hooves that cost strength
 const THROWN = 0.24;   // share of all HP that may be lost in a short while before the rider falls off
 
 export class Mount {
-  constructor(h) { this.h = h; this.on = false; this.kit = this.move = this.st = this.k = null; this.rec = null; this.wish = this.poll = this.metres = this.owed = this.shock = this.rest = 0; this.ph = 0; }
+  constructor(h) { this.h = h; this.on = false; this.kit = this.move = this.st = this.k = null; this.rec = null; this.wish = this.poll = this.shock = this.rest = 0; this.ph = 0; }
   /** seconds until its skill can be used again. They belong to the animal: changing the saddle does not help */
   get cool() { return this.rec ? clock(this.rec).act : 0; }
   set cool(v) { if (this.rec) clock(this.rec).act = v; }
@@ -40,7 +40,7 @@ export class Mount {
   spent(p) { clock(p).act = this.stats(p).cd; }
 
   enter() { const { F } = this.h; F.steed = this; if (this.again && this.h.playing) this.wish = 3; this.again = false; }
-  leave() { this.again = this.on; this.off(true); this.wish = 0; }
+  leave() { this.again = this.on; this.off(true); this.wish = 0; this.rank = undefined; }
   begin() { this.again = false; this.wish = this.h.F.cry = 0; this.h.F.steed = this; this.poll = 0; }
 
   // ---- up and down
@@ -66,7 +66,7 @@ export class Mount {
   /** down again. quiet = without a trace: the land changes */
   off(quiet) {
     if (!this.on) return; const { P, F, hero, vfx, fx } = this.h; this.on = false; this.end(); this.rider.visible = false; hero.visible = true; F.sprite = hero; hero.u.uSolve.value = this.rider.u.uSolve.value = 0; P.ride = null; P.peak = Math.min(P.peak, P.y + 1); this.h.loot.haste = 1; F.cd.dash = 0; const v = Math.hypot(P.vx, P.vz); if (v > 6.5) { P.vx *= 6.5 / v; P.vz *= 6.5 / v; }
-    document.body.classList.remove('riding'); $('bRide').setAttribute('aria-pressed', 'false'); const a = $('bDash'); a.title = ''; a.setAttribute('aria-label', 'พุ่งหลบ'); this.pay(); if (quiet) return; fx.dust(P.x, P.y, P.z, 8, 1.1); vfx.motes(P.x, P.y, P.z, 0.7, this.au, 8, 1.6); this.h.sound.cloth(); }
+    document.body.classList.remove('riding'); $('bRide').setAttribute('aria-pressed', 'false'); const a = $('bDash'); a.title = ''; a.setAttribute('aria-label', 'พุ่งหลบ'); if (quiet) return; fx.dust(P.x, P.y, P.z, 8, 1.1); vfx.motes(P.x, P.y, P.z, 0.7, this.au, 8, 1.6); this.h.sound.cloth(); }
   voice(big) { const s = this.h.sound, k = this.k; if (k === 'elephant') s.trumpet(); else if (k === 'wolf') { if (big) s.howl(); else s.hoof(0.3); } else if (k === 'dragon') { s.flap(); if (big) s.roar(); } else if (k === 'boar') s.neigh(0.42); else s.neigh(k === 'mare' ? 0.72 : 1); }
 
   /** something happened to the rider's body; true = it is dealt with here */
@@ -101,19 +101,19 @@ export class Mount {
   // ---- as time goes by
   update(g) {
     const h = this.h, { T, P, F } = h; this.rest -= g; if (F.cry > 0) { F.cry -= g; if (R() < g * 3) h.vfx.motes(P.x, P.y, P.z, 0.5, AURA.frost, 1, 1.6); if (F.cry <= 0 && T && this.sung) { this.sung = false; h.hud.hint('ฤทธิ์ของเสียงหอนหมดแล้ว', 2.5); } }
-    if ((this.poll -= g) < 0) { this.poll = 0.4; this.dress(); const can = !!T && T.ride > 0 && !!steedOf(T); $('bRide').hidden = !can; if (this.on && (!can || steedOf(T) !== this.rec)) this.off(); }
+    if ((this.poll -= g) < 0) { this.poll = 0.4; this.better(T); this.dress(); const can = !!T && T.ride > 0 && !!steedOf(T); $('bRide').hidden = !can; if (this.on && (!can || steedOf(T) !== this.rec)) this.off(); }
     if (this.wish > 0) { if (!this.asked || this.kit?.id === this.asked) this.wish -= g; /* on a slow line the pictures may take their time */ if (this.up()) this.wish = 0; } if (P.wary) this.pilot(); else if (this.on) this.auto = false; if (!this.on) return;
     if (!['ground', 'air'].includes(P.state) || h.stall.safe || h.mods.some(m => m.grab)) return this.off(); this.shock = Math.max(0, this.shock - g * 0.06); this.breathe(g); if (this.move) this.act(g); if (!this.on) return;
     F.cd.dash = this.cool / this.st.cd * F.skills.dash.cd;   // the button shows how long until its own skill is ready
-    const at = this.at; this.at = [P.x, P.z]; if (at) { const d = Math.hypot(P.x - at[0], P.z - at[1]); if (d < 3) this.went(d); } }
+  }
   /** the strength of its wings, or of its hooves on water: firm ground brings it back */
   breathe(g) {
     const { P, hud, input } = this.h, R = P.ride, st = this.st, deep = st.water > 0 && !realm()?.lava && waterAt(P.x, P.z) - groundAt(P.x, P.z, P.y).h > DEEP;
     if (deep && R.full) { P.wing = Math.max(0, P.wing - g); if (!P.wing) R.water = false; else if (P.wing < 1 && !this.tired) { this.tired = true; hud.hint('ใกล้หมดแรงวิ่งบนน้ำแล้ว รีบเข้าฝั่ง', 2.5); } } else if (R.full && P.state === 'ground') { P.wing = Math.min(R.full, P.wing + g * 3); if (st.water && P.wing > 0.2) R.water = true; if (P.wing > 1.2) this.tired = false; }
     if (this.k === 'dragon' && !st.fly && !this.told && P.state === 'air' && P.vy < 0 && P.t > 0.3 && input.jumpHeld && !P.wary) { this.told = true; hud.hint(`${this.rec.name}ยังบินไม่เป็น ฝึก “${POWERS.dragon.name}” ในหน้าต่างคู่หูก่อน ${this.h.key('O', 'แตะปุ่มคู่หู')}`, 5); } }
-  /** so many metres more */
-  went(d) { this.owed += d; if (this.st.dig && this.h.P.state === 'ground') this.h.pets.forage(this.rec, d); if (this.owed >= 10) this.pay(); }
-  pay() { const h = this.h, n = this.owed; this.owed = 0; this.at = null; if (!(n > 0) || !h.T) return; const r = rode(h.T, n); h.pets.ridden(this.rec, n); h.tell({ do: 'ride', n }); if ((this.metres += n) > 80) { this.metres = 0; h.note(); } if (!r) return;
+  /** the metres are counted with everything the two go through together (live1 in acts_pets.js): here one only hears of a new rank */
+  better(T) {
+    const h = this.h, r = T ? rideRank(T) : undefined, was = this.rank; this.rank = r; if (!(was > 0) || !(r > was) || !h.playing) return;
     const L = RIDE.filter(k => RIDES[k].rank === r).map(k => PETS[k].name || k); h.hud.banner(`สกิลขี่ระดับ ${r}`, '#ffd76a', 2.6); h.sound.chest(); h.hud.hint(`ขี่เร็วขึ้น และใช้ท่าของสัตว์ขี่ได้ถี่ขึ้น${L.length ? ` ตอนนี้ขี่${L.join(' และ')}ได้แล้ว` : ''}`, 7); this.tune(); h.note(); }
   /** the auto mode rides where the way is long, and gets off before a fight */
   pilot() {

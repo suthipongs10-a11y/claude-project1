@@ -2,7 +2,8 @@
 // What is sold, how fast and for how much is decided in trade.js. Here it can be seen: the stall with the first goods on its counter,
 // travellers who come and look (made up by the game), coins that pile up, and the window with the places, the prices and the money.
 import * as THREE from 'three';
-import { canStall, PLACES, openStall, offer, recall, serve, catchUp, collect, closeStall, patience, dear, lot, bid, ask } from './trade.js';
+import { served } from './online.js';
+import { canStall, PLACES, serve, catchUp, closeStall, patience, dear, lot, bid, ask } from './trade.js';
 import { item, icon, recent, label, price, spare, order, stats, RICH, FULL } from './items.js';
 import { FIRST, SECOND, title } from './jobs.js';
 import { isSmith } from './craft.js';
@@ -46,8 +47,8 @@ function stand() {
   // brass scales at the back of the counter
   b.add(new THREE.CylinderGeometry(0.10, 0.12, 0.04, 8), mat(-0.72, 0.99, 0.08), GOLD, 2); box(-0.72, 1.22, 0.08, 0.035, 0.46, 0.035, GOLD, 2); box(-0.72, 1.44, 0.08, 0.56, 0.03, 0.03, GOLD, 2, 0, 0, 0.09); for (const s of [-1, 1]) { const y = 1.44 + s * 0.025; box(-0.72 + s * 0.26, y - 0.1, 0.08, 0.015, 0.2, 0.015, GOLD, 2); b.add(new THREE.CylinderGeometry(0.11, 0.07, 0.03, 8), mat(-0.72 + s * 0.26, y - 0.21, 0.08), GOLD, 2); }
   return b.geometry(); }
-/** in town, a few steps from the fountain: here is always room. MOVED: where a stall goes that stood where the fashion house is now */
-const TOWNSPOT = [-107, -52], HOUSE = [-98.8, -48.6], MOVED = [-109.09, -53.72, 0.26];
+/** in town, a few steps from the fountain: here is always room */
+const TOWNSPOT = [-107, -52];
 const BOARD = [0, 3.02, 0.40, -0.34];
 /** coins in the tray, one after the other: as many of them are drawn as the money is worth */
 function heap() { const b = new Builder(); let k = 0; for (let i = 0; i < PILE; i++) { const p = [[-0.13, -0.06], [0.05, 0.07], [0.15, -0.08], [-0.04, -0.09], [-0.14, 0.10], [0.17, 0.09]][i % 6], y = Math.floor(i / 6); b.add(new THREE.CylinderGeometry(0.075, 0.075, 0.03, 9), mat(TRAY[0] + p[0] + (i * 5 % 3 - 1) * 0.008, TRAY[1] + 0.02 + y * 0.033, TRAY[2] + p[1] + (i * 7 % 3 - 1) * 0.008), i % 2 ? '#ffd24f' : '#f0b93a', 2); if (!i) k = b.p.length / 3; } const g = b.geometry(); g.userData.one = k; return g; }
@@ -108,33 +109,38 @@ css('stall-css', `#stall{--sg:${CSS}}#stall .stall-top{display:flex;flex-wrap:wr
 @media (min-width:640px){#stall .stall-two{display:grid;grid-template-columns:1fr 1.35fr;gap:0 26px;align-items:start}#stall .stall-two h3{margin-top:8px}}@media (max-height:460px){#stall .stall-say{min-height:0;margin-top:5px}#stall .stall-add{min-height:72px}#stall .stall-head .ic{--s:45px}#stall .stall-two h3{margin-top:2px}}`);
 
 export class Stall {
-  constructor(h) { this.h = h; this.view = 'home'; this.guests = []; this.rain = []; this.cells = []; this.solid = []; this.v = new THREE.Vector3(); this.acc = 0; this.next = 3; this.hush = 0; this.T = null; this.quiet(); this.w = new Win('stall', 'ร้านของฉัน', { wide: true, purse: () => h.T ? h.T.gold : null, fill: w => this.fill(w), closed: () => { this.view = 'home'; this.sure = false; } }); }
+  constructor(h) { this.h = h; this.view = 'home'; this.guests = []; this.rain = []; this.cells = []; this.solid = []; this.v = new THREE.Vector3(); this.acc = 0; this.next = 3; this.hush = 0; this.T = null; this.sales = [] /* what the server says was sold and nobody has been seen buying yet */; this.salesT = 0; this.quiet(); this.w = new Win('stall', 'ร้านของฉัน', { wide: true, purse: () => h.T ? h.T.gold : null, fill: w => this.fill(w), closed: () => { this.view = 'home'; this.sure = false; } }); }
   get safe() { return this.w.shown; }
   get here() { const S = this.h.T?.stall; return !!S?.open && S.land === this.h.land.id; }
   get mark() { return this.g && this.here ? this.spotted : null; }
   get gain() { return stats(this.h.T).gold; }
   quiet() { this.fresh = { n: 0, coins: 0, key: null, many: false, out: false, slept: false }; }
 
-  // ---- time. T.stall.when is the moment up to which everything has been sold, and it only moves together with a sale: no second counts twice
+  // ---- time. T.stall.when is the moment up to which everything has been sold, and it only moves together with a sale: no second counts twice.
+  // With a server it is the server that sells, all the time (acts_goods.js); what it sold comes as news, and the next visitor at the counter shows it
+  heard({ L, slept }) { if (!this.h.T?.stall) return; if (slept) return this.news(L, true); this.sales.push(...L); }
+  synced(C) { if (!C.has('stall')) { if (C.has('bag') && this.w.shown && this.view === 'pick') this.w.fill(); return; } const S = this.h.T?.stall; if (this.g ? !this.here : this.here) { this.up(); this.shade(); } this.look(); if (this.w.shown && this.view === 'home' && !this.sure) this.w.fill(); if (!S) this.quiet(); }
   /** the land or the character is a new one */
   enter() { const h = this.h, T = h.T; this.down(); if (this.T !== T) { this.T = T; this.quiet(); } if (!T) { this.shade(); return; } this.nap(); this.up(); this.shade(); this.acc = 0; this.next = 2.5; this.far = true; }
-  begin() { if (this.h.T) { this.nap(); this.look(); } }
+  begin() { const h = this.h; this.sales.length = 0; if (h.led) h.link.listen('sold', q => this.heard(q)); if (h.T) { this.nap(); this.look(); } }
   leave(quit) { this.down(); this.w.close(); if (quit) this.shade(); }
   /** nobody was here for a while */
-  nap() { const S = this.h.T.stall; if (!S?.open || !canStall(this.h.T)) return; this.news(catchUp(this.h.T, Date.now(), this.gain), true); }
+  /** the server does the selling (or will do it in a moment: the line is only being made) */
+  get led() { const h = this.h; return h.led || (served && h.who === 'me'); }
+  nap() { const S = this.h.T.stall; if (this.led || !S?.open || !canStall(this.h.T)) return; this.news(catchUp(this.h.T, Date.now(), this.gain), true); }
   /** sells for the time since the last look at it. In another land it goes at the pace of an absent owner */
-  trade() { const T = this.h.T, S = T.stall, now = Date.now(), till = Math.max(now, S.when + this.acc * 1000) /* a slow machine cuts its frames short */, out = this.here ? serve(T, (till - S.when) / 1000, this.gain) : catchUp(T, till, this.gain); S.when = now; this.acc = 0; if (out.length && this.w.shown && this.view === 'home') this.w.fill(); return out; }
+  trade() { if (this.led) return this.sales.splice(0); const T = this.h.T, S = T.stall, now = Date.now(), till = Math.max(now, S.when + this.acc * 1000) /* a slow machine cuts its frames short */, out = this.here ? serve(T, (till - S.when) / 1000, this.gain) : catchUp(T, till, this.gain); S.when = now; this.acc = 0; if (out.length && this.w.shown && this.view === 'home') this.w.fill(); return out; }
   news(L, slept) { const f = this.fresh; for (const [k, n, c] of L) { f.many ||= !!f.key && f.key !== k; f.key = k; f.n += n; f.coins += c; } if (L.length) { f.slept ||= !!slept; f.out = !this.h.T.stall.list.length; if (slept) this.hush = 0; } }
   say() { const f = this.fresh, S = this.h.T.stall; this.hush = 100; this.h.hud.hint(`${f.slept ? 'ตอนคุณไม่อยู่ ร้านขาย' : 'ร้านของคุณขาย'}${f.many ? 'ได้' : label(f.key)} ${num(f.n)} ชิ้น ${f.many ? 'รวม' : 'ได้'} ${num(f.coins)} เหรียญ${f.out ? ' ของหมดร้านแล้ว' : S.till ? ' เงินรออยู่ที่ร้าน' : ''}`, 6); this.quiet(); }
 
   update(g, dt) {
     const h = this.h, T = h.T, S = T?.stall, P = h.P; if (this.rain.length) this.shower(dt); if (!S) return;
-    if (!canStall(T)) { /* a trial character took another trade: everything goes back into the bag */ if (S.open) { closeStall(T); if (T.stall) T.stall.open = false; this.down(); this.shade(); h.gold(); } return; }
+    if (!canStall(T)) { /* a trial character took another trade: everything goes back into the bag */ if (S.open && !this.led) { closeStall(T); if (T.stall) T.stall.open = false; this.down(); this.shade(); h.gold(); } return; }
     if (!S.open) return; this.acc += dt; this.hush -= dt; if (this.guests.length) this.crowd(g);
-    if (Date.now() - S.when > 60000 + this.acc * 1000) { this.nap(); this.acc = 0; } /* the page was asleep */
+    if (!this.led && Date.now() - S.when > 60000 + this.acc * 1000) { this.nap(); this.acc = 0; } /* the page was asleep */
     const d = this.g ? Math.hypot(P.x - S.at[0], P.z - S.at[1]) : 1e9, close = d < SIGHT;
     if (close && S.list.length && this.guests.length < 2 && !this.guests.some(q => q.do !== 'go') && (this.next -= dt) < 0) this.next = this.invite() ? 3 + R() * 5 : 2;
-    if (this.acc > (close ? 28 : 12)) this.news(this.trade()); if (this.fresh.n && this.hush < 0 && !(h.hud.hintT > 0) && !this.w.shown) this.say();
+    if (this.led) { if (!this.sales.length) this.acc = 0; else if (this.acc > (close ? 28 : 2)) { this.acc = 0; this.news(this.trade()); } } else if (this.acc > (close ? 28 : 12)) this.news(this.trade()); if (this.fresh.n && this.hush < 0 && !(h.hud.hintT > 0) && !this.w.shown) this.say();
     if (!this.g) return; if (d > 6) this.far = true; else if (d < REACH && this.far && P.hearts > 0) { this.far = false; if (S.till) this.gather(); }
     if ((this.lookT = (this.lookT || 0) - dt) < 0) { this.lookT = 0.2; this.look(); }
     const n = U.uNight.value; if (n > 0.3 && d < 26) { this.lamp ||= h.vfx.light(...this.to(0, 1.1, 1.7), 5.2, [2.1, 1.05, 0.36], 0.4, 1e9); this.lamp.k = 0.42 * Math.min(1, (n - 0.3) * 3); } else if (this.lamp) { this.lamp.life = 0; this.lamp = null; } }
@@ -166,11 +172,11 @@ export class Stall {
     const h = this.h, T = h.T, S = T?.stall; if (!T || !canStall(T)) return null; if (!S?.open) { const q = this.spot(); return q.at ? { d: 6, label: 'ตั้งร้าน', css: CSS, go: () => this.set() } : h.land.id === 'home' && inTown(h.P.x, h.P.z) ? { d: 6, label: 'ตั้งร้าน', sub: 'หาที่ว่าง', css: CSS, go: () => this.open() } : null; }
     if (!this.g) return null; const d = Math.hypot(h.P.x - S.at[0], h.P.z - S.at[1]); return d < REACH ? { d: Math.max(0.2, d - 1.4), label: 'ร้านของฉัน', sub: S.till ? `${num(S.till)} เหรียญ` : S.list.length ? '' : 'ยังไม่มีของ', css: CSS, go: () => this.open() } : null; }
   /** puts it up right here */
-  set() { const h = this.h, T = h.T, q = this.spot(); if (!q.at) { h.hud.hint(q.why, 3.5); return false; } if (!openStall(T, h.land.id, q.at, Date.now())) return false; this.acc = 0; this.next = 3; this.far = false; this.memo = null; this.up(); this.shade(); this.pop = 0; const [x, , z] = this.to(0, 0); h.sound.cloth(); h.sound.anvil(false); h.vfx.ring(x, this.y, z, 2.6, AURA.gold, 0.4, 0.8); h.fx.dust(x, this.y, z, 14, 1.6); h.note(); h.vfx.after(0.75, () => { if (this.here && !document.querySelector('dialog[open]')) this.open(); }); return true; }
+  set() { const h = this.h, T = h.T, q = this.spot(); if (!q.at) { h.hud.hint(q.why, 3.5); return false; } if (!h.act('stallUp', q.at)) return false; this.acc = 0; this.next = 3; this.far = false; this.memo = null; this.up(); this.shade(); this.pop = 0; const [x, , z] = this.to(0, 0); h.sound.cloth(); h.sound.anvil(false); h.vfx.ring(x, this.y, z, 2.6, AURA.gold, 0.4, 0.8); h.fx.dust(x, this.y, z, 14, 1.6); h.note(); h.vfx.after(0.75, () => { if (this.here && !document.querySelector('dialog[open]')) this.open(); }); return true; }
 
   // ---- in the world
   up() {
-    const h = this.h, T = h.T, S = T?.stall; this.down(); if (!S?.open || S.land !== h.land.id || !canStall(T)) return; if (S.land === 'home' && Math.hypot(S.at[0] - HOUSE[0], S.at[1] - HOUSE[1]) < 5) S.at = [...MOVED]; const [x, z, a] = S.at, y = this.y = heightAt(x, z), s = Math.sin(a), c = Math.cos(a), G = this.g = new THREE.Group(); G.position.set(x, y, z); G.rotation.y = a; this.spotted = { x, z, css: CSS, name: 'ร้านของฉัน' }; this.pop = 1;
+    const h = this.h, T = h.T, S = T?.stall; this.down(); if (!S?.open || S.land !== h.land.id || !canStall(T)) return; const [x, z, a] = S.at, y = this.y = heightAt(x, z), s = Math.sin(a), c = Math.cos(a), G = this.g = new THREE.Group(); G.position.set(x, y, z); G.rotation.y = a; this.spotted = { x, z, css: CSS, name: 'ร้านของฉัน' }; this.pop = 1;
     G.add(withShadow(new THREE.Mesh(stand(), SOLID), SOLID)); this.coins = withShadow(new THREE.Mesh(heap(), SOLID), SOLID); G.add(this.coins);
     const cv = document.createElement('canvas'); cv.width = 512; cv.height = 114; paintSign(cv, T.name); const tex = this.sign = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; const m = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 0.557), material({ ...SIGN, uniforms: { tSign: { value: tex } } })); m.matrixAutoUpdate = false; m.matrix.copy(mat(...BOARD)); G.add(m); document.fonts?.load(`600 60px ${FONT}`, 'ร้าน' + T.name).then(() => { if (this.sign === tex) { paintSign(cv, T.name); tex.needsUpdate = true; } }).catch(() => { });
     h.scene.add(G); this.shown = null; this.look(); pictures().then(p => { if (this.g === G) { this.pics = p; this.shown = null; this.look(); } }).catch(() => { });
@@ -211,7 +217,7 @@ export class Stall {
     q.got = true; const sum = L.reduce((s, o) => s + o[2], 0), d = Math.hypot(P.x - S.at[0], P.z - S.at[1]), [x, y, z] = this.to(0, 0.4, 3.55); this.tell(q, pick(TAKE), 1.7); if (d < SIGHT) h.overlay.text(x, y, z, `+${num(sum)} เหรียญ`, '#ffd457', 0.86); if (d < 14) h.sound.orb(); const [cx, cy, cz] = this.to(q.u, 0.95, 1.35); h.vfx.star(cx, cy, cz, 0.34, AURA.gold, 0.16, 0.8); h.vfx.motes(cx, cy - 0.2, cz, 0.18, AURA.gold, 5, 1.3); this.look(); if (!S.list.length) { this.news(L); this.hush = Math.min(this.hush, 1); } }
 
   // ---- coins
-  gather() { const h = this.h, n = collect(h.T), P = h.P; if (!n) return 0; h.gold(); h.note(); this.look(); if (this.g) { const [x, y, z] = this.to(TRAY[0], TRAY[2], TRAY[1] + 0.1); for (let i = 0; i < Math.min(9, 3 + Math.floor(Math.log2(1 + n / 20))); i++) this.rain.push({ t: -i * 0.07, x: x + (R() - 0.5) * 0.3, y, z: z + (R() - 0.5) * 0.2, up: 0.7 + R() * 0.5 }); } h.sound.orb(); h.overlay.text(P.x, P.y + 2.3, P.z, `+${num(n)} เหรียญ`, '#ffd457', 0.86); return n; }
+  gather() { const h = this.h, n = h.act('till'), P = h.P; if (!n) return 0; h.gold(); h.note(); this.look(); if (this.g) { const [x, y, z] = this.to(TRAY[0], TRAY[2], TRAY[1] + 0.1); for (let i = 0; i < Math.min(9, 3 + Math.floor(Math.log2(1 + n / 20))); i++) this.rain.push({ t: -i * 0.07, x: x + (R() - 0.5) * 0.3, y, z: z + (R() - 0.5) * 0.2, up: 0.7 + R() * 0.5 }); } h.sound.orb(); h.overlay.text(P.x, P.y + 2.3, P.z, `+${num(n)} เหรียญ`, '#ffd457', 0.86); return n; }
   shower(dt) { this.rain = this.rain.filter(q => { const was = q.t; q.t += dt; if (was < 0.5 && q.t >= 0.5) this.h.sound.orb(); return q.t < 0.5; }); }
   draw(o, cam) {
     const g = o.g, P = this.h.P; for (const q of this.rain) { if (q.t < 0) continue; const k = q.t / 0.5, e = k * k * (3 - 2 * k), p = o.at(cam, q.x + (P.x - q.x) * e, q.y + (P.y + 1 - q.y) * e + Math.sin(k * Math.PI) * q.up, q.z + (P.z - q.z) * e); if (!p) continue; o.dirty = true; const r = 4.6 * o.u; g.globalAlpha = 1; for (const [c, s, d] of [['#7d4e0c', r + 1.4, 0], ['#ffd457', r, 0], ['#fff3b8', r * 0.34, r * 0.3]]) { g.fillStyle = c; g.beginPath(); g.arc(p[0] - d, p[1] - d, s, 0, 7); g.fill(); } }
@@ -244,8 +250,8 @@ export class Stall {
   /** brings you to the front of it, wherever it stands */
   visit() { const h = this.h, S = h.T.stall, [x, z, a] = S.at, to = [x + Math.sin(a) * 2.5, z + Math.cos(a) * 2.5]; this.w.close(); if (S.land === h.land.id) h.warp({ to }); else h.travel(S.land, to); }
   /** takes one thing off the counter. By its key: something may have been sold since the window was drawn */
-  back(key) { const h = this.h, T = h.T, i = T.stall.list.findIndex(o => o[0] === key); if (i < 0) return this.w.fill(); if (!recall(T, i)) h.hud.hint(`กระเป๋าใส่${label(key)}ได้ไม่เกิน ${FULL} ชิ้น`, 4); else { h.sound.cloth(); h.note(); } this.look(); this.w.fill(); }
-  pack() { const h = this.h, T = h.T, m = T.stall.till, n = T.stall.list.length, ok = closeStall(T); h.gold(); this.sure = false; h.note(); if (!ok) { const L = T.stall.list.map(o => label(o[0])); this.look(); h.sound.cloth(); this.w.fill(); this.w.foot.prepend(el('p', 'bad', `กระเป๋าเต็ม ยังเหลือ${L.join(' ')}อยู่ในร้าน ขายหรือใช้ของในกระเป๋าก่อน แล้วค่อยเก็บร้านอีกครั้ง`)); return; }
+  back(key) { const h = this.h, T = h.T, i = T.stall.list.findIndex(o => o[0] === key); if (i < 0) return this.w.fill(); if (!h.act('stallBack', key)) h.hud.hint(`กระเป๋าใส่${label(key)}ได้ไม่เกิน ${FULL} ชิ้น`, 4); else { h.sound.cloth(); h.note(); } this.look(); this.w.fill(); }
+  pack() { const h = this.h, T = h.T, r = h.act('stallDown'), m = r?.coins || 0, n = r?.n || 0, ok = r?.all; if (!r) return this.w.fill(); h.gold(); this.sure = false; h.note(); if (!ok) { const L = T.stall.list.map(o => label(o[0])); this.look(); h.sound.cloth(); this.w.fill(); this.w.foot.prepend(el('p', 'bad', `กระเป๋าเต็ม ยังเหลือ${L.join(' ')}อยู่ในร้าน ขายหรือใช้ของในกระเป๋าก่อน แล้วค่อยเก็บร้านอีกครั้ง`)); return; }
     if (this.g) { const [x, , z] = [this.g.position.x, 0, this.g.position.z]; h.fx.dust(x, this.y, z, 16, 1.7); } this.w.close(); this.down(); this.shade(); this.quiet(); h.sound.cloth(); h.hud.hint(`เก็บร้านแล้ว${n ? ' ของกลับเข้ากระเป๋าครบ' : ''}${m ? ` ได้เงิน ${num(m)} เหรียญ` : ''}`, 5); }
   /** what of the bag could be sold */
   shelf(w) {
@@ -260,5 +266,5 @@ export class Stall {
     cost.querySelector('b').replaceWith(inp); inp.oninput = () => { const v = Math.floor(+inp.value); e.cost = inp.value && v >= 1 ? Math.min(RICH, v) : 0; show(true); }; inp.onchange = () => { e.cost ||= 1; show(); }; inp.onkeydown = k => { if (k.key === 'Enter') { k.preventDefault(); inp.blur(); } };
     const two = el('div', 'stall-two'), l = el('div'), r = el('div'), a = el('div', 'stall-line'), b = el('div', 'stall-line'), c = el('div', 'stall-line'), all = button('ทั้งหมด', () => { e.n = max(); show(); }); all.disabled = max() < 2; a.append(many, all); b.append(...quick); c.append(cost, el('span', 'dim', 'เหรียญต่อชิ้น')); l.append(el('h3', '', `จำนวน (มี ${num(max())} ชิ้น)`), a); r.append(el('h3', '', 'ราคาต่อชิ้น'), b, c); two.append(l, r); B.append(two, say); this.acts(w, put, button('กลับ', () => e.from === 'pick' ? this.go('pick', e.y) : this.go('home'))); show(); }
   /** out it goes. What lies there already comes back first, so that the whole heap has one price and keeps its place */
-  put() { const h = this.h, T = h.T, S = T.stall, e = this.e, i = S.list.findIndex(o => o[0] === e.key); if (i >= 0) recall(T, i); const o = S.list.find(o => o[0] === e.key) /* what a full bag did not take back */, n = Math.min(e.n - (o?.[1] || 0), spare(T, e.key)); if (o && n < 1) o[2] = e.cost; else if (n < 1 || !offer(T, e.key, n, e.cost)) h.hud.hint(i >= 0 ? 'ของชิ้นนี้ขายไปแล้ว' : 'วางเพิ่มไม่ได้แล้ว', 3); else { if (i >= 0 && !o) S.list.splice(i, 0, S.list.pop()); h.sound.cloth(); this.next = Math.min(this.next, 3); } h.note(); this.look(); if (e.from === 'pick' && S.list.length < PLACES(T)) this.go('pick', e.y); /* the next one */ else this.go('home'); }
+  put() { const h = this.h, T = h.T, S = T.stall, e = this.e, r = h.act('stallPut', e.key, e.n, e.cost); if (!r?.ok) h.hud.hint(e.had ? 'ของชิ้นนี้ขายไปแล้ว' : 'วางเพิ่มไม่ได้แล้ว', 3); else { h.sound.cloth(); this.next = Math.min(this.next, 3); } h.note(); this.look(); if (e.from === 'pick' && S.list.length < PLACES(T)) this.go('pick', e.y); /* the next one */ else this.go('home'); }
 }

@@ -28,6 +28,11 @@
 //   agreed, which is why it is this way round. And a page that was tampered with can say it has things it never had: each side can only check that
 //   such things exist, that they fit into the bag, and that its own half is right.
 //
+// On the game's own server
+//   The two pages find each other, show their offers and lock them as above, but 4 and 5 are not theirs: each says its yes to the server, with both offers
+//   as it sees them, and the server swaps for both in one step when it has two that fit (server/deal.mjs). So there is no first and no second, nothing is
+//   ever in doubt, and no journal is needed.
+//
 // Everything heard is a stranger's word: read() lets through only known fields of the right kind and size.
 import { none, WIDE, fitOffer, covers, fitsIn, swap, seal } from './trade.js';
 import { tidy, item, base, plus, fits } from './items.js';
@@ -68,10 +73,11 @@ class Book {
 
 export class Net {
   /** o: { use() -> promise of the room or null, me() -> { id, name, sex, job, adv, lv, wear, land, x, z } or null when nobody may be seen, T() the traveller,
-   *  keep() store the traveller now, news(kind, data) something the player should hear of, store() the storage, k: all times are multiplied by it } */
+   *  keep() store the traveller now, led() does a server hold the travellers, ask(q, then) a word to it about a trade, news(kind, data) something the player should hear of, store() the storage, k: all times are multiplied by it } */
   constructor(o) { Object.assign(this, { o, k: o.k || 1, room: null, state: 'wait', on: false, peer: null, peers: [], dirty: false, cache: new Map(), list: [], asks: [], mine: null, no: null, deal: null, id: null, twin: false, s: 0, sent: {}, back: 0, mute: new Map(), used: new Set(), owed: [], past: [], pastT: -1e9, spot: null, spotT: -1e9, soonT: 0 }); this.book = new Book(o.store || (() => localStorage)); }
   /** asks for the room, once. It may take a minute until the answer is no */
   async open() { if (this.opened) return; this.opened = true; let room = null; try { room = await this.o.use(); } catch { /* the same as no */ } if (!room) { this.state = 'none'; return; } this.room = room; this.state = 'on'; const dead = () => { if (this.deal) this.doubt('gone'); this.state = 'none'; this.on = false; this.room = null; clearInterval(this.timer); this.drop(); this.list = this.asks = []; }; room.onPeers(({ peers }) => { this.peers = peers; this.dirty = true; this.soon(60 * this.k); }, dead); if (this.room) this.timer = setInterval(() => this.tick(), Math.max(4, 250 * this.k)); }
+  get led() { return !!this.o.led?.(); }
   soon(ms = 0) { this.soonT ||= setTimeout(() => { this.soonT = 0; this.tick(); }, ms); }
 
   // ---- what the player does
@@ -86,17 +92,23 @@ export class Net {
   decline(peer) { const a = this.asks.find(q => q.who.peer === peer); if (!a) return; const m = this.mute.get(peer) || { n: 0 }; this.mute.set(peer, { ...m, n: m.n + 1, until: performance.now() + 15000 * this.k * 2 ** Math.min(8, m.n) }); this.no = a.k; this.used.add(a.k); this.asks = this.asks.filter(q => q !== a); this.soon(); }
   /** is my side fixed */
   get fixed() { const d = this.deal; return !d || !!d.bind || !!d.done; }
-  offer(o) { const d = this.deal, q = fitOffer(o); if (this.fixed || !q) return false; d.give = q; d.lock = null; d.yes = 0; this.soon(); return true; }
+  offer(o) { const d = this.deal, q = fitOffer(o); if (this.fixed || !q) return false; d.give = q; d.lock = null; d.yes = 0; this.unsay(); this.soon(); return true; }
   lock() { const d = this.deal; if (this.fixed || !d.met || d.cant || d.theyCant || performance.now() < d.hold || !(d.give.gold || d.get.gold || Object.keys({ ...d.give.items, ...d.get.items }).length)) return false; d.lock = pair(d); this.soon(); return true; }
-  unlock() { const d = this.deal; if (this.fixed) return false; d.lock = null; d.yes = 0; this.soon(); return true; }
-  yes() { const d = this.deal; if (this.fixed || !d.lock || !d.theyLock) return false; d.yes = ++d.r; this.soon(); return true; }
+  unlock() { const d = this.deal; if (this.fixed) return false; d.lock = null; d.yes = 0; this.unsay(); this.soon(); return true; }
+  yes() { const d = this.deal; if (this.fixed || !d.lock || !d.theyLock) return false; d.yes = ++d.r; if (this.led) this.vow(); this.soon(); return true; }
+  /** my yes for the server, to exactly these two offers. It holds there for a while only, so it is said again as long as the other one is willing, too */
+  vow() { const d = this.deal, S = d.lock; d.said = performance.now(); this.o.ask({ do: 'yes', n: d.n, to: d.who.peer, give: copy(d.give), get: copy(d.get) }, r => { if (r?.done) return this.dealt(d.n, r.give, r.get); if (this.deal !== d || d.done || d.lock !== S || !d.yes || r?.ok) return; d.said = 0; d.lock = null; d.yes = 0; this.o.news('not', { who: d.who, why: r?.why || '' }); this.soon(); }); }
+  /** what I agreed to a moment ago holds no longer */
+  unsay() { const d = this.deal; if (!d?.said) return; d.said = 0; this.o.ask({ do: 'no', n: d.n }, () => { }); }
+  /** the server has swapped: my things are what they are now */
+  dealt(n, give, get) { const d = this.deal, on = d?.n === n && !d.done; if (this.last === n) return; this.last = n; const e = { ...(on ? this.entry(d, 'done') : { n, name: '' }), give, get, ack: true }; if (on) { d.e = e; d.said = 0; d.bind = d.done = 1; d.doneT = performance.now(); } this.o.keep(); this.o.news('done', { e, late: !on }); this.soon(); }
   /** I do not want to go on. Once bound, the trade finds its end without me looking */
   quit() { const d = this.deal; if (!d) return this.unask(); if (d.bind && !d.done) d.quiet = true; else this.end(); this.soon(); }
 
   // ---- the round: read, act, say
   tick() {
     if (!this.room) return; const me = this.o.me(), now = performance.now(); this.on = !!this.room.connected();
-    if ((me?.id || null) !== this.id) { this.drop(); this.id = me?.id || null; this.pastT = this.spotT = -1e9; this.owed = this.id ? this.book.all().filter(e => e.me === this.id && (e.state === 'bound' || e.state === 'free')) : []; this.dirty = true; }
+    if ((me?.id || null) !== this.id) { this.drop(); this.id = me?.id || null; this.pastT = this.spotT = -1e9; this.owed = this.id ? this.book.all().filter(e => e.me === this.id && (e.state === 'bound' || e.state === 'free')) : []; this.dirty = true; } if (this.led) this.owed = [];
     if (this.dirty) this.look(); if (me) { this.invite(now); if (this.deal) this.step(now); if (this.owed.length && this.on && !this.twin) this.late(now); } this.tell(me, now); }
   /** who is here. Only what changed is read again, and at most so and so many, however fast somebody talks */
   look() { this.dirty = false; const L = [], seen = new Set(); let twin = false; for (const p of this.peers.slice(0, MANY)) { if (p.sameTab) { this.peer = p.peer; continue; } seen.add(p.peer); let c = this.cache.get(p.peer); if (!c || c.raw !== p.presence) { let w = null; try { w = read(p); } catch { /* rubbish */ } c = { raw: p.presence, w: w && c?.w && w.s < c.w.s ? c.w /* an older word that came late */ : w }; this.cache.set(p.peer, c); } if (!c.w) continue; if (c.w.id === this.id) twin ||= !!p.isMe; else L.push(c.w); } for (const k of this.cache.keys()) if (!seen.has(k)) { this.cache.delete(k); this.mute.delete(k); } this.list = L; this.twin = twin; }
@@ -106,7 +118,7 @@ export class Net {
     if (!m || this.deal) return; const w = this.list.find(q => q.peer === m.to), why = this.twin ? 'twin' : !w ? 'gone' : w.no === m.k ? 'no' : w.busy ? (w.busy === 2 ? 'no' : 'busy') : now > m.until ? 'late' : ''; if (why) { this.mine = null; this.o.news('off', { why, who: m.who }); } }
   start(w, now) { const m = this.mine, first = this.id < w.id; this.deal = { n: first ? m.k + w.ask.k : w.ask.k + m.k, k: w.ask.k, who: w, first, give: none(), get: none(), seen: seal(none()), lock: null, yes: 0, r: 0, bind: 0, done: 0, cant: false, theyLock: false, theyYes: false, theyCant: false, met: false, since: now, hold: 0, lost: 0, e: null, quiet: false }; if (this.used.size > 400) this.used.clear(); this.o.news('open', this.deal); }
   /** the trade is over for this page; why = what the player is told */
-  end(why) { const d = this.deal; if (!d) return; this.used.add(d.k); this.deal = this.mine = null; if (why && !d.quiet) this.o.news('end', { why, who: d.who }); }
+  end(why) { const d = this.deal; if (!d) return; this.unsay(); this.used.add(d.k); this.deal = this.mine = null; if (why && !d.quiet) this.o.news('end', { why, who: d.who }); }
   /** nobody knows how it ended: my things stay with me, and the journal stays open */
   doubt(why) { const d = this.deal; if (d.bind && !d.done) { d.e.state = 'free'; this.book.put(d.e); this.owed.push(d.e); d.quiet = false; this.end('unsure'); } else this.end(d.done ? '' : why); }
   /** at once and without a word: another traveller, or none */
@@ -117,10 +129,10 @@ export class Net {
     if (w.id !== d.who.id || w.ask?.to !== this.peer || w.ask.k !== d.k) return this.shut(w);
     const t = w.deal?.n === d.n ? w.deal : null; if (!t) { if (d.met) this.shut(w); else if (now - d.since > GRACE * 2 * this.k) this.end('gone'); return; } d.met = true;
     if (d.done) { if (d.first && t.done) this.ack(d.e); if (now - d.doneT > (d.e.ack ? 1500 : WAIT) * this.k) this.end(); return; }
-    const s = seal(t.offer); if (s !== d.seen) { const keys = changed(d.get, t.offer), was = !!d.lock; d.get = t.offer; d.seen = s; d.hold = now + HOLD * this.k; if (d.bind) this.loose(); d.lock = null; d.yes = 0; this.o.news('change', { keys, was }); }
+    const s = seal(t.offer); if (s !== d.seen) { const keys = changed(d.get, t.offer), was = !!d.lock; d.get = t.offer; d.seen = s; d.hold = now + HOLD * this.k; if (d.bind) this.loose(); d.lock = null; d.yes = 0; this.unsay(); this.o.news('change', { keys, was }); }
     const S = pair(d); d.theyLock = t.lock === S; d.theyYes = d.theyLock && t.yes > 0; d.theyCant = t.cant;
     if (d.bind) { if (t.done === d.bind) this.through(); else if (!d.theyLock || t.yes !== d.bind) { this.loose(); d.lock = null; d.yes = 0; } else if (now - d.boundT > WAIT * this.k) this.doubt(); return; }
-    const T = this.o.T(); d.cant = !covers(T, d.give) || !fitsIn(T, d.get, d.give); if (d.cant || d.lock !== S) { d.lock = null; d.yes = 0; } if (!d.yes || !d.theyYes) return;
+    const T = this.o.T(); d.cant = !covers(T, d.give) || !fitsIn(T, d.get, d.give); if (d.cant || d.lock !== S) { d.lock = null; d.yes = 0; this.unsay(); } if (!d.yes || !d.theyYes) return; if (this.led) { if (now - d.said > 3000 * this.k) this.vow(); return; }
     if (!d.first) { d.e = this.entry(d, 'bound'); this.book.put(d.e); d.bind = t.yes; d.boundT = now; }
     else if (t.bind === d.yes) { d.e = this.entry(d, 'done'); d.done = d.yes; d.doneT = now; this.pastT = -1e9; this.book.put(d.e); swap(T, d.give, d.get, d.who.name); this.o.keep(); this.o.news('done', { e: d.e, late: false }); } }
   entry(d, state) { return { n: d.n, me: this.id, who: d.who.id, by: d.who.by, peer: d.who.peer, name: d.who.name, first: d.first, give: copy(d.give), get: copy(d.get), at: Date.now(), state, sure: false, ack: false }; }

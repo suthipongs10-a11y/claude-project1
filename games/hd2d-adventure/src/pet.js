@@ -2,12 +2,13 @@
 // What a companion can do and what that is worth is in pets.js, its window in pen.js. Nobody fights the companion itself: a blow of it
 // belongs to its owner (master), and it is on no list of fighters. What its power does for him is asked for at the places where it matters:
 // player.js (aid), combat.js (first, kindle, block, struck), mobs.js (veil) and main.js (pockets).
-import { KINDS, worth } from './beasts.js';
-import { PETS, POWERS, GREAT, FINAL, BONDED, bondLv, canTeach, whyTeach, clock, deed, greatWait, mood, powerOf, toil, zeal, petStats, petMight, petNeed, petPoints, raise } from './pets.js';
+import { KINDS } from './beasts.js';
+import { PETS, POWERS, GREAT, FINAL, BONDED, bondLv, canTeach, whyTeach, clock, greatWait, mood, powerOf, zeal, petStats, petMight, petPoints } from './pets.js';
 import { able, cry, greatMight } from './powers.js';
-import { EACH, BRINGS, find, helpSelf, pat, present } from './care.js';
+import { BRINGS } from './care.js';
+import { live1, pockets } from './acts_pets.js';
 import { rides, steedOf } from './riding.js';
-import { ITEMS, petGear, roll, split } from './items.js';
+import { ITEMS, petGear, split } from './items.js';
 import { waterAt, realm, heightAt } from './map.js';
 import { near, SAFE } from './player.js';
 import { Sprite, PX } from './sprite.js';
@@ -227,11 +228,11 @@ const HEART = ['.x.x.', 'xxxxx', 'xxxxx', '.xxx.', '..x..'];
 export const heart = (g, x, y, s, css) => { for (const [d, c] of [[1, 'rgba(8,14,11,.8)'], [0, css]]) { g.fillStyle = c; for (let j = 0; j < 5; j++) for (let i = 0; i < 5; i++) if (HEART[j][i] === 'x') g.fillRect(Math.round(x + (i - 2.5) * s) - d, y + j * s - d, s + d * 2, s + d * 2); } };
 
 export class Pets {
-  constructor(h) { this.h = h; h.arena.pets = this; this.pal = this.want = null; this.on = false; this.love = []; this.last = new WeakMap(); this.gust = this.way = this.shore = this.t = 0; this.meal = 5; this.warm = 5; /* points closer that foes may still bring this minute */ }
+  constructor(h) { this.h = h; h.arena.pets = this; this.pal = this.want = null; this.on = false; this.love = []; this.last = new WeakMap(); this.gust = this.shore = this.dry = this.t = this.miles = 0; this.wet = false; /* how each of them was at the last look, and what they bring and must still be seen */ this.seen = new WeakMap(); this.gifts = []; }
   /** the one that is out there now: { k, x, y, z, lv, name }, or null */
   get now() { return this.pal && !this.pal.away ? this.pal : null; }
-  enter() { this.on = true; this.at = null; this.aid(); this.refresh(); }
-  begin() { this.on = true; this.gust = 0; this.aid(); this.refresh(); this.greet(); this.learn = undefined; this.sign(); }
+  enter() { this.on = true; this.at = null; this.dry = 0; if (!this.ears && this.h.link) { this.ears = this.h.link; this.ears.listen('pet', e => this.happened([e])); } this.aid(); this.refresh(); }
+  begin() { this.on = true; this.gust = this.dry = 0; this.gifts.length = 0; if (this.h.link && this.ears !== this.h.link) { this.ears = this.h.link; this.ears.listen('pet', e => this.happened([e])); } this.aid(); this.refresh(); this.greet(); this.learn = undefined; this.sign(); }
   leave() { this.on = false; this.want = null; this.love.length = 0; this.gust = this.h.P.boost = 0; this.drop(); this.aid(); }
   drop() { this.pal?.remove(); this.pal = null; }
   /** another one walks along, or it wears something else */
@@ -255,7 +256,7 @@ export class Pets {
   say(p, text, css, every = 6) { const C = clock(p); if (C.told > 0) return; C.told = every; const { P, overlay } = this.h, q = this.now, at = q?.rec === p ? q : P; overlay.text(at.x, at.y + (at === P ? 2.3 : q.high + 0.35), at.z, text, css || AURA[PETS[p.k].au].css, 0.85); }
   /** at the last moment: true = he lives */
   save() {
-    const h = this.h, { T, P, vfx: V } = h, v = this.foot('ghost'), p = this.rec, au = AURA[PETS.ghost.au]; if (!v || T.spared > 0) return false; T.spared = v.wait; P.hearts = P.max * v.hp; P.regen = 0; P.safe = Math.max(P.safe, 2.5); this.now?.puff(); V.beam(P.x, P.y, P.z, 0.7, 3.4, au, 0.8); V.ring(P.x, P.y, P.z, 2.2, au, 0.6); V.motes(P.x, P.y, P.z, 0.7, au, 22, 3); h.sound.wail(); h.sound.aura(1); h.overlay.text(P.x, P.y + 2.4, P.z, `${p.name}ดึงวิญญาณกลับมา`, au.css, 1.1); h.hud.hint(`${p.name}ช่วยชีวิตไว้ ช่วยได้อีกครั้งในอีก ${Math.ceil(v.wait / 60)} นาที`, 5); h.note(); return true; }
+    const h = this.h, { T, P, vfx: V } = h, v = this.foot('ghost'), p = this.rec, au = AURA[PETS.ghost.au]; if (!v || T.spared > 0 || !h.act('petSpare')) return false; P.hearts = P.max * v.hp; P.regen = 0; P.safe = Math.max(P.safe, 2.5); this.now?.puff(); V.beam(P.x, P.y, P.z, 0.7, 3.4, au, 0.8); V.ring(P.x, P.y, P.z, 2.2, au, 0.6); V.motes(P.x, P.y, P.z, 0.7, au, 22, 3); h.sound.wail(); h.sound.aura(1); h.overlay.text(P.x, P.y + 2.4, P.z, `${p.name}ดึงวิญญาณกลับมา`, au.css, 1.1); h.hud.hint(`${p.name}ช่วยชีวิตไว้ ช่วยได้อีกครั้งในอีก ${Math.ceil(v.wait / 60)} นาที`, 5); h.note(); return true; }
   /** how near one must come to be noticed */
   get veil() { const v = this.foot('mare'); return v ? (1 + v.veil) / 2 : 1; }
   /** the first blow at somebody who has not seen him yet */
@@ -278,47 +279,53 @@ export class Pets {
   /** its cold keeps somebody off him */
   chill(m) { const v = this.foot('frost'); if (!v) return; const C = clock(this.rec), V = this.h.vfx, au = AURA.frost; if (C.power > 0) return; C.power = v.wait; m.chill = Math.max(m.chill || 0, m.great ? 1.2 : v.secs + 0.5); stun([m], v.secs, 'แช่แข็ง!'); V.ring(m.x, m.y, m.z, m.size + 0.9, au, 0.4, 0.9); for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; sprout(V, m.x + Math.sin(a) * (m.size + 0.3), m.z + Math.cos(a) * (m.size + 0.3), m.y, au, { life: 0.5 }); } this.h.sound.chime(2); }
   /** a second look into the pockets of whoever has just fallen: [[id, n]] */
-  pockets(m) { const v = this.foot('imp'), T = this.h.T; if (!v || R() > v.p) return []; let d = []; for (let i = 0; i < 6 && !d.length; i++) d = roll({ ...T, pity: { ...T.pity } }, m.kind, false, R, m.lv); if (d.length) { this.h.overlay.text(m.x, m.y + m.tall * 2 + 0.7, m.z, `${this.rec.name}ล้วงเพิ่ม`, AURA.gold.css, 0.85); this.h.sound.orb(); } return d; }
+  pockets(m) { const d = this.foot('imp') ? pockets(this.h.T, m.kind, m.lv) : []; if (d.length) this.picked(m); return d; }
+  picked(m) { if (!this.rec) return; this.h.overlay.text(m.x, m.y + m.tall * 2 + 0.7, m.z, `${this.rec.name}ล้วงเพิ่ม`, AURA.gold.css, 0.85); this.h.sound.orb(); }
   /** off its back: the second jump */
   spring() { const { P, vfx: V, sound } = this.h, q = this.now, au = AURA[PETS.slime.au]; sound.boing(); const g = V.gain; V.gain = 0.1; V.ring(P.x, P.y - 0.1, P.z, 1.1, au, 0.3, 6); V.gain = g; V.burst(P.x, P.y, P.z, au, 7, 3); q?.play1('cushion'); }
   /** he came down from high up and it did not hurt */
   caught(fell) { const { P } = this.h, p = this.rec; if (!p || P.ride || fell <= SAFE || fell > P.land) return; this.now?.play1('hops', 1); this.say(p, p.k === 'dragon' ? `${p.name}กางปีกรับไว้` : p.k === 'slime' ? `${p.name}รองรับไว้` : 'ลงนุ่มเหมือนหมาป่า', null, 3); }
-  /** so many metres of way with one that has a nose for things */
-  forage(p, d) { const v = powerOf(p), far = v && (v.dig || v.find); if (!far) return; const C = clock(p); if ((C.dug -= d) > 0) return; C.dug = far * (0.8 + R() * 0.4); const h = this.h, { P } = h, q = this.now, on = q?.rec === p ? q : null, id = find(p); if (on) on.play1('root'); if (P.state === 'swim') h.fx.splash(P.x, P.level, P.z, 12, 1); else h.fx.dust((on || P).x, (on || P).y, (on || P).z, 14, 1.6); h.sound.hoof(0.6, P.state === 'swim' ? 'water' : 'grass'); h.gain(id); h.hud.hint(`${p.name}${p.k === 'crab' ? 'งม' : 'ขุด'}เจอ${ITEMS[id].name}`, 3, 'find-' + p.k); }
+  /** what came of the time and of the way they went (live1 in acts_pets.js, here or on the server). It is in the bag already: this only shows it */
+  happened(L) {
+    const h = this.h, T = h.T; if (!T) return; for (const e of L) { if (e.do === 'told') { if (e.ev.do === 'ride') this.miles += e.ev.n; h.show(e.ev, e.L); continue; } const p = T.pets[e.i], I = ITEMS[e.id]; if (!p || !I) continue; const q = this.now?.rec === p ? this.now : null; h.note();
+      if (e.do === 'ate') { clock(p).told = 0; this.say(p, `${p.name}กิน${I.name}`, '#b9f29a', 2); if (q) this.heart(q, 0.3); } else if (e.do === 'dug') this.dug(p, q, e.id); else this.gifts.push({ p, id: e.id, t: 0 }); } if (this.miles > 80) { this.miles = 0; h.note(); } this.look(); }
+  got(id) { const { P, overlay, sound } = this.h; sound.orb(); overlay.got(P, ITEMS[id].name, 1, '#ffe7b0'); }
+  dug(p, q, id) { const h = this.h, { P } = h; if (q) q.play1('root'); if (P.state === 'swim') h.fx.splash(P.x, P.level, P.z, 12, 1); else h.fx.dust((q || P).x, (q || P).y, (q || P).z, 14, 1.6); h.sound.hoof(0.6, P.state === 'swim' ? 'water' : 'grass'); this.got(id); h.hud.hint(`${p.name}${p.k === 'crab' ? 'งม' : 'ขุด'}เจอ${ITEMS[id].name}`, 3, 'find-' + p.k); }
+  /** a present is handed over in a quiet moment, or at least told of after a while */
+  give(g) { const e = this.gifts[0], q = this.now?.rec === e.p ? this.now : null; if (!q && (e.t += g) < 20) return; this.gifts.shift(); clock(e.p).told = 0; if (q) { q.play1('hops', 2); this.heart(q); this.heart(q, 0.3); } this.say(e.p, `คาบ${ITEMS[e.id].name}มาฝาก`, '#ffe2a0', 3); this.got(e.id); }
 
   // ---- living together
   /** something about it has changed: what it lends, how it looks, what can be learned */
   renew(p) { const h = this.h; h.outfit(); if (this.pal?.rec === p) this.pal.dress(); h.mount.tune(); this.sign(); }
-  /** what the two do together: n points closer, food points hungrier */
-  live(p, n, food) { const up = deed(p, n), other = toil(p, food); if (up) this.nearer(p, up); if (!other) return; this.renew(p); if (!mood(p)) this.h.hud.hint(`${p.name}หิวแล้ว พลังจะอ่อนลง และออกไปด้วยกันก็ไม่ผูกพันเพิ่ม ${this.h.key('O', 'แตะปุ่มคู่หู')} แล้วให้อาหาร`, 6); }
+  /** whoever has learned something since the last look, has come closer, is hungry or full again: whatever did it (a stroke, a victory, the server), it shows here */
+  look() {
+    const h = this.h, T = h.T; if (!T) return; for (const p of T.pets) { const a = this.seen.get(p), b = bondLv(p), m = mood(p), with1 = p === this.rec || p === steedOf(T); this.seen.set(p, { k: p.k, name: p.name, lv: p.lv, b, m }); if (!a || a.k !== p.k || !h.playing || (b < a.b || p.lv < a.lv) /* another one stands in its place now */) continue;
+      if (p.lv > a.lv) this.grown(p); if (b > a.b) this.nearer(p, b); else if (m !== a.m) this.renew(p); if (m < a.m && !m && with1) h.hud.hint(`${p.name}หิวแล้ว พลังจะอ่อนลง และออกไปด้วยกันก็ไม่ผูกพันเพิ่ม ${h.key('O', 'แตะปุ่มคู่หู')} แล้วให้อาหาร`, 6); } }
+  /** the server has changed something */
+  synced(C) { const T = this.h.T; if (!T) return; if (C.has('pets')) { for (const p of T.pets) { const c = clock(p), n = p.pat || 0; if (Math.abs(c.pat - n) > 3) c.pat = n; } this.look(); } if (C.has('pet') || C.has('pets')) this.refresh(); }
   /** a step closer */
-  nearer(p, up) { const h = this.h, q = this.now?.rec === p ? this.now : null; if (q) { for (let i = 0; i < 5; i++) this.heart(q, i * 0.16); q.play1('hops', 2); } h.sound.chest(); this.renew(p); /* first: this one says it all */ h.hud.hint(`${p.name}ผูกพันถึงขั้น “${BONDED[up - 1]}” แล้ว ได้ 2 แต้มสกิล${up === 3 ? ' หิวแล้วหาของกินเองได้' : up === BRINGS ? ' บางทีจะคาบของมาฝาก' : ''}${canTeach(p) && h.key('O', '') ? ` ${h.key('O', '')} เพื่อฝึก` : ''}`, 7); h.tell({ do: 'bond', lv: up }); h.note(); }
+  nearer(p, up) { const h = this.h, q = this.now?.rec === p ? this.now : null; if (q) { for (let i = 0; i < 5; i++) this.heart(q, i * 0.16); q.play1('hops', 2); } h.sound.chest(); this.renew(p); /* first: this one says it all */ h.hud.hint(`${p.name}ผูกพันถึงขั้น “${BONDED[up - 1]}” แล้ว ได้ 2 แต้มสกิล${up === 3 ? ' หิวแล้วหาของกินเองได้' : up === BRINGS ? ' บางทีจะคาบของมาฝาก' : ''}${canTeach(p) && h.key('O', '') ? ` ${h.key('O', '')} เพื่อฝึก` : ''}`, 7); h.note(); }
   /** a stroke: its hearts, and closer if the last one is long enough ago */
-  stroke(p) { const r = pat(p), q = this.now?.rec === p ? this.now : null; if (q) for (let i = 0; i < (r.bond ? 3 : 1); i++) this.heart(q, i * 0.18); if (r.up) this.nearer(p, r.up); return r; }
-  /** it learns with him. Whoever is saddled, too, half as much, if another one walks along */
-  study(p, xp) { const h = this.h, n = raise(p, Math.min(petNeed(p.lv), xp), h.F.level); if (!n) return; const q = this.now?.rec === p ? this.now : null, at = q || h.P; h.vfx.ring(at.x, at.y, at.z, 1.5, AURA.gold, 0.6, 0.9); h.vfx.motes(at.x, at.y, at.z, 0.5, AURA.gold, 10, 2); if (q) { q.news = 2; this.heart(q); } else h.overlay.text(at.x, at.y + 2.5, at.z, `${p.name} เลเวล ${p.lv}`, '#ffe2a0', 0.95); h.sound.chime(1); this.renew(p); }
-  /** so many metres in the saddle of p */
-  ridden(p, n) { this.live(p, n * 0.003, n * 0.002); this.study(p, worth({ w: 1 }, this.h.F.level) * 0.0024 * n); }
+  stroke(p) { const r = (clock(p).pat > 0 ? null : this.h.act('petPat', this.h.T.pets.indexOf(p))) || { bond: 0, up: 0 }, q = this.now?.rec === p ? this.now : null; if (q) for (let i = 0; i < (r.bond ? 3 : 1); i++) this.heart(q, i * 0.18); this.look(); return r; }
+  /** it has learned with him */
+  grown(p) { const h = this.h, q = this.now?.rec === p ? this.now : null, at = q || h.P; h.vfx.ring(at.x, at.y, at.z, 1.5, AURA.gold, 0.6, 0.9); h.vfx.motes(at.x, at.y, at.z, 0.5, AURA.gold, 10, 2); if (q) { q.news = 2; this.heart(q); } else h.overlay.text(at.x, at.y + 2.5, at.z, `${p.name} เลเวล ${p.lv}`, '#ffe2a0', 0.95); h.sound.chime(1); this.renew(p); }
   /** is there something new that one of the two could learn? The paw glows once for it. Hungry ones show, too */
   sign() {
     const h = this.h, T = h.T, b = document.getElementById('bPet'); if (!T || !b) return; const L = [T.pets[T.pet], steedOf(T)].filter((p, i, A) => p && A.indexOf(p) === i), can = L.filter(canTeach), n = can.reduce((a, p) => a + petPoints(p) * 8 + p.sk.filter((_, i) => !whyTeach(p, i)).length, 0), more = n > (this.learn || 0); this.learn = n; b.classList.toggle('hungry', L.some(p => !mood(p)));
     if (!more || !h.playing || document.getElementById('penWin')?.open) return; b.classList.add('new'); h.hud.hint(`${can[0].name}มีแต้มสกิล ${petPoints(can[0])} แต้ม ${h.key('O', 'แตะปุ่มคู่หู')} เพื่อฝึกให้มัน`, 5); }
   /** once, for whoever had companions before they had to be taught what makes them special */
   news() { const h = this.h, T = h.T, p = T.pets.find(q => q.k === 'dragon') || steedOf(T) || T.pets[T.pet] || T.pets[0], W = POWERS[p.k]; return `ของใหม่: พลังพิเศษของสัตว์ต้องฝึกเองแล้ว ${p.name}จะ${able(p.k)}${rides(p.k) ? 'อีกครั้ง' : ''}เมื่อฝึก “${W.name}” คู่หูเดิมได้แต้มเพิ่มให้แล้ว ${h.key('O', 'แตะปุ่มคู่หู')}`; }
-  hear(ev) {
-    const h = this.h, p = this.rec; if (ev.do !== 'slay' || !KINDS[ev.kind] || !h.T) return; const K = KINDS[ev.kind], xp = worth(K, ev.lv) * 0.6, bond = K.boss ? 2.5 : K.mini ? 1.2 : Math.min(0.25, this.warm); if (!K.boss && !K.mini) this.warm -= bond;
-    if (p) { this.study(p, xp); this.live(p, bond, K.boss ? 0.6 : K.mini ? 0.35 : 0.12); } const s = steedOf(h.T); if (s && s !== p) { this.study(s, xp / 2); this.live(s, bond / 2, 0); } }
-  /** clocks, the way they go together, and what it does by itself */
+  /** clocks, the way they go together, and what it does by itself. In a game of its own all of that is counted here, on a line the server does it and these clocks are only to look at */
   tend(g) {
-    const h = this.h, { T, P, F, vfx: V } = h, p = this.rec; if (!T) { P.boost = 0; return; } for (const q of T.pets) { const C = clock(q); C.great -= g; C.act = Math.max(0, C.act - g); C.pat -= g; q.pat = Math.max(0, Math.ceil(C.pat)); } if (T.spared > 0) T.spared = Math.max(0, T.spared - g); this.warm = Math.min(5, this.warm + g / 12); this.gust = Math.max(0, this.gust - g);
-    const fight = !!this.pal?.foe || F.calm < 3, tail = !fight && this.foot('steed')?.tail || 0; P.boost = tail + (this.gust > 0 ? 0.2 : 0); const at = this.at; this.at = [P.x, P.z]; if (!p || !h.playing || h.busy || !P.hearts) return; const C = clock(p); C.power -= g; C.told -= g; const q = this.now, ride = h.mount.on;
-    const d = at ? Math.hypot(P.x - at[0], P.z - at[1]) : 9; if (d < 3 && (!ride || q)) { /* beside him, too, while he rides another one */ if (P.state === 'ground') { this.way += d; if (this.way > 10) { this.live(p, this.way * 0.003, this.way * 0.002); this.way = 0; } if (d > 0.001) { if (p.k === 'boar') this.forage(p, d); else if (p.k === 'crab') { if ((this.shore -= g) < 0) { this.shore = 0.5; this.wet = [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]].some(([x, z]) => waterAt(P.x + x, P.z + z) > heightAt(P.x + x, P.z + z) + 0.1); } if (this.wet && !realm()?.lava) this.forage(p, d); } } } else if (P.state === 'swim' && P.paddle > 0.1 && p.k === 'crab') this.forage(p, d); }
+    const h = this.h, { T, P, F, vfx: V } = h, p = this.rec; if (!T) { P.boost = 0; return; } for (const q of T.pets) { const C = clock(q); C.great -= g; C.act = Math.max(0, C.act - g); } this.gust = Math.max(0, this.gust - g);
+    const fight = !!this.pal?.foe || F.calm < 3, tail = !fight && this.foot('steed')?.tail || 0; P.boost = tail + (this.gust > 0 ? 0.2 : 0); const at = this.at; this.at = [P.x, P.z]; const up = h.playing && !h.busy && P.hearts > 0, ride = h.mount.on, q = this.now, d = at ? Math.hypot(P.x - at[0], P.z - at[1]) : 9, near = d < 3 ? d : 0, land = P.state === 'ground';
+    const calm = !fight && land && !document.querySelector('dialog[open]'); if (h.led) { for (const q of T.pets) { const C = clock(q); if (C.pat > 0) q.pat = Math.max(0, Math.ceil(C.pat -= g)); } if (T.spared > 0) T.spared = Math.max(0, T.spared - g); }
+    else { const L = live1(h.world, g, { foot: !ride && land ? near : 0, swim: !ride && P.state === 'swim' && P.paddle > 0.1 ? near : 0, ride: ride ? near : 0, dig: ride && land ? near : 0, all: d < 4 ? d : 0, up, calm: calm && !!q }); if (L.length) this.happened(L); }
+    if (up && this.gifts.length && calm) this.give(g); if (up && (this.t -= g) <= 0) { this.t = 0.2; this.look(); this.now5 = true; } else this.now5 = false; if (!p || !up) return; const C = clock(p); C.power -= g; C.told -= g;
+    if (p.k === 'crab' && (this.shore -= g) < 0) { this.shore = 0.5; const wet = [[0, 0], [4, 0], [-4, 0], [0, 4], [0, -4]].some(([x, z]) => waterAt(P.x + x, P.z + z) > heightAt(P.x + x, P.z + z) + 0.1); if (wet !== this.wet || (this.dry -= 0.5) <= 0) { this.wet = wet; this.dry = 20; h.act('petShore', wet); } }
     if (this.foot('salamander') && C.power <= 0 && fight && R() < g * 7) V.motes(P.x + Math.sin(P.heading) * 0.3, P.y + 0.6, P.z + Math.cos(P.heading) * 0.3, 0.3, AURA.fire, 1, 1.3);   // embers on his weapon: it is ready
-    if ((this.t -= g) > 0) return; this.t = 0.2;
-    if (C.power <= 0 && this.foot('frost')) { let b = null, bd = 1.5; for (const m of h.arena.mobs) { if (!m.alive || m.under || m.target !== F || m.stun > 0.3 || Math.abs(m.y - P.y) > 1.6) continue; const l = Math.hypot(m.x - P.x, m.z - P.z) - m.size; if (l < bd) { bd = l; b = m; } } if (b) this.chill(b); }
-    if (P.sit && P.sitT > 4 && C.pat <= 0 && q && Math.hypot(q.x - P.x, q.z - P.z) < 3.5) this.stroke(p);
-    if ((this.meal -= 0.2) < 0) { this.meal = 5; for (const s of new Set([p, steedOf(T)])) { const was = s && mood(s), r = s && helpSelf(T, s); if (!r) continue; clock(s).told = 0; this.say(s, `${s.name}กิน${ITEMS[r.id].name}`, '#b9f29a', 2); if (q?.rec === s) this.heart(q, 0.3); if (r.up) this.nearer(s, r.up); else if (mood(s) !== was) this.renew(s); h.note(); } }
-    if (bondLv(p) >= BRINGS) { C.gift -= 0.2; p.gift = Math.max(0, Math.ceil(C.gift)); /* it is handed over in a quiet moment */ if (C.gift < 0 && q && !fight && P.state === 'ground' && !document.querySelector('dialog[open]')) { p.gift = C.gift = Math.round(EACH * (0.8 + R() * 0.4)); const id = present(p); C.told = 0; q.play1('hops', 2); this.heart(q); this.heart(q, 0.3); this.say(p, `คาบ${ITEMS[id].name}มาฝาก`, '#ffe2a0', 3); h.gain(id); h.note(); } } }
+    if (!this.now5) return; if (C.power <= 0 && this.foot('frost')) { let b = null, bd = 1.5; for (const m of h.arena.mobs) { if (!m.alive || m.under || m.target !== F || m.stun > 0.3 || Math.abs(m.y - P.y) > 1.6) continue; const l = Math.hypot(m.x - P.x, m.z - P.z) - m.size; if (l < bd) { bd = l; b = m; } } if (b) this.chill(b); }
+    if (P.sit && P.sitT > 4 && C.pat <= 0 && q && Math.hypot(q.x - P.x, q.z - P.z) < 3.5) this.stroke(p); }
   /** its name with a small heart, as long as that is in nobody's way, and hearts that rise */
   draw(o, cam) {
     const p = this.now, h = this.h, g = o.g, u = o.u; if (!p) return; const lv = bondLv(p.rec), starve = !mood(p.rec), proud = p.skill && p.proud; if (!h.playing) { p.dt = 1 / 60; p.t = h.time || p.t + 1 / 60; p.solve = 0; p.idle(); p.paint(); return; }

@@ -6,8 +6,9 @@
 import { $, el, css, button, num } from './ui.js';
 import { features } from './props.js';
 import { vals } from './ways.js';
+import { SELF } from './acts_grow.js';
 
-const LANDED = 0.46 /* seconds until the body is on the ground */, ASK = 1 /* and until the button is there: no key that was meant for a blow carries anybody away */, FADE = 0.45, SELF = 300 /* seconds between two times somebody calls himself back */;
+const LANDED = 0.46 /* seconds until the body is on the ground */, ASK = 1 /* and until the button is there: no key that was meant for a blow carries anybody away */, FADE = 0.45;
 const CAUSE = { fall: 'ตกจากที่สูง', lava: 'ลาวาร้อนเกินทน' };
 /** the save point for whoever falls at x, z */
 export const haven = (x, z) => features.warps.reduce((a, b) => Math.hypot(b.to[0] - x, b.to[1] - z) < Math.hypot(a.to[0] - x, a.to[1] - z) ? b : a);
@@ -47,8 +48,8 @@ export class Rest {
   /** back to the save point */
   back() { const { P, sound, playing, fade } = this.h; if (!playing || P.hearts || !this.shown || this.gone > 0) return; this.gone = FADE; this.b.disabled = true; sound.aura(2); fade(0); }
   /** a priest of the way of blessings calls himself back, once in a while. gift = seconds until he can, null = he cannot at all */
-  get gift() { const { T, F } = this.h; return T?.job === 'priest' && F.rank('x12') > 0 && !F.bare ? Math.max(0, Math.ceil(((T.woke || 0) + SELF * 1000 - Date.now()) / 1000)) : null; }
-  self() { const { T, F } = this.h; if (this.h.P.hearts || !this.shown || this.gone > 0 || this.gift !== 0) return; T.woke = Date.now(); this.raise(vals(F.skills.x12, F.rank('x12')).share); }
+  get gift() { const { T, F } = this.h; return T?.job === 'priest' && F.rank('x12') > 0 && !F.bare ? Math.max(0, Math.ceil(((T.woke || 0) + SELF * 1000 - this.h.world.now()) / 1000)) : null; }
+  self() { const { F } = this.h; if (this.h.P.hearts || !this.shown || this.gone > 0 || this.gift !== 0 || !this.h.act('self')) return; this.raise(vals(F.skills.x12, F.rank('x12')).share); }
   label() { const g = this.gift, k = this.h.F.keys?.indexOf('x12') ?? -1; this.own.hidden = g === null; if (g === null) return; this.own.disabled = g > 0; const s = g ? `ชุบตัวเองได้อีกใน ${g > 90 ? Math.ceil(g / 60) + ' นาที' : g + ' วินาที'}` : 'ชุบชีวิตตัวเอง'; if (this.own.firstChild.textContent !== s) this.own.firstChild.textContent = s; this.own.lastChild.textContent = k >= 0 ? k + 1 : ''; this.own.lastChild.hidden = k < 0 || g > 0; }
   /** somebody calls him back to life where he lies. share = of his HP */
   raise(share, by = '') { const { P, F, arena, brain, hud, sound, fade, note } = this.h; if (P.hearts || !this.h.playing) return; if (this.gone > 0) { this.gone = 0; fade(1); } P.hearts = Math.max(0.5, P.max * share); P.safe = 3; P.downT = 0; P.by = null; F.act = null; brain.reset(); this.clear(); arena.dawn(P); sound.level(); hud.hint(by ? `${by} ชุบชีวิตคุณแล้ว` : 'ลุกขึ้นได้อีกครั้ง', 4); note(); }

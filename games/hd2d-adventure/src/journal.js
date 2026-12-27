@@ -1,7 +1,7 @@
 // The book: every errand with its steps, and every creature that has a page: how strong it is, how many you beat, what it drops and how
 // often, and how likely it is to follow you home. What stands in it comes from tales.js, bestiary.js and pets.js.
 // The manual and the catalogue of everything that can be worn are parts of the same book (almanac.js).
-import { TALES, TALE, DONE, stage, meant, taleStep, giftOf, drop } from './tales.js';
+import { TALES, TALE, DONE, stage, meant, taleStep, giftOf, firm } from './tales.js';
 import { BEASTS, BEAST, page, tame } from './bestiary.js';
 import { PETS, POWERS, chance } from './pets.js';
 import { RIDES, rides } from './riding.js';
@@ -10,6 +10,7 @@ import { ITEMS, GRADES, JOBS, WAYS, item, ownArm, wayArm, mine, owns, stats, sha
 import { KINDS } from './beasts.js';
 import { ELEMENTS, RACES, kindOf, fears } from './kinds.js';
 import { STEPS } from './quest.js';
+import { reached } from './lessons.js';
 import { LANDS } from './lands.js';
 import { GREEN, PALE, landName, plan, reel, gifts, steps } from './errand.js';
 import { $, el, css, num, pic, named, button, Win } from './ui.js';
@@ -61,7 +62,7 @@ export class Journal {
   /** the long road, step by step */
   road() {
     const h = this.h, T = h.T, lv = h.F.level, i = T.quest[0], s = STEPS[i], say = v => typeof v === 'function' ? v(T, lv) : v || '', c = el('div', 'journal-card main'); if (!s) { c.append(line('journal-top', el('b', '', 'เดินทางครบทุกบทแล้ว')), el('p', '', 'เส้นทางของคุณกลายเป็นตำนานไปแล้ว ยังมีเควสพิเศษ บอส และของระดับตำนานรออยู่')); return c; }
-    const n = Math.min(s.n, T.quest[1]), bar = el('div', 'bar'), k = el('i'), next = STEPS[i + 1]; k.style.width = `${(i + n / s.n) / STEPS.length * 100}%`; bar.append(k);
+    const n = Math.min(s.n, Math.max(T.quest[1], reached(T, lv))), bar = el('div', 'bar'), k = el('i'), next = STEPS[i + 1]; k.style.width = `${(i + n / s.n) / STEPS.length * 100}%`; bar.append(k);
     c.append(line('journal-top', el('b', '', say(s.t)), s.n > 1 ? el('span', '', `ทำแล้ว ${n}/${s.n}`) : '', el('span', 'tag', `บทที่ ${i + 1} จาก ${STEPS.length}`)), el('p', '', say(h.touch() && s.dt || s.d)), bar); if (next) c.append(el('p', 'dim', `บทถัดไป ${say(next.t)}`));
     const home = h.land.id === 'home', get = () => { if (h.land.id !== 'home') return { land: 'home' }; const g = h.quest.goal(); return g && { ...g, land: 'home', near: 2.2 }; }; if (s.at && (!home || h.quest.goal())) c.append(line('acts', button(home ? 'พาไป' : `กลับไป${landName('home')}`, () => this.go(() => h.errands.lead(get, true)), 'main'))); return c; }
   go(fn) { this.win.close(); fn(); }
@@ -71,7 +72,7 @@ export class Journal {
   running(id) {
     const h = this.h, T = h.T, track = T.track === id, w = h.errands.now(id), s = taleStep(T, id), q = h.errands.spot(id), c = this.card(id, 'on', el('span', 'tag', track ? 'กำลังติดตาม' : '')), ask = this.sure === id;
     c.append(line('journal-two', this.half('ขั้นตอน', steps(h, id, T.tales[id][0], w.n, 'now')), this.prize(id))); if (q && s.land !== h.land.id) c.append(el('p', 'dim', `ขั้นนี้อยู่ที่${landName(s.land)}`)); else if (q?.note) c.append(el('p', 'dim', `${BEASTS[s.kind]?.name || ''}${q.note}`));
-    c.append(line('acts', button('พาไป', () => this.go(() => h.errands.go(id, true)), 'main'), track ? '' : button('ติดตาม', () => { T.track = id; h.sound.chime(1); h.note(); h.errands.refresh(); this.win.fill(); }), (id === 'saddle' && T.tales[id][0] > 0) || (id === 'friend' && T.tales[id][0] > 1) ? '' /* its lures and lamp are given once */ : button(ask ? 'กดอีกครั้งเพื่อยกเลิก' : 'ยกเลิกเควส', () => { if (!ask) { this.sure = id; this.win.fill(); return; } this.sure = null; drop(T, id); h.sound.cloth(); h.note(); h.errands.refresh(); h.errands.seen(); this.win.fill(); }, ask ? 'sure' : ''))); if (ask) c.append(el('p', 'dim', 'สิ่งที่ทำไปแล้วในเควสนี้จะเริ่มนับใหม่ แต่กลับไปรับได้อีกเสมอ')); return c; }
+    c.append(line('acts', button('พาไป', () => this.go(() => h.errands.go(id, true)), 'main'), track ? '' : button('ติดตาม', () => { h.act('track', id); h.sound.chime(1); h.note(); h.errands.refresh(); this.win.fill(); }), firm(T, id) ? '' /* its lures and lamp are given once */ : button(ask ? 'กดอีกครั้งเพื่อยกเลิก' : 'ยกเลิกเควส', () => { if (!ask) { this.sure = id; this.win.fill(); return; } this.sure = null; h.act('drop', id); h.sound.cloth(); h.note(); h.errands.refresh(); h.errands.seen(); this.win.fill(); }, ask ? 'sure' : ''))); if (ask) c.append(el('p', 'dim', 'สิ่งที่ทำไปแล้วในเควสนี้จะเริ่มนับใหม่ แต่กลับไปรับได้อีกเสมอ')); return c; }
   offered(id) { const h = this.h, Q = TALES[id], c = this.card(id, '', el('span', 'tag', `เลเวล ${Q.lv}`)); c.append(el('p', '', Q.open), line('journal-two', this.half('ขั้นตอน', steps(h, id, -1)), this.prize(id)), line('acts', button('พาไป', () => this.go(() => h.errands.go(id, true)), 'main'), el('p', 'dim', `คุยกับ${Q.who}ที่${landName(Q.land)}เพื่อรับเควส`))); return c; }
 
   // ---- creatures. The land one stands in is written at once, all the others little by little while it is already being read

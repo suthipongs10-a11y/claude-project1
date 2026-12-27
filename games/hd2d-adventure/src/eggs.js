@@ -27,7 +27,7 @@ export function lay(t, k, lv, hit, rnd = Math.random) { if (!tame(k)) return nul
 // ---- the nests
 export const whyNest = (t, key, lamp = 'lamp') => !isEgg(key) || !t.bag[key] ? 'ไม่มีไข่ใบนี้ในกระเป๋า' : t.nest.length >= nests(t) ? `รังเต็มแล้ว${nests(t) < NESTS.length ? ` ฟักครบ ${NESTS[nests(t)]} ตัวจะได้รังเพิ่ม` : ''}` : !t.bag[lamp] ? `ต้องมี${ITEMS[lamp].name}` : '';
 /** puts an egg into a free nest under a lamp; the lamp is used up */
-export function brood(t, key, lamp = 'lamp') { if (!LAMPS[lamp] || whyNest(t, key, lamp)) return false; take(t, key); take(t, lamp); t.nest.push([key, LAMPS[lamp].n, 0]); mark(t, 'nest'); return true; }
+export function brood(t, key, lamp = 'lamp') { if (!Object.hasOwn(LAMPS, lamp) || whyNest(t, key, lamp)) return false; take(t, key); take(t, lamp); t.nest.push([key, LAMPS[lamp].n, 0]); mark(t, 'nest'); return true; }
 const lampOf = n => LAMPS[LAMP[n[1]]] || LAMPS.lamp;
 export const needOf = n => Math.round(need(n[0]) * lampOf(n).need), share = n => Math.min(1, n[2] / needOf(n)), ready = n => n[2] >= needOf(n);
 /** warmth for all nests: the indexes of those that got ready just now */

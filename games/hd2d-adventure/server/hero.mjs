@@ -7,13 +7,15 @@
 //   here -> { t: 'hero', k, i: last act done, q: the whole save, rs: [[i, answer], ...] }     { t: 'r', i, r: answer, d: changes, l: [level, exp], e: why }
 //           { t: 'd', d, l, e, ... }  something happened by itself     { t: 'none' } there is no traveller yet     { t: 'moved' } it is played somewhere else now
 import crypto from 'node:crypto';
-import { act, done, ACTS, TICKS, RISES, told, diff, patch, sum, grow } from '../src/acts.js';
-import '../src/acts_goods.js'; import '../src/acts_grow.js'; import '../src/acts_pets.js';
-import { fresh, revive, tidy, VERSION } from '../src/items.js';
+import { act, done, ACTS, ASKS, TICKS, RISES, told, diff, patch, sum, grow } from '../src/acts.js';
+import '../src/acts_goods.js'; import '../src/acts_grow.js'; import '../src/acts_pets.js'; import '../src/acts_people.js';
+import { fresh, revive, stats, tidy, VERSION } from '../src/items.js';
 import { watch, news } from '../src/ledger.js';
 import { farFrom, arrive, isLand, SQUARE, warpsOf } from '../src/places.js';
+import { clean } from '../src/orders.js';
 import { Bucket } from './limits.mjs';
 import { frame } from './ws.mjs';
+import { Wild } from './wild.mjs';
 
 const isObj = v => typeof v === 'object' && v !== null && !Array.isArray(v), num = (v, a, b, d) => typeof v === 'number' && v >= a && v <= b ? v : d, copy = v => v === undefined ? v : JSON.parse(JSON.stringify(v));
 const STORE = 25000 /* ms between two savings of somebody who goes on playing */, SLOW = 10000 /* clocks are told again */, KEEP = 60 /* answers kept for a page whose line broke */, REACH = 4 /* m a place may be off: the word where somebody is comes late */;
@@ -22,55 +24,64 @@ export const SPEED = 24, LEAP = 70; // metres a second, and how many may come at
 export class Hero {
   constructor(game, id, q, name) {
     const lv = Math.min(120, Math.max(1, Math.floor(+q?.l?.[0]) || 1)); this.game = game; this.id = id; this.name = name; this.p = null; this.k = q?.k && q.srv ? q.k : crypto.randomBytes(9).toString('base64url'); this.i = q?.srv && Number.isSafeInteger(q.i) ? q.i : 0; this.rs = [];
-    this.t = q?.srv && q.t?.v === VERSION ? q.t : revive(q?.t, lv); if (this.t) { this.t.id ||= crypto.randomBytes(8).toString('hex').slice(0, 12); watch(this.t); } this.lv = lv; this.exp = Math.max(0, +q?.l?.[1] || 0); this.g = isObj(q?.g) ? q.g : Array.isArray(q?.g) ? { home: q.g } : {}; this.o = isObj(q?.o) ? q.o : {}; this.y = isObj(q?.y) ? q.y : {};
-    this.w = { r: isLand(q?.r) ? q.r : 'home', p: Array.isArray(q?.p) && q.p.length === 3 && q.p.every(Number.isFinite) ? q.p : null, s: +q?.s || 0, a: isObj(q?.a) ? q.a : undefined, b: +q?.b || 0, f: q?.f ? 1 : 0 }; this.land = this.w.r; [this.x, , this.z] = this.w.p || [...arrive(this.land), 0].toSpliced?.(1, 0, 0) || [0, 0, 0]; this.far = LEAP; this.farT = Date.now(); this.since = Date.now(); this.dirty = false; this.savedT = Date.now(); this.slowT = 0; this.tickT = Date.now(); this.acts = new Bucket(20, 90); this.shadow = copy(this.t); this.told = [this.lv, this.exp]; this.cries = [];
-    const h = this; /** the world of this traveller, as src/acts.js wants it */ this.world = { server: true, game, hero: h, get t() { return h.t; }, get lv() { return h.lv; }, get exp() { return h.exp; }, get land() { return h.land; }, get x() { return h.x; }, get z() { return h.z; }, rnd: game.o.rnd || (() => crypto.randomInt(2 ** 48 - 1) / (2 ** 48 - 1)), now: () => Date.now(), near: (who, r) => farFrom(h.land, who, h.x, h.z) <= r + REACH, grow: e => { const n = grow(h, e); if (n) game.grown(h); return n; }, tell: ev => game.story(h, ev), cry: (k, v) => game.cry(h, k, v), get g() { return h.g; }, get o() { return h.o; }, get y() { return h.y; } }; }
+    this.t = q?.srv && q.t?.v === VERSION ? q.t : revive(q?.t, lv); if (this.t) { this.t.id ||= crypto.randomBytes(8).toString('hex').slice(0, 12); if (!this.t.job) delete this.t.kit; /* only those who try the classes out have one: every weapon of a class at once */ watch(this.t); } this.lend = false; /* strength on loan, asked for by his page */ this.seen = []; /* [what happened, what the errands made of it]: for the eyes of his page */ this.lv = lv; this.exp = Math.max(0, +q?.l?.[1] || 0); this.g = isObj(q?.g) ? q.g : Array.isArray(q?.g) ? { home: q.g } : {}; this.o = isObj(q?.o) ? q.o : {}; this.y = isObj(q?.y) ? q.y : {};
+    this.w = { r: isLand(q?.r) ? q.r : 'home', p: Array.isArray(q?.p) && q.p.length === 3 && q.p.every(Number.isFinite) ? q.p : null, s: +q?.s || 0, a: isObj(q?.a) ? q.a : undefined, b: +q?.b || 0, f: q?.f ? 1 : 0 }; this.land = this.w.r; [this.x, , this.z] = this.w.p || [...arrive(this.land), 0].toSpliced?.(1, 0, 0) || [0, 0, 0]; this.far = LEAP; this.farT = Date.now(); this.since = Date.now(); this.dirty = false; this.savedT = Date.now(); this.slowT = 0; this.tickT = Date.now(); this.acts = new Bucket(20, 90); this.way = Array(16).fill(0); /* metres gone since the last tick, by how: the fifth number of `mv` (crowd.js), 8 more in the saddle */ this.shadow = copy(this.t); this.told = [this.lv, this.exp]; this.cries = []; this.m = 0 /* how many changes the page was sent since it had the whole of it */;
+    const h = this; /** the world of this traveller, as src/acts.js wants it */ this.world = { server: true, game, hero: h, get t() { return h.t; }, get lv() { return h.lv; }, get exp() { return h.exp; }, get land() { return h.land; }, get x() { return h.x; }, get z() { return h.z; }, rnd: game.o.rnd || (() => crypto.randomInt(2 ** 48 - 1) / (2 ** 48 - 1)), now: () => Date.now(), near: (who, r) => farFrom(h.land, who, h.x, h.z) <= r + REACH, grow: e => { const n = grow(h, e); if (n) game.grown(h); return n; }, tell: ev => { const L = game.story(h, ev); if (L.length || ev.do === 'wings') { h.seen.push([ev, L]); if (h.seen.length > 40) h.seen.shift(); } return L; }, cry: (k, v) => game.cry(h, k, v), /** strength on loan: the level it gives him, 0 = none */ get lent() { return game.lent(h); }, get g() { return h.g; }, get o() { return h.o; }, get y() { return h.y; } }; }
   /** the save, as the pages have always written it, and what only the server needs to know */
   save() { const { old, off, news, grew, hen, chic, paths, show, ...t } = this.t, { r, p, s, a, b, f } = this.w; return { srv: 1, k: this.k, i: this.i, r, p: p || undefined, l: [this.lv, this.exp], s, g: this.g, o: this.o, y: Object.fromEntries(Object.entries(this.y).filter(([, t]) => t > Date.now())), ...(f ? { f: 1 } : {}), ...(a ? { a } : {}), b, w: 'me', t, d: [this.since, Date.now()] }; }
+  /** what everybody may see of him, whatever his page says */
+  get card() { const { id, name, sex, job, adv } = this.t; return { id, name, sex, job: job || null, adv: !!adv, lv: this.lv }; }
   /** what changed since the page was last told; {} = nothing */
-  change(quiet) { const d = diff(this.shadow, this.t), o = {}; if (d.length) { patch(this.shadow, d); o.d = d; } if (this.lv !== this.told[0] || this.exp !== this.told[1]) o.l = this.told = [this.lv, this.exp]; const e = news(this.t); if (e.length && !quiet) o.e = e; if (o.d || o.l) this.dirty = true; return o; }
-  send(q) { const w = this.p?.line?.wire; if (w && !w.shut) w.send(frame(JSON.stringify(q))); }
+  change(quiet) { const d = diff(this.shadow, this.t), o = {}; if (d.length) { patch(this.shadow, d); o.d = d; } if (this.lv !== this.told[0] || this.exp !== this.told[1]) o.l = this.told = [this.lv, this.exp]; const e = news(this.t); if (e.length && !quiet) o.e = e; if (this.seen.length) { o.s = this.seen; this.seen = []; } if (o.d || o.l) this.dirty = true; return o; }
+  send(q) { if (q.t === 'r' || q.t === 'd') this.m++; const w = this.p?.line?.wire; if (w && !w.shut) w.send(frame(JSON.stringify(q))); }
   /** tells the page what happened without its doing. more = what else belongs to it (who fell, what was found) */
-  push(more) { const c = this.change(); if (more || c.d || c.l || c.e) this.send({ t: 'd', ...c, ...more }); }
+  push(more) { const c = this.change(); if (more || c.d || c.l || c.e || c.s) this.send({ t: 'd', ...c, ...more }); }
   /** the whole of it: at the beginning, after a broken line, and when the page believes something else */
-  full(more) { const q = copy(this.save()); for (const k of ['old', 'off', 'news', 'grew', 'hen', 'chic', 'paths']) if (this.t[k]) { q.t[k] = this.t[k]; delete this.t[k]; } this.shadow = copy(this.t); this.told = [this.lv, this.exp]; news(this.t); this.send({ t: 'hero', k: this.k, i: this.i, q, ...more }); }
+  full(more) { const q = copy(this.save()); for (const k of ['old', 'off', 'news', 'grew', 'hen', 'chic', 'paths']) if (this.t[k]) { q.t[k] = this.t[k]; delete this.t[k]; } this.shadow = copy(this.t); this.told = [this.lv, this.exp]; news(this.t); this.m = 0; this.send({ t: 'hero', k: this.k, i: this.i, q, ...more }); }
 }
 
 export class Game {
   /** o: { accounts, realm, log, hall() , extra: { name: (game, hero, ...args) => answer or a promise of one } acts that belong to several people, rnd: dice (tests) } */
-  constructor(o) { this.o = o; this.heroes = new Map(); this.extra = Object.assign(Object.create(null), o.extra); this.timer = setInterval(() => { try { this.tick(); } catch (e) { o.log('game: ' + e.stack); } }, 1000); this.timer.unref?.(); }
+  constructor(o) { this.o = o; this.heroes = new Map(); this.extra = Object.assign(Object.create(null), o.extra); this.begins = [] /* functions (hero) => promise: before the page hears of its traveller */; this.wild = this.fight = new Wild(this); this.timer = setInterval(() => { try { this.tick(); } catch (e) { o.log('game: ' + e.stack); } }, 1000); this.timer.unref?.(); }
   get hall() { return this.o.hall(); }
   of(p) { const h = p.id && this.heroes.get(p.id); return h && h.p === p ? h : null; }
 
   // ---- words of a page. The answer is what they cost
   hear(p, q) {
     if (q.t === 'go') { this.go(p, q); return 4; } const h = this.of(p); if (!h) return q.t === 'a' || q.t === 'w' || q.t === 'bye' ? 1 : null;
-    switch (q.t) { case 'a': return this.act(h, q.i, q.a, q.v); case 'w': this.wish(h, q.q); if (Number.isSafeInteger(q.h) && q.i === h.i && !h.busy && q.h !== sum(h.t, h.lv)) { this.o.log(`${h.name || 'guest'}: the page believed something else`); h.full({ heal: 1 }); } return 1; case 'bye': this.leave(h); return 1; } return this.fight ? this.fight.hear(h, q) : null; }
+    switch (q.t) { case 'a': return this.act(h, q.i, q.a, q.v); case 'w': this.wish(h, q.q); /* only if nothing is on its way to it, and against what it was told: a clock may have moved something since */ if (Number.isSafeInteger(q.h) && q.i === h.i && q.m === h.m && !h.busy && q.h !== sum(h.shadow, h.told[0])) { this.o.log(`${h.name || 'guest'}: the page believed something else`); h.full({ heal: 1 }); } return 1; case 'bye': this.leave(h); return 1; } return this.fight ? this.fight.hear(h, q) : null; }
   /** somebody begins to play, or comes back after the line was broken */
   go(p, q) {
     const wire = p.line.wire; wire.stop(); this.begin(p, q).catch(e => { this.o.log('go: ' + e.stack); wire.close(1011, 'sorry'); }).finally(() => wire.go()); }
   async begin(p, q) {
     const id = p.id, seed = this.o.open && isObj(q.new?.seed) ? q.new.seed : null /* only for tests: a traveller from outside */; if (seed) delete q.new; const say = o => p.line?.wire.send(frame(JSON.stringify(o))); if (!id) return say({ t: 'none', out: 1 }); let h = this.heroes.get(id); if (!h) { const f = await this.o.accounts.read(id); if (!f) return say({ t: 'none', out: 1 }); h = this.heroes.get(id) /* somebody else was quicker */; if (!h && (f.saves?.me || q.new)) { h = new Hero(this, id, f.saves?.me || {}, f.name); if (h.t || q.new) this.heroes.set(id, h); else h = null; } }
     if (seed) { if (h) this.drop(h); this.heroes.set(id, h = new Hero(this, id, seed, h?.name)); }
-    if (q.new && isObj(q.new) && !(q.k && h?.k === q.k && h.t)) { /* another computer has begun one meanwhile: that one is not thrown away unseen */ if (h?.t && q.new.over !== h.t.id) return say({ t: 'has', q: h.save() }); if (h?.t) { await this.store(h, true); } const n = new Hero(this, id, { t: fresh(tidy(q.new.name), q.new.sex) }, h?.name); if (h) this.drop(h); this.heroes.set(id, h = n); h.dirty = true; }
-    if (!h?.t) return say({ t: 'none' }); if (h.p && h.p !== p) { h.send({ t: 'moved' }); this.out?.(h); } h.p = p; h.gone = 0; h.tickT = Date.now(); h.farT = 0; h.name = p.by || h.name;
-    /* what was said into a dead line is done now, once */ if (q.k === h.k && Array.isArray(q.ops)) for (const o of q.ops.slice(0, 200)) if (Array.isArray(o)) await this.act(h, o[0], o[1], o[2], true); h.full({ rs: q.k === h.k ? h.rs : [] }); this.came?.(h); }
+    if (q.new && isObj(q.new) && !(q.k && h?.k === q.k && h.t)) { /* another computer has begun one meanwhile: that one is not thrown away unseen */ if (h?.t && q.new.over !== h.t.id) return say({ t: 'has', q: h.save() }); if (h?.t) { await this.store(h, true); } const n = new Hero(this, id, { t: fresh(tidy(q.new.name), q.new.sex) }, h?.name); if (h) this.drop(h); this.heroes.set(id, h = n); this.store(h, true).catch(e => this.o.log('store: ' + e.message)); }
+    if (!h?.t) return say({ t: 'none' }); if (h.p && h.p !== p) { h.send({ t: 'moved' }); this.out?.(h); } h.p = p; h.gone = 0; h.tickT = Date.now(); h.farT = 0; h.name = p.by || h.name; /* what other parts have to bring to its end first */ for (const f of this.begins) await f(h); if (h.p !== p) return;
+    /* what was said into a dead line is done now, once */ if (q.k === h.k && Array.isArray(q.ops)) for (const o of q.ops.slice(0, 200)) if (Array.isArray(o)) await this.act(h, o[0], o[1], o[2], true); if (q.k !== h.k) h.lend = false; h.full({ rs: q.k === h.k ? h.rs : [] }); this.came?.(h); /* what his level should have brought him long ago */ this.grown(h); h.push(); }
   /** one act. Numbers only go up: what has been done is not done again */
   act(h, i, name, v, still) {
-    if (!Number.isSafeInteger(i) || i <= h.i || typeof name !== 'string' || !Array.isArray(v) || v.length > 8) return 8; if (!h.acts.may()) { h.i = i; h.full({ heal: 1 }); return 4; } h.i = i; const extra = this.extra[name], X = extra ? extra(this, h, ...v) : this.run(h, name, v);
+    if (!Number.isSafeInteger(i) || i <= h.i || typeof name !== 'string' || !Array.isArray(v) || v.length > 8) return 8; if (!h.acts.may()) { h.i = i; h.full({ heal: 1 }); return 4; } h.i = i; const extra = this.extra[name], was = h.seen.length, X = extra ? extra(this, h, ...v) : this.run(h, name, v);
+    if (!extra && !ASKS.has(name)) h.seen.length = Math.min(was, h.seen.length); /* his page has done and shown it itself */
     const end = r => { h.rs.push([i, r === undefined ? null : r]); if (h.rs.length > KEEP) h.rs.shift(); if (!still) h.send({ t: 'r', i, r: r === undefined ? null : r, ...h.change() }); if (extra) this.store(h).catch(e => this.o.log('store: ' + e.message)); return 0.4; };
     if (!(X instanceof Promise)) return end(X); const wire = !still && h.p?.line?.wire; h.busy = true; wire?.stop?.(); return X.catch(e => { if (!e.why) this.o.log(`${name}: ${e.stack}`); return { ok: false, why: e.why || 'เซิร์ฟเวอร์มีปัญหา ลองใหม่อีกครั้ง' }; }).then(r => { h.busy = false; end(r); }).finally(() => wire?.go?.()) && 1; }
   run(h, name, v) { try { return act(h.world, name, v); } catch (e) { this.o.log(`act ${name}: ${e.stack}`); return null; } }
-  wish(h, q) { if (!isObj(q)) return; const w = h.w; if (Number.isFinite(q.s)) w.s = num(q.s, 0, 1e5, w.s); if (q.b !== undefined) w.b = num(q.b, 0, 3, 0) | 0; w.f = q.f ? 1 : 0; if (q.a === null) delete w.a; else if (isObj(q.a) && JSON.stringify(q.a).length < 8000) w.a = q.a; if (Array.isArray(q.p) && q.p.length === 3 && q.p.every(v => typeof v === 'number' && Math.abs(v) < 1e4) && Math.hypot(q.p[0] - h.x, q.p[2] - h.z) < 12) { w.p = q.p; w.r = h.land; } h.dirty = true; }
+  wish(h, q) { if (!isObj(q)) return; const w = h.w; if (Number.isFinite(q.s)) w.s = num(q.s, 0, 1e5, w.s); if (q.b !== undefined) w.b = num(q.b, 0, 3, 0) | 0; w.f = q.f ? 1 : 0; if (q.a === null) delete w.a; else if (isObj(q.a)) w.a = clean(q.a); if (Array.isArray(q.p) && q.p.length === 3 && q.p.every(v => typeof v === 'number' && Math.abs(v) < 1e4) && Math.hypot(q.p[0] - h.x, q.p[2] - h.z) < 12) { w.p = q.p; w.r = h.land; } h.dirty = true; }
 
   // ---- where somebody is. false = nobody gets there so fast
   moved(p, land, m) {
-    const h = this.of(p); if (!h) return true; const now = Date.now(), [x, , z] = m, there = () => [arrive(land), ...warpsOf(land).map(w => w.to), ...(land === 'home' ? [SQUARE] : [])].some(q => Math.hypot(q[0] - x, q[1] - z) < 6);
-    if (!isLand(land)) return false; if (!h.farT) { h.far = LEAP; } else h.far = Math.min(LEAP, h.far + (now - h.farT) / 1000 * SPEED); h.farT = now; if (land !== h.land) { const at = h.w.r === land && h.w.p; if (!there() && !(at && Math.hypot(at[0] - x, at[2] - z) < 6)) return this.pull(h); this.out?.(h); h.land = h.w.r = land; h.x = x; h.z = z; h.far = LEAP; this.came?.(h); return true; }
-    const d = Math.hypot(x - h.x, z - h.z); if (d > h.far && !there()) return this.pull(h); h.far -= Math.min(d, h.far); h.x = x; h.z = z; return true; }
+    const h = this.of(p); if (!h) return true; const now = Date.now(), [x, , z] = m, /* where a crystal, a fall or the wish for a place for a stall may bring somebody at once: the ground around the crystals */ there = () => [arrive(land), ...warpsOf(land).map(w => w.to), ...(land === 'home' ? [SQUARE] : [])].some(q => Math.hypot(q[0] - x, q[1] - z) < 20);
+    if (!isLand(land) || !Number.isFinite(x) || !Number.isFinite(z)) return false; if (!h.farT) { h.far = LEAP; } else { const v = this.pace(h, now); h.far = Math.min(Math.max(LEAP, v * 3), h.far + (now - h.farT) / 1000 * v); } h.farT = now; if (land !== h.land) { const at = h.w.r === land && h.w.p; if (!there() && !(at && Math.hypot(at[0] - x, at[2] - z) < 6)) return this.pull(h); this.out?.(h); h.land = h.w.r = land; h.x = x; h.z = z; h.far = LEAP; this.came?.(h); return true; }
+    const d = Math.hypot(x - h.x, z - h.z); if (d > h.far) { /* a crystal costs none of the way he may still go: who comes out of one rides on at once */ if (!there()) return this.pull(h); } else h.far -= d; if (d < 12 && m[4] in h.way) h.way[m[4]] += d; h.x = x; h.z = z; return true; }
+  /** how fast his own feet and the animal under him can be: what he wears, half as much again for a song or an animal at full stretch */
+  pace(h, now) { if (!h.t?.st) return SPEED; if (!h.paceT || now - h.paceT > 4000) { h.paceT = now; h.pace = Math.max(SPEED, 6.5 * (1.45 + (stats(h.t).speed || 0)) * 2.2 * 1.17); } return h.pace; }
   pull(h) { const now = Date.now(); if (now - (h.pullT || 0) > 1500) { h.pullT = now; h.send({ t: 'pull', l: h.land, m: [h.x, h.z] }); } return false; }
 
   // ---- what follows from what happened
+  /** the land he is in has foes (wild.mjs) */
+  came(h) { this.wild.came(h); }
+  out(h) { this.wild.out(h); }
+  lent(h) { return this.wild.lent(h); }
   /** something an errand, a companion or the first steps may be waiting for: every part that wants to know has put a function into STORIES */
   story(h, ev) { return told(h.world, ev); }
   grown(h) { for (const f of RISES) f(h.world); }
@@ -78,7 +89,7 @@ export class Game {
 
   // ---- time
   tick() {
-    const now = Date.now(); for (const h of this.heroes.values()) { if (!h.p) { if (now > h.gone) this.drop(h); continue; } const dt = Math.min(5, (now - h.tickT) / 1000); h.tickT = now; if (!h.p.line) continue; let on = false; for (const f of TICKS) if (f(h.world, dt)) on = true; if (on || now - h.slowT > SLOW) { h.slowT = now; h.push(); } if (h.dirty && now - h.savedT > STORE) this.store(h).catch(e => this.o.log('store: ' + e.message)); } }
+    const now = Date.now(); for (const h of this.heroes.values()) { if (!h.p) { if (now > h.gone) this.drop(h); continue; } const dt = Math.min(5, (now - h.tickT) / 1000); h.tickT = now; if (!h.p.line) continue; const c = JSON.stringify(h.card); if (c !== h.shown) { h.shown = c; this.hall.patch(h.p, {}); } let on = false; for (const f of TICKS) if (f(h.world, dt)) on = true; if (on || now - h.slowT > SLOW) { h.slowT = now; h.push(); } if (h.dirty && now - h.savedT > STORE) this.store(h).catch(e => this.o.log('store: ' + e.message)); } }
   /** the page is gone, or its player went back to the first page */
   leave(h) { this.out?.(h); h.p = null; h.gone = Date.now() + 1500; h.change(true); this.store(h, true).catch(e => this.o.log('store: ' + e.message)); }
   left(p) { const h = this.of(p); if (h) this.leave(h); }
@@ -86,8 +97,10 @@ export class Game {
   async part(id) { const h = this.heroes.get(id); if (!h) return; h.send({ t: 'moved' }); this.out?.(h); h.p = null; await this.store(h, true); this.drop(h); }
   drop(h) { if (this.heroes.get(h.id) === h) this.heroes.delete(h.id); }
   /** onto the disk. all = even if nothing has changed */
-  store(h, all) { if (!h.t || (!h.dirty && !all)) return h.storing || Promise.resolve(); h.dirty = false; h.savedT = Date.now(); const A = this.o.accounts; return h.storing = A.lock(h.id, async () => { const q = await A.read(h.id); if (!q) return; if (this.heroes.get(h.id) !== h && this.heroes.get(h.id)?.t) return; /* another traveller has taken its place */ if (q.saves?.me) A.keep(q); q.saves = { lab: null, ...q.saves, me: copy(h.save()) }; q.at = q.seen = Date.now(); await A.write(h.id, q); }).catch(e => { h.dirty = true; throw e; }); }
+  store(h, all) { if (!h.t || (!h.dirty && !all)) return h.storing || Promise.resolve(); h.dirty = false; h.savedT = Date.now(); const A = this.o.accounts; return h.storing = A.lock(h.id, () => this.put(h)).catch(e => { h.dirty = true; throw e; }); }
+  /** the same for somebody who holds the lock of this account already */
+  async put(h) { const A = this.o.accounts, q = await A.read(h.id); if (!q) return; if (this.heroes.get(h.id) !== h && this.heroes.get(h.id)?.t) return; /* another traveller has taken its place */ if (q.saves?.me) A.keep(q); q.saves = { lab: null, ...q.saves, me: copy(h.save()) }; q.at = q.seen = Date.now(); await A.write(h.id, q); }
   /** everything is written down before the server stops */
-  async close() { clearInterval(this.timer); await Promise.all([...this.heroes.values()].map(h => this.store(h).catch(e => this.o.log('store: ' + e.message)))); }
+  async close() { clearInterval(this.timer); this.wild.close(); await Promise.all([...this.heroes.values()].map(h => this.store(h).catch(e => this.o.log('store: ' + e.message)))); }
 }
 export { ACTS, done };

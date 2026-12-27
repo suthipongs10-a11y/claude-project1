@@ -40,19 +40,19 @@ export const field = {
   foesAt(x, z, r, y) { return this.mobs.filter(m => m.alive && near(m, x, z, r) && (y === undefined || Math.abs(m.y - y) < 3.5)); },
   numb(m, t) { m.chill = Math.max(m.chill || 0, t); },
   /** thrown off balance; force = even a great one, but never twice in a short while */
-  stagger(m, t, { force = false, say } = {}) { if (!m.alive) return; if (m.heavy && !(force && this.time > (m.proudT || 0))) return this.numb(m, t); if (m.heavy) m.proudT = this.time + t + 14; if (say || m.sk) m.daze(t, say); else m.stun = Math.max(m.stun, t); m.reel = 0; },
+  stagger(m, t, { force = false, say } = {}) { if (!m.alive) return; if (m.heavy && !(force && this.time > (m.proudT || 0))) return this.numb(m, t); if (m.heavy) m.proudT = this.time + t + 14; if (say || m.sk) m.daze(t, say); else { m.stun = Math.max(m.stun, t); if (m.puppet) this.wild.shove(m, 0, 0, 0, t); } m.reel = 0; },
   /** held where it stands: it can still strike whoever comes close */
   bind(m, t) { if (!m.alive) return; if (m.heavy) return this.numb(m, t); m.boundT = Math.max(m.boundT || 0, this.time + t); if (m.sk) m.drop(); m.vx = m.vz = 0; },
   /** looks at f and nobody else for t seconds */
-  taunt(m, f, t) { if (!m.alive || m.tame || f.far) return; m.target = f; m.bored = 0; m.seen = 4; m.lureT = this.time + t; },
+  taunt(m, f, t) { if (!m.alive || m.tame || f.far) return; if (m.row) { this.wild.taunt(m, t); if (m.puppet) { m.seen = 4; return; } } m.target = f; m.bored = 0; m.seen = 4; m.lureT = this.time + t; },
   /** its armour breaks: it takes k (0.2 = a fifth) more from everybody */
   crack(m, k, t) { if (!m.alive) return; m.crackK = this.time < (m.crackT || 0) ? Math.max(m.crackK, k) : k; m.crackT = this.time + t; },
   /** goes on hurting: k = share of the attack power a second. The same id twice = longer, not more; heap = up to that many at once */
   wound(m, f, id, k, t, au, heap = 1) { if (!m.alive || f.far) return 0; const L = m.wounds ||= [], c = this.vfx.ctx, w = L.find(w => w.id === id && w.f === f); if (w) { w.t = t; w.k = Math.max(w.k, k); w.n = Math.min(heap, w.n + 1); w.ctx = c; return w.n; } L.push({ id, f, k, t, au, n: 1, w: 0.5, ctx: c }); return 1; },
   /** drawn towards (x, z), v = metres a second. Every frame */
-  pull(m, x, z, v, dt) { const dx = x - m.x, dz = z - m.z, d = Math.hypot(dx, dz); if (d < 0.5 || !m.alive) return; if (m.heavy) { m.walk(dx / d, dz / d, v * 0.12, dt); return; } m.stun = Math.max(m.stun, 0.12); const k = Math.min(v, d / 0.12) / d; m.vx = dx * k; m.vz = dz * k; m.thrown = null; },
+  pull(m, x, z, v, dt) { const dx = x - m.x, dz = z - m.z, d = Math.hypot(dx, dz); if (d < 0.5 || !m.alive) return; if (m.heavy) { if (m.puppet) return; m.walk(dx / d, dz / d, v * 0.12, dt); return; } m.stun = Math.max(m.stun, 0.12); const k = Math.min(v, d / 0.12) / d; m.vx = dx * k; m.vz = dz * k; m.thrown = null; if (m.puppet) this.wild.shove(m, m.vx, 0, m.vz, 0.12); },
   /** at an end: a small one with no more than this share of its life falls at once */
-  finish(m, f, share) { if (f.far || !m.alive || m.heavy || m.hp > m.max * share) return false; this.overlay.num(m.x, m.y + m.tall * 1.9, m.z, Math.round(m.hp), '#ffe27a', 1.45, m); m.hp = 0; this.kill(m, f, { big: true }); return true; },
+  finish(m, f, share) { if (f.far || !m.alive || m.heavy || m.hp > m.max * share) return false; this.overlay.num(m.x, m.y + m.tall * 1.9, m.z, Math.round(m.hp), '#ffe27a', 1.45, m); if (m.row) this.wild.hit(m, f, m.hp, 3); m.hp = 0; this.kill(m, f, { big: true }); return true; },
 
   // ---- things that stand on the field for a while
   /** o: { f, t = seconds, x, y, z, every = seconds between two ticks, tick(a, i), update(a, dt), end(a) }. What it does belongs to the skill that called it */

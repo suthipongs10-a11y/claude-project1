@@ -11,6 +11,7 @@ import { Hall } from './hall.mjs';
 import { Accounts, No } from './accounts.mjs';
 import { Realm } from './realm.mjs';
 import { Game } from './hero.mjs';
+import { Deals } from './deal.mjs';
 import { greet, refuse } from './ws.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), BODY = 524288, SMALL = 4096;
@@ -23,7 +24,7 @@ export async function start(o = {}) {
   fs.mkdirSync(o.data, { recursive: true, mode: 0o750 }); const files = new Files(path.resolve(o.root), log); await files.open();
   const tally = new Tally(), accounts = new Accounts({ dir: path.resolve(o.data), tally, log, joins: o.joins, ...o.accounts }), key = await accounts.open();
   const realm = await new Realm({ dir: path.resolve(o.data), accounts, log, touch: ids => { const S = new Set(ids); hall.touch(by => S.has(realm.id(by))); } }).open();
-  const game = new Game({ accounts, realm, log, hall: () => hall, ...o.game });
+  const game = new Game({ accounts, realm, log, hall: () => hall, ...o.game }), deals = await new Deals({ dir: path.resolve(o.data), accounts, realm, log, game, hall: () => hall }).open(); Object.assign(game.extra, deals.acts); game.begins.push(h => deals.begin(h)); /* what falls is worth something to a guild */ game.guildPoints = (h, n) => deals.points(h, n);
   const hall = new Hall({ game, badge: by => realm.badge(by), max: o.max, house: o.house, secret: key, build: files.build, log, who: async t => { const w = await accounts.who(t); return w && { id: w.id, name: w.q.name, guest: !!w.q.guest }; }, ...o.hall });
   const own = new Set(o.origins.map(s => s.trim().toLowerCase().replace(/\/+$/, '')).filter(Boolean)); let ending = false, reading = 0;
 
@@ -45,10 +46,9 @@ export async function start(o = {}) {
   function body(req, most) { return new Promise((ok, no) => {
     const said = req.headers['content-length'], n = said === undefined ? most : +said; if (!(n <= most)) return no(new No(413, 'big', 'ข้อมูลใหญ่เกินไป')); const ip = address(req, o.proxy), at = house(ip), bodies = body.of ||= new Map(), mine = (bodies.get(at) || 0) + n; /* a body that is announced and never comes holds its place for a minute: one address gets only a small part of them */ if (reading + n > 48 << 20 || mine > (local(ip) ? 48 : 4) << 20) return no(new No(503, 'busy', 'เซิร์ฟเวอร์กำลังยุ่ง ลองใหม่อีกครั้ง')); reading += n; bodies.set(at, mine); let got = 0, L = [], over = false; const done = f => { if (over) return; over = true; reading -= n; const left = bodies.get(at) - n; if (left > 0) bodies.set(at, left); else bodies.delete(at); L = null; f(); };
     req.on('data', b => { if (over) return; got += b.length; if (got > most) return done(() => no(new No(413, 'big', 'ข้อมูลใหญ่เกินไป'))); L.push(b); }); req.on('end', () => { if (over) return; const all = Buffer.concat(L); done(() => { let q; try { q = JSON.parse(all.toString('utf8')); } catch { /* below */ } typeof q === 'object' && q !== null && !Array.isArray(q) ? ok(q) : no(new No(400, 'json', 'อ่านข้อมูลที่ส่งมาไม่ได้')); }); }); req.on('error', () => done(() => no(new No(400, 'cut', 'ข้อมูลมาไม่ครบ')))); req.on('close', () => done(() => no(new No(400, 'cut', 'ข้อมูลมาไม่ครบ')))); }); }
-  const often = (w, k, n) => { const wait = tally.hit(`${k}:${w.id}`, n, 60e3); if (wait) throw new No(429, 'slow', 'กดถี่เกินไป รอสักครู่', { wait }); };
   const API = {
-    '/api/guild': { POST: async (req, ip, w) => { often(w, 'g', 60); return realm.guild(w, await body(req, SMALL)); }, key: true }, '/api/market': { POST: async (req, ip, w) => { often(w, 'm', 90); return realm.market(w, await body(req, 16384)); }, key: true }, '/api/crest': { GET: async req => realm.crests(req.url) },
-    '/api/guest': { POST: async (req, ip) => { await body(req, SMALL); return accounts.guest(ip); } }, '/api/join': { POST: async (req, ip) => { const b = await body(req, SMALL), g = await bearer(req); if (g?.q.guest) await game.part(g.id); return accounts.join(b, ip, g); } }, '/api/login': { POST: async (req, ip) => accounts.login(await body(req, SMALL), ip) },
+    '/api/crest': { GET: async req => realm.crests(req.url) },
+    '/api/guest': { POST: async (req, ip) => { await body(req, SMALL); return accounts.guest(ip); } }, '/api/join': { POST: async (req, ip) => { const b = await body(req, SMALL), g = await bearer(req); if (g?.q.guest) await game.part(g.id); const r = await accounts.join(b, ip, g); /* a page that began to play as that guest in between plays on for nobody */ if (g?.q.guest) await game.part(g.id); return r; } }, '/api/login': { POST: async (req, ip) => accounts.login(await body(req, SMALL), ip) },
     '/api/logout': { POST: async (req, ip, w) => accounts.logout(w), key: true }, '/api/pass': { POST: async (req, ip, w) => { const r = await accounts.pass(w, await body(req, SMALL), ip); /* open lines of this account come back, and only with a key that still fits */ for (const p of hall.people.values()) if (p.by === w.q.name) p.line?.wire.close(1012, 'new password'); return r; }, key: true },
     '/api/save': { GET: async (req, ip, w) => accounts.load(w), PUT: async (req, ip, w) => { const wait = tally.hit(`s:${w.id}`, 60, 60e3); if (wait) throw new No(429, 'slow', 'บันทึกถี่เกินไป', { wait }); return accounts.store(w, await body(req, BODY)); }, key: true } };
   const bearer = req => { const m = /^Bearer ([\w.-]{1,120})$/.exec(req.headers.authorization || ''); return m && accounts.who(m[1]); };

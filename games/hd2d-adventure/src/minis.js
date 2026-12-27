@@ -123,7 +123,7 @@ export const kinds = k => {
       { n: 'ฝนขนนกเพลิง', a: 'gust', p: 3, r: [2, 12], cd: 6, w: 0.7, rec: 0.5, hit: (m, g) => { if (g) for (let i = 0; i < 7; i++) m.later(i * 0.11, () => { const t = T(m) || g, q = i % 3 ? around(t.P.x, t.P.z, 1.4 + R() * 2.6) : lead(t, 0.4); m.rain(...q, 1.15, 0.95, fire); }); } },
       { n: 'โฉบเพลิงผลาญ', p: 3, r: [2, 16], cd: 10, w: 0.4, rec: 0.5, ...swoop(3.4, 1.2, 1.0, 2.7, 9, { slam: (m, p) => cloud(m, p, 2.2, 2.6, fire, { dmg: true }), end: m => m.daze(1.9, 'ไฟมอดลงชั่วครู่') }) },
       { n: 'คืนชีพจากเถ้าถ่าน', a: 'nova', hp: [0.28], r: [0, 40], w: 0.8, act: 2.6, hold: true, rec: 0.6, armor: true, at: 0.55, hit: m => { m.shell = true; m.k0 = m.hp; m.arena.overlay.text(m.x, m.y + 4, m.z, 'กำลังจะคืนชีพ', fire.css, 1.05); },
-        run: (m, dt, u) => { m.hp = Math.min(m.max, m.hp + m.max * 0.17 / 2.6 * dt); if (R() < dt * 40) m.arena.vfx.motes(m.x, m.y + 0.3, m.z, 1.3, fire, 2, 3); }, end: m => { m.shell = false; if (m.alive) m.tell(m.x, m.z, 4.2, 0.9, p => { m.burst(p, fire, true); m.arena.quakeAt(m, 0.7); }, { keep: true }); } }]),
+        run: (m, dt, u) => { m.mend(0.17 / 2.6 * dt); if (R() < dt * 40) m.arena.vfx.motes(m.x, m.y + 0.3, m.z, 1.3, fire, 2, 3); }, end: m => { m.shell = false; if (m.alive) m.tell(m.x, m.z, 4.2, 0.9, p => { m.burst(p, fire, true); m.arena.quakeAt(m, 0.7); }, { keep: true }); } }]),
 
     // ---- the moonlit graves
     scarecrow: mini({ k: 300, dmg: 1.1, size: 0.8, tall: 1.5, v: 2.7, stride: 1.35, au: fire }, [

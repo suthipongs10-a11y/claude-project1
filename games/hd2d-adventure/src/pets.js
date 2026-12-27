@@ -100,7 +100,7 @@ export const powerRank = p => { const r = p?.sk[POWER] || 0; return r > 1 && !mo
 export const greatWait = p => Math.max(SOON, EVERY[Math.max(1, p.sk[FINAL]) - 1] * [2, 1, 0.85][mood(p)]);
 /** clocks of one companion that run whether it walks or is ridden; only pat and gift are written down (p.pat, p.gift): great = until it does its great move again walking along, act = under the saddle, pat = until a stroke counts again,
  *  gift = until it brings something along, power = until its power works again, dug = metres until it finds something, told = until its power says a word about itself */
-const CLOCK = new WeakMap(); export const clock = p => { let c = CLOCK.get(p); if (!c) CLOCK.set(p, c = { great: 8, act: 0, pat: p.pat || 0, gift: p.gift ?? 900, power: 0, dug: 60, told: 0 }); return c; };
+const CLOCK = new WeakMap(); export const clock = p => { let c = CLOCK.get(p); if (!c) CLOCK.set(p, c = { great: 8, act: 0, pat: p.pat || 0, gift: p.gift ?? 900, power: 0, dug: p.dug ?? 60 /* only the server writes that down */, told: 0 }); return c; };
 export { POWERS, GREAT };
 /** a star more: its own lures and some gold. Returns { lure, n, gold } or null at the top */
 export const starCost = p => p.star >= STARS ? null : { lure: lure(p.k), n: p.star + 1, gold: Math.round((120 + PETS[p.k].lv * 14) * (p.star + 1) ** 1.6 / 10) * 10 };

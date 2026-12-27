@@ -73,13 +73,15 @@ export const isTale = id => typeof id === 'string' && own(TALES, id);
 /** is it meant for this traveller: the trials are for the greater form of one class */
 export const meant = (t, id) => !TALES[id].job || (t.adv && t.job === TALES[id].job);
 /** 'far' (too young), 'new' (can be taken), 'on', 'done', 'none' (not for you) */
-export const stage = (t, id, lv) => { const q = t.tales[id]; return !q ? !meant(t, id) ? 'none' : (lv >= TALES[id].lv ? 'new' : 'far') : q[0] === DONE ? 'done' : 'on'; };
+export const stage = (t, id, lv) => { if (!isTale(id)) return 'none'; const q = t.tales[id]; return !q ? !meant(t, id) ? 'none' : (lv >= TALES[id].lv ? 'new' : 'far') : q[0] === DONE ? 'done' : 'on'; };
 export const taleStep = (t, id) => TALES[id].steps[t.tales[id]?.[0]] || null;
 /** how far the step is: [now, of]. What has to be brought is counted in the bag */
 export const count = (t, id) => { const s = taleStep(t, id); return !s ? [0, 0] : [Math.min(s.n, s.do === 'bring' ? t.bag[s.id] || 0 : t.tales[id][1]), s.n]; };
 export function accept(t, id, lv) { if (stage(t, id, lv) !== 'new') return false; t.tales[id] = [0, 0]; t.track = id; settle(t, id); return true; }
+/** what an errand has given on its way is given once: from there on it cannot be taken back any more */
+export const firm = (t, id) => { const s = t.tales[id]?.[0]; return (id === 'saddle' && s > 0) || (id === 'friend' && s > 1); };
 /** gives a running errand up; it can be taken again */
-export function drop(t, id) { if (!t.tales[id] || t.tales[id][0] === DONE) return false; delete t.tales[id]; if (t.track === id) t.track = TALE.find(k => t.tales[k] && t.tales[k][0] !== DONE) || null; return true; }
+export function drop(t, id) { if (!isTale(id) || !t.tales[id] || t.tales[id][0] === DONE || firm(t, id)) return false; delete t.tales[id]; if (t.track === id) t.track = TALE.find(k => t.tales[k] && t.tales[k][0] !== DONE) || null; return true; }
 /** what a step leaves in the bag when it is over */
 const LEAVES = { kitchen: { 1: t => { learnCook(t); give(t, 'meat', 2); give(t, 'herb', 1); } }, friend: { 1: t => { give(t, 'lslime', 4); give(t, 'lamp', 1); } }, saddle: { 0: t => { give(t, 'lboar', 3); give(t, 'lamp', 1); }, 3: t => learnRide(t) } };
 /** when the lures of an errand are used up, whoever gave it makes two new ones out of something easy to find, so that nobody gets stuck: [what, how many, the lure] */
@@ -88,9 +90,9 @@ const anEgg = (t, id) => { const k = id === 'friend' ? null : 'eboar', ok = q =>
 export const dry = (t, id) => { const d = REFILL[id] && taleStep(t, id)?.do; return (d === 'catch' || (d === 'hatch' && !anEgg(t, id))) && !t.bag[REFILL[id][2]]; }, canRefill = (t, id) => dry(t, id) && (t.bag[REFILL[id][0]] || 0) >= REFILL[id][1], refill = (t, id) => canRefill(t, id) && take(t, REFILL[id][0], REFILL[id][1]) && !!give(t, REFILL[id][2], 2) && (mark(t, 'refill'), true);
 /** goes past the steps that this traveller has no need of: true if it did */
 export function settle(t, id) { let q = t.tales[id], moved = false; while (q && q[0] !== DONE && TALES[id].steps[q[0]]?.skip?.(t)) { q[0]++; q[1] = 0; moved = true; } return moved; }
-/** something happened: { do: 'slay', kind } | { do: 'talk', who, land } | { do: 'cook' } | { do: 'catch' | 'hatch', kind } | { do: 'ride', n: metres } | { do: 'feed' } | { do: 'bond', lv } | { do: 'teach', i }. Every running errand hears of it.
+/** something happened: { do: 'slay', kind } | { do: 'talk', who, land } | { do: 'cook' } | { do: 'catch' | 'hatch', kind } | { do: 'ride', n: metres } | { do: 'feed' } | { do: 'bond', lv } | { do: 'teach', i }. Every running errand hears of it, or only the one that is named.
  *  Returns [{ id, now, of, over: the step is done, end: the errand is ready to be paid }] for those that moved */
-export function hear(t, ev) { const out = []; for (const id of TALE) { const q = t.tales[id], s = taleStep(t, id); if (!s) continue; let hit = false;
+export function hear(t, ev, only) { const out = []; if (ev.do === 'ride' && !(ev.n > 0)) return out; for (const id of only ? [only] : TALE) { const q = t.tales[id], s = taleStep(t, id); if (!s) continue; let hit = false;
     if (ev.do === 'slay') hit = s.do === 'slay' && s.kind === ev.kind; else if (ev.do === 'catch' || ev.do === 'hatch') hit = (s.do === ev.do && (!s.kind || s.kind === ev.kind)) || (ev.do === 'hatch' && !!s.skip?.(t)); else if (['cook', 'ride', 'feed', 'bond'].includes(ev.do)) hit = s.do === ev.do; else if (ev.do === 'teach') hit = s.do === 'teach' && ev.i === POWER; else if (ev.do === 'talk' && s.who === ev.who && (!s.land || s.land === ev.land)) { if (s.do === 'talk') hit = true; else if (s.do === 'bring' && (t.bag[s.id] || 0) >= s.n) { if (!(t.bag[s.id] -= s.n)) delete t.bag[s.id]; mark(t, 'hand', s.who); q[1] = s.n - 1; hit = true; } }
     if (!hit) continue; q[1] = Math.min(s.n, q[1] + (ev.do === 'ride' ? ev.n : 1)); const r = { id, step: q[0], now: q[1], of: s.n, over: q[1] >= s.n, end: false }; if (r.over) { LEAVES[id]?.[q[0]]?.(t); mark(t, 'quest'); q[0]++; q[1] = 0; settle(t, id); if (q[0] >= TALES[id].steps.length) { q[0] = DONE; r.end = true; if (t.track === id) t.track = TALE.find(k => t.tales[k] && t.tales[k][0] !== DONE) || null; } } out.push(r); } return out; }
 /** the things of a reward for this traveller: [[key, n]]. '@2.3' = the second weapon of your class in the third grade; before you have a class

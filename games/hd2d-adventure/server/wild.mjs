@@ -1,0 +1,225 @@
+// The foes of all lands, one and the same for everybody: where they are born, how much life they have, who took it, and what everybody gets for it. The
+// server owns every foe; how it moves and strikes is played by exactly one page (its OWNER: the page of the fighter it is after, else the nearest one).
+//
+// THE WORDS BETWEEN PAGE AND SERVER (all of them are one JSON text; l = land id, i = number of a foe, never used twice; peers are the 8 letters of the hall;
+// places in metres and life rounded to 0.01, headings to 0.001). Changes of this list: S/r28/WIRE.md.
+//
+//  a FOE   [i, kind, lv, hp, max, x, z, h, owner, target, flags, hx, hz, home]
+//            owner, target: peer or 0 (target 0 = after nobody). (hx, hz) = where it belongs and walks back to. home = where it comes from: number of the camp in
+//            wildOf(l).camps, 'L' + number of the lair in wildOf(l).lairs, 'G' the golem, 'M' + i of the foe that called it.
+//            flags: 1 minion, 2 has risen once (skeletons), 4 great one that is met or angry (somebody has hit it), 8 held for catching, 16 newly put down by the
+//            server (nobody has said yet where exactly: the owner looks for good ground near x, z, seeded by i, and tells it with `wo`; until then all show it there)
+//
+//  server -> page
+//   { t: 'wl', l, m: [FOE...], n: { kind: ms until it is back, 0 = here or due }, at: { kind: [x, z] }, now }      everything in this land; also after a broken line: it
+//            replaces all the page knew. n and at: the great ones only (lairs and golem); at = where it is at home right now (minis change places)
+//   { t: 'wk', n?: {...}, at?: {...} }                       only what is different now of the two above
+//   { t: 'wb', m: [FOE...] }                                 born, to all of the land
+//   { t: 'wm', m: [[i, x, z, h], ...] }                      10/s, moved; within 73 m; never to the owner
+//   { t: 'wh', n, m: [[i, hp, max], ...] }                   10/s, life that changed, within 73 m, the hitter himself included. n = the running number of the last `wd` of
+//            THIS page that is counted in it: hp to show = hp here - own blows sent with a greater n. A `wh` with m: [] may come only to tell n
+//   { t: 'ws', i, s, h, x, z, g: target or 0, d?: [numbers] }   its owner has begun skill s; to the others within 73 m
+//   { t: 'wp', i, p: peer who did it, v?: [x, y, z], u?: seconds dizzy, f?: [[effect, k, seconds], ...] }   somebody else's blow threw / slowed / cracked it: to the owner all of it, to the others only f
+//   { t: 'wn', i, p: owner, g: target or 0 }                 new owner, or a new target chosen by the server; to all of the land
+//   { t: 'wf', i, f: flags }                                 flags have changed (met, held, let go)
+//   { t: 'wr', i, hp, max }                                  it stands up once more
+//   { t: 'wx', i, p: peer who felled it or 0, x, z, k: kind, r?: [rows], back?: ms }    it fell, to all of the land. Great ones: r = the list, best first, at most 12 rows
+//            { id: peer (bots: peer + ':b'), peer, name, lv, bot, rank, mvp, share, part, dmg, heal, guard }; back = ms until the next one
+//   { t: 'wv', m: [i, ...] }                                 gone without a fall (nobody is near, given up, its master fell, caught)
+//   { t: 'wz', i, x, z }                                     put back there at once (told places nobody can reach); to all within 73 m, the owner too
+//   reward, in `ev` of a 'd' message, after T has it:
+//   { t: 'won', i, kind, lv, x, z, exp, loot: [[key, n], ...] (money as ['gold', n]), part (1 = all, 0 = only learned from it), best (MVP of a boss), minion?, learn? (exp the MVP
+//            learned on top, already in exp), present?: [[key, n]...] (part of loot), pocket?: [[key, n]...] (part of loot: what the imp found), share? (party friend: only learned),
+//            full? (keys that went to the store because the bag is full), L: [what the errands say, as STORIES give it] }
+//
+//  page -> server
+//   { t: 'wo', m: [[i, x, z, h, target 0/1], ...] }          the owner: where my foes are and whether they are after one of MY fighters. Up to 8/s, only what moved, each at least once
+//            a second (more than 1.5 s without a word and somebody else gets it). At most 60 rows
+//   { t: 'ws', i, s, h, x, z, d?: [at most 6 numbers] }      my foe begins skill s (0...31 = index in KINDS[kind].skills; 32...63 moves of slime, shade, golem as the page likes)
+//   { t: 'wc', i, k: kind, n }                               my foe calls helpers (answer: `wb`)
+//   { t: 'wu', i, k }                                        my foe has given itself back the share k of its life (bat .25, manticore-likes .17 at most; others: nothing)
+//   { t: 'wd', n, m: [[i, damage, by, how, vx, vy, vz, stun], ...], f?: [[i, effect, k, seconds], ...] }      my blows of the last ~100 ms, n counts up from 1 for each page.
+//            by: 0 me, 1...3 made-up companions, 4 pet or mount.  how: 0 plain or skill, 1 dot, 2 env (damage = share of max: .22 wall, fall, 1 = drowned; only the owner says it, it
+//            is counted for whoever pushed last), 3 finish (its last bit).  The last four may be left out.  At most 80 rows; the same foe may be there several times, or summed up.
+//            effect: a word of a...z, at most 8 letters ('chill', 'crack', 'weak', 'bound', 'lure', 'burn' ...), k and seconds numbers; at most 24
+//   { t: 'wg', m: [[i, 'heal' | 'guard', amount], ...] }     deeds beside a great foe, as Arena.deed counts them: heal = whole lives given to others, guard = whole lives taken by me from it
+//   { t: 'wt', i, s }                                        taunt: it is after me for s seconds
+//   { t: 'wy', p: [peers of my party, without me], b: how many made-up companions fight beside me 0...3 }     when it changes, and every 20 s. Counted only if the other says it, too
+//   { t: 'wq' }                                              everything again, please (`wl`); at most one in 2 s
+//  Unknown numbers are not answered. Nothing here is refused aloud; what is not possible simply does not change the life.
+import { KINDS, lifeOf, worth } from '../src/beasts.js';
+import { WILD, wildOf, isLand } from '../src/places.js';
+import { REALMS } from '../src/realms.js';
+import { AWAY, placeOf } from '../src/minis.js';
+import { PLAY } from '../src/lessons.js';
+import { Deeds, LEAST, LEARN, MORE, present } from '../src/deeds.js';
+import { lesson } from '../src/acts.js';
+import { pockets } from '../src/acts_pets.js';
+import { toil } from '../src/jobs.js';
+import { stats, roll, beaten, item } from '../src/items.js';
+import { coins } from '../src/bestiary.js';
+import { pocket } from '../src/trade.js';
+import { earn } from '../src/wares.js';
+import { mark } from '../src/ledger.js';
+import { UNHOLY } from '../src/ways.js';
+import { SIZE, NEAR, SHARE, BONUS } from '../src/social.js';
+import { Might } from './might.mjs';
+import { frame } from './ws.mjs';
+
+export const WIRE = 1;
+const TICK = 100, CARE = 500 /* ms between two looks at who is where */, SEE = 73, REACH = 28 /* m a blow may come from, and the size of the foe on top */, TALK = 1500 /* ms an owner may be silent */, KEEP = 64 /* m: further away nobody is hunted, and nobody leads it */, HOME = 60, PACE = 14, LEAP = 26 /* m a second, and at once: a jump of a boss, a hard push */,
+  REST = 4000 /* ms without a blow until it mends */, CREW = 10000, DOWN = 20000 /* ms somebody who has fallen still counts */, LAG = 131072, HELP = 5, LENT = 0.35,
+  /** who may call whom, and how many at once */
+  CALLS = { king: ['slime', 3], treant: ['shroom', 3], worm: ['scorpion', 2], mammoth: ['wolf', 2], lich: ['skeleton', 3], warlock: ['skeleton', 1], golem: ['shade', 3], darkboar: ['boar', 2], alpha: ['wolf', 2], maneater: ['moth', 2], tiger: ['tigerling', 2], emperor: ['cobra', 2], boneking: ['dread', 1, 'bonebow', 2, 'bonehound', 3], arachne: ['brood', 4] },
+  /** who heals itself by what it does: [at most at once, ms in between, at most in one life] */
+  MENDS = { bat: [0.25, 1200, 1e9], phoenix: [0.17, 0, 0.18] };
+const isNum = v => typeof v === 'number' && v > -1e9 && v < 1e9, r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), clip = (v, m) => isNum(v) ? Math.max(-m, Math.min(m, v)) : 0, rows = (L, n) => Array.isArray(L) ? L.slice(0, n).filter(Array.isArray) : [], buf = o => frame(typeof o === 'string' ? o : JSON.stringify(o));
+/** a small purse that fills with the clock of the fights */
+const purse = (rate, cap, now) => ({ rate, cap, v: cap, t: now }), draw = (b, n, now) => { b.v = Math.min(b.cap, b.v + (now - b.t) / 1000 * b.rate); b.t = now; if (b.v < n) return false; b.v -= n; return true; };
+
+export class Wild {
+  /** game: hero.mjs. o: { now(): ms, rnd(): 0..1, still: no clock of its own (tests) } */
+  constructor(game, o = {}) { this.game = game; this.now = o.now || Date.now; this.rnd = o.rnd || Math.random; this.lands = new Map(); this.peers = new Map(); this.seq = 0; this.took = 0 /* ms the last beat took */; this.log = s => game.o?.log?.(s); if (!o.still) { this.timer = setInterval(() => { try { this.tick(); } catch (e) { this.log('wild: ' + e.stack); } }, TICK); this.timer.unref?.(); } }
+  close() { clearInterval(this.timer); }
+  land(id) { let L = this.lands.get(id); if (L) return L; const w = wildOf(id), now = this.now(); L = { id, all: new Map(), men: new Set(), mail: [], hot: new Set(), moved: new Set(), key: '', careT: 0, kills: 0, camps: w.camps.map(([kind, x, z, n, lv], no) => ({ no, kind, x, z, n, lv: lv || KINDS[kind].lv, live: new Set(), due: 0, fill: true })), lairs: w.lairs.map((l, no) => ({ no, kind: l.kind, mini: !!l.mini, at: l.at || [[l.x, l.z]], x: l.x, z: l.z, lv: l.lv || KINDS[l.kind].lv, f: null, due: 0 })), golem: w.golemAt ? { at: w.golemAt, due: now + WILD.first * 1000, need: WILD.kills0, f: null } : null }; for (const l of L.lairs) this.settle(l, now); this.lands.set(id, L); return L; }
+  settle(l, now) { if (l.mini) [l.x, l.z] = l.at[placeOf(l.kind, now)]; }
+
+  // ---- who is there
+  /** a traveller is in this land from now on, or has a new line: he is told everything */
+  came(h) {
+    if (!h.p || !isLand(h.land)) return; const now = this.now(); let s = h.wild; if (s && (s.L || s.peer !== h.p.peer)) this.out(h, h.land === s.L?.id); if (!s) s = h.wild = { h, L: null, peer: '', n: 0, told: 0, party: new Set(), bots: 0, might: new Might(), rows: purse(400, 900, now), env: purse(0.5, 6, now), end: purse(0.5, 40, now), heal: purse(0.4, 4, now), guard: purse(0.3, 3, now), taunt: purse(1, 12, now), says: purse(30, 60, now), near: new Set(), down: 0, askT: 0, cut: 0, lag: false };
+    s.peer = h.p.peer; s.told = s.n; const L = s.L = this.land(h.land); L.men.add(s); this.peers.set(s.peer, s); this.all(s); }
+  /** he is gone, or in another land. What he led goes to somebody else at once */
+  out(h, stay) { const s = h.wild, L = s?.L; if (!L) return; L.men.delete(s); if (this.peers.get(s.peer) === s) this.peers.delete(s.peer); s.L = null; s.near.clear(); if (stay) return; const now = this.now(); for (const f of L.all.values()) { if (f.held?.s === s) this.loose(L, f); if (f.tg === s) f.tg = null; if (f.owner === s || f.lure?.s === s) { if (f.lure?.s === s) f.lure = null; if (f.owner === s) f.owner = null; this.lead(L, f, now); } } }
+  /** the whole of a land */
+  all(s) { const L = s.L, now = this.now(); this.post(L); s.lag = false; const [n, at] = this.great(L, now); s.near = new Set([...L.all.values()].filter(f => dist(f, s.h) < SEE)); this.push(s, buf(`{"t":"wl","l":"${L.id}","m":[${[...L.all.values()].map(f => this.text(f)).join()}],"n":${JSON.stringify(n)},"at":${JSON.stringify(at)},"now":${now}}`)); }
+  text(f) { return JSON.stringify([f.i, f.kind, f.lv, r2(f.hp), r2(f.max), r2(f.x), r2(f.z), r3(f.h), f.owner?.peer || 0, f.tg?.peer || 0, f.fl, r2(f.hx), r2(f.hz), f.home]); }
+  /** when the great ones are back, and where they are at home */
+  great(L, now) { const n = {}, at = {}; for (const l of L.lairs) { n[l.kind] = l.f ? 0 : Math.max(0, l.due - now); at[l.kind] = [l.x, l.z]; } const g = L.golem; if (g) { n.golem = g.f ? 0 : Math.max(0, g.due - now); at.golem = g.f ? [g.f.hx, g.f.hz] : g.at[0]; } return [n, at]; }
+
+  // ---- sending. Nothing leaves by itself: it goes into the box of the page (hall.mjs), and everything of one beat is one packet
+  push(s, b) { const p = s.h.p; if (!p?.line) return; if (s.lag || p.line.wire?.waiting > LAG) { s.lag = true; return; } p.box.push(b); }
+  /** to everybody in this land, with the next beat */
+  mail(L, o) { L.mail.push(buf(o)); }
+  post(L) { if (!L.mail.length) return; const b = L.mail.length > 1 ? Buffer.concat(L.mail) : L.mail[0]; L.mail = []; for (const s of L.men) this.push(s, b); }
+  /** to those who can see this place */
+  around(L, f, b, not) { for (const s of L.men) if (s !== not && dist(s.h, f) <= SEE) this.push(s, b); }
+
+  // ---- foes come and go
+  born(L, kind, lv, x, z, home, o) { const K = KINDS[kind], now = this.now(), base = lifeOf(K, lv), f = { i: ++this.seq, kind, K, lv, base, max: base, hp: base, x, z, h: r3(this.rnd() * 6.283), hx: x, hz: z, home, owner: null, tg: null, fl: 16, great: !!(K.boss || K.mini), size: K.size || 0.5, deeds: new Deeds(), who: new Map(), hits: new Map(), hurtT: 0, turnT: 0, tgT: 0, calmT: 0, ownT: now, talk: now, go: LEAP, goT: now, sentT: now, told: 0, mended: 0, mendT: 0, callT: 0, ...o }; if (f.minion) f.fl |= 1; L.all.set(f.i, f); this.lead(L, f, now, true); (L.new ||= []).push(f); return f; }
+  spot(x, z, r) { const a = this.rnd() * 6.2832, d = Math.sqrt(this.rnd()) * r; return [r2(x + Math.sin(a) * d), r2(z + Math.cos(a) * d)]; }
+  drop(L, f) { L.all.delete(f.i); L.hot.delete(f); L.moved.delete(f); f.gone = true; f.camp?.live.delete(f); if (f.lair?.f === f) f.lair.f = null; if (L.golem?.f === f) L.golem.f = null; if (L.new) L.new = L.new.filter(q => q !== f); }
+  vanish(L, L1) { if (!L1.length) return; for (const f of L1) this.drop(L, f); this.mail(L, { t: 'wv', m: L1.map(f => f.i) }); }
+  /** twice a second: who comes, who goes, who leads whom, who mends */
+  care(L, now) {
+    const men = [...L.men], P = men.map(s => s.h), gone = []; for (const s of men) s.down = s.h.p?.m?.[5] === 0 ? s.down || now : 0; const near = (x, z) => { let b = 1e9; for (const h of P) { const d = (h.x - x) ** 2 + (h.z - z) ** 2; if (d < b) b = d; } return Math.sqrt(b); };
+    for (const c of L.camps) { const d = near(c.x, c.z), rare = KINDS[c.kind].rare; if (d > WILD.lose) { if (c.live.size) for (const f of [...c.live]) if (!f.tg && !f.held) gone.push(f); if (!rare && !c.live.size) c.due = 0; continue; } if (c.live.size >= c.n || d > WILD.see) continue; if (now < c.due + (c.fill || d > WILD.crowd ? 0 : 5000)) continue; c.fill = true; while (c.live.size < c.n) c.live.add(this.born(L, c.kind, c.lv, ...this.spot(c.x, c.z, 3.2), c.no, { camp: c })); }
+    for (const l of L.lairs) { if (l.f) { const f = l.f, d = near(f.x, f.z); if (!f.tg && !f.held && (d > WILD.loseGreat || (l.mini && d > 50 && (([x, z]) => x !== l.x || z !== l.z)(l.at[placeOf(l.kind, now)])))) gone.push(f); continue; } let d = near(l.x, l.z); if (l.mini && d > 50) { this.settle(l, now); d = near(l.x, l.z); } if (d < WILD.seeGreat && now >= l.due + (l.mini && d < 14 ? 20000 : 0)) l.f = this.born(L, l.kind, l.lv, l.x, l.z, 'L' + l.no, { lair: l }); }
+    const g = L.golem; if (g?.f) { if (near(g.f.x, g.f.z) > 75 && !g.f.tg) { gone.push(g.f); g.due = now + 45000; } } else if (g && (now >= g.due || L.kills >= g.need)) { /* it wakes where somebody is who can stand up to it, and never beside a beginner */ let b = null, bd = 75; for (const a of g.at) { let d = 1e9, no = false; for (const h of P) { const q = Math.hypot(h.x - a[0], h.z - a[1]); if (h.lv < 4 || !(h.t?.quest?.[0] >= PLAY)) { if (q < 30) no = true; } else d = Math.min(d, q); } if (!no && d < bd) { bd = d; b = a; } } if (b) g.f = this.born(L, 'golem', KINDS.golem.lv, ...this.spot(...b, 2), 'G', { fl: 20 }); }
+    /* the helpers go when their master gives up */ if (![...L.all.values()].some(f => f.great && f.tg)) for (const f of L.all.values()) if (f.minion && !f.tg && now - f.ownT > 4000) gone.push(f);
+    this.vanish(L, [...new Set(gone)].filter(f => !f.gone));
+    for (const f of L.all.values()) { if (f.held && now > f.held.till) this.loose(L, f); if (f.owner && now - Math.max(f.talk, f.ownT) > TALK) f.mute = { s: f.owner, till: now + 3000 }; this.crew(L, f, now); this.lead(L, f, now); if (!f.tg && !f.held && f.hp < f.max && now - f.hurtT > REST) { f.hp = Math.min(f.max, f.hp + f.max * (f.great ? 0.06 : 0.05) * CARE / 1000); L.hot.add(f); } if (f.hp >= f.max && !f.tg && f.hits.size && now - f.hurtT > REST) this.forget(L, f); }
+    /* somebody has come close to one whose place and life he has not heard of for a while */ for (const s of men) { const N = new Set(), a = [], b = []; for (const f of L.all.values()) if (dist(f, s.h) < SEE) { N.add(f); if (!s.near.has(f) && !L.new?.includes(f)) { a.push(this.at(f)); b.push(this.life(f)); } } s.near = N; if (a.length) this.push(s, buf(`{"t":"wm","m":[${a}]}`)); if (b.length) { this.push(s, buf(`{"t":"wh","n":${s.n},"m":[${b}]}`)); s.told = s.n; } if (s.lag && s.h.p?.line && !(s.h.p.line.wire?.waiting > LAG / 4)) this.all(s); }
+    const [n, at] = this.great(L, now), key = JSON.stringify([L.lairs.map(l => [l.f ? 0 : l.due, l.x, l.z]), g && [g.f ? 0 : g.due]]); if (key !== L.key) { if (L.key) this.mail(L, { t: 'wk', n, at }); L.key = key; } }
+  /** nobody fights it any more and it is whole again: as if nothing had been */
+  forget(L, f) { f.deeds = new Deeds(); f.who.clear(); f.hits.clear(); f.push = null; f.mended = 0; f.max = f.hp = f.base; L.hot.add(f); if (f.fl & 4 && f.great) this.flag(L, f, f.fl & ~4); }
+  flag(L, f, fl) { if (f.fl === fl) return; f.fl = fl; this.mail(L, { t: 'wf', i: f.i, f: fl }); }
+  /** the more fight it, the more life it has; the share of what is left stays the same. Made-up companions count only against the great ones: with them at your side a boar is a boar */
+  crew(L, f, now) { const k = f.K.boss ? MORE : f.K.mini ? 0.3 : f.K.skills ? 0.2 : 0; if (!k || !f.hits.size) return; let n = 0; for (const q of f.hits.values()) if (now - q.t < CREW) n += 1 + (f.great && now - (q.botT || -1e9) < CREW ? q.s.bots : 0); if (!n) return; const max = f.base * (1 + (n - 1) * k); if (Math.abs(max - f.max) < 0.5) return; f.hp *= max / f.max; f.max = max; L.hot.add(f); }
+
+  // ---- who leads a foe, and whom it is after
+  fit(L, s, f, now) { return s && s.L === L && !s.down && !!s.h.p?.line && !(f.mute?.s === s && now < f.mute.till) && dist(s.h, f) <= KEEP; }
+  recent(q, now) { return q.sum * Math.exp((q.t - now) / 6000); }
+  lead(L, f, now, quiet) {
+    let t = this.fit(L, f.tg, f, now) ? f.tg : null, o = f.owner; if (f.held) t = null; else if (f.lure && now < f.lure.till && this.fit(L, f.lure.s, f, now)) t = f.lure.s; else if (f.hits.size && (!t || now - f.turnT > 3000)) { let b = null, bv = 0; for (const q of f.hits.values()) { if (now - q.t > CREW || q.t <= f.calmT || !this.fit(L, q.s, f, now)) continue; const v = this.recent(q, now); if (v > bv) { bv = v; b = q.s; } } if (b && b !== t) { const q = t && f.hits.get(t); if (!t || !q && bv > 0 || q && bv > this.recent(q, now) * 1.3) t = b; } }
+    if (t) o = t; else if (!this.fit(L, o, f, now)) { let b = null, bd = KEEP, c = null, cd = 1e9; for (const s of L.men) { const d = dist(s.h, f); if (d < bd && this.fit(L, s, f, now)) { bd = d; b = s; } if (d < cd && s.h.p?.line && s !== f.mute?.s) { cd = d; c = s; } } o = b || c || (o?.L === L && o.h.p?.line ? o : null); }
+    if (t !== f.tg) { f.turnT = f.tgT = now; } if (o === f.owner && t === f.tg) return; if (o !== f.owner) { f.ownT = f.talk = now; f.go = LEAP; f.goT = now; } f.owner = o; f.tg = t; if (!quiet) this.say(L, f); }
+  say(L, f) { this.mail(L, { t: 'wn', i: f.i, p: f.owner?.peer || 0, g: f.tg?.peer || 0 }); }
+
+  // ---- the beat
+  at(f) { return `[${f.i},${r2(f.x)},${r2(f.z)},${r3(f.h)}]`; }
+  life(f) { return `[${f.i},${r2(f.hp)},${r2(f.max)}]`; }
+  tick() {
+    const now = this.now(), t0 = performance.now(); for (const L of this.lands.values()) {
+      if (!L.men.size) { if (L.all.size) { for (const f of [...L.all.values()]) this.drop(L, f); for (const c of L.camps) if (!KINDS[c.kind].rare) c.due = 0; if (L.golem) L.golem.due = Math.max(L.golem.due, now + 45000); } L.mail = []; L.hot.clear(); L.moved.clear(); continue; }
+      if (now - L.careT >= CARE) { L.careT = now; this.care(L, now); } if (L.new?.length) { this.mail(L, `{"t":"wb","m":[${L.new.map(f => this.text(f)).join()}]}`); for (const s of L.men) for (const f of L.new) if (dist(f, s.h) < SEE) s.near.add(f); } L.new = null; this.post(L);
+      const M = [...L.moved].map(f => [f, this.at(f)]), H = [...L.hot].map(f => [f, this.life(f)]); L.moved.clear(); L.hot.clear(); for (const s of L.men) { const { x, z } = s.h; let a = '', b = ''; for (const [f, t] of M) if (f.owner !== s && (f.x - x) ** 2 + (f.z - z) ** 2 < SEE * SEE) a += a ? ',' + t : t; for (const [f, t] of H) if ((f.x - x) ** 2 + (f.z - z) ** 2 < SEE * SEE) b += b ? ',' + t : t; if (a) this.push(s, buf(`{"t":"wm","m":[${a}]}`)); if (b || s.told !== s.n) { s.told = s.n; this.push(s, buf(`{"t":"wh","n":${s.n},"m":[${b}]}`)); } } }
+    this.took = performance.now() - t0; }
+
+  // ---- words of a page. The answer is what they cost on top; less than nothing, because a good fighter has a lot to say and each word is small
+  hear(h, q) {
+    const s = h.wild, L = s?.L, now = this.now(); if (typeof q.t !== 'string' || q.t[0] !== 'w' || q.t.length !== 2) return null; if (!L) return 0.2; switch (q.t) {
+      case 'wo': return this.where(L, s, q, now); case 'wd': return this.blows(L, s, q, now); case 'ws': return this.skill(L, s, q, now); case 'wg': return this.deeds(L, s, q, now);
+      case 'wt': { const f = L.all.get(q.i); if (!f || !isNum(q.s) || q.s <= 0 || s.down || dist(f, h) > REACH + f.size || !draw(s.taunt, 1, now)) return 0; f.lure = { s, till: now + Math.min(8, q.s) * 1000 }; this.lead(L, f, now); return 0; }
+      case 'wc': return this.call(L, s, q, now);
+      case 'wu': { const f = L.all.get(q.i), m = f && Object.hasOwn(MENDS, f.kind) && MENDS[f.kind]; if (!m || f.owner !== s || !(q.k > 0) || !isNum(q.k) || now - f.mendT < m[1] || f.hp <= 0) return 0.5; const k = Math.min(q.k, m[0], m[2] - f.mended); if (k <= 0) return 0.5; f.mendT = now; f.mended += k; f.hp = Math.min(f.max, f.hp + f.max * k); L.hot.add(f); return 0; }
+      case 'wy': s.party = new Set((Array.isArray(q.p) ? q.p : []).slice(0, SIZE - 1).filter(p => typeof p === 'string' && p.length === 8 && p !== s.peer)); s.bots = Number.isInteger(q.b) ? Math.max(0, Math.min(2, q.b)) : 0; return 0.5;
+      case 'wq': if (now - s.askT > 2000) { s.askT = now; this.all(s); } return 2; } return null; }
+  /** where an owner has them */
+  where(L, s, q, now) {
+    const back = []; for (const r of rows(q.m, 60)) { const f = L.all.get(r[0]), x = r[1], z = r[2]; if (!f || f.owner !== s || !isNum(x) || !isNum(z)) continue; f.talk = now; const d = Math.hypot(x - f.x, z - f.z); f.go = Math.min(LEAP, f.go + (now - f.goT) / 1000 * PACE); f.goT = now;
+      if (d > f.go) { if (now - (f.backT || 0) > 1000) { f.backT = now; back.push(f); } continue; } if (Math.hypot(x - f.hx, z - f.hz) > HOME) { f.x = f.hx; f.z = f.hz; f.go = LEAP; f.tg = null; f.hits.clear(); f.lure = null; f.hurtT = 0; f.backT = now; this.say(L, f); back.push(f); continue; }
+      if (!f.held) { f.go -= d; if (d > 0.005 || now - f.sentT > 900) { f.sentT = now; L.moved.add(f); } f.x = x; f.z = z; if (isNum(r[3])) f.h = r[3] % 6.2832; } f.fl &= ~16;
+      if (r[4] === 1 && !f.tg && !f.held && !s.down) { f.tg = s; f.tgT = now; this.say(L, f); } else if (r[4] === 0 && f.tg === s && now - f.tgT > 1500 && !(f.lure && now < f.lure.till)) { f.tg = null; f.lure = null; f.tgT = f.calmT = now /* old blows are forgiven */; this.say(L, f); } }
+    for (const f of back) this.around(L, f, buf({ t: 'wz', i: f.i, x: r2(f.x), z: r2(f.z) })); return -0.3; }
+  skill(L, s, q, now) { const f = L.all.get(q.i); if (!f || f.owner !== s || !Number.isInteger(q.s) || q.s < 0 || q.s > 63 || !isNum(q.x) || !isNum(q.z) || !isNum(q.h) || Math.hypot(q.x - f.x, q.z - f.z) > LEAP || !draw(s.says, 1, now)) return 0; const d = Array.isArray(q.d) && q.d.length <= 6 && q.d.every(isNum) ? q.d.map(r2) : undefined; this.around(L, f, buf({ t: 'ws', i: f.i, s: q.s, h: r3(q.h), x: r2(q.x), z: r2(q.z), g: f.tg?.peer || 0, d }), s); return -0.3; }
+  call(L, s, q, now) { const f = L.all.get(q.i), c = f && Object.hasOwn(CALLS, f.kind) && CALLS[f.kind], j = c && typeof q.k === 'string' ? c.indexOf(q.k) : -1; if (j < 0 || f.owner !== s || !f.tg || !Number.isInteger(q.n) || q.n < 1) return 0.5; if (now - f.callT > 4000) { f.callT = now; f.calls = {}; } let n = Math.min(q.n, c[j + 1] - (f.calls[q.k] || 0)); for (const m of L.all.values()) if (m.of === f.i) f.kin = (f.kin || 0) + 1; n = Math.min(n, HELP - (f.kin || 0)); f.kin = 0; if (n < 1) return 0.5; f.calls[q.k] = (f.calls[q.k] || 0) + n; for (let i = 0; i < n; i++) { const a = this.rnd() * 6.28, r = f.size + 1.6; const m = this.born(L, q.k, Math.min(KINDS[q.k].lv, f.lv), r2(f.x + Math.sin(a) * r), r2(f.z + Math.cos(a) * r), 'M' + f.i, { minion: true, of: f.i, owner: s, tg: f.tg }); m.tgT = now; } return 0; }
+
+  // ---- blows
+  book(f, s, bot) { const id = (bot ? 'b' : 'p') + s.peer, r = f.deeds.rows.get(id); if (r) return r; const n = s.h.t.name; f.who.set(id, s); return f.deeds.row(id, { name: bot ? `ผู้ช่วยของ ${n}` : n, bot: !!bot, peer: s.peer, lv: s.h.lv }); }
+  /** how strong he can be against it: [at once, a second] */
+  limit(s, kind, now, again) { const h = s.h; s.might.look(h.t, Math.max(h.lv, this.lent(h)), s.bots, now, again); return s.might.of(kind); }
+  /** the level he has on loan (acts_grow.js), 0 = none */
+  lent(h) { const v = h.lend === true && Object.hasOwn(REALMS, h.land) ? REALMS[h.land].lv[1] : 0; return v > h.lv ? v : 0; }
+  blows(L, s, q, now) {
+    const h = s.h, R = rows(q.m, 80), F = rows(q.f, 24), out = new Map(); if (Number.isSafeInteger(q.n) && q.n >= 0) s.n = q.n; if (!R.length && !F.length) return 0; if (!draw(s.rows, R.length + F.length, now)) return 1; if (s.down && now - s.down > DOWN) return 0;
+    const tell = (f, was = f.owner) => { let o = out.get(f); if (!o) out.set(f, o = { v: [0, 0, 0], u: 0, f: [], was }); return o; };
+    for (const [i, d0, by = 0, how = 0, vx, vy, vz, stun] of R) { const f = L.all.get(i); const push = vx || vy || vz || stun; if (!f || f.hp <= 0 || !isNum(d0) || !(d0 > 0 || (d0 === 0 && push)) || !Number.isInteger(by) || by < 0 || by > 4 || !Number.isInteger(how) || how < 0 || how > 3 || (f.held && f.held.s !== s) || dist(f, h) > REACH + f.size) continue; const bot = by > 0 && by < 4; if (bot && !s.bots) continue;
+      let who = s, d = d0; if (!d) { /* only a push, or a head that spins */ if (f.great && !f.hits.has(s)) continue; } else if (how === 2) { /* against a wall, down a cliff, into the water: whoever pushed it last */ if (f.owner !== s || f.great || f.K.heavy || f.K.rare || !draw(s.env, 1, now)) continue; const P = f.push && now - f.push.t < 5000 && f.push.s.L === L ? f.push : null; if (d < 1 && !P) continue; who = P?.s || s; d = d >= 1 ? f.hp : Math.min(0.95, d) * f.max; if (f.lv > who.h.lv + 10) d = Math.min(d, this.limit(who, f.kind, now)[0]); }
+      else if (how === 3) { const job = h.t.job; if (!(h.t.sk?.x26 > 0) || !(job === 'assassin' && f.hp <= f.max * 0.27 || job === 'priest' && UNHOLY.has(f.kind)) || f.great || !draw(s.end, 1, now)) { /* then it is a blow like others */ d = this.pay(f, s, d, now); } else d = f.hp; }
+      else d = this.pay(f, s, d, now);
+      if (!(d > 0) && d0) continue; const was = f.owner; if (d > 0) this.hurt(L, f, who, Math.min(d, f.hp), bot, now); if (vx || vy || vz) f.push = { s, t: now }; if (f.hp <= 0) { this.fall(L, f, who, now); continue; } if (push) { const o = tell(f, was); o.v[0] += clip(vx, 30); o.v[1] += clip(vy, 30); o.v[2] += clip(vz, 30); o.u = Math.max(o.u, Math.min(4, Math.max(0, clip(stun, 4)))); } }
+    for (const [i, e, k, t] of F) { const f = L.all.get(i); if (!f || typeof e !== 'string' || !/^[a-z]{1,8}$/.test(e) || !isNum(k) || !isNum(t) || dist(f, h) > REACH + f.size || (f.held && f.held.s !== s)) continue; tell(f).f.push([e, r2(clip(k, 20)), r2(Math.max(0, clip(t, 12)))]); }
+    for (const [f, o] of out) { if (f.gone) continue; const head = { t: 'wp', i: f.i, p: s.peer }, fx = o.f.length ? { f: o.f } : null; if (f.owner && (f.owner !== s || o.was !== s /* his from this blow on: it was not his to push before */)) this.push(f.owner, buf({ ...head, ...(o.v.some(Boolean) ? { v: o.v.map(r2) } : {}), ...(o.u ? { u: r2(o.u) } : {}), ...fx })); if (fx) { const b = buf({ ...head, ...fx }); for (const p of L.men) if (p !== s && p !== f.owner && dist(p.h, f) <= SEE) this.push(p, b); } } return -0.3; }
+  /** as much of it as he can have done */
+  pay(f, s, d, now) { let M = this.limit(s, f.kind, now), b = f.pay?.get(s); if (!b) (f.pay ||= new Map()).set(s, b = { v: M[0], t: now }); b.v = Math.min(M[0], b.v + (now - b.t) / 1000 * M[1]); b.t = now; if (d > b.v) { /* perhaps he has just put on something better */ const N = this.limit(s, f.kind, now, true); if (N[0] > M[0]) b.v += N[0] - M[0]; } if (d > b.v) { s.cut += d - b.v; d = Math.max(0, b.v); if (now - (s.cutT || 0) > 60000) { s.cutT = now; this.log(`${s.h.name || 'guest'} (${s.h.t.job || 'novice'} ${s.h.lv}): blows on ${f.kind} stronger than he can be, cut by ${Math.round(s.cut)}`); } } b.v -= d; return d; }
+  hurt(L, f, s, d, bot, now) { if (f.fl & 4 ? false : f.great) this.flag(L, f, f.fl | 4); if (f.mute?.s === s) f.mute = null; let q = f.hits.get(s); const fresh = !q || now - q.t > CREW; if (!q) f.hits.set(s, q = { s, sum: 0, t: now }); q.sum = this.recent(q, now) + d; q.t = now; if (bot) q.botT = now; f.hp -= d; f.hurtT = now; this.book(f, s, bot).dmg += d / f.base; if (f.hp > 0 && f.hp < 0.005) f.hp = 0; L.hot.add(f); if (f.hp > 0) { if (fresh) this.crew(L, f, now); if (!f.tg) this.lead(L, f, now); } }
+  deeds(L, s, q, now) { for (const [i, k, v] of rows(q.m, 12)) { const f = L.all.get(i); if (!f?.great || !isNum(v) || v <= 0 || dist(f, s.h) > KEEP) continue; if (k === 'guard' && f.hits.size && draw(s.guard, Math.min(3, v), now)) this.book(f, s).guard += Math.min(3, v); else if (k === 'heal' && [...L.men].some(o => o !== s && dist(o.h, s.h) < NEAR) && f.hits.size && draw(s.heal, Math.min(4, v), now)) this.book(f, s).heal += Math.min(4, v); } return 0; }
+
+  // ---- a fall, and what everybody gets
+  fall(L, f, by, now, quiet) {
+    if (f.K.rises && !(f.fl & 2) && !f.minion) { f.fl |= 2; f.hp = f.max * 0.4; L.hot.add(f); this.mail(L, { t: 'wr', i: f.i, hp: r2(f.hp), max: r2(f.max) }); return; }
+    const { K } = f; for (const r of f.deeds.rows.values()) if (!r.bot) { const s = f.who.get(r.id); if (s?.L !== L || !s.h.p) r.bot = r.left = true; /* gone before it fell */ } const men = [...f.deeds.rows.values()].filter(r => !r.bot), pals = r => [...f.deeds.rows.values()].find(q => q.id === 'b' + r.peer); const alone = new Set([...f.deeds.rows.values()].filter(r => !r.left).map(r => r.peer)).size === 1 && ![...f.deeds.rows.values()].some(r => r.left && r.dmg > 0.03); if (alone) for (const r of men) r.me = true; let list = f.deeds.list; this.drop(L, f); L.kills++;
+    let back; if (f.camp) { f.camp.due = now + (K.rare || WILD.camp) * 1000; f.camp.fill = false; } if (f.lair) { back = f.lair.mini ? (AWAY[0] + this.rnd() * (AWAY[1] - AWAY[0])) * 1000 : WILD.boss * 1000; f.lair.due = now + back; } if (f.home === 'G' && L.golem) { back = WILD.golem * 1000; L.golem.due = now + back; L.golem.need = L.kills + WILD.kills; }
+    /* what each of them gets. Made-up friends win for the one they belong to, as if they were one fighter */ const won = new Map(), all = list.reduce((a, r) => a + r.pts, 0) || 1, count = Math.max(1, list.filter(r => !r.bot).length); for (const r of list) { if (r.bot) continue; const s = f.who.get(r.id), b = pals(r), v = b ? list.find(q => q.id === b.id)?.pts || 0 : 0; won.set(s, { r, share: (r.pts + v) / all, part: alone ? 1 : Math.max(r.part, v > r.pts && v / all >= LEAST ? 0.6 * Math.max(0.2, Math.min(1, v / all * (count + 1) * 2)) : 0), best: r.mvp && !!K.boss }); }
+    for (const r of list) if (r.bot && !r.left) { const s = f.who.get(r.id); if (s?.L === L && s.h.p && !won.has(s) && r.pts / all >= LEAST) won.set(s, { r, share: r.pts / all, part: alone ? 1 : 0.6 * Math.max(0.2, Math.min(1, r.pts / all * (count + 1) * 2)), best: false }); }
+    const out = { t: 'wx', i: f.i, p: by?.peer || 0, x: r2(f.x), z: r2(f.z), k: f.kind }; if (f.great) { out.r = list.slice(0, 12).map(r => ({ id: r.peer + (r.id[0] === 'b' ? ':b' : ''), peer: r.peer, name: r.name, lv: r.lv, bot: r.bot ? 1 : 0, rank: r.rank, mvp: r.mvp ? 1 : 0, share: r3(r.share), part: r3(won.get(f.who.get(r.id))?.part ?? 0), dmg: r3(r.dmg), heal: r2(r.heal), guard: r2(r.guard) })); if (back) out.back = Math.round(back); } if (!quiet) this.mail(L, out);
+    const paid = new Set(won.keys()), exp = worth(K, f.lv) * (f.minion ? 0.3 : 1); for (const [s, w] of won) { if (s.down && now - s.down > DOWN) continue; const mates = this.mates(L, s); this.safe(() => this.reward(s, f, exp, w, mates.length)); if (!f.minion || f.great) for (const m of mates) if (!paid.has(m)) { paid.add(m); this.safe(() => this.learn(m, f, exp)); } }
+    /* the helpers fall with their master */ if (f.great) for (const m of [...L.all.values()]) if (m.minion && (m.of === f.i || (K.mini ? dist(m, f) < 26 : K.boss))) { m.hp = 0; if (!m.deeds.rows.size) for (const [id, s] of f.who) if (id[0] === 'p') { this.book(m, s).dmg = 1; } this.fall(L, m, by, now); } }
+  safe(f) { try { f(); } catch (e) { this.log('wild: ' + e.stack); } }
+  /** those of his party who stand close by: both have to say so */
+  mates(L, s) { const o = []; for (const p of s.party) { const m = this.peers.get(p); if (m && m !== s && m.L === L && !m.down && m.party.has(s.peer) && dist(m.h, s.h) <= NEAR) o.push(m); } return o; }
+  /** what one who took part wins */
+  reward(s, f, exp, { part, share, best }, n) {
+    const h = s.h, w = h.world, t = h.t, { K } = f, lv = h.lv, S = stats(t), trial = this.lent(h), kind = f.kind, boss = K.boss || (K.mini && 'mini'), rnd = w.rnd, ev = { t: 'won', i: f.i, kind, lv: f.lv, x: r2(f.x), z: r2(f.z), exp: 0, loot: [], part: r3(part), best, L: [] }; if (f.minion) ev.minion = 1;
+    let e = exp * (trial ? LENT : 1) * lesson(lv, f.lv, toil) * (part > 0 || share >= LEAST ? 1 : Math.max(0.05, share / LEAST)) * (1 + n * BONUS) * (1 + (S.exp || 0)); const lent = trial > lv && lv + 8 < f.lv;
+    if (part > 0 && !f.minion) { const keep = ([id]) => { const I = item(id); return !(I.slot || I.pslot || I.egg || I.lamp === 2 || I.soul || I.boost); }; let d = roll(lent ? { ...t, pity: { ...t.pity } } : t, kind, boss, rnd, f.lv, part); if (lent) d = d.filter(keep); const [lo, hi] = coins(f.lv, boss), c = Math.round((lo + rnd() * (hi - lo)) * part * (1 + (S.gold || 0)) * (lent ? 0.2 : 1));
+      if (!lent && !boss) { const q = pockets(t, kind, f.lv, rnd); if (q.length) { d.push(...q); ev.pocket = q; } } if (best && !lent) { const q = present(f.lv, rnd); d.push(...q); ev.present = q; }
+      if (c > 0) { earn(t, c); d.push(['gold', c]); } for (const [id, m] of d) { if (id === 'gold') continue; if (pocket(t, id, m)) (ev.full ||= []).push(id); } ev.loot = d; }
+    w.grow(e); if (!f.minion && (part > 0 || share >= LEAST)) { beaten(t, kind); this.tell(ev, h, { do: 'slay', kind, lv: f.lv }); } else if (f.minion) this.tell(ev, h, { do: 'fell', kind, lv: f.lv }); for (const [id] of ev.loot) { if (id === 'gold') continue; const I = item(id); if (I.soul || I.boost || I.pslot || I.lure || I.egg || I.lamp === 2) this.tell(ev, h, { do: 'get', id }); if (I.soul) w.cry('soul', I.soul); }
+    if (best) { const m = exp * LEARN * (trial ? LENT : 1) * lesson(lv, f.lv, toil); w.grow(m); ev.learn = r2(m); e += m; w.cry('mvp', kind); } ev.exp = r2(e); mark(t, 'loot'); h.dirty = true; h.push({ ev: [ev] }); }
+  /** a friend of the party who stood beside it */
+  learn(s, f, exp) { const h = s.h, e = exp * SHARE * lesson(h.lv, f.lv, toil), ev = { t: 'won', i: f.i, kind: f.kind, lv: f.lv, x: r2(f.x), z: r2(f.z), exp: r2(e), loot: [], part: 0, best: false, share: 1, L: [] }; h.world.grow(e); if (!f.minion) this.tell(ev, h, { do: 'slay', kind: f.kind, lv: f.lv, share: 1 }); h.dirty = true; h.push({ ev: [ev] }); }
+  tell(ev, h, q) { const L = this.game.story(h, q); if (Array.isArray(L) && L.length) ev.L.push(...L); }
+
+  // ---- for the catching of creatures (acts_pets.js)
+  /** the foe i, if it lives, is close enough to him and not in somebody else's rope; or null */
+  get(h, i) { const s = h?.wild, f = s?.L && Number.isSafeInteger(i) ? s.L.all.get(i) : null; return f && f.hp > 0 && !f.minion && dist(f, h) <= REACH + f.size && !(f.held && f.held.s !== s) ? f : null; }
+  /** nobody else can hurt it for so long, and it stays where it is */
+  hold(h, i, sec) { const f = this.get(h, i); if (!f || f.great) return false; const L = h.wild.L, now = this.now(); f.held = { s: h.wild, till: now + Math.min(60, Math.max(0, sec || 0)) * 1000 + 1500 /* whoever took it lets it go himself */ }; this.flag(L, f, f.fl | 8); this.lead(L, f, now); return true; }
+  loose(L, f) { f.held = null; this.flag(L, f, f.fl & ~8); this.lead(L, f, this.now()); }
+  /** it is free again; heal: true = with all its life, or the share it gets back */
+  free(h, i, heal) { if (typeof h !== 'object') [h, i, heal] = [null, h, i]; let L = h?.wild?.L, f = L?.all.get(i); if (!f) for (const q of this.lands.values()) if (q.all.has(i)) { L = q; f = q.all.get(i); break; } if (!f || !f.held || (h && f.held.s !== h.wild)) return false; if (heal) { f.hp = Math.min(f.max, f.hp + f.max * (heal === true ? 1 : Math.max(0, +heal || 0))); L.hot.add(f); } this.loose(L, f); return true; }
+  /** it was caught: { kind, lv, exp } */
+  taken(h, i) { const f = this.get(h, i); if (!f || f.great) return null; const L = h.wild.L, now = this.now(); this.vanish(L, [f]); L.kills++; if (f.camp) { f.camp.due = now + (f.K.rare || WILD.camp) * 1000; f.camp.fill = false; } return { kind: f.kind, lv: f.lv, exp: worth(f.K, f.lv) }; }
+}

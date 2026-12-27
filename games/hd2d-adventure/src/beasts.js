@@ -143,7 +143,7 @@ export const KINDS = {
   ghost: { name: 'วิญญาณโหยหวน', lv: 45, k: 15, w: 1.1, size: 0.42, tall: 0.62, float: true, v: 2.7, keep: [1.4, 2.6], au: frost, skills: [
     { n: 'โผล่ข้างหลัง', a: 'wail', p: 3, cd: 6, ...blink('behind', { r: [2.4, 11], next: 1 }) }, { n: 'กรีดร้อง', a: 'wail', r: [0, 2.8], cd: 3.2, w: 0.75, rec: 0.5, go: m => m.tell(m.x, m.z, 2.4, 0.75 / m.rate, p => { m.burst(p, frost); m.arena.sound.wail(); cloud(m, p, 1.9, 1.6, shadow, { mire: true }); }) }] },
   bat: { name: 'ค้างคาวโลหิต', lv: 46, k: 11, w: 0.9, size: 0.4, tall: 0.75, fly: true, v: 4.3, keep: [2.2, 3.6], au: foe, skills: [
-    { n: 'โฉบดูดเลือด', a: 'dive', r: [0.8, 5.6], cd: 2.6, w: 0.42, act: 0.5, rec: 0.25, go: m => m.lane(5.4, 0.8, 0.42 / m.rate), run: (m, dt) => { m.slide(10.5, dt); if (m.touch(0.75) && !m.fed) { m.fed = true; m.hp = Math.min(m.max, m.hp + m.max * 0.25); m.arena.overlay.text(m.x, m.y + 1.8, m.z, 'ดูดเลือด', heal.css, 0.8); } }, end: m => { m.fed = false; } }] },
+    { n: 'โฉบดูดเลือด', a: 'dive', r: [0.8, 5.6], cd: 2.6, w: 0.42, act: 0.5, rec: 0.25, go: m => m.lane(5.4, 0.8, 0.42 / m.rate), run: (m, dt) => { m.slide(10.5, dt); if (m.touch(0.75) && !m.fed) { m.fed = true; m.mend(0.25); m.arena.overlay.text(m.x, m.y + 1.8, m.z, 'ดูดเลือด', heal.css, 0.8); } }, end: m => { m.fed = false; } }] },
   mare: { name: 'อาชาวิญญาณ', lv: 47, k: 66, w: 3.6, size: 0.58, tall: 0.85, v: 4.3, stride: 2.2, lope: 4.8, gait: 'run', rare: 110, graze: ['stomp', 1], au: shadow, skills: [
     { a: 'stomp', at: 0.68, ...blow(1.25, 1.45, 0.62, shadow, { cd: 2 }) },
     { n: 'เลือนหาย', a: 'roar', p: 3, cd: 7, ...blink('behind', { r: [2.6, 12], next: 0, over: true /* no ledge is in its way */ }) },

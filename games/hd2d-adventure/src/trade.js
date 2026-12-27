@@ -53,11 +53,11 @@ export const catchUp = (t, now, gold = 0, rnd = Math.random) => { const s = t.st
 export const collect = t => { const n = t.stall?.till || 0; if (n) { t.gold = Math.min(RICH, t.gold + n); t.stall.till = 0; mark(t, 'till'); } return n; };
 /** packs up: everything goes back into the bag and the coins into the purse. false = the bag is too full for some of it, and that stays */
 export function closeStall(t) { const s = t.stall; if (!s) return true; for (let i = s.list.length; i--;) recall(t, i); collect(t); if (s.list.length) return false; t.stall = null; return true; }
-const whole = (v, a, b) => Math.min(b, Math.max(a, Math.floor(Number(v)) || 0));
+const HOUSE_AT = [-98.8, -48.6], MOVED = [-109.09, -53.72, 0.26] /* where the fashion house is now there was room for a stall once */, whole = (v, a, b) => Math.min(b, Math.max(a, Math.floor(Number(v)) || 0));
 /** out of a save: t is the clean traveller, q what was stored */
 export function keepStall(t, q) { const s = q.stall; if (!s || typeof s !== 'object') return; const list = []; for (const o of (Array.isArray(s.list) ? s.list : []).slice(0, 8)) if (Array.isArray(o) && valid(o[0]) && whole(o[1], 0, FULL) && whole(o[2], 0, RICH) && !list.some(p => p[0] === o[0])) list.push([o[0], whole(o[1], 1, FULL), whole(o[2], 1, RICH)]);
   if (!canStall(t)) { for (const o of list) give(t, o[0], o[1]); t.gold = Math.min(RICH, t.gold + whole(s.till, 0, RICH)); return; }
-  const at = Array.isArray(s.at) && s.at.length === 3 && s.at.every(Number.isFinite) ? s.at.map(Number) : null; t.stall = { open: s.open === true && !!at, land: typeof s.land === 'string' ? s.land.slice(0, 20) : 'home', at: at || [0, 0, 0], list, till: whole(s.till, 0, RICH), sold: [], when: Number.isFinite(s.when) ? s.when : 0 }; }
+  const at = Array.isArray(s.at) && s.at.length === 3 && s.at.every(Number.isFinite) ? s.at.map(Number) : null; if (at && s.land === 'home' && Math.hypot(at[0] - HOUSE_AT[0], at[1] - HOUSE_AT[1]) < 5) at.splice(0, 3, ...MOVED); t.stall = { open: s.open === true && !!at, land: typeof s.land === 'string' ? s.land.slice(0, 20) : 'home', at: at || [0, 0, 0], list, till: whole(s.till, 0, RICH), sold: [], when: Number.isFinite(s.when) ? s.when : 0 }; }
 
 // ---- the central market, seen from one traveller. t.fair = { out: what was given away and is not yet confirmed, got: the letters that were already emptied,
 // here: the books of the market itself, on a page that has no server, when: until when its made-up customers have been, day: when its made-up sellers last came }

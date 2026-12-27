@@ -67,8 +67,12 @@ export const warpsOf = id => REALMS[id]?.warps || WARPS;
 export const arrive = id => id === 'home' ? SPAWN : REALMS[id].warps[0].to;
 /** the chest of a land */
 export const chestOf = id => id === 'home' ? [-22.8, -3.4] : REALMS[id].chest;
+/** where one can cook: [x, z, how far from there one may stand]. The corner by the vegetable stall, and the fire in the middle of every camp */
+export const HEARTH = [-123.4, -46.35], hearthOf = id => id === 'home' ? [...HEARTH, 5] : Object.hasOwn(REALMS, id) ? [REALMS[id].camp.x, REALMS[id].camp.z, 6.5] : null;
 const lists = new Map();
 /** everybody who lives in a land: [{ name, x, z, route? }] in the metres of the world */
 export const folkOf = id => { let L = lists.get(id); if (!L) lists.set(id, L = id === 'home' ? FOLK : !Object.hasOwn(REALMS, id) ? [] : [...(KEEPER[id] ? [{ name: 'ผู้ดูแลคลัง', x: KEEPER[id][0], z: KEEPER[id][1] }] : []), ...CAMPERS[id].map(f => ({ ...f, x: f.x + S, route: f.route?.map(([x, z]) => [x + S, z]) }))]); return L; };
-/** how far (x, z) is from the townsman of that name, or from the nearest one whose name fits; 1e9 = he does not live here */
-export const farFrom = (id, name, x, z) => { let d = 1e9; for (const f of folkOf(id)) if (typeof name === 'string' ? f.name === name : name.test(f.name)) for (const [a, b] of [[f.x, f.z], ...(f.route || [])]) d = Math.min(d, Math.hypot(a - x, b - z)); return d; };
+/** from a point to the line between two others */
+const off = (x, z, [a, b], [c, e]) => { const u = c - a, v = e - b, k = Math.min(1, Math.max(0, ((x - a) * u + (z - b) * v) / (u * u + v * v || 1))); return Math.hypot(a + u * k - x, b + v * k - z); };
+/** how far (x, z) is from the townsman of that name (whoever walks about may be anywhere on his way), or from the nearest one whose name fits; 1e9 = he does not live here */
+export const farFrom = (id, name, x, z) => { let d = 1e9; for (const f of folkOf(id)) if (typeof name === 'string' ? f.name === name : name.test(f.name)) { d = Math.min(d, Math.hypot(f.x - x, f.z - z)); const R = f.route; if (R) for (let i = 0; i < R.length; i++) d = Math.min(d, off(x, z, i ? R[i - 1] : R.at(-1), R[i])); } return d; };

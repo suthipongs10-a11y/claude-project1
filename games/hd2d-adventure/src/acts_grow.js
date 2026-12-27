@@ -1,2 +1,67 @@
 // What a traveller becomes: skills, attributes, classes, the first steps, errands, chests, the way from land to land. One part of src/acts.js, which says how an act looks.
-import { add, STORIES, RISES, TICKS, own, int, key, holds } from './acts.js';
+//
+//   learn(skill)  spread(way or 0)  forget()  raise(attribute)  share()  reset()  key(button, skill or null)  lay()       points and buttons
+//   choose(class)  rise()                                                      with a teacher at hand: a class, its greater form
+//   step(part or null)                                                         the first errands (lessons.js): one of its parts was done, or the step is over by itself
+//   accept(errand)  talk(errand)  refill(errand)  drop(errand)  track(errand)  the errands of tales.js
+//   chest()  gem(number)  self()  lend(on)                                     the chest of a land, its crystals, a priest who calls himself back, strength on loan
+import { add, STORIES, RISES, own, int } from './acts.js';
+import { item, base, choose, rise, armed, winged, best } from './items.js';
+import { JOBS, KEYS, FIRST, tree, rank, learn, spread, forget, setKey, layKeys, ready, climb } from './jobs.js';
+import { WAYS } from './ways.js';
+import { ATTR, raise, attrReset, attrSpread } from './attr.js';
+import { TALES, DONE, REFILL, isTale, stage, taleStep, accept, drop, refill, hear, reward } from './tales.js';
+import { LESSONS, count, turn, missing } from './lessons.js';
+import { chestOf, isLand } from './places.js';
+import { pocket } from './trade.js';
+import { mark } from './ledger.js';
+
+export const GURU = /^ครู(พ่อค้า|นัก(ดาบ|เวทย์|บวช|ธนู|ฆ่า))$/, TALK = 3.6 /* m from which people talk */, SELF = 300 /* seconds between two times somebody calls himself back */;
+/** what comes with a chest */
+export const HOARD = [['berry', 2], ['ore', 4]];
+
+// ---- a new level, or a new form
+/** the wings of legend, once, to whoever should have them */
+RISES.push(w => { const id = winged(w.t, w.lv); if (id) w.tell({ do: 'wings', id }); });
+const risen = w => { for (const f of RISES) f(w); };
+/** the first weapon of every way that was begun: [keys] */
+const arms = t => { const L = []; for (const n in t.sk) { const id = armed(t, n); if (id) L.push(id); } return L; };
+
+// ---- errands
+/** is he there himself: in that land, and close */
+const at = (w, land, who) => (!land || w.land === land) && w.near(who, TALK);
+STORIES.push((w, ev) => ev.do === 'talk' ? null : hear(w.t, ev) /* to talk is an act of its own, which looks who stands there */);
+STORIES.push((w, ev) => { const id = LESSONS[w.t.quest[0]]?.id; return (id === 'slay' && (ev.do === 'slay' || ev.do === 'fell')) || (id === 'forge' && ev.do === 'forge') ? [count(w)] : null; });
+/** may this part of the first errands count, from where he stands */
+const told = (w, part) => { const s = LESSONS[w.t.quest[0]]; if (!s || w.land !== 'home') return false; switch (s.id) { case 'guard': case 'farmer': return part === s.id && w.near(s.at, 3); case 'move': return missing(w.t, part); case 'teach': return missing(w.t, part) && w.near(part, 3); case 'town': return part === 'town' && Math.abs(w.x + 110) < 37 && w.z < (w.server ? -23 : -27); } return false; };
+
+add({
+  learn: ({ t, lv }, n) => own(tree(t), n) && learn(t, n, lv) ? { gift: arms(t) } : null,
+  spread: ({ t, lv }, b) => { const n = int(b ?? 0, 0, t.job ? WAYS[t.job].length : 0) ? spread(t, lv, b || 0) : 0; return n ? { n, gift: arms(t) } : null; },
+  forget: ({ t }) => { forget(t); return true; },
+  raise: ({ t, lv }, k) => ATTR.includes(k) && raise(t, k, lv),
+  share: ({ t, lv }) => attrSpread(t, lv),
+  reset: ({ t }) => { attrReset(t); return true; },
+  key: ({ t }, i, n) => int(i, 0, KEYS - 1) && (n === null || typeof n === 'string') && setKey(t, i, n),
+  lay: ({ t }) => { layKeys(t); return true; },
+
+  choose: (w, job) => { const { t, lv } = w; if (t.job || lv < FIRST || !own(JOBS, job) || !w.near(GURU, 15)) return null; const got = choose(t, job, lv); if (got) risen(w); return got; },
+  rise: w => { const { t, lv } = w; if (!ready(t, lv) || !w.near(GURU, 15) || !rise(t, lv, true)) return false; if (base(t.hat) === JOBS[t.job].hat) t.hat = null; /* let the new hair be seen */ const top = best(t, lv); if (top && item(top).adv) t.arm = top; risen(w); return true; },
+
+  step: (w, part = null) => part === null ? turn(w) : typeof part === 'string' && w.t.quest[1] < LESSONS[w.t.quest[0]]?.n && told(w, part) ? count(w, part) : null,
+  accept: (w, id) => stage(w.t, id, w.lv) === 'new' && at(w, TALES[id].land, TALES[id].who) && accept(w.t, id, w.lv),
+  /** says that a step is done, or hands over what was asked for. The last word pays */
+  talk: (w, id) => {
+    const { t } = w, s = isTale(id) && taleStep(t, id); if (!s || !(s.do === 'talk' || s.do === 'bring') || !at(w, s.land, s.who)) return null; const [r] = hear(t, { do: 'talk', who: s.who, land: w.land }, id); if (!r?.end) return r || null;
+    const won = reward(t, id, climb(w.lv)); w.grow(won.xp); return { ...r, won }; },
+  refill: (w, id) => isTale(id) && own(REFILL, id) && at(w, TALES[id].land, TALES[id].who) && refill(w.t, id),
+  drop: ({ t }, id) => isTale(id) && drop(t, id),
+  track: ({ t }, id) => isTale(id) && !!t.tales[id] && t.tales[id][0] !== DONE && (t.track = id, true),
+
+  chest: w => { const { t, o, land } = w; if (!isLand(land) || o[land]) return null; const [x, z] = chestOf(land); if (Math.hypot(w.x - x, w.z - z) > 7) return null; o[land] = 1; let sent = false; for (const [id, n] of HOARD) if (pocket(t, id, n)) sent = true; mark(t, 'loot'); return { sent }; },
+  /** worth nothing: only the number of those that were found */
+  gem: ({ g, land }, i) => { if (!isLand(land) || !int(i, 0, 63)) return false; if (!Array.isArray(g[land])) g[land] = []; return !g[land].includes(i) && !!g[land].push(i); },
+  self: w => { const { t } = w, now = w.now(); if (t.job !== 'priest' || !t.arm || !(rank(t, 'x12') > 0) || now < (t.woke || 0) + SELF * 1000 - (w.server ? 5000 : 0) /* two clocks */) return false; t.woke = now; return true; },
+  /** strength on loan, to look at a land one is too weak for (game.lent says what that costs) */
+  lend: (w, on) => { if (typeof on !== 'boolean') return false; if (w.hero) w.hero.lend = on; return true; },
+});

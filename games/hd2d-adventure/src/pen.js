@@ -1,17 +1,16 @@
 // The window of the companions, in four parts: all of them in a row with the chosen one as large as life (how it is looked after and taught:
 // raise.js; how it is ridden, what it wears, its stars) and the way out into the wild; the eggs and the nests (nest.js); the skill of riding with all six mounts;
 // the book of eggs. The rules are in pets.js, eggs.js, riding.js and items.js, the numbers of a fight in pet.js.
-import { PETS, PET, PSLOT, YARD, STARS, POWERS, GREAT, FINAL, lure, chance, petNeed, petPoints, petGives, powerRank, canTeach, mood, starCost, starUp, release, nature } from './pets.js';
+import { PETS, PET, PSLOT, YARD, STARS, POWERS, GREAT, FINAL, lure, chance, petNeed, petPoints, petGives, powerRank, canTeach, mood, starCost, nature } from './pets.js';
 import { powerSay } from './powers.js';
 import { eggsOf, ready, dexCount, dexStars, dexGives, PITY } from './eggs.js';
-import { RIDES, RIDE, WAY, RANKS, rides, metres, rideRank, rideStats, whyRide, saddle, steedOf } from './riding.js';
+import { RIDES, RIDE, WAY, RANKS, rides, metres, rideRank, rideStats, whyRide, steedOf } from './riding.js';
 import { NestPage, likeness, sheetOf, gradeStars, eggPic } from './nest.js';
-import { ITEMS, IDS, NAME, GRADES, item, label, split, tidy, words, give, dress, whyDress, petGear } from './items.js';
+import { ITEMS, IDS, NAME, GRADES, item, label, split, words, whyDress, petGear } from './items.js';
 import { punch, calm, heart } from './pet.js';
 import { MIX } from './combat.js';
 import { Raise, RAISE, gives } from './raise.js';
 import { edible } from './care.js';
-import { mark } from './ledger.js';
 import { AURA } from './vfx.js';
 import { BEASTS } from './bestiary.js';
 import { LANDS } from './lands.js';
@@ -66,7 +65,7 @@ export class Pen {
     this.win = new Win('penWin', 'คู่หู', { wide: true, tabs: [['pets', 'คู่หู'], ['nest', 'ไข่และรัง'], ['ride', 'การขี่'], ['dex', 'สมุดไข่']], purse: () => h.T?.gold, fill: w => this.fill(w), closed: () => this.end() });
     this.raise = new Raise(this); this.nests = new NestPage(h, this.win); this.win.nav.addEventListener('click', () => { this.ask = false; this.f = ''; this.middle(); });
     this.stage = el('button', 'penStage'); this.stage.type = 'button'; this.stage.dataset.f = 'stage'; this.stage.onclick = () => { const p = this.pet; if (p) this.raise.stroke(p); };
-    const f = this.field = el('input'); f.type = 'text'; f.maxLength = NAME; f.autocomplete = 'off'; f.spellcheck = false; f.setAttribute('aria-label', 'ชื่อคู่หู'); f.dataset.f = 'name'; f.oninput = () => { const p = this.pet; if (p) { p.name = tidy(f.value, PETS[p.k].call); this.tell(); } }; f.onchange = f.onblur = () => { const p = this.pet; if (!p) return; f.value = p.name; h.note(); };
+    const f = this.field = el('input'); f.type = 'text'; f.maxLength = NAME; f.autocomplete = 'off'; f.spellcheck = false; f.setAttribute('aria-label', 'ชื่อคู่หู'); f.dataset.f = 'name'; f.oninput = () => { if (!this.pet) return; clearTimeout(this.nameT); this.newName = [this.pet, f.value]; this.nameT = setTimeout(() => this.named(), 350); }; f.onchange = f.onblur = () => { this.named(); const p = this.pet; if (!p) return; f.value = p.name; h.note(); };
     this.win.d.addEventListener('focusin', e => this.f = e.target.dataset.f);
     this.win.d.addEventListener('keydown', e => { if (e.target === f) { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing) f.blur(); return; } if (/^Key[BIULCMZ]$/.test(e.code)) return; e.stopPropagation(); if (e.code === 'KeyO' && !e.repeat) { e.preventDefault(); this.win.close(); } }); }
   /** how large the living figure is: on a phone small beside its name, and large while one chooses what it wears */
@@ -76,6 +75,9 @@ export class Pen {
   get pet() { return this.wild || this.win.tab !== 'pets' ? null : this.h.T?.pets[this.i] || null; }
   enter() { this.win.close(); }
   leave() { this.win.close(); }
+  /** the server has changed something while the window is open: drawn again only if one could see it, and not under the hand that writes a name */
+  get look1() { const T = this.h.T; return JSON.stringify([T.pet, T.mount, T.ride, T.gold, T.bag, T.dex, T.nest.map(q => [q[0], q[1], ready(q)]), T.pets.map(p => [p.k, p.lv, p.star, p.sk, p.hat, p.charm, p.name, mood(p), Math.floor(p.food / 4), Math.floor(p.bond / 4)])]); }
+  synced() { if (!this.win.shown || !this.h.T || document.activeElement === this.field) return; const k = this.look1; if (k === this.was1) return; this.was1 = k; this.hold(); }
 
   /** key = something out of the bag: a thing to wear opens that place, something to eat the food, a lure shows whom it is for, an egg or a lamp goes to the nests. With
    *  nothing in mind it opens where something is waiting: an egg that wants to hatch, or the first one ever */
@@ -83,7 +85,7 @@ export class Pen {
     const h = this.h, T = h.T, I = key && item(key); if (!T || h.busy) return; h.alone('penWin'); $('bPet').classList.remove('new'); this.slot = this.hot = this.note = ''; this.ask = false; this.raise.reset(); this.t = this.hopT = 0; this.i = T.pets[T.pet] ? T.pet : 0; this.wild = !T.pets.length || !!I?.lure;
     if (I?.lure) this.hot = I.lure; else if (I?.pslot) { if (T.pets.length) { this.slot = I.pslot; this.hot = key; } else this.note = `ต้องมีคู่หูก่อน จึงจะใส่${label(key)}ได้`; } else if (I && edible(key)) { if (T.pets.length) { this.raise.meal = true; this.hot = key; } else this.note = `ต้องมีคู่หูก่อน จึงจะให้กิน${label(key)}ได้`; }
     const nest = I?.egg || I?.lamp || (!key && (T.nest.some(ready) || (!T.pets.length && (T.nest.length || eggsOf(T).length)))); this.nests.pick(nest ? key : null); this.pick = ''; this.win.show(nest ? 'nest' : 'pets'); this.middle(); this.win.body.querySelector('.hot')?.scrollIntoView({ block: 'nearest' }); if (!h.touch()) this.win.body.querySelector('[aria-pressed=true]')?.focus({ preventScroll: true }); }
-  end() { if (this.field.isConnected) this.h.note(); this.reel.length = 0; this.nests.L.length = 0; this.h.nest.glow(); this.stage.replaceChildren(); this.figure = null; this.seen = this.f = ''; this.raise.reset(); this.raise.fresh = false; }
+  end() { this.named(); if (this.field.isConnected) this.h.note(); this.reel.length = 0; this.nests.L.length = 0; this.h.nest.glow(); this.stage.replaceChildren(); this.figure = null; this.seen = this.f = ''; this.raise.reset(); this.raise.fresh = false; }
   /** after a change that others can see: the one in the world, the hero's own strength, the saved game */
   done() { const h = this.h; h.pets.refresh(); h.outfit(); h.note(); }
   choose(i, wild = false) { this.win.tab = 'pets'; this.i = i; this.wild = wild; this.slot = this.hot = this.note = ''; this.ask = false; this.raise.reset(); this.t = this.hopT = 0; this.win.body.scrollTop = 0; this.win.fill(); this.middle(); }
@@ -91,6 +93,8 @@ export class Pen {
   middle() { const r = this.row, b = r?.querySelector('[aria-pressed=true]'); if (b) r.scrollLeft = b.offsetLeft - r.offsetLeft - (r.clientWidth - b.offsetWidth) / 2; }
   /** the figure hops for joy, with a heart */
   cheer(i) { this.hopT = 0.7; this.h.sound.chime(i); }
+  /** the name is said when the hand rests, not with every letter */
+  named() { const n = this.newName, T = this.h.T; clearTimeout(this.nameT); this.newName = null; if (n && T && T.pets.includes(n[0]) && this.h.act('petName', T.pets.indexOf(n[0]), n[1]) && this.pet) this.tell(); }
   tell() { const p = this.pet, b = this.win.body.querySelector('.penRow [aria-pressed=true]'); if (b) { b.setAttribute('aria-label', `${p.name} เลเวล ${p.lv}`); b.querySelector('span').textContent = p.name; } const q = this.win.foot.querySelector('span'); if (q) q.textContent = this.where(p); }
   /** fills the window again; what was pressed stays under the finger, whatever has grown above it */
   hold() { const B = this.win.body, f = this.f, at = () => f && B.querySelector(`[data-f="${f}"]`)?.getBoundingClientRect().top, y = at(); this.win.fill(); const z = at(); if (y !== undefined && z !== undefined && Math.abs(z - y) > 1) B.scrollTop += z - y; }
@@ -120,7 +124,7 @@ export class Pen {
     const more = el('div', 'penMore'); left.append(more); more.append(line('penLine', gr, N && nat), line('penLine', stars(p.star), el('span', '', `พลังสกิล ${num(punch(p))}`)), el('p', 'dim', `${K.of} มาจาก${landOf(p.k).name}${top ? ' จะโตต่อเมื่อเราเลเวลขึ้น' : ''}`), this.blend(h.F.aura, au));
     const G = gives(petGives(p, petGear(p))), box = el('div', 'penGives'); box.append(el('b', '', walk ? 'ตอนนี้ให้เราอยู่' : 'ถ้าพาไปด้วยจะได้'), G.length ? G.join(' และ ') : `ยังไม่มี ฝึก “${K.sk[2].name}” แล้วจะได้`); more.append(box);
     const [head, ...news] = this.raise.head(T, p); right.append(...news); if (this.raise.meal) right.append(this.raise.table(T, p)); right.append(head, ...this.raise.own(T, p)); this.ridden(right, T, p); right.append(...this.raise.plain(p)); const late = el('div', 'penLate'); right.append(late); this.gear(late, T, p); this.star(late, T, p); this.leaving(late, T, p);
-    w.foot.append(el('span', walk ? 'good' : 'dim', this.where(p)), line('acts', rides(p.k) && T.ride && !whyRide(T, p) && (steedOf(T) === p ? this.key('up', h.mount.on ? 'กำลังขี่อยู่' : 'ขี่เลย', () => this.mount(p), 'main', h.mount.on) : this.key('ride', 'ใช้ขี่ตัวนี้', () => { this.seat(p); w.fill(); })), this.key('walk', walk ? 'ให้พัก' : 'พาไปด้วย', () => { T.pet = walk ? -1 : this.i; h.sound.cloth(); if (!walk) this.cheer(1); this.done(); w.fill(); }, walk ? '' : 'main'))); this.update(0, 0); }
+    w.foot.append(el('span', walk ? 'good' : 'dim', this.where(p)), line('acts', rides(p.k) && T.ride && !whyRide(T, p) && (steedOf(T) === p ? this.key('up', h.mount.on ? 'กำลังขี่อยู่' : 'ขี่เลย', () => this.mount(p), 'main', h.mount.on) : this.key('ride', 'ใช้ขี่ตัวนี้', () => { this.seat(p); w.fill(); })), this.key('walk', walk ? 'ให้พัก' : 'พาไปด้วย', () => { if (!h.act('petWalk', walk ? -1 : this.i)) return; h.sound.cloth(); if (!walk) this.cheer(1); this.done(); w.fill(); }, walk ? '' : 'main'))); this.update(0, 0); }
   key(id, text, fn, cls, off) { const b = button(text, fn, cls, off); b.dataset.f = id; return b; }
 
   /** what it is like to ride this one; the button that makes it the one that comes when one whistles is at the foot of the window */
@@ -128,7 +132,7 @@ export class Pen {
     if (!rides(p.k)) return; const h = this.h, R = RIDES[p.k], why = whyRide(T, p), S = rideStats(rideRank(T) < R.rank ? { ride: 1 + WAY[R.rank - 1] } : T, p, nature(p)?.v || 0), t = el('h3', '', 'ขี่ตัวนี้'), e = el('div', 'penRide'), young = !T.ride && h.F.level < TALES.saddle.lv, v = el('p'), q = el('div', 'wide'); t.append(el('small', '', `ใช้สกิลขี่ระดับ ${R.rank}`)); q.append(t, e);
     v.append(el('b', '', pace(S.v)), S.great ? ` ${h.key('K', 'แตะปุ่มข้างปุ่มกระโดด')} เพื่อใช้ “${GREAT[p.k].name}”` : ` ${h.key('K', 'แตะปุ่มข้างปุ่มกระโดด')} เพื่อเร่งฝีเท้า จนกว่าจะฝึก “${GREAT[p.k].name}”`); e.append(v); if (why) e.append(el('p', 'bad wide', why + (young ? ` เมื่อเราเลเวล ${TALES.saddle.lv}` : ''))); else e.append(el('p', 'dim wide', steedOf(T) === p ? 'ตัวนี้คือตัวที่ใช้ขี่อยู่' : 'กด “ใช้ขี่ตัวนี้” ด้านล่าง แล้วเรียกมาขี่ได้ทุกเมื่อ'));
     if (!T.ride) e.append(line('acts', this.key('learn', 'พาไปหาลุงชื่น', () => this.teacher(), 'main', young))); to.append(q); }
-  seat(p) { const T = this.h.T; if (!saddle(T, T.pets.indexOf(p))) return; this.h.sound.cloth(); this.cheer(1); this.h.note(); }
+  seat(p) { if (!this.h.act('petRide', this.h.T.pets.indexOf(p))) return; this.h.sound.cloth(); this.cheer(1); this.h.note(); }
   mount(p) { const h = this.h; this.seat(p); this.win.close(); if (h.mount.on) h.mount.off(); h.mount.toggle(); }
   /** to the keeper who teaches riding; before he has time for somebody so young, only the word when that will be */
   teacher() { const h = this.h, lv = TALES.saddle.lv; if (h.F.level < lv) return h.hud.hint(`ลุงชื่นจะสอนขี่ให้เมื่อเราเลเวล ${lv}`, 4); this.win.close(); if (!h.errands.go('saddle', true)) h.errands.lead(() => h.errands.person('ลุงชื่น', 'home'), true); }
@@ -136,20 +140,20 @@ export class Pen {
   gear(to, T, p) {
     const at = el('div', 'penSlots'); to.append(el('h3', '', 'ของที่ใส่'), at);
     for (const s in PSLOT) { const k = p[s], b = this.key('g' + s, '', () => { const B = this.win.body, y = b.getBoundingClientRect().top; this.slot = this.slot === s ? '' : s; this.hot = ''; this.win.fill(); /* on a phone the figure grows for this: the place under the finger stays */ const e = B.querySelector(`[data-f=g${s}]`); if (e) B.scrollTop += e.getBoundingClientRect().top - y; }, 'penSlot'), v = el('span'); b.setAttribute('aria-expanded', this.slot === s); if (k) v.append(named(k), el('small', '', words(k))); else v.append(PSLOT[s], el('small', '', `กดเพื่อเลือก${PSLOT[s]}`)); b.append(k ? pic(k) : el('i', 'penHole'), v); at.append(b); }
-    const s = this.slot; if (!s) return; const list = el('div', 'penBag'), put = (k, n) => { const e = el('div', 'penGear' + (k === this.hot ? ' hot' : '')), v = el('div'), on = p[s] === k && !n, why = on ? '' : whyDress(p, k); v.append(named(k, n), el('small', '', words(k))); if (why) v.append(el('small', 'bad', why)); e.append(pic(k), v, this.key((on ? 'off' : 'on:') + k, on ? 'ถอดออก' : 'ใส่', () => { if (!dress(T, p, s, on ? null : k)) return; this.hot = ''; this.f = 'g' + s; this.h.sound.cloth(); if (on) this.h.sound.chime(0); else this.cheer(0); this.done(); this.win.fill(); }, on ? '' : 'put', why)); list.append(e); };
+    const s = this.slot; if (!s) return; const list = el('div', 'penBag'), put = (k, n) => { const e = el('div', 'penGear' + (k === this.hot ? ' hot' : '')), v = el('div'), on = p[s] === k && !n, why = on ? '' : whyDress(p, k); v.append(named(k, n), el('small', '', words(k))); if (why) v.append(el('small', 'bad', why)); e.append(pic(k), v, this.key((on ? 'off' : 'on:') + k, on ? 'ถอดออก' : 'ใส่', () => { if (!this.h.act('petWear', T.pets.indexOf(p), s, on ? null : k)) return; this.hot = ''; this.f = 'g' + s; this.h.sound.cloth(); if (on) this.h.sound.chime(0); else this.cheer(0); this.done(); this.win.fill(); }, on ? '' : 'put', why)); list.append(e); };
     if (p[s]) put(p[s], 0); const bag = Object.keys(T.bag).filter(k => item(k)?.pslot === s).sort((a, b) => item(b).lv - item(a).lv || split(b)[1] - split(a)[1]); for (const k of bag) put(k, T.bag[k]);
     /* what is still to be found, and where */ const have = new Set([...bag, p[s]].filter(Boolean).map(k => split(k)[0])); for (const id of IDS) { const I = ITEMS[id]; if (I.pslot !== s || have.has(id)) continue; const e = el('div', 'penGear none'), v = el('div'); v.append(el('span', 'dim', I.name), el('small', '', `หาได้จาก ${I.from}`)); e.append(pic(id), v, el('small', '', `เลเวล ${I.lv}`)); list.append(e); } to.append(list); }
 
   star(to, T, p) {
     const c = starCost(p), e = el('div', 'penStar'), t = el('h3', '', 'เพิ่มดาว'); t.append(el('small', '', `${p.star}/${STARS}`)); to.append(t, e); if (!c) { e.append(el('p', 'good', 'ครบห้าดาวแล้ว แข็งแกร่งที่สุดเท่าที่จะเป็นได้')); return; }
     const have = T.bag[c.lure] || 0, short = have < c.n, poor = T.gold < c.gold, a = el('span', 'cost' + (short ? ' bad' : '')), b = el('span', 'cost' + (poor ? ' bad' : '')); a.append(pic(c.lure, 'sm'), `${ITEMS[c.lure].name} ${num(have)}/${c.n}`); b.append(coins(c.gold));
-    e.append(el('p', '', 'ดาวดวงต่อไปทำให้ตีแรงขึ้น 10% ใช้สกิลถี่ขึ้น 2% ผลสกิลติดตัวแรงขึ้น 8% และตัวโตขึ้นอีกนิด'), a, b, this.key('star', 'เพิ่มดาว', () => { if (!starUp(T, p)) return; this.cheer(2); this.done(); this.win.fill(); }, '', short || poor)); if (short || poor) e.append(el('p', 'dim', short ? `ขาดอีก ${c.n - have} ชิ้น ${PETS[p.k].of}ทำตกเองเป็นบางครั้ง` : `ขาดอีก ${num(c.gold - T.gold)} เหรียญ`)); }
+    e.append(el('p', '', 'ดาวดวงต่อไปทำให้ตีแรงขึ้น 10% ใช้สกิลถี่ขึ้น 2% ผลสกิลติดตัวแรงขึ้น 8% และตัวโตขึ้นอีกนิด'), a, b, this.key('star', 'เพิ่มดาว', () => { if (!this.h.act('petStar', T.pets.indexOf(p))) return; this.cheer(2); this.done(); this.win.fill(); }, '', short || poor)); if (short || poor) e.append(el('p', 'dim', short ? `ขาดอีก ${c.n - have} ชิ้น ${PETS[p.k].of}ทำตกเองเป็นบางครั้ง` : `ขาดอีก ${num(c.gold - T.gold)} เหรียญ`)); }
 
   /** letting go takes two taps, and the second button is not where the first one was */
   leaving(to, T, p) {
     const e = el('div', 'penLeave' + (this.ask ? ' ask' : '')); to.append(e); if (!this.ask) { e.append(this.key('leave', `ปล่อย${p.name}กลับบ้าน`, () => { this.ask = true; this.win.fill(); this.win.body.querySelector('.penLeave').scrollIntoView({ block: 'nearest' }); this.win.body.querySelector('[data-f=stay]').focus({ preventScroll: true }); })); return; }
     const back = [p.hat, p.charm].filter(Boolean).map(label); e.append(el('p', '', `ปล่อยแล้ว${p.name}จะไม่กลับมาอีก ${steedOf(T) === p ? 'และต้องเลือกสัตว์ขี่ตัวใหม่ ' : ''}${back.length ? `${back.join('กับ')}จะกลับเข้ากระเป๋า` : 'ไม่ได้ใส่ของอะไรไว้'}`), this.key('go', 'ปล่อยเลย', () => this.free(T, p), 'go'), this.key('stay', 'อยู่ด้วยกันต่อ', () => { this.ask = false; this.win.fill(); })); }
-  free(T, p) { const back = release(T, T.pets.indexOf(p)); if (!back) return; for (const k of back) give(T, k); mark(T, 'dress', p.name); if (T.mount < 0) /* somebody has to come when one whistles */ saddle(T, T.pets.findIndex(q => !whyRide(T, q))); this.h.sound.cloth(); this.done(); this.h.hud.hint(`${p.name}กลับบ้านไปแล้ว${back.length ? ' ของที่ใส่อยู่กลับเข้ากระเป๋า' : ''}`, 4); this.choose(Math.min(this.i, T.pets.length - 1)); }
+  free(T, p) { const r = this.h.act('petFree', T.pets.indexOf(p), p.k); if (!r) return; const { back } = r; this.h.sound.cloth(); this.done(); this.h.hud.hint(`${p.name}กลับบ้านไปแล้ว${back.length ? ' ของที่ใส่อยู่กลับเข้ากระเป๋า' : ''}`, 4); this.choose(Math.min(this.i, T.pets.length - 1)); }
 
   /** how to win one, and who can be won */
   how(w, T) {

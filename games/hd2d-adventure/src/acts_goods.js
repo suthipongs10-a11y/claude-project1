@@ -1,2 +1,79 @@
 // Money and things: shops, the smith, the bench, the kitchen, the store room, the stall, strangers who swap. One part of src/acts.js, which says how an act looks.
-import { add, STORIES, RISES, TICKS, own, int, key, holds } from './acts.js';
+import { add, TICKS, own, int, key, holds, SMITH } from './acts.js';
+import { ITEMS, FULL, RICH, base, spare, stats } from './items.js';
+import { SHOPS, STORE, buy, sell, stash, fetchBack, canStall, openStall, offer, recall, serve, catchUp, collect, closeStall, visitor, judge, fitOffer, covers, fitsIn, swap } from './trade.js';
+import { SMELT, smelt } from './refine.js';
+import { MADE, isSmith, make } from './craft.js';
+import { DISHES, DISH, cook, cookLv, twice } from './food.js';
+import { tree } from './jobs.js';
+import { vals } from './ways.js';
+import { TALE, stage, taleStep } from './tales.js';
+import { hearthOf, warpsOf, SQUARE } from './places.js';
+import { TOWN } from './map.js';
+
+const list = (v, n) => Array.isArray(v) && v.length > 0 && v.length <= n, gap = (w, x, z) => Math.hypot(w.x - x, w.z - z), LATE = 4 /* m: the word where somebody is comes a moment later than he does */, STAFF = /ผู้ดูแลคลัง/;
+/** every shopkeeper buys what one has */
+export const KEEPERS = new RegExp(`^(${Object.keys(SHOPS).join('|')})$`);
+
+// ---- shops and the smith
+/** what the running errands still want to be brought: { id: how many }. The smith and the heap of materials leave it alone */
+export const wanted = (t, lv) => { const o = {}; for (const id of TALE) { const s = stage(t, id, lv) === 'on' && taleStep(t, id); if (s && s.do === 'bring') o[s.id] = (o[s.id] || 0) + s.n; } return o; };
+/** how good he is at the bench right now. hot = he says that the fire of the forge (a skill that lasts 30 seconds) is on him: only whoever has learned it may say so */
+export const craftOf = (t, hot) => stats(t).craft + (hot === true && t.job === 'merchant' && t.sk.x13 > 0 ? vals(tree(t).x13, t.sk.x13).craft || 0 : 0);
+add({
+  /** the coins it took, 0 = no */
+  buy: (w, who, id, n) => { const c = own(SHOPS, who) && own(ITEMS, id) && int(n, 1, FULL) && w.near(who, 4) ? buy(w.t, who, id, n) : 0; if (c) w.tell({ do: 'get', id }); return c; },
+  /** the coins it brought */
+  sell: (w, k, n) => holds(w.t, k) && int(n, 1, FULL) && w.near(KEEPERS, 4) ? sell(w.t, k, n, stats(w.t).gold) : 0,
+  /** a whole heap: L = [[key, how many], ...]. { got: coins, n: pieces } */
+  dump: (w, L) => { if (!list(L, 200) || !w.near(KEEPERS, 4)) return null; const g = stats(w.t).gold, o = { got: 0, n: 0 }; for (const q of L) if (Array.isArray(q) && holds(w.t, q[0]) && int(q[1], 1, FULL)) { const c = sell(w.t, q[0], q[1], g); if (c) { o.got += c; o.n += q[1]; } } return o.n ? o : null; },
+  smelt: (w, id, n) => SMELT.some(q => q[0] === id) && int(n, 1, FULL) && w.near(SMITH, 4) && smelt(w.t, id, n, wanted(w.t, w.lv)),
+  /** at the smith's, or at one's own stall */
+  make: (w, id, hot) => { const { t } = w, S = t.stall; return own(ITEMS, id) && MADE.includes(id) && isSmith(t) && (w.near(SMITH, 5.5) || (S?.open && S.land === w.land && gap(w, S.at[0], S.at[1]) < 4 + LATE)) ? make(t, id, craftOf(t, hot), w.rnd) : null; },
+}, ['make']);
+
+// ---- the kitchen
+const PANS = new WeakMap(), POT = 1.3 /* s that one pot over the fire takes at the very least */;
+/** the fire was minded by hand: is that possible so soon after the last one */
+const minded = w => { const now = w.now(), p = PANS.get(w) || { n: 3, t: now }; p.n = Math.min(3, p.n + Math.max(0, now - p.t) / 1000 / POT); p.t = now; PANS.set(w, p); if (p.n < 1) return false; p.n--; return true; };
+export const EASY = 0.4 /* how well the fire is minded when nobody looks */;
+add({
+  /** n pots of a dish; care = how well the fire was minded (0..1, only for a single pot). { n: plates, pots, care, luck, xp, was: the level before, up: the new one or 0 } */
+  cook: (w, id, n = 1, care = EASY) => { const { t } = w, h = hearthOf(w.land); if (!own(DISHES, id) || !int(n, 1, FULL) || typeof care !== 'number' || !(care >= 0 && care <= 1) || !h || gap(w, h[0], h[1]) > h[2] + LATE) return null; if (n > 1 || (care > EASY && !minded(w))) care = EASY;
+    const was = cookLv(t), x0 = t.cook, luck = twice(t, care); let got = 0, pots = 0; for (; pots < n; pots++) { const k = cook(t, id, care, w.rnd); if (!k) break; got += k; } if (!got) return null; for (let i = 0; i < pots; i++) w.tell({ do: 'cook', id }); const lv = cookLv(t); return { id, n: got, pots, care, luck, xp: t.cook - x0, was, up: lv > was ? lv : 0 }; },
+}, ['cook']);
+/** what a new level in the kitchen opens */
+export const opens = (lv, was = lv - 1) => DISH.filter(k => DISHES[k].lv > was && DISHES[k].lv <= lv);
+
+// ---- the store room. k = one key and n of it, or a list of keys and all there is of them: then the answer is how many kinds went
+const move = (f, from) => (w, k, n) => { const { t } = w; if (!w.near(STAFF, 4)) return 0; const go = (q, m) => key(q) && Object.hasOwn(from(t), q) ? f(t, q, m) : 0; return Array.isArray(k) ? list(k, STORE) ? k.reduce((s, q) => s + (go(q, FULL) ? 1 : 0), 0) : 0 : int(n, 1, FULL) ? go(k, n) : 0; };
+add({ stash: move(stash, t => t.bag), fetch: move(fetchBack, t => t.store) });
+
+// ---- the stall of a merchant. Things on it are named by their key: one may have been sold since the window was drawn
+const BEAT = 8, IDLE = 12 /* s between two looks at what was sold: with the owner in the same land, and without */;
+const mayStand = (w, [x, z]) => (w.land === 'home' && Math.abs(x - TOWN.x) < TOWN.w + LATE && Math.abs(z - (TOWN.z + TOWN.n) / 2) < (TOWN.z - TOWN.n) / 2 + 8) || warpsOf(w.land).some(q => Math.hypot(q.x - x, q.z - z) < 20);
+add({
+  stallUp: (w, at) => list(at, 3) && at.length === 3 && at.every(v => Number.isFinite(v) && Math.abs(v) < 1e3) && !w.t.stall?.open && gap(w, at[0], at[1]) < 5 + LATE && mayStand(w, at) && openStall(w.t, w.land, [...at], w.now()),
+  /** out it goes. What lies there already comes back first, so that the whole heap has one price and keeps its place. { ok } or null = it could not be */
+  stallPut: ({ t }, k, n, cost) => { const S = t.stall; if (!S?.open || !canStall(t) || !key(k) || !int(n, 1, FULL) || !int(cost, 1, RICH)) return null; const i = S.list.findIndex(o => o[0] === k); if (i >= 0) recall(t, i); const o = S.list.find(o => o[0] === k) /* what a full bag did not take back */, m = Math.min(n - (o?.[1] || 0), spare(t, k));
+    if (o && m < 1) { o[2] = cost; return { ok: true }; } if (m < 1 || !offer(t, k, m, cost)) return i >= 0 ? { ok: false } : null; if (i >= 0 && !o) S.list.splice(i, 0, S.list.pop()); return { ok: true }; },
+  stallBack: ({ t }, k) => { const i = key(k) && t.stall ? t.stall.list.findIndex(o => o[0] === k) : -1; return i >= 0 && recall(t, i); },
+  /** the coins that lay there */
+  till: ({ t }) => collect(t),
+  /** packs up. { all: false = the bag was too full, some of it stays, coins, n: how many lots there were } */
+  stallDown: ({ t }) => { const S = t.stall; if (!S) return null; const o = { coins: S.till, n: S.list.length }; return { ...o, all: closeStall(t) }; },
+});
+/** Customers come whether the owner looks or not. On the server only: a page without one does it by itself (stall.js) */
+TICKS.push(w => { const { t } = w, S = t.stall; if (!S?.open || !canStall(t)) return false; const now = w.now(), dt = (now - S.when) / 1000; if (!(dt >= 0)) { S.when = now; /* written down by a clock that was wrong */ return false; } const here = S.land === w.land && dt < 60; if (dt < (here ? BEAT : IDLE)) return false;
+  const g = stats(t).gold, L = here ? serve(t, dt, g, w.rnd) : catchUp(t, now, g, w.rnd); S.when = now; if (L.length) w.hero?.push({ ev: [{ t: 'sold', L, slept: dt >= 60 }] }); return false; });
+
+// ---- travellers made up by the game, who wait at the fountain with something to swap. Whoever plays has his own three: what is in their bags is not for the page to say
+const MEN = new WeakMap(), CREW = ['มาลี', 'ภูผา'] /* the two who may walk along have names of the same kind */;
+const menOf = w => { if (!w.game) { let L = MEN.get(w.t); if (!L) MEN.set(w.t, L = [null, null, null]); return L; } /* a page that is loaded again meets the same three */ const M = w.game.men ||= new Map(), id = `${w.hero.id} ${w.t.id}`; let e = M.get(id); if (!e) { if (M.size > 5000) for (const [k, q] of M) if (q.at < w.now() - 36e5) M.delete(k); M.set(id, e = { L: [null, null, null] }); } e.at = w.now(); return e.L; };
+add({
+  /** the one in place i (0..2). Somebody else is there when his time is up. { id, v: who he is and what he has, left: ms he still waits } */
+  stranger: (w, i) => { if (!int(i, 0, 2)) return null; const L = menOf(w), now = w.now(); let m = L[i]; if (!m || m.until <= now) { const others = L.filter((q, j) => q && j !== i); let v; do v = visitor(w.lv, w.rnd); while (v.job === 'merchant' || CREW.includes(v.name) || others.some(q => q.v.name === v.name || q.v.job === v.job)); m = L[i] = { id: Math.floor(w.rnd() * 1e9), v, until: now + (200 + w.rnd() * 200) * 1000 }; } return { id: m.id, v: m.v, left: m.until - now }; },
+  /** give against get with that very one. { v: what he has now }, or null */
+  swapwith: (w, id, give, get) => { const m = Number.isSafeInteger(id) && w.land === 'home' && gap(w, ...SQUARE) < 30 && menOf(w).find(q => q?.id === id), a = m && fitOffer(give), b = m && fitOffer(get), { t } = w; if (!a || !b || (!a.gold && !b.gold && !Object.keys(a.items).length && !Object.keys(b.items).length)) return null;
+    if (!judge(m.v, a, b).ok || !covers(t, a) || !fitsIn(t, b, a) || !covers(m.v, b) || !swap(m.v, b, a)) return null; swap(t, a, b, m.v.name); for (const k in b.items) w.tell({ do: 'get', id: base(k) }); return { v: m.v }; },
+}, ['stranger', 'swapwith']);
