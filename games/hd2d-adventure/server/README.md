@@ -46,6 +46,7 @@ curl -fsSL https://raw.githubusercontent.com/suthipongs10-a11y/claude-project1/c
 |---|---|---|
 | A | `game` (จะได้ game.example.com) หรือ `@` (จะได้ example.com) | IP ของ VPS |
 
+- อยากให้พิมพ์ `www` นำหน้าแล้วเข้าเกมได้ด้วย เพิ่มระเบียน A ชื่อ `www` ชี้ไป IP เดียวกันก่อนติดตั้ง ตัวติดตั้งจะพาไปที่ชื่อหลักให้เอง
 - ถ้าใช้ Cloudflare กดเมฆสีส้มให้เป็นสีเทา (DNS only)
 - อย่าใส่ระเบียน AAAA ถ้าเครื่องไม่มี IPv6
 - รอประมาณ 5 ถึง 30 นาทีให้ชื่อเริ่มใช้ได้

@@ -195,6 +195,8 @@ own_caddy() {
   elif command -v dnf >/dev/null; then if dnf -y -q install caddy >/dev/null 2>&1; then take_caddy "$(command -v caddy)"; return; fi; fi; return 1; }
 take_caddy() { chmod 755 "$1" && "$1" version >/dev/null 2>&1 || return 1; install -m 755 "$1" $OPT/bin/caddy.new; mv -f $OPT/bin/caddy.new $OPT/bin/caddy; WEB_NEW=1; }
 hosts() { local a; printf %s "$DOMAIN"; for a in $ALSO; do [ "$a" = "$DOMAIN" ] || printf ', %s' "$a"; done; }
+# www in front of the name leads to the game, if it points here too. Not a second address: guests have their traveller under one name only
+www() { local w="www.$DOMAIN" at; case "$DOMAIN" in www.* | *.sslip.io) return 0 ;; esac; case " $ALSO " in *" $w "*) return 0 ;; esac; at=$(getent ahostsv4 "$w" 2>/dev/null | awk '{print $1}') || true; if [ -n "$IP" ] && printf '%s\n' "$at" | grep -qxF "$IP"; then printf '\n%s {\n\tredir https://%s{uri}\n}\n' "$w" "$DOMAIN"; fi; }
 caddyfile() { cat <<CONF
 # written by the installer of the game; a change is overwritten by the next update
 {
@@ -223,6 +225,7 @@ $([ -z "${PHASAI_EMAIL:-}" ] || printf '\temail %s\n' "$PHASAI_EMAIL")
 $(hosts) {
 	import game
 }
+$(www)
 $([ -z "$IP" ] || printf '\nhttp://%s {\n\timport game\n}\n' "$IP")
 CONF
 }
