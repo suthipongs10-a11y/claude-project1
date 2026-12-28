@@ -66,7 +66,7 @@ export class Mvp {
     if (m && v > 0) { m.hp = Math.max(1, m.hp - v * one); if (m.hp <= 1) m.lowT ??= h.arena.time; } }
   /** a foe has as much more life as there are fighters, on all pages the same: those here if one of them struck, and of the others who did so within the last seconds */
   grow(m) {
-    if (!this.h.T) return; /* on trial a foe keeps the life it came with */ const D = m.deeds, t = sec(); let n = [...D.rows.keys()].some(k => k === 'me' || k[0] === 'b') ? this.h.arena.fighters.length : 0; for (const p of D.peers.values()) if (t - p.at <= 10) n += p.n; const max = lifeOf(m.K, m.lv) * (1 + (n - 1) * (m.mini ? 0.3 : MORE)), d = max - m.max; if (!n || Math.abs(d) < 1) return;
+    if (!this.h.T) return; /* on trial a foe keeps the life it came with */ const D = m.deeds, t = sec(); let n = [...D.rows.keys()].some(k => k === 'me' || k[0] === 'b') ? this.h.arena.fighters.length : 0; for (const p of D.peers.values()) if (t - p.at <= 10) n += p.n; const max = lifeOf(m.K, m.lv) * (1 + (n - 1) * (m.K.more || (m.mini ? 0.3 : MORE))), d = max - m.max; if (!n || Math.abs(d) < 1) return;
     if (d > 0) { m.hp += D.off && Math.abs(D.off[0] + d) < 1 ? D.off[1] : d; D.off = null; } else { const hp = m.hp * max / m.max; D.off = [d, m.hp - hp]; /* should they come back */ m.hp = hp; } m.max = max; }
   /** it fell on another page: here, too */
   fall(m) { if (m.alive) { m.hp = 0; m.lowT = undefined; this.h.arena.kill(m, this.h.F, {}); } }

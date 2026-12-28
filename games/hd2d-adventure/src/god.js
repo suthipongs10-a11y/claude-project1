@@ -5,7 +5,7 @@
 //  BODY  always: so much of a blow of such a foe does not reach him
 //  AEGIS a skill of every class, with a name and a gift of its own: for a few seconds it holds off a part of the blows of every foe, from him and from everybody near
 //        him, God or not. So a team is best led by Gods, and one of them among many others is worth a great deal
-export const BODY = 0.4;
+export const BODY = 0.25;
 export const AEGIS = { off: 0.55, t: 7, cd: 40, r: 9 };
 /** own = what only the one who calls it has of it, as in a blessing (field.js); heal = part of the life everybody in it gets back; sp = part of his SP */
 export const SHIELD = {

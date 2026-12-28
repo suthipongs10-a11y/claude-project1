@@ -149,7 +149,7 @@ export class Wild {
   /** the more fight it, the more life it has; the share of what is left stays the same. Everybody counts by what he brings: whoever does a third of what the strongest does is a whole
    *  fighter, who only tickles it is none. Made-up companions count only against the great ones: with them at your side a boar is a boar */
   crew(L, f, now) {
-    const k = f.K.boss ? MORE : f.K.mini ? 0.3 : f.K.skills ? 0.2 : 0; if (!k || !f.hits.size) return; let top = 0, n = 0; for (const q of f.hits.values()) { q.now = now - q.t < CREW ? this.recent(q, now) : 0; top = Math.max(top, q.now); } if (!top) return;
+    const k = f.K.more || (f.K.boss ? MORE : f.K.mini ? 0.3 : f.K.skills ? 0.2 : 0); if (!k || !f.hits.size) return; let top = 0, n = 0; for (const q of f.hits.values()) { q.now = now - q.t < CREW ? this.recent(q, now) : 0; top = Math.max(top, q.now); } if (!top) return;
     for (const q of f.hits.values()) if (q.now) { n += this.weight(q, 'w', 3 * q.now / top, now); if (f.great && q.s.bots && now - (q.botT || -1e9) < CREW) n += q.s.bots * this.weight(q, 'bw', 10 * q.bot * q.now / q.sum / q.s.bots / top, now); }
     const max = f.base * (1 + Math.max(0, n - 1) * k); if (Math.abs(max - f.max) < 0.5) return; f.hp *= max / f.max; f.max = max; L.hot.add(f); }
   /** in quarters, and slowly down: who only takes a breath is still one of them */
