@@ -25,5 +25,7 @@ export class Input {
     if (this.stick.x || this.stick.y) { x = this.stick.x; y = this.stick.y; if (Math.hypot(x, y) > 0.93) run = true; }
     const g = [...(navigator.getGamepads?.() || [])].find(Boolean); if (g && this.enabled) { const dz = v => Math.abs(v) < 0.16 ? 0 : v; if (dz(g.axes[0]) || dz(g.axes[1])) { x = dz(g.axes[0]); y = -dz(g.axes[1]); } this.cam.rotate(-dz(g.axes[2] || 0) * 2.6 * dt, dz(g.axes[3] || 0) * 1.6 * dt); const b = i => g.buttons[i]?.pressed; if (b(0) && !this.gA) this.jumpPressed = true; this.gA = b(0); const G = [[1, 'dash'], [2, 'atk'], [3, 's1'], [5, 's2'], [4, 's3'], [6, 'ult'], [12, 'auto'], [13, 'aura'], [14, 'sit']]; this.gp ||= {}; for (const [i, a] of G) { if (b(i) && !this.gp[i]) { this.act.push(a); if (i === 1) this.dropPressed = true; } this.gp[i] = b(i); } held ||= b(0); run ||= b(7) || Math.hypot(x, y) > 0.95; this.gAtk = b(2); }
     if (rot && this.enabled) this.cam.rotate(rot * 2.1 * dt, 0); if (!this.enabled) x = y = 0; this.x = x; this.y = y; this.run = run; this.jumpHeld = held; this.atkHeld = !!(on('KeyJ') || this.tAtk || this.gAtk); if (!this.enabled) this.act.length = 0; }
+  /** nobody is at the keys any more: whatever was held is let go */
+  still() { this.keys.clear(); this.stick.x = this.stick.y = 0; this.tAtk = this.tJump = false; this.rot = 0; this.clear(); }
   clear() { this.jumpPressed = this.dropPressed = false; this.act.length = 0; }
 }

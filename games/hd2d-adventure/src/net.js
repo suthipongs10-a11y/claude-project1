@@ -34,6 +34,7 @@
 //   ever in doubt, and no journal is needed.
 //
 // Everything heard is a stranger's word: read() lets through only known fields of the right kind and size.
+import { later, every, drop } from './clock.js';
 import { none, WIDE, fitOffer, covers, fitsIn, swap, seal, signed, SHELF, WANT } from './trade.js';
 import { tidy, item, base, plus, fits, valid } from './items.js';
 import { isJob, TOP } from './jobs.js';
@@ -78,9 +79,9 @@ export class Net {
    *  keep() store the traveller now, led() does a server hold the travellers, ready() has it said how things stand since the line is there, ask(q, then) a word to it about a trade, news(kind, data) something the player should hear of, store() the storage, k: all times are multiplied by it } */
   constructor(o) { Object.assign(this, { o, k: o.k || 1, room: null, state: 'wait', on: false, peer: null, peers: [], dirty: false, cache: new Map(), list: [], asks: [], mine: null, no: null, deal: null, id: null, twin: false, s: 0, sent: {}, back: 0, mute: new Map(), used: new Set(), owed: [], past: [], pastT: -1e9, spot: null, spotT: -1e9, soonT: 0 }); this.book = new Book(o.store || (() => localStorage)); }
   /** asks for the room, once. It may take a minute until the answer is no */
-  async open() { if (this.opened) return; this.opened = true; let room = null; try { room = await this.o.use(); } catch { /* the same as no */ } if (!room) { this.state = 'none'; return; } this.room = room; this.state = 'on'; const dead = () => { if (this.deal) this.doubt('gone'); this.state = 'none'; this.on = false; this.room = null; clearInterval(this.timer); this.drop(); this.list = this.asks = []; }; room.onPeers(({ peers }) => { this.peers = peers; this.dirty = true; this.soon(60 * this.k); }, dead); if (this.room) this.timer = setInterval(() => this.tick(), Math.max(4, 250 * this.k)); }
+  async open() { if (this.opened) return; this.opened = true; let room = null; try { room = await this.o.use(); } catch { /* the same as no */ } if (!room) { this.state = 'none'; return; } this.room = room; this.state = 'on'; const dead = () => { if (this.deal) this.doubt('gone'); this.state = 'none'; this.on = false; this.room = null; drop(this.timer); this.drop(); this.list = this.asks = []; }; room.onPeers(({ peers }) => { this.peers = peers; this.dirty = true; this.soon(60 * this.k); }, dead); if (this.room) this.timer = every(() => this.tick(), Math.max(4, 250 * this.k)); }
   get led() { return !!this.o.led?.(); }
-  soon(ms = 0) { this.soonT ||= setTimeout(() => { this.soonT = 0; this.tick(); }, ms); }
+  soon(ms = 0) { this.soonT ||= later(() => { this.soonT = 0; this.tick(); }, ms); }
 
   // ---- what the player does
   /** requests that wait for an answer: [{ who, until }] */

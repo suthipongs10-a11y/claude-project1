@@ -14,12 +14,13 @@ import { Gems } from './fx.js';
 import { Nav } from './auto.js';
 import { Folk } from './folk.js';
 import { paintMap } from './hud.js';
+import { nap } from './clock.js';
 
 /** every land, in the order you grow into them */
 export const LANDS = [{ id: 'home', name: 'แดนผาสายน้ำ', lv: [1, 10], css: '#9fe6ff', note: 'ทุ่งหน้าเมือง หน้าผา และเกาะน้ำตก' }, ...Object.values(REALMS)];
 const VIEW = { home: { x0: -170, z0: -68, w: 238, h: 136 } }; for (const id in REALMS) VIEW[id] = { x0: S - 105, z0: -60, w: 210, h: 120 };
 const SUNS = { home: [[0, -2], [-116, -6]] };
-const tick = () => new Promise(r => setTimeout(r));
+const tick = () => nap();
 
 export class Lands {
   /** o: { scene, pipe, motes, sound, tex, meta, need, keep } keep = how many lands stay in memory */

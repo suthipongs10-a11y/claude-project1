@@ -5,6 +5,7 @@
 // patches, `mv` where it stands, ten times a second, and `po` the last things it said, each with a number that counts up and each only for a few
 // seconds. So nothing is lost when two of them fall into the same moment, and nothing is heard twice. The trades (net.js) write in the same object.
 // What is meant for one page alone is seen by the others' pages, too: they only do not show it. On the game's own server it is really private.
+import { later, every, drop } from './clock.js';
 const LIFE = 4500 /* ms a word stays */, BYTES = 1700, WORDS = 14, FAR = 70, EAR = 40, LAND = /^[a-z0-9_-]{1,24}$/, ACT = /^[A-Za-z0-9_-]{1,16}$/, NEWS = /^[a-z]{1,8}$/, THING = /^[A-Za-z0-9_.+~-]{1,60}$/, size = s => new TextEncoder().encode(s).length;
 
 /** the words of a stranger on one line: nothing that cannot be seen, turns the line around or piles up marks; at most n characters */
@@ -18,7 +19,7 @@ export class Commons {
   /** asks for the room, once. It may take a minute until the answer is no; `state` says 'none' then */
   async start() {
     if (this.began) return; this.began = true; let r = null; try { r = await window.claude?.use?.('room'); } catch { /* the same as no */ } if (!r) { this.state = 'none'; this.tell('close', {}); return; } this.room = r;
-    r.onPeers(({ peers }) => this.look(peers), () => { this.state = 'none'; this.up = false; this.room = null; clearInterval(this.timer); const L = [...this.people.keys()]; this.people.clear(); this.near.clear(); if (L.length) this.tell('peers', { joined: [], left: L, updated: [] }); this.tell('close', {}); }); if (this.room) this.timer = setInterval(() => this.beat(), 250); }
+    r.onPeers(({ peers }) => this.look(peers), () => { this.state = 'none'; this.up = false; this.room = null; drop(this.timer); const L = [...this.people.keys()]; this.people.clear(); this.near.clear(); if (L.length) this.tell('peers', { joined: [], left: L, updated: [] }); this.tell('close', {}); }); if (this.room) this.timer = every(() => this.beat(), 250); }
   beat() { const up = !!this.room.connected(); if (up !== this.up) { this.up = up; this.state = up ? 'on' : 'wait'; this.tell(up ? 'open' : 'close', { peer: this.peer, n: this.n }); } const t = Date.now(), old = this.box.length; this.box = this.box.filter(q => t - q.at < LIFE); if (this.box.length !== old) this.post(); this.around(); }
 
   // ---- hearing
@@ -38,7 +39,7 @@ export class Commons {
   put(p) { return this.room ? Promise.resolve(this.room.presence(p)).then(() => true, () => false) : Promise.resolve(false); }
   patch(p) { this.put(p); return !!this.room; }
   move(land, m) { this.land = land && LAND.test(land) ? land : null; this.m = this.land ? m.map(v => Math.round(v * 100) / 100 || 0) : null; this.go(); }
-  go() { if (!this.up || this.moveT) return; const mv = this.land ? [this.land, ...this.m] : null, s = JSON.stringify(mv), wait = 100 - (performance.now() - this.moveAt); if (s === this.sent) return; if (wait > 0) { this.moveT = setTimeout(() => { this.moveT = 0; this.go(); }, wait); return; } this.sent = s; this.moveAt = performance.now(); this.put({ mv }); }
+  go() { if (!this.up || this.moveT) return; const mv = this.land ? [this.land, ...this.m] : null, s = JSON.stringify(mv), wait = 100 - (performance.now() - this.moveAt); if (s === this.sent) return; if (wait > 0) { this.moveT = later(() => { this.moveT = 0; this.go(); }, wait); return; } this.sent = s; this.moveAt = performance.now(); this.put({ mv }); }
   post() { this.postT ||= setTimeout(() => { this.postT = 0; const L = this.box.map(q => q.e); this.put({ po: L.length ? L : null }); }, 40); }
   word(to, k, d) { if (!this.room) return false; if (k === 'bf') this.box = this.box.filter(q => q.e[2] !== 'bf' || q.e[3].b !== d.b || q.e[3].f); /* sums: only the newest counts, and that it fell */ /* a short break is no reason: what I say stays there for some seconds and is seen when the line is back */ this.box.push({ at: Date.now(), e: [this.no = Math.max(this.no + 1, Date.now() - 17e11) /* counts on after a line that broke */, to, k, d] }); while (this.box.length > WORDS || (this.box.length > 1 && size(JSON.stringify(this.box.map(q => q.e))) > BYTES)) this.box.shift(); this.post(); return true; }
   act(k, h = 0) { return this.word(0, 'do', [k, Math.round(h * 100) / 100 || 0]); }

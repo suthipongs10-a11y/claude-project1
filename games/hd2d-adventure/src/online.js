@@ -17,6 +17,7 @@
 //
 // The trades (net.js) write into the same presence: v s id name sex job adv lv wear land at busy ask no deal past. Use other names in patch(); where both say
 // something under the same name, the trades' word counts, and when they take it back, yours is there again.
+import { later, every, drop } from './clock.js';
 export const served = typeof document !== 'undefined' && !!document.querySelector('meta[name="phasai-server"]');
 
 const KEEP = 15000 /* ms for which people stay when the line is down */, DEAD = 70000 /* the server says something every 25 s */, MOST = 32000, LINES = 60;
@@ -39,26 +40,26 @@ export class Online {
 
   // ---- the line
   start() {
-    if (!served || this.began) return; this.began = true; this.dog = setInterval(() => this.look(), 5000); this.open();
+    if (!served || this.began) return; this.began = true; this.dog = every(() => this.look(), 5000); this.open();
     /* a page that is left says so, or the others would see it stand there for a while */ addEventListener('pagehide', () => { this.left = true; this.drop(1000); }); addEventListener('pageshow', e => { if (e.persisted && this.left) { this.left = false; this.retry(0); } });
     const wake = () => { if (this.left) return; if (!this.ws) this.retry(0); else if (this.up) this.look(35000); }; addEventListener('online', wake); document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); }); }
   /** nothing heard for too long: the line is dead, only nobody has said so */
   look(limit = DEAD) { if (this.ws && Date.now() - this.heard > /* Date: the other clock may stand still while a computer sleeps */ (this.up ? limit : this.eager && this.tries < 4 ? 8000 : 15000)) this.drop(4002); }
-  retry(ms) { clearTimeout(this.again); this.again = setTimeout(() => this.open(), ms); }
+  retry(ms) { drop(this.again); this.again = later(() => this.open(), ms); }
   open() {
-    if (this.ws || this.left) return; clearTimeout(this.again); let ws; try { ws = new WebSocket(at('ws', true)); } catch { return this.retry(20000); } this.ws = ws; this.heard = Date.now(); let hiT = 0;
+    if (this.ws || this.left) return; drop(this.again); let ws; try { ws = new WebSocket(at('ws', true)); } catch { return this.retry(20000); } this.ws = ws; this.heard = Date.now(); let hiT = 0;
     ws.onopen = () => { hiT = Date.now(); const p = this.want(); this.told = new Map(Object.entries(p).map(([k, v]) => [k, JSON.stringify(v)])); const q = { t: 'hi', v: 1, p }, token = this.token = my.token; if (token) q.token = token; if (this.key) { q.peer = this.peer; q.key = this.key; q.last = this.toAt; } ws.send(JSON.stringify(q)); };
     ws.onmessage = e => { if (this.ws !== ws || typeof e.data !== 'string') return; this.heard = Date.now(); let q; try { q = JSON.parse(e.data); } catch { return; } if (q?.t === 'hi') this.welcome(q, hiT); else if (this.up) this.hear(q); };
     ws.onclose = e => { if (this.ws === ws) this.lost(e.code); }; }
   /** ends the line on our side, at once: a dead one would take its time */
   drop(code) { const ws = this.ws; if (!ws) return; try { ws.close(code); } catch { /* it was not even open */ } this.lost(code); }
   lost(code) {
-    this.ws = null; const was = this.up; this.up = false; clearTimeout(this.patchT); clearTimeout(this.moveT); this.patchT = this.moveT = 0; if (was && performance.now() - this.saidT > 20000) this.tries = 0;
+    this.ws = null; const was = this.up; this.up = false; drop(this.patchT); drop(this.moveT); this.patchT = this.moveT = 0; if (was && performance.now() - this.saidT > 20000) this.tries = 0;
     /* 1012 = the server starts anew, 1013 = full, 1008 = we were too loud, 4000 = this page is too old, 4001 = our name went to another line */ if (code === 4001) this.key = null; const wait = code === 1012 && this.tries < 3 ? rnd(600, 3000) : code === 1013 ? rnd(12000, 20000) : code === 1008 ? rnd(20000, 40000) : code === 4000 ? 6e5 : Math.min(!this.eager ? 20000 : this.tries < 8 ? 2500 : 8000, 1000 * 2 ** this.tries) * rnd(0.7, 1.3); this.tries++;
-    if (was) { clearTimeout(this.gone); this.gone = setTimeout(() => { if (!this.up) this.empty(); }, KEEP); } if (code === 4000) this.tell('new', {}); if (was || !this.quiet) { this.quiet = true; this.tell('close', { code, wait, full: code === 1013 }); } if (!this.left) this.retry(wait); }
+    if (was) { drop(this.gone); this.gone = later(() => { if (!this.up) this.empty(); }, KEEP); } if (code === 4000) this.tell('new', {}); if (was || !this.quiet) { this.quiet = true; this.tell('close', { code, wait, full: code === 1013 }); } if (!this.left) this.retry(wait); }
   empty() { const L = [...this.people.keys()]; if (!L.length) return; this.people.clear(); this.near.clear(); for (const k of L) this.note('left', k); this.tell('out', L); }
   welcome(q, hiT) {
-    if (typeof q.peer !== 'string') return; this.up = true; this.quiet = false; this.saidT = performance.now(); clearTimeout(this.gone); this.peer = q.peer; this.key = q.key || null; this.by = q.by || null; this.n = +q.n || 1; if (Number.isFinite(q.now)) this.skew = Math.round(q.now + (Date.now() - hiT) / 2 - Date.now()); this.seen = new Set(); this.sent = ''; /* the server tells anew who is close by; whom it does not name any more has gone meanwhile */ const old = this.old = new Set(this.near.keys()); if (old.size) setTimeout(() => { if (this.old !== old || !old.size) return; for (const k of old) this.near.delete(k); this.tell('out', [...old]); }, 1500);
+    if (typeof q.peer !== 'string') return; this.up = true; this.quiet = false; this.saidT = performance.now(); drop(this.gone); this.peer = q.peer; this.key = q.key || null; this.by = q.by || null; this.n = +q.n || 1; if (Number.isFinite(q.now)) this.skew = Math.round(q.now + (Date.now() - hiT) / 2 - Date.now()); this.seen = new Set(); this.sent = ''; /* the server tells anew who is close by; whom it does not name any more has gone meanwhile */ const old = this.old = new Set(this.near.keys()); if (old.size) later(() => { if (this.old !== old || !old.size) return; for (const k of old) this.near.delete(k); this.tell('out', [...old]); }, 1500);
     if (this.build && q.build && q.build !== this.build) this.tell('new', { build: q.build }); this.build ||= q.build || null; if (this.token !== my.token) this.whoAmI(); this.note(); this.tell('open', this.hello()); const last = this.lines.at(-1)?.at || 0; for (const l of Array.isArray(q.say) ? q.say : []) if (l.at > last) this.words(l, true); this.tell('n', this.n); this.sync(); this.go(); }
   hear(q) {
     switch (q?.t) {
@@ -73,7 +74,7 @@ export class Online {
   lose(peer) { if (!this.people.delete(peer)) return; this.near.delete(peer); this.note('left', peer); this.tell('out', [peer]); }
   words(q, old) { const l = { n: String(q.n), s: String(q.s), w: q.w === 'near' || q.w === 'land' ? q.w : 'all', peer: q.peer, at: q.at, mine: q.peer === this.peer, old }; this.lines.push(l); if (this.lines.length > LINES) this.lines.shift(); this.tell('say', l); }
   /** the list has changed: told a moment later and all at once */
-  note(kind, peer) { if (!this.change) { this.change = { joined: new Set(), left: new Set(), updated: new Set() }; setTimeout(() => { const c = this.change; this.change = null; this.tell('peers', { people: this.people, joined: [...c.joined], left: [...c.left], updated: [...c.updated] }); }, 30); } if (kind) this.change[kind].add(peer); }
+  note(kind, peer) { if (!this.change) { this.change = { joined: new Set(), left: new Set(), updated: new Set() }; later(() => { const c = this.change; this.change = null; this.tell('peers', { people: this.people, joined: [...c.joined], left: [...c.left], updated: [...c.updated] }); }, 30); } if (kind) this.change[kind].add(peer); }
   out(q) { if (!this.up || this.ws?.readyState !== 1) return false; this.ws.send(JSON.stringify(q)); return true; }
 
   // ---- what I say about myself
@@ -82,10 +83,10 @@ export class Online {
   lay(layer, p) { const n = { ...this[layer] }; for (const k of Object.keys(p)) { if (!KEY.test(k) || NO.includes(k)) continue; if (p[k] === null || p[k] === undefined) delete n[k]; else n[k] = JSON.parse(JSON.stringify(p[k])); } if (size(JSON.stringify(layer === 'mine' ? { ...n, ...this.room } : { ...this.mine, ...n })) > MOST) return false; this[layer] = n; if (this.up) this.sync(); return true; }
   patch(p) { return served && this.lay('mine', p); }
   /** tells what is not yet known, at most ten times a second */
-  sync() { if (this.patchT || !this.up) return; this.patchT = setTimeout(() => { this.patchT = 0; if (!this.up) return; const w = this.want(), p = {}; let any = false; for (const k in w) { const s = JSON.stringify(w[k]); if (this.told.get(k) !== s) { this.told.set(k, s); p[k] = w[k]; any = true; } } for (const k of this.told.keys()) if (!(k in w)) { this.told.delete(k); p[k] = null; any = true; } if (any) { this.patchAt = performance.now(); this.out({ t: 'pr', p }); } }, Math.max(0, this.patchAt + 100 - performance.now())); }
+  sync() { if (this.patchT || !this.up) return; this.patchT = later(() => { this.patchT = 0; if (!this.up) return; const w = this.want(), p = {}; let any = false; for (const k in w) { const s = JSON.stringify(w[k]); if (this.told.get(k) !== s) { this.told.set(k, s); p[k] = w[k]; any = true; } } for (const k of this.told.keys()) if (!(k in w)) { this.told.delete(k); p[k] = null; any = true; } if (any) { this.patchAt = performance.now(); this.out({ t: 'pr', p }); } }, Math.max(0, this.patchAt + 100 - performance.now())); }
   move(land, m) { if (!served) return; this.where = land ? { t: 'mv', l: land, m: m.map(v => Math.round(v * 1000) / 1000 || 0) } : { t: 'mv', l: null }; this.go(); }
   /** only what is new, ten times a second at most, and the same again every two seconds */
-  go() { if (!this.up || !this.where || this.moveT) return; const s = JSON.stringify(this.where), t = performance.now() - this.moveAt, wait = (s === this.sent ? 2000 : 100) - t; if (wait > 0) { if (s !== this.sent) this.moveT = setTimeout(() => { this.moveT = 0; this.go(); }, wait); return; } this.sent = s; this.moveAt = performance.now(); this.out(this.where); }
+  go() { if (!this.up || !this.where || this.moveT) return; const s = JSON.stringify(this.where), t = performance.now() - this.moveAt, wait = (s === this.sent ? 2000 : 100) - t; if (wait > 0) { if (s !== this.sent) this.moveT = later(() => { this.moveT = 0; this.go(); }, wait); return; } this.sent = s; this.moveAt = performance.now(); this.out(this.where); }
   act(k, h = 0) { return this.out({ t: 'do', k, h: Math.round(h * 1000) / 1000 || 0 }); }
   say(text, where = 'all') { const s = String(text ?? '').trim(), now = performance.now(); if (!s) return { ok: false, why: '' }; if (!this.up) return { ok: false, why: 'ยังไม่ได้ต่อกับเซิร์ฟเวอร์' }; this.says = Math.min(3, this.says + (now - this.saysT) / 1300); this.saysT = now; if (this.says < 1) return { ok: false, why: 'พิมพ์เร็วไป รอสักครู่' }; this.says--; this.out({ t: 'say', s: [...s].slice(0, 200).join(''), w: where === 'near' || where === 'land' ? where : 'all' }); return { ok: true }; }
   news(k, v) { return this.out({ t: 'news', k, v }); }
@@ -126,7 +127,7 @@ async function ask(method, path, body, o = {}) {
 const turn = (token, name) => { my.token = token; account.name = name; my.stored = ''; my.rev = 0; write('name', name); write('token', token); one?.up && one.whoAmI(); };
 const enter = (r, left) => { if (!r.ok) return { ok: false, code: r.code, why: r.why }; write('guest', left); turn(r.token, r.name); tell('in'); return { ok: true, name: r.name }; };
 /** the key does not open any more, or is given back. Whoever played here without an account before is there again */
-const exit = () => { if (!account.name && !my.token) return; const q = my.queue; my.queue = null; clearTimeout(my.timer); my.timer = 0; q?.done.forEach(f => f({ ok: false, why: OUT })); const back = account.name ? read('guest') : null; write('guest', null); turn(back, null); tell('out'); };
+const exit = () => { if (!account.name && !my.token) return; const q = my.queue; my.queue = null; drop(my.timer); my.timer = 0; q?.done.forEach(f => f({ ok: false, why: OUT })); const back = account.name ? read('guest') : null; write('guest', null); turn(back, null); tell('out'); };
 /** whoever plays without an account is known to the server by this browser alone. '' = there is a token, otherwise why not */
 export const guest = async () => { if (my.token) return ''; const r = await ask('POST', 'guest', {}, { token: '' }); if (!r.ok) return r.why || NET; turn(r.token, null); return ''; };
 /** a new account. Whoever plays here as a guest goes into it with all he has, and his old key opens nothing any more */
@@ -148,7 +149,7 @@ export function push(saves) {
   if (!my.sid) { my.sid = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join(''); leave(); } const done = my.queue?.done || []; my.queue = { text, h, done, n: ++my.n }; const p = new Promise(r => done.push(r)); if (my.leaving) my.rush = true; pump(); return p; }
 const body = q => `{"rev":${my.rev},"sid":"${my.sid}","n":${q.n},"saves":${q.text}}`;
 async function pump() {
-  if (my.busy || !my.queue) return; const wait = my.rush ? 0 : my.at + (my.fails ? Math.min(60000, 2000 * 2 ** my.fails) * my.jit : 10000) - performance.now(); if (wait > 0) { my.timer ||= setTimeout(() => { my.timer = 0; pump(); }, wait); return; } clearTimeout(my.timer); my.timer = 0; my.rush = false;
+  if (my.busy || !my.queue) return; const wait = my.rush ? 0 : my.at + (my.fails ? Math.min(60000, 2000 * 2 ** my.fails) * my.jit : 10000) - performance.now(); if (wait > 0) { my.timer ||= later(() => { my.timer = 0; pump(); }, wait); return; } drop(my.timer); my.timer = 0; my.rush = false;
   const q = my.flight = my.queue, name = account.name, b = body(q); my.queue = null; my.busy = true; my.at = performance.now(); my.jit = rnd(0.8, 1.3); q.kept = my.leaving && b.length < 60000 && size(b) < 60000 /* all that browsers let outlive a page */; const r = await ask('PUT', 'save', b, { keepalive: q.kept }); const late = my.flight !== q; /* a newer one was sent while this one was on its way: that one counts */ if (!late) { my.busy = false; my.flight = null; } if (account.name !== name) return q.done.forEach(f => f({ ok: false, why: OUT })); const end = a => q.done.forEach(f => f(a));
   if (late) { if (r.ok) end({ ok: true, rev: r.rev }); else if (my.queue || my.flight) (my.queue || my.flight).done.push(...q.done); else end({ ok: false, why: r.why }); return; }
   if (r.ok) { my.fails = 0; my.rev = r.rev; my.stored = q.h; end({ ok: true, rev: r.rev }); tell('stored'); }
@@ -157,5 +158,5 @@ async function pump() {
   else { my.fails = Math.min(6, my.fails + 1); if (my.queue) my.queue.done.push(...q.done); else my.queue = q; if (r.wait) my.jit = Math.max(1, r.wait * 1000 / (2000 * 2 ** my.fails)); tell('late'); }
   if (my.queue) pump(); }
 /** the page is being left: what waits goes now, in a request that outlives the page. Whatever the game pushes in this last moment goes the same way */
-function leave() { const go = () => { my.leaving = true; if (my.busy && (my.queue || !my.flight.kept)) { /* the one under way may die with the page: it is said again. The server knows it by its number */ my.busy = false; my.queue ||= { ...my.flight, done: [] }; } my.rush = true; pump(); }; addEventListener('pagehide', go); document.addEventListener('visibilitychange', () => { if (document.hidden) go(); else my.leaving = false; }); addEventListener('pageshow', () => { my.leaving = false; }); }
+function leave() { const go = () => { my.leaving = true; if (my.busy && (my.queue || !my.flight.kept)) { /* the one under way may die with the page: it is said again. The server knows it by its number */ my.busy = false; my.queue ||= { ...my.flight, done: [] }; } my.rush = true; pump(); }; addEventListener('pagehide', go); document.addEventListener('visibilitychange', () => { if (document.hidden) { go(); later(() => { my.leaving = false; }, 3000); /* still here: the game goes on in another tab, and saves as ever */ } else my.leaving = false; }); addEventListener('pageshow', () => { my.leaving = false; }); }
 if (served) addEventListener('storage', e => { /* logged in or out in another window */ if (e.key !== T.token && e.key !== null) return; const t = read('token'); if (t === my.token) return; tell('moved'); if (!t) { my.token = account.name = null; my.queue = null; one?.up && one.whoAmI(); tell('out'); } else { my.token = t; account.name = read('name'); my.rev = 0; my.stored = ''; one?.up && one.whoAmI(); tell('in'); } });
