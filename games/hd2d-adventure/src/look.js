@@ -9,7 +9,7 @@ import { WAYS } from './ways.js';
 import { HANDS } from './pins.js';
 import { TAU } from './util.js';
 
-const DIR = './assets/wear/', FULL = { wolf: 1, dragon: 1, stripes: 1, headset: 1, bunny: 1, floral: 1, tiara: 1, nimbus: 1, devil: 1, warcrown: 1, starcrown: 1, galecrown: 1, suncrown: 1, nightcrown: 1, forgecrown: 1 };   // ears, horns and what is only laid on it leave the hair alone, everything else presses it flat
+const DIR = './assets/wear/', FULL = { wolf: 1, dragon: 1, stripes: 1, headset: 1, bunny: 1, floral: 1, tiara: 1, nimbus: 1, devil: 1, warcrown: 1, starcrown: 1, galecrown: 1, suncrown: 1, nightcrown: 1, forgecrown: 1, neko: 1, wyrmling: 1, chick: 1 };   // ears, horns and what is only laid on it leave the hair alone, everything else presses it flat
 /** the colour of the hair in the greater forms, darkest first; WAS = the hair everybody starts with, as it is on the flat sheets */
 const WAS = [0x4a2a26, 0x7a4632, 0xa96a3e, 0xd39a58, 0xf6cf8c], HAIR = {
   knight: [0x76688a, 0xb0a4ac, 0xe0d6c4, 0xf8f0d6, 0xffffff], mage: [0x4a3a7c, 0x7e6cb4, 0xb4a4de, 0xdcd2f6, 0xffffff], archer: [0x3f7264, 0x86b488, 0xc6cc84, 0xf0e4a0, 0xfffad4], priest: [0x94704e, 0xc8a26c, 0xeed69c, 0xfff2c8, 0xfffff2], assassin: [0x565a85, 0x8a90b9, 0xb9c2de, 0xe2e8f5, 0xffffff], merchant: [0x6a1c1a, 0xa8381c, 0xe06428, 0xfa9a46, 0xffd894] };

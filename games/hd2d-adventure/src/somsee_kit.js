@@ -44,7 +44,7 @@ export class Miss extends Error { constructor(code, why, more = {}) { super(why)
 /** up: did the last question get an answer? hear: who wants to know when that changes. shut: called when the server says that one is not signed in (any more) */
 export const line = { up: true, hear: new Set(), shut: () => { } };
 const turn = up => { if (line.up === up) return; line.up = up; for (const f of line.hear) f(up); };
-const READ = new Set(['state', 'look', 'series', 'money', 'online', 'chat', 'census', 'find', 'who', 'notes', 'gifts', 'coupons', 'log', 'lines', 'login', 'watch', 'place']);
+const READ = new Set(['cash', 'cash-codes', 'state', 'look', 'series', 'money', 'online', 'chat', 'census', 'find', 'who', 'notes', 'gifts', 'coupons', 'log', 'lines', 'login', 'watch', 'place']);
 export async function ask(what, q = {}, most = 25000) {
   const stop = new AbortController(), t = setTimeout(() => stop.abort(), most); let r = null, a = null;
   try { r = await fetch('./api/somsee', { method: 'POST', credentials: 'same-origin', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...q, do: what }), signal: stop.signal }); a = await r.json(); } catch { /* no line, or an answer that is not ours: whatever stands before a server that is just starting says so in its own way */ } finally { clearTimeout(t); }

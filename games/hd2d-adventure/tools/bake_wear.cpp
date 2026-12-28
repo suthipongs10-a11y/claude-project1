@@ -30,6 +30,7 @@ namespace cl {
 #ifndef HAT_SET   // -DHAT_SET='"wear/costume.h"': only one file of them, to look at while they are being made
 #include "wear/fashion.h"
 #include "wear/costume.h"
+#include "wear/premium.h"
 #else
 #include HAT_SET
 #endif

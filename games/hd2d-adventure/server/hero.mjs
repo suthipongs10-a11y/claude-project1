@@ -10,6 +10,7 @@ import { afresh, nameStep } from '../src/gems.js';
 import crypto from 'node:crypto';
 import { act, done, ACTS, ASKS, TICKS, RISES, told, diff, patch, sum, grow, own } from '../src/acts.js';
 import '../src/acts_goods.js'; import '../src/acts_grow.js'; import '../src/acts_pets.js'; import '../src/acts_people.js';
+import { keepTonic } from '../src/tonic.js';
 import { fresh, revive, stats, tidy, VERSION, SLOTS, valid, give } from '../src/items.js';
 import { PETS, release } from '../src/pets.js';
 import { isEgg } from '../src/eggs.js';
@@ -42,11 +43,11 @@ export function known(t, gone = []) {
   for (const b of ['bag', 'store']) { if (!isObj(t[b])) t[b] = {}; for (const k in t[b]) drop(t[b], k, valid(k)); }
   t.pets = Array.isArray(t.pets) ? t.pets : []; for (let i = t.pets.length; i--;) if (!own(PETS, t.pets[i]?.k)) { gone.push(String(t.pets[i]?.k)); t.pets[i] ||= {}; for (const k of release(t, i)) give(t, k); } for (const p of t.pets) for (const s of ['hat', 'charm']) if (p[s] && !valid(p[s])) { gone.push(p[s]); p[s] = null; }
   t.nest = list(t.nest, e => isEgg(e?.[0])); if (t.stall) for (const k of ['list', 'sold']) t.stall[k] = list(t.stall[k], e => valid(e?.[0])); knownWants(t, gone);
-  for (const s of SLOTS) if (t[s] && !t.bag[t[s]]) t[s] = null; if (t.coat && !own(COATS, t.coat[0])) t.coat = null; if (t.meal && !own(DISHES, t.meal[0])) t.meal = null;
+  for (const s of SLOTS) if (t[s] && !t.bag[t[s]]) t[s] = null; if (t.coat && !own(COATS, t.coat[0])) t.coat = null; t.tonic = keepTonic(t.tonic); if (t.meal && !own(DISHES, t.meal[0])) t.meal = null;
   for (const n in t.sk) drop(t.sk, n, own(tree(t), n)); t.keys = t.keys.map(n => own(tree(t), n) || USUAL.includes(n) /* a novice has the button of the great skill already */ ? n : null); for (const id in t.tales) drop(t.tales, id, own(TALES, id)); if (t.track && !t.tales[t.track]) t.track = null; stats(t); return t; }
 
-/** what he has already had of the letters and the codes of the owner of this server (somsee.mjs): got = letter -> when, cup = coupon -> how often, at = when, ops = the last codes that went through. His page does not hear of it */
-const postOf = q => { const o = isObj(q) ? q : {}, O = k => isObj(o[k]) ? { ...o[k] } : {}; return { got: O('got'), cup: O('cup'), at: O('at'), ops: Array.isArray(o.ops) ? o.ops.filter(s => typeof s === 'string') : [] }; };
+/** what he has already had of the letters and the codes of the owner of this server (somsee.mjs): got = letter -> when, cup = coupon -> how often, at = when, ops = the last codes that went through; and of the shop for diamonds (cash.mjs): dia = how many he has, sum = how many ever came, tops = which top-ups he has had, have = what is his for good, buys = the last purchases. His page does not hear of it */
+const postOf = q => { const o = isObj(q) ? q : {}, O = k => isObj(o[k]) ? { ...o[k] } : {}, S = k => Array.isArray(o[k]) ? o[k].filter(s => typeof s === 'string') : [], N = k => Number.isSafeInteger(o[k]) && o[k] > 0 ? o[k] : 0; return { got: O('got'), cup: O('cup'), at: O('at'), ops: S('ops'), dia: N('dia'), sum: N('sum'), tops: S('tops'), have: S('have'), buys: Array.isArray(o.buys) ? o.buys.filter(Array.isArray) : [] }; };
 
 export class Hero {
   constructor(game, id, q, name) {
@@ -57,7 +58,7 @@ export class Hero {
   /** the save, as the pages have always written it, and what only the server needs to know */
   save() { const { old, off, news, grew, hen, chic, paths, show, ...t } = this.t, { r, p, s, a, b, f } = this.w; return { srv: 1, k: this.k, i: this.i, r, p: p || undefined, l: [this.lv, this.exp], bar: BAR, s, g: this.g, o: this.o, y: Object.fromEntries(Object.entries(this.y).filter(([, t]) => t > Date.now())), ...(f ? { f: 1 } : {}), ...(a ? { a } : {}), b, w: 'me', t, d: [this.since, Date.now()] }; }
   /** the same for the disk: with the last answers his page may still wait for. The line may come back only after he was put away here, or after this server was started anew */
-  book() { const rs = this.rs.filter(e => e[2] && (JSON.stringify(e[1])?.length || 0) < 1500).slice(-5), late = this.dealt && Date.now() - this.dealt.at < LATE; return { ...this.save(), ...(this.post.ops.length || Object.keys(this.post.got).length || Object.keys(this.post.cup).length ? { post: this.post } : {}), ...(rs.length ? { rs } : {}), ...(late ? { dealt: this.dealt } : {}) }; }
+  book() { const rs = this.rs.filter(e => e[2] && (JSON.stringify(e[1])?.length || 0) < 1500).slice(-5), late = this.dealt && Date.now() - this.dealt.at < LATE; return { ...this.save(), ...(this.post.ops.length || Object.keys(this.post.got).length || Object.keys(this.post.cup).length || this.post.tops.length || this.post.buys.length ? { post: this.post } : {}), ...(rs.length ? { rs } : {}), ...(late ? { dealt: this.dealt } : {}) }; }
   /** what everybody may see of him, whatever his page says */
   get card() { const { id, name, sex, job, adv, gem } = this.t; return { id, name, sex, job: job || null, adv: !!adv, lv: this.lv, ex: nameStep(gem?.done.length || 0), shop: this.shop }; }
   /** his shop, for everybody's eyes: the land, where it stands, what is on the sign, 1 = a stall of wood, the goods with their prices, W: what he buys and what he pays for one. null = there is none. Whoever sits behind a cloth has one only while he does */

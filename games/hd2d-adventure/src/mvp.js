@@ -5,6 +5,7 @@
 // second what they have done so far (word 'bf', page to page, sums and never steps: one that got lost does no harm), and each takes from its own
 // copy what the others took. When it falls on one page it falls on all. Each page then works out the same list and hands its own player his share.
 import { BLESS, blessing } from './ways.js';
+import { lift } from './tonic.js';
 import { Deeds, LEAST, LEARN, MORE, fair, present } from './deeds.js';
 import { SHARE } from './social.js';
 import { KINDS, lifeOf } from './beasts.js';
@@ -77,7 +78,7 @@ export class Mvp {
     const D = this.book(m), q = { D, T: this.h.T, land: this.h.land, kind: m.kind, name: m.name, boss: m.boss, mini: m.mini, great: true, lv: m.lv, x: m.x, y: m.y, z: m.z, size: m.size, tall: m.tall, exp, mine, minion: m.minion, K: m.K, m, open: D.peers.size > 0, t: WAIT, sayT: 0.3, at: sec() }; m.lowT = undefined; q.last = this.tell(m, 1); m.deeds = null; this.ended = this.ended.filter(e => q.at - e.at < 400).slice(-20); this.ended.push(q); if (!q.open) this.finish(q); }
   finish(q) {
     q.open = false; const h = this.h, A = h.arena, t = sec(); for (const r of q.D.rows.values()) if (r.id[0] === 'p' && q.at - (q.D.peers.get(r.peer)?.at ?? -99) > 8) r.bot = true; /* gone before it fell (not: before I looked at the page again): his part stays in the list, but the places are for those who are here */ const L = q.D.list, me = L.find(r => r.me), pals = !me && q.mine ? this.pals(L) : 0, top = L.find(r => r.mvp), men = L.filter(r => !r.bot), many = men.length > 1; let more = 0; if (h.T !== q.T || h.land !== q.land) return;
-    if (me && (q.mine || many)) { const best = me.mvp && q.boss; if (me.part > 0) A.loot?.(q, me.part, best); A.felled?.(q); /* for an errand every helping hand counts */ if (best) more = q.exp * LEARN; } else if (pals) { A.loot?.(q, pals, false); A.felled?.(q); } if (!h.T) return; /* somebody on trial wins nothing, and nobody is there to draw it */
+    if (me && (q.mine || many)) { const best = me.mvp && q.boss; if (me.part > 0) A.loot?.(q, me.part, best); A.felled?.(q); /* for an errand every helping hand counts */ if (best) more = q.exp * LEARN * (1 + lift(h.T, 'exp')); } else if (pals) { A.loot?.(q, pals, false); A.felled?.(q); } if (!h.T) return; /* somebody on trial wins nothing, and nobody is there to draw it */
     if (top && q.boss) { if (top.me) { if (q.mine || many) { this.show(h.P, top.name, true); h.crowd?.net?.act('mvp'); h.crowd?.herald?.cry('mvp', q.kind); } } else { const o = h.crowd.men.get(top.peer); if (o) this.crown(top.peer, o, top.name); } }
     else if (top && many) { const P = top.me ? h.P : h.crowd.men.get(top.peer)?.P; if (P) { h.overlay.text(P.x, P.y + 2.4, P.z, 'ผลงานอันดับ 1', '#ffd76a', 1.15); h.vfx.motes(P.x, P.y, P.z, 0.6, AURA.gold, 14, 2.4); } }
     if (more) h.exp(more); /* after the letters: a new level waits behind them, and does not wipe out the word of the victory */ if (L.length > 1 && (me || L.some(r => r.id[0] === 'b'))) this.list(q, L, me); }

@@ -11,7 +11,8 @@
 //
 // What comes back is what the window needs; null, false, undefined or words (why not) = nothing has changed. An act looks at each of its arguments
 // itself: they may come from a stranger. The names in ASKS need dice, or something that belongs to several people: there the page waits for the answer.
-import { ITEMS, item, valid, wear, eat, coat, forge, setSoul, plus, wornAt } from './items.js';
+import { ebb } from './tonic.js';
+import { ITEMS, item, valid, wear, eat, coat, tonic, forge, setSoul, plus, wornAt } from './items.js';
 import { PEAK } from './deeds.js';
 import { DISHES, dine, digest } from './food.js';
 import { climb, TOP } from './jobs.js';
@@ -46,13 +47,14 @@ add({
   eat: ({ t }, id) => own(ITEMS, id) && ITEMS[id].eat && holds(t, id) ? eat(t, id) : null,
   dine: (w, id) => { const r = own(DISHES, id) && holds(w.t, id) ? dine(w.t, id) : null; if (r) w.tell({ do: 'eat', id }); return r; },
   coat: ({ t }, id) => !own(ITEMS, id) || !ITEMS[id].coat ? false : !t.arm ? 'ต้องถืออาวุธก่อน' : holds(t, id) && coat(t, id),
+  tonic: ({ t }, id) => own(ITEMS, id) && ITEMS[id].tonic && holds(t, id) ? tonic(t, id) : false,
   /** { key: what the thing is called now }. Bare words would mean 'no' (done) */
   set: ({ t }, k, gem) => { const r = key(k) && key(gem) ? setSoul(t, k, gem) : null; return r ? { key: r } : null; },
   forge: (w, k, boost = null) => { if (!holds(w.t, k) || (boost !== null && !(key(boost) && ITEMS[boost]?.boost)) || !w.near(SMITH, 5.5)) return null; const r = forge(w.t, k, boost, w.rnd); if (r?.ok) { if (plus(r.key) === PEAK) w.cry('plus', r.key); w.tell({ do: 'forge' }); } return r; },
 }, ['forge']);
 /** the page has said nothing for a while: it is hidden, and there the world stands still. Everybody who looks at it says every two seconds where he is; what the browser answers by itself does not count */
 export const asleep = w => { const l = w.hero?.p?.line?.wire; return !!l && Date.now() - l.said > 8000; };
-TICKS.push((w, dt) => { if (asleep(w)) return false; const { t } = w; let on = digest(t, dt); if (t.coat && (t.coat[1] -= dt) <= 0) { t.coat = null; on = true; } return on; });
+TICKS.push((w, dt) => { if (asleep(w)) return false; const { t } = w; let on = digest(t, dt); if (t.coat && (t.coat[1] -= dt) <= 0) { t.coat = null; on = true; } return ebb(t, dt) || on; });
 
 // ---- the same traveller in two places
 const plain = v => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -65,7 +67,7 @@ const copy = v => typeof v === 'object' && v !== null ? JSON.parse(JSON.stringif
 /** makes it so, inside the same objects: windows, books and companions go on holding what they hold. all = d is the whole traveller, not a list */
 export function patch(t, d) { for (const q of d) { const [p, v] = q; let o = t; for (let i = 0; i < p.length - 1 && o; i++) o = o[p[i]]; if (!o) continue; const k = p.at(-1); if (q.length === 1) delete o[k]; else if (q.length === 3) { const L = p.length ? o[k] : o; if (Array.isArray(L)) L.length = q[2]; } else o[k] = copy(v); } return t; }
 /** clocks run in both places and are never quite the same: they do not count when the two are compared */
-export const LOOSE = new Set(['meal', 'coat', 'food', 'bond', 'pat', 'gift', 'dug', 'spared', 'show', 'old', 'off', 'news', 'grew', 'hen', 'chic', 'paths', 'track', 'woke', 'read', 'when']);
+export const LOOSE = new Set(['meal', 'coat', 'tonic', 'food', 'bond', 'pat', 'gift', 'dug', 'spared', 'show', 'old', 'off', 'news', 'grew', 'hen', 'chic', 'paths', 'track', 'woke', 'read', 'when']);
 const text = v => Array.isArray(v) ? '[' + v.map(text).join() + ']' : plain(v) ? '{' + Object.keys(v).filter(k => v[k] !== undefined && !LOOSE.has(k)).sort().map(k => k + ':' + text(v[k])).join() + '}' : JSON.stringify(v) ?? 'null';
 /** a short number for all of it */
 export const sum = (t, lv) => { let h = 2166136261 ^ lv; const s = text(t); for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };

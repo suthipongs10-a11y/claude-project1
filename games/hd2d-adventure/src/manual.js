@@ -21,10 +21,12 @@ import * as $kinds from './kinds.js';
 import * as $minis from './minis.js';
 import * as $orders from './orders.js';
 import * as $pets from './pets.js';
+import * as $premium from './premium.js';
 import * as $realms from './realms.js';
 import * as $riding from './riding.js';
 import * as $social from './social.js';
 import * as $tales from './tales.js';
+import * as $tonic from './tonic.js';
 import * as $trade from './trade.js';
 import * as $ways from './ways.js';
 
@@ -32,7 +34,7 @@ import * as $ways from './ways.js';
 export const GROUPS = [
   ['เริ่มต้น', ['start', 'control', 'move', 'fight', 'element', 'auto', 'rest']],
   ['เติบโต', ['level', 'job', 'skill', 'attr', 'legend', 'god']],
-  ['ของและเงิน', ['gear', 'forge', 'soul', 'money', 'store', 'craft', 'cook']],
+  ['ของและเงิน', ['gear', 'forge', 'soul', 'money', 'store', 'cash', 'craft', 'cook']],
   ['ผจญภัยด้วยกัน', ['quest', 'pet', 'ride', 'boss', 'friend', 'guild']],
 ];
 
@@ -521,7 +523,7 @@ return [level, job, skill, attr, legend, god];
 
 // ---- things and money
 function part_c() {
-  const { ITEMS, GRADES, SLOT, SLOTS, SEEN, RATE, SMELT, BOOSTS, STEPS_UP, SOUL_RATE, FULL, adds, join, label, power, gives, gemFacts, gemPlace, rowName, quote, oreFor, price, extra } = $items, { BEASTS, BEAST, shares, coins } = $bestiary, { SHOPS, ask, bid, ROOM, STORE, PLACES, WANTS, AWAY, WIDE, patience } = $trade, { LOTS, WEEK, boon, feeOf } = $clan, { recipe, odds, oilFor } = $craft, { DISHES, DISH, MENU, dishWords, cookLv, twice } = $food, { COAT_SECS, STRONG } = $kinds, { JOBS, FIRST, SECOND } = $jobs, { TALES } = $tales;
+  const { ITEMS, GRADES, SLOT, SLOTS, SEEN, RATE, SMELT, facts, BOOSTS, STEPS_UP, SOUL_RATE, FULL, adds, join, label, power, gives, gemFacts, gemPlace, rowName, quote, oreFor, price, extra } = $items, { BEASTS, BEAST, shares, coins } = $bestiary, { SHOPS, ask, bid, ROOM, STORE, PLACES, WANTS, AWAY, WIDE, patience } = $trade, { LOTS, WEEK, boon, feeOf } = $clan, { recipe, odds, oilFor } = $craft, { DISHES, DISH, MENU, dishWords, cookLv, twice } = $food, { COAT_SECS, STRONG } = $kinds, { JOBS, FIRST, SECOND } = $jobs, { TALES } = $tales;
 const num = n => Math.round(n).toLocaleString('en-US'), pc = (v, d = 1) => `${+(v * 100).toFixed(d)}%`, nm = id => ITEMS[id].name, names = L => L.map(nm).join(' '), gold = id => `${num(ask(id))} เหรียญ`;
 const days = Math.round(WEEK / 86400e3);
 
@@ -557,7 +559,7 @@ const gear = { id: 'gear', name: 'อุปกรณ์และระดับ�
     `ปีกใส่ได้ทั้งช่อง${SLOT.mouth}และช่อง${SLOT.mask} แต่ใส่ได้ทีละคู่ ถ้าใส่ของชิ้นใหม่ทับช่องที่มีปีก ปีกจะย้ายไปอีกช่องให้เองเมื่อช่องนั้นว่าง`,
     'เครื่องประดับใส่ได้สองชิ้น แต่ต้องคนละแบบ ใส่แบบเดียวกันซ้อนไม่ได้',
     'เกราะ โล่ และผ้าคลุมหลายชิ้นช่วยลดดาเมจของธาตุหนึ่งได้ เลือกให้ตรงกับมอนสเตอร์ในแผนที่ที่จะไป ดูบท "ธาตุและเผ่า"',
-    { go: [['ไปร้านปีกและหมวกแฟชั่น', { npc: 'ช่างเสื้อแพรพลอย' }]] } ] },
+    { go: [['ไปร้านปีกและหมวกแฟชั่น', { npc: 'ช่างเสื้อแพรพลอย' }], ['เปิดร้านเพชร', { open: 'cash' }]] } ] },
   { h: 'ลองก่อนตัดสินใจ', b: [
     `ปุ่ม "ลองสวมดู" และ "ลองถือดู" ในหน้าคุณสมบัติ ให้เห็นของบนตัวละครของคุณ ปุ่มนี้มีเฉพาะชิ้นที่คุณยังไม่มีหรือเลเวลยังไม่ถึง และไม่ใช่ของอาชีพอื่น ใช้ได้กับ${Object.keys(SEEN).map(s => SLOT[s]).join(' ')} กด "เลิกลอง" เพื่อกลับเหมือนเดิม`,
     'ในกระเป๋า หน้า "สวมใส่" เลื่อนลงล่างสุดแล้วกด "ดูของที่ยังไม่มี ลองใส่ได้" ของที่ยังไม่มีจะขึ้นเป็นสีจาง กดดูและลองได้เลย',
@@ -653,7 +655,7 @@ const money = { id: 'money', name: 'หาเงิน ซื้อ และข
     { steps: ['เดินเข้าไปใกล้คนที่อยากแลก แล้วกดปุ่ม "ขอแลกของกับ" ที่มีชื่อเขาต่อท้าย', `วางของฝั่งคุณได้ไม่เกิน ${WIDE} อย่าง และใส่เหรียญเพิ่มได้`, 'ตรวจของทั้งสองฝั่ง แล้วกด "ล็อกข้อเสนอ"', 'เมื่อล็อกครบทั้งสองฝ่าย กด "ยืนยันแลก"'] },
     'ถ้าใครเปลี่ยนของหลังล็อก การล็อกจะหลุดทั้งสองฝ่าย ให้ตรวจใหม่ก่อนกดยืนยันเสมอ',
     'นักเดินทางที่ลานน้ำพุซึ่งมีคำว่า "จำลอง" เป็นคนที่เกมสร้างขึ้น ลองแลกกับพวกเขาเพื่อฝึกได้ ตัวละครทดลองแลกได้เฉพาะกับคนกลุ่มนี้ ส่วนการเจอผู้เล่นจริง ดูบท "เพื่อน ปาร์ตี้ และแชท"',
-    'ปีกตำนานเป็นของประจำตัว ขายหรือแลกไม่ได้' ] } ] };
+    'ปีกตำนานและของจากร้านเพชรเป็นของประจำตัว ขายหรือแลกไม่ได้' ] } ] };
 
 /* ---- the store and the market ---- */
 const store = { id: 'store', name: 'คลังและตลาดกลาง', icon: 'lamp', line: 'ฝากของไว้ในคลัง และขายให้คนอื่นแม้ไม่ได้เล่นอยู่', parts: [
@@ -762,7 +764,28 @@ const cook = { id: 'cook', name: 'ทำอาหาร', icon: 'skewer', line: 
   { h: 'หาวัตถุดิบ', b: [
     { rows: [['ป้าขายผัก', names(SHOPS['ป้าขายผัก'].goods)], ...['meat', 'fungus', 'chili', 'claw', 'flake'].map(k => [nm(k), givers(k)])] },
     { go: [['ดูว่าใครทำอะไรตก', { open: 'beasts' }]] } ] } ] };
-return [gear, forge, soul, money, store, craft, cook];
+/* ---- the shop for diamonds ---- */
+const LEFT = Object.keys($tonic.TONICS), shelf = id => $premium.GOODS.filter(q => q.shelf === id), low = id => Math.min(...shelf(id).map(q => q.price)), high = id => Math.max(...shelf(id).map(q => q.price)), cost = id => low(id) === high(id) ? `${num(low(id))} เพชร` : `${num(low(id))} ถึง ${num(high(id))} เพชร`;
+const cash = { id: 'cash', name: 'ร้านเพชรและบัฟ', icon: 'cobra', line: 'หมวกที่มีความสามารถ ปีกที่ไม่มีดรอป และบัฟเพิ่ม EXP กับของดรอป', parts: [
+  { h: 'ร้านเพชรมีอะไร', b: [
+    'เปิดได้จากเมนู แล้วเลือก "ร้านเพชร" ดูและลองใส่กับตัวละครของคุณได้ทุกชิ้นก่อนซื้อ',
+    { rows: $premium.SHELVES.map(([id, name]) => [name, `${shelf(id).length} อย่าง ${cost(id)}`]) },
+    { list: ['ซื้อแล้วเข้ากระเป๋าทันที ถ้ากระเป๋าเต็มจะไปรอในคลัง', 'เป็นของประจำตัว ขาย แลก ฝากขาย หรือวางในร้านไม่ได้', 'หมวกและปีกที่เคยซื้อแล้ว ถ้าสร้างตัวละครใหม่ในบัญชีเดิม กดรับคืนได้ฟรี'] },
+    'ร้านนี้ไม่ขายเลเวล แร่ตีบวก ผลึกวิญญาณ หรือของระดับ God ของพวกนั้นต้องล่าเอง',
+    { go: [['เปิดร้านเพชร', { open: 'cash' }]] } ] },
+  { h: 'หมวกที่มีความสามารถ', b: [
+    `ใส่ได้ทุกอาชีพ ตั้งแต่เลเวล ${ITEMS.cobra.lv}`, { rows: shelf('hat').map(q => [ITEMS[q.id].name, facts(q.items[0][0]).map(f => f.join(' ')).join(' · ')]) },
+    `${ITEMS.cobra.name}: ตีธรรมดาแล้วมีโอกาส ${pc(ITEMS.cobra.twin)} ที่การโจมตีครั้งนั้นจะโดนอีกหนึ่งที สกิลไม่นับ และโอกาสนี้ไม่เพิ่มตามการตีบวก` ] },
+  { h: 'บัฟ EXP และบัฟของดรอป', b: [
+    { rows: [['คัมภีร์เร่ง EXP', `EXP จากมอนสเตอร์เพิ่ม ${pc($tonic.BOOST)}`], ['โคลเวอร์นำโชค', `โอกาสของตกเพิ่ม ${pc($tonic.BOOST)} ยกเว้นผลึกวิญญาณ ซึ่งเท่ากันทุกคนเสมอ`], ['มีให้เลือก', [...new Set(LEFT.map(id => $tonic.span($tonic.TONICS[id][1])))].join(' ')]] },
+    { steps: ['เปิดกระเป๋า เลือกบัฟ แล้วกด "ใช้"', 'ป้ายใต้หลอด HP จะบอกว่าบัฟไหนทำงานอยู่ และเหลืออีกกี่ชั่วโมงกี่นาที', 'กดที่ป้ายเพื่ออ่านว่าบัฟนั้นเพิ่มอะไร'] },
+    `เวลาเดินเฉพาะตอนคุณอยู่ในเกม ออกจากเกมแล้วเวลาหยุดรอ ใช้ซ้ำเวลาจะบวกเพิ่ม สะสมได้ชนิดละ ${$tonic.HOLD / 3600} ชั่วโมง ใช้บัฟสองชนิดพร้อมกันได้`,
+    { tip: `บัฟของดรอปทำงานตอนเปิดออโต้ด้วย แต่คิดจากโอกาสของออโต้ซึ่งเหลือ ${pc($orders.LAZY)} เล่นมือจึงคุ้มกว่า` } ] },
+  { h: 'เพชรมาจากไหน', b: [
+    'เพชรได้จากการเติมกับทีมงาน หรือใส่รหัสบัตรเติมเพชรในร้านเพชร แท็บ "เติมเพชร" บัตรหนึ่งใบใช้ได้ครั้งเดียว',
+    { warn: 'เพชรผูกกับบัญชี ต้องสมัครบัญชีก่อนจึงเติมได้ และใช้ได้เฉพาะตอนเล่นบนเซิร์ฟเวอร์ของเกม ทีมงานไม่ขอรหัสผ่านของคุณ' } ] } ] };
+
+return [gear, forge, soul, money, store, cash, craft, cook];
 }
 
 // ---- the world and the others in it

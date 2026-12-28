@@ -14,6 +14,7 @@ import { Game } from './hero.mjs';
 import { Deals } from './deal.mjs';
 import { Count } from './count.mjs';
 import { Somsee } from './somsee.mjs';
+import { Cash } from './cash.mjs';
 import { Guard } from './guard.mjs';
 import { greet, refuse } from './ws.mjs';
 
@@ -31,7 +32,8 @@ export async function start(o = {}) {
   const game = new Game({ accounts, realm, log, count, hall: () => hall, ...o.game }), deals = await new Deals({ dir: path.resolve(o.data), accounts, realm, log, game, hall: () => hall }).open(); Object.assign(game.extra, deals.acts); game.begins.push(h => deals.begin(h)); /* what falls is worth something to a guild */ game.guildPoints = (h, n) => deals.points(h, n);
   const playing = () => [...game?.heroes.values() || []].filter(h => h.p && h.t).map(h => h.id), /* what the page of a stranger makes a visitor's browser ask for says nothing about the visitor */ foreign = req => /^(cross-site|same-site)$/.test(req.headers['sec-fetch-site'] || '');
   const guard = await new Guard({ dir: path.resolve(o.data), accounts, log, count, max: o.max, hall: () => hall, game: () => game, barred: id => som.barred(id), say: s => som.tell(s), one: (p, s) => som.one(p, s), restart: o.restart }).open(); accounts.wrong = ip => guard.mark('pass', { ip }); game.guard = guard; game.closed = p => guard.closed(p.line?.ip);
-  const som = await new Somsee({ guard, restart: o.restart, dir: path.resolve(o.data), accounts, realm, game, count, tally, log, build: files.build, max: o.max, hall: () => hall }).open(); Object.assign(game.extra, som.acts); game.begins.push(h => som.begin(h)); game.begun = (h, back) => { count.top(playing().length); try { guard.came(h, h.p); } catch (e) { log('guard: ' + e.stack); } som.begun(h, back); }; accounts.barred = id => som.barred(id); { const on = accounts.on; accounts.on = (id, q, from, neu) => { on(id, q, from, neu); if (from) { som.moved(from, id); guard.moved(from, id); } }; }
+  const cash = await new Cash({ dir: path.resolve(o.data), accounts, game, count, tally, log }).open(); Object.assign(game.extra, cash.acts);
+  const som = await new Somsee({ cash, guard, restart: o.restart, dir: path.resolve(o.data), accounts, realm, game, count, tally, log, build: files.build, max: o.max, hall: () => hall }).open(); Object.assign(game.extra, som.acts); cash.o.som = som; game.begins.push(h => som.begin(h), h => cash.begin(h)); game.begun = (h, back) => { count.top(playing().length); try { guard.came(h, h.p); } catch (e) { log('guard: ' + e.stack); } som.begun(h, back); cash.begun(h); }; accounts.barred = id => som.barred(id); { const on = accounts.on; accounts.on = (id, q, from, neu) => { on(id, q, from, neu); if (from) { som.moved(from, id); cash.moved(from, id); guard.moved(from, id); } }; }
   const hall = new Hall({ game, badge: by => realm.badge(by), max: o.max, house: o.house, secret: key, build: files.build, log, who: async t => { const w = await accounts.who(t); return w && { id: w.id, name: w.q.name, guest: !!w.q.guest }; }, hush: p => (!p.id && !o.strangers /* tests */) || som.hush(p) /* everybody who plays has at least an account without a name: who has none has been put out, or is no player */, heard: (p, line) => { count.add('say'); if (line.w !== 'near') som.heard(p, line); guard.said(game.of(p), line.s, false, line.w === 'near'); }, stopped: (p, s, near) => guard.said(game.of(p), s, true, near), odd: (line, k, what) => guard.mark(k, { h: line.p && game.of(line.p), ip: line.ip, what }), ...o.hall }); guard.ruled = () => { hall.o.max = guard.rules.max || o.max; }; guard.ruled();
   const own = new Set(o.origins.map(s => s.trim().toLowerCase().replace(/\/+$/, '')).filter(Boolean)); let ending = false, reading = 0;
 
@@ -78,7 +80,7 @@ export async function start(o = {}) {
   let last = 0; const old = setInterval(() => accounts.sweep().catch(e => log('sweep: ' + e.message)), 6 * 36e5); old.unref(); const tell = setInterval(() => { tally.sweep(); if (hall.n !== last) log(`${last = hall.n} online`); }, 300000); tell.unref();
 
   /** everything that has begun is finished, everybody is told to come back */
-  let over = null; const stop = () => over ||= (async () => { ending = true; clearInterval(tell); clearInterval(old); await game.close(); hall.close(); const shut = new Promise(r => server.close(r)); server.closeIdleConnections?.(); const late = setTimeout(() => server.closeAllConnections?.(), o.grace); await shut; clearTimeout(late); await realm.close(); await som.close(); await guard.close(); await count.close(); await accounts.close(); log('stopped'); })();
+  let over = null; const stop = () => over ||= (async () => { ending = true; clearInterval(tell); clearInterval(old); await game.close(); hall.close(); const shut = new Promise(r => server.close(r)); server.closeIdleConnections?.(); const late = setTimeout(() => server.closeAllConnections?.(), o.grace); await shut; clearTimeout(late); await realm.close(); await som.close(); await cash.close(); await guard.close(); await count.close(); await accounts.close(); log('stopped'); })();
   return { port, server, hall, game, accounts, realm, files, count, som, guard, stop, log };
 }
 

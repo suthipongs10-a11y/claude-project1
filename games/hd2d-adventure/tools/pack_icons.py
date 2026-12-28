@@ -13,6 +13,8 @@ usage: pack_icons.py <strip of 61.png> [goods.png] [icons.png]      makes the wh
        pack_icons.py --gear <gear.pam> [souls.png]                  puts the armour, shields, cloaks, shoes, rings and oils of bake_gear.cpp behind the ores and crystals of bake_souls.py
        pack_icons.py --gods <gods.pam> <wings.pam> <godgear.pam> [souls.png]   the 22 things of the Gods at the very end of that strip: 6 hats and 6 weapons (bake_wear <dir> gods),
                                                                     6 pairs of wings (the last of wings.pam), then armour, shoes, ring and eye (bake_gear <dir> gods)
+       pack_icons.py --cash <fashion.pam> <wings.pam> <tonics.png> [souls.png]   the 16 things of the shop for diamonds, behind those of the Gods at the very end of that strip:
+                                                                    6 hats (the last of fashion.pam), 4 pairs of wings (the last but 12 of wings.pam), 6 of bake_tonics.py
 In the sheets of the hero magenta stands for the light of the element and is coloured while playing; a picture in the bag is not, so it gets its colour here."""
 import sys, os, re
 from PIL import Image
@@ -41,7 +43,7 @@ def image(f):
 def newest(d):
     """the wings and the hats of the fashion house, in the order of src/wares.js"""
     src = open(os.path.join(W, '../../src/wares.js')).read(); out = Image.new('RGBA', (40 * 30, 30)); at = 0
-    for f, want in (('wings', re.findall(r"^  (\w+)wing: wing\(", src, re.M)), ('fashion', re.findall(r"^  (\w+): chic\(", src, re.M))):
+    for f, want in (('wings', re.findall(r"^  (\w+)wing: (?:wing|dear\(wing(?=\('ปีกแสงเหนือ'))\(", src, re.M)), ('fashion', re.findall(r"^  (\w+): chic\(", src, re.M))):
         have = [n for n in (l.split()[0].removeprefix('hat_') for l in open(f'{d}/{f}.txt') if l.strip()) if n in want]; every = [l.split()[0].removeprefix('hat_') for l in open(f'{d}/{f}.txt') if l.strip()]; s = image(f'{d}/{f}.pam'); at0 = every if s.width == len(every) * 30 else have; assert len(want) == 20 and sorted(have) == sorted(want) and s.size == (len(at0) * 30, 30), (f, have, want, s.size)
         for n in want: i = at0.index(n); out.paste(s.crop((i * 30, 0, i * 30 + 30, 30)), (at, 0)); at += 30
     return out
@@ -62,14 +64,19 @@ FULL = [n * 30 for n in (ALL, ALL + LATE, ALL + LATE + 40, ALL + LATE + 40 + 75 
 icons = lambda i: arg[i] if len(arg) > i else os.path.join(W, 'icons.png')
 SOUL = 6 + len(re.findall(r'\w+: (?:arm|hat|mask|mouth|armor|shield|cape|shoes|ring)\(\{', open(os.path.join(W, '../../src/souls.js')).read()))   # in souls.png: ores and boosts, then the crystals
 sharp = lambda g: (g.putdata([(r, a, b, 255 if o > 127 else 0) for r, a, b, o in g.getdata()]), g)[1]
+CASH = 16
+if arg[0] == '--cash':
+    to = arg[4] if len(arg) > 4 else os.path.join(W, 'souls.png'); old = Image.open(to).convert('RGBA'); h, w, q = (sharp(image(f)) for f in arg[1:4]); assert h.width >= 180 and w.width >= 480 and q.width == 180, (h.size, w.size, q.size)
+    n = len(re.findall(r"^  (?!god)\w+: (?:armor|shield|cape|shoes|ring)\(", open(os.path.join(W, '../../src/gear.js')).read(), re.M)) + len(re.findall(r'\bcoat\w+:', open(os.path.join(W, '../../src/kinds.js')).read())); KEEP = SOUL + n + 22; assert old.width // 30 in (KEEP, KEEP + CASH), (old.size, KEEP)
+    s = Image.new('RGBA', ((KEEP + CASH) * 30, 30)); s.paste(old.crop((0, 0, KEEP * 30, 30)), (0, 0)); s.paste(h.crop((h.width - 180, 0, h.width, 30)), (KEEP * 30, 0)); s.paste(w.crop((w.width - 480, 0, w.width - 360, 30)), ((KEEP + 6) * 30, 0)); s.paste(q, ((KEEP + 10) * 30, 0)); s.save(to, optimize=True); print(s.size); sys.exit()
 if arg[0] == '--gods':
     to = arg[4] if len(arg) > 4 else os.path.join(W, 'souls.png'); old = Image.open(to).convert('RGBA'); a, w, g = (sharp(image(f)) for f in arg[1:4]); KEEP = SOUL + len(re.findall(r"^  (?!god)\w+: (?:armor|shield|cape|shoes|ring)\(", open(os.path.join(W, '../../src/gear.js')).read(), re.M)) + len(re.findall(r'\bcoat\w+:', open(os.path.join(W, '../../src/kinds.js')).read()))
-    assert a.width == 12 * 30 and g.width == 4 * 30 and w.width >= 180 and old.width // 30 in (KEEP, KEEP + 22), (a.size, w.size, g.size, old.size, KEEP, 'a crystal is missing? bake_souls.py --add'); lit(a, {6: (255, 196, 96), 7: (124, 206, 255), 8: (128, 255, 170), 9: (255, 240, 176), 10: (160, 112, 255), 11: (255, 140, 52)})
-    s = Image.new('RGBA', ((KEEP + 22) * 30, 30)); s.paste(old.crop((0, 0, KEEP * 30, 30)), (0, 0)); s.paste(a, (KEEP * 30, 0)); s.paste(w.crop((w.width - 180, 0, w.width, 30)), ((KEEP + 12) * 30, 0)); s.paste(g, ((KEEP + 18) * 30, 0)); s.save(to, optimize=True); print(s.size); sys.exit()
+    assert a.width == 12 * 30 and g.width == 4 * 30 and w.width >= 180 and old.width // 30 in (KEEP, KEEP + 22, KEEP + 22 + CASH), (a.size, w.size, g.size, old.size, KEEP, 'a crystal is missing? bake_souls.py --add'); lit(a, {6: (255, 196, 96), 7: (124, 206, 255), 8: (128, 255, 170), 9: (255, 240, 176), 10: (160, 112, 255), 11: (255, 140, 52)})
+    rest = old.crop(((KEEP + 22) * 30, 0, max(old.width, (KEEP + 22) * 30), 30)); s = Image.new('RGBA', ((KEEP + 22) * 30 + rest.width, 30)); s.paste(rest, ((KEEP + 22) * 30, 0)) if rest.width else 0; s.paste(old.crop((0, 0, KEEP * 30, 30)), (0, 0)); s.paste(a, (KEEP * 30, 0)); s.paste(w.crop((w.width - 180, 0, w.width, 30)), ((KEEP + 12) * 30, 0)); s.paste(g, ((KEEP + 18) * 30, 0)); s.save(to, optimize=True); print(s.size); sys.exit()
 if arg[0] == '--gear':
     to = arg[2] if len(arg) > 2 else os.path.join(W, 'souls.png'); old = Image.open(to).convert('RGBA'); g = image(arg[1]); n = g.width // 30; src = lambda f: open(os.path.join(W, '../../src', f)).read()
     want = len(re.findall(r"^  (?!god)\w+: (?:armor|shield|cape|shoes|ring)\(", src('gear.js'), re.M)) + len(re.findall(r'\bcoat\w+:', src('kinds.js'))); KEEP = SOUL; tail = old.crop((min(old.width, (KEEP + n) * 30), 0, old.width, 30))   # what the Gods have stays behind it
-    assert n == want, (n, want); assert old.width >= KEEP * 30 and (tail.width in (0, 660)), (old.size, KEEP, 'a crystal is missing? bake_souls.py --add')
+    assert n == want, (n, want); assert old.width >= KEEP * 30 and (tail.width in (0, 660, 660 + CASH * 30)), (old.size, KEEP, 'a crystal is missing? bake_souls.py --add')
     sharp(g); s = Image.new('RGBA', ((KEEP + n) * 30 + tail.width, 30)); s.paste(tail, ((KEEP + n) * 30, 0)) if tail.width else 0; s.paste(old.crop((0, 0, KEEP * 30, 30)), (0, 0)); s.paste(g, (KEEP * 30, 0)); s.save(to, optimize=True); print(s.size); sys.exit()
 if arg[0] == '--ways':
     import argparse; a = argparse.ArgumentParser(); a.add_argument('--ways', nargs='+'); a.add_argument('--legend'); a.add_argument('--to', default=os.path.join(W, 'icons.png')); a = a.parse_args(arg); KEEP = ALL + LATE + 40; old = image(a.to); assert old.width >= KEEP * 30, old.size
