@@ -16,7 +16,7 @@ export class Link {
   get at() { const { land, x, z } = this.o.world; return [land, Math.round(x * 100) / 100, Math.round(z * 100) / 100]; }
 
   // ---- beginning and end
-  /** begins to play. neu = { name, sex, over: id of the one it replaces }. Resolves with the save of the server, or { none }, { has: another one is there }, null = no line */
+  /** begins to play. neu = { name, sex, over: id of the one it replaces }. Resolves with the save of the server, or { none }, { has: another one is there }, { shut: why nobody may play now }, null = no line */
   start(neu) { clearTimeout(this.goT); this.on = false; this.forget(); this.k = null; this.box = []; this.early = []; this.holds = 0; this.neu = neu || null; this.goAt = Date.now(); return new Promise(ok => { this.going = ok; this.goT = setTimeout(() => this.finish(null), 12000); this.net.start(); if (!this.net.up && !this.net.ws) this.net.retry(0); /* it waits longer and longer between two tries: whoever presses play does not */ this.go(); }); }
   finish(q) { const f = this.going; this.going = null; clearTimeout(this.goT); f?.(q); }
   go() { if (!this.k && Date.now() - this.goAt > 15000) return this.finish(null); /* a computer that slept in between: nobody waits for this any more, and he may be played somewhere else by now */ this.net.out({ t: 'go', ...(this.k ? { k: this.k, ops: this.ops.map(([i, n, v, , at]) => [i, n, v, at]), m: this.at } : {}), ...(!this.k && this.neu ? { new: this.neu } : {}) }); }
@@ -39,7 +39,7 @@ export class Link {
 
   // ---- hearing
   hear(q) {
-    if (q.t === 'hero') return this.hero(q); if (q.t === 'none') return this.going ? this.finish({ none: true }) : this.on && this.lose('none'); if (q.t === 'has') return this.finish({ has: q.q }); if (q.t === 'moved') return this.on && this.lose('moved'); if (!this.on) return;
+    if (q.t === 'hero') return this.hero(q); if (q.t === 'none') return this.going ? this.finish({ none: true }) : this.on && this.lose('none'); if (q.t === 'has') return this.finish({ has: q.q }); if (q.t === 'moved') return this.on && this.lose('moved'); /* closed for a while: nobody may play now, and why */ if (q.t === 'shut') { const why = typeof q.why === 'string' && q.why || 'เซิร์ฟเวอร์ปิดปรับปรุงอยู่'; return this.going ? this.finish({ shut: why }) : this.on && this.lose(why); } if (!this.on) return;
     if (q.t === 'pull') return this.o.pull(q.l, q.m[0], q.m[1]); if (q.t === 'r' || q.t === 'd') { this.box.push(q); q.at = performance.now(); if (q.t === 'r') { const j = this.ops.findIndex(o => o[0] === q.i); if (j >= 0) { q.op = this.ops[j]; this.ops.splice(j, 1); if (this.holds && q.op[3]) { /* a scene waits for the answer itself; what it changes is seen when the scene is over */ q.said = true; q.op[3](q.r); } } } return this.settle(); } this.subs.get(q.t)?.(q); }
   lose(why) { this.on = this.net.eager = false; this.forget(); this.o.halt(why); }
   hero(q) {

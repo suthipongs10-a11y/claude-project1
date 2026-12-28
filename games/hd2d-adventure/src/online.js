@@ -127,8 +127,8 @@ const turn = (token, name) => { my.token = token; account.name = name; my.stored
 const enter = (r, left) => { if (!r.ok) return { ok: false, code: r.code, why: r.why }; write('guest', left); turn(r.token, r.name); tell('in'); return { ok: true, name: r.name }; };
 /** the key does not open any more, or is given back. Whoever played here without an account before is there again */
 const exit = () => { if (!account.name && !my.token) return; const q = my.queue; my.queue = null; clearTimeout(my.timer); my.timer = 0; q?.done.forEach(f => f({ ok: false, why: OUT })); const back = account.name ? read('guest') : null; write('guest', null); turn(back, null); tell('out'); };
-/** whoever plays without an account is known to the server by this browser alone. true = there is a token */
-export const guest = async () => { if (my.token) return true; const r = await ask('POST', 'guest', {}, { token: '' }); if (!r.ok) return false; turn(r.token, null); return true; };
+/** whoever plays without an account is known to the server by this browser alone. '' = there is a token, otherwise why not */
+export const guest = async () => { if (my.token) return ''; const r = await ask('POST', 'guest', {}, { token: '' }); if (!r.ok) return r.why || NET; turn(r.token, null); return ''; };
 /** a new account. Whoever plays here as a guest goes into it with all he has, and his old key opens nothing any more */
 export const join = async (name, pass) => enter(await ask('POST', 'join', { name, pass }, { token: account.name ? '' : undefined }), null);
 /** an account there is already. A guest of this browser is not touched by that: he waits */

@@ -66,7 +66,7 @@ game() {
   # a lock that is still there: an earlier run was killed in the middle. Then the folder is made anew
   if [ -z "$(find $repo/.git -name '*.lock' 2>/dev/null)" ] && git -C $repo rev-parse -q --verify HEAD >/dev/null 2>&1; then git -C $repo remote set-url origin "$REPO"; else [ ! -e $repo ] || mv $repo $TMP/repo; git init -q $repo; git -C $repo remote add origin "$REPO"; git -C $repo config remote.origin.promisor true; git -C $repo config remote.origin.partialclonefilter blob:none; git -C $repo sparse-checkout init --cone; fi
   git -C $repo sparse-checkout set "$SUB"; git -C $repo fetch -q --depth 1 --filter=blob:none origin "refs/heads/$BRANCH" || git -C $repo fetch -q --depth 1 origin "refs/heads/$BRANCH"; git -C $repo checkout -q -f --detach FETCH_HEAD; COMMIT=$(git -C $repo rev-parse --short=10 HEAD)
-  for f in index.html src/main.js server/server.mjs server/install.sh server/phasai; do [ -f "$repo/$SUB/$f" ] || die "ในสาขา $BRANCH ไม่มีไฟล์ $SUB/$f" 'ตรวจค่า PHASAI_BRANCH หรือรอให้ผู้พัฒนาอัปโหลดให้ครบแล้วลองใหม่'; done; fine "รุ่น $COMMIT ($(git -C $repo log -1 --format=%cd --date=format:'%Y-%m-%d %H:%M'))"; }
+  for f in index.html somsee.html src/main.js server/server.mjs server/install.sh server/phasai; do [ -f "$repo/$SUB/$f" ] || die "ในสาขา $BRANCH ไม่มีไฟล์ $SUB/$f" 'ตรวจค่า PHASAI_BRANCH หรือรอให้ผู้พัฒนาอัปโหลดให้ครบแล้วลองใหม่'; done; fine "รุ่น $COMMIT ($(git -C $repo log -1 --format=%cd --date=format:'%Y-%m-%d %H:%M'))"; }
 
 # our own Node: whatever is installed on the machine is left alone
 own_node() {
@@ -101,7 +101,7 @@ alive() { systemctl is-active -q "$1" 2>/dev/null; }
 put() { local new old=''; new=$(cat; printf .); if [ -f "$1" ]; then old=$(cat "$1"; printf .); fi; [ "$new" != "$old" ] || return 1; printf %s "${new%.}" >"$1.new"; chmod "${2:-644}" "$1.new"; mv -f "$1.new" "$1"; }
 keep_env() { grep -q "^$1=" $ETC/phasai.env 2>/dev/null || printf '%s=%s\n' "$1" "$2" >>$ETC/phasai.env; }
 release() { # a copy of its own for each version: the running one is not touched, and going back is one link
-  local f; if [ ! -f "$OPT/game-$COMMIT/.version" ]; then mkdir -p $TMP/game; for f in index.html src assets vendor server; do cp -R "$OPT/repo/$SUB/$f" $TMP/game/; done; printf 'VERSION=%s\n' "$COMMIT" >$TMP/game/.version; chmod -R u=rwX,go=rX $TMP/game; away "$OPT/game-$COMMIT"; mv -T $TMP/game "$OPT/game-$COMMIT"; fi; point game "game-$COMMIT"; }
+  local f; if [ ! -f "$OPT/game-$COMMIT/.version" ]; then mkdir -p $TMP/game; for f in index.html somsee.html src assets vendor server; do cp -R "$OPT/repo/$SUB/$f" $TMP/game/; done; printf 'VERSION=%s\n' "$COMMIT" >$TMP/game/.version; chmod -R u=rwX,go=rX $TMP/game; away "$OPT/game-$COMMIT"; mv -T $TMP/game "$OPT/game-$COMMIT"; fi; point game "game-$COMMIT"; }
 
 service() {
   step 'ตั้งค่าเกมให้เปิดเองเสมอ'; local mem max prev d; if [ ! -f $ETC/phasai.env ]; then printf '# settings of the game server; after a change:  phasai restart\n' >$ETC/phasai.env; fi
@@ -159,7 +159,7 @@ ExecStart=/usr/local/bin/phasai backup
 UMask=0077
 NoNewPrivileges=yes
 ProtectSystem=strict
-ReadWritePaths=$BACK
+ReadWritePaths=$BACK $DATA
 ProtectHome=yes
 PrivateTmp=yes
 UNIT

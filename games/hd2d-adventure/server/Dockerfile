@@ -2,7 +2,7 @@
 # Alone it speaks plain http on 8080; compose.yaml puts https in front of it.
 FROM node:22-alpine
 WORKDIR /game
-COPY index.html ./
+COPY index.html somsee.html ./
 COPY src ./src
 COPY assets ./assets
 COPY vendor ./vendor

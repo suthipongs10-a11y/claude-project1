@@ -1,0 +1,29 @@
+// What the tests of the owner's page and of the watch have in common: a server of their own, somebody who asks, and a page that plays.
+import net from 'node:net';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import http from 'node:http';
+import crypto from 'node:crypto';
+import { spawn, execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { fresh } from '../src/items.js';
+
+export const HERE = path.dirname(fileURLToPath(import.meta.url)), TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'somsee-test-')), T0 = Date.now(), z = ms => new Promise(r => setTimeout(r, ms));
+let n = 0, bad = 0; export const ok = (c, s) => { n++; if (!c) { bad++; console.log('FAIL', s); } return c; }, eq = (a, b, s) => ok(JSON.stringify(a) === JSON.stringify(b), `${s}: ${JSON.stringify(a)?.slice(0, 400)} != ${JSON.stringify(b)?.slice(0, 400)}`);
+export const part = async (s, f) => { const t = Date.now(), b = bad; try { await f(); } catch (e) { ok(false, `${s}: ${e.stack}`); } console.log(bad === b ? 'ok  ' : 'BAD ', s, `${Date.now() - t} ms`); }, until = async (f, ms = 4000) => { const e = Date.now() + ms; for (; ;) { const v = await f(); if (v) return v; if (Date.now() > e) return null; await z(15); } };
+const live = []; export async function run(data, tune = {}, env = {}) { const p = spawn(process.execPath, [path.join(HERE, 'server.mjs')], { env: { PATH: process.env.PATH, PORT: 0, DATA: data, ...env, PHASAI_TUNE: JSON.stringify({ count: { fast: 1 }, game: { open: true }, accounts: { k: 40 }, ...tune }) } }), s = { p, data, out: '' }; live.push(s); p.stdout.on('data', d => s.out += d); p.stderr.on('data', d => s.out += d); p.on('exit', (c, g) => { s.code = c ?? g; }); await until(() => (s.port = +/on http:\/\/[^ ]*:(\d+) /.exec(s.out)?.[1]) || s.code !== undefined, 8000); if (!s.port) throw new Error('did not start: ' + s.out); s.end = async g => { p.kill(g || 'SIGTERM'); await until(() => s.code !== undefined, 12000); return s.code; }; return s; }
+export const cli = (data, ...a) => execFileSync(process.execPath, [path.join(HERE, 'admin.mjs'), ...a], { env: { PATH: process.env.PATH, DATA: data } }).toString().trim();
+export const ask = (s, method, url, o = {}) => new Promise((ok, no) => { const q = http.request({ host: '127.0.0.1', port: s.port, method, path: url, headers: { ...(o.body !== undefined && { 'Content-Type': 'application/json' }), ...(o.ip && { 'X-Forwarded-For': o.ip }), ...o.headers }, agent: false }, r => { const L = []; r.on('data', d => L.push(d)); r.on('end', () => { const text = Buffer.concat(L).toString(); let json = null; try { json = JSON.parse(text); } catch { /* text */ } ok({ code: r.statusCode, h: r.headers, text, json }); }); r.on('error', no); }); q.on('error', no); if (o.body !== undefined) q.write(typeof o.body === 'string' ? o.body : JSON.stringify(o.body)); q.end(); });
+const mask = b => { b = Buffer.from(b); const n = b.length, h = n > 125 ? [129, 254, n >> 8, n & 255] : [129, 128 | n], k = crypto.randomBytes(4); for (let i = 0; i < n; i++) b[i] ^= k[i & 3]; return Buffer.concat([Buffer.from(h), k, b]); };
+/** a page of the game, with just what is needed here */
+export class Page {
+  constructor(s, ip = '') { Object.assign(this, { got: [], buf: Buffer.alloc(0), open: false, shut: false, i: 0 }); const c = this.c = net.connect(s.port, '127.0.0.1'), host = `127.0.0.1:${s.port}`; c.write(`GET /ws HTTP/1.1\r\nHost: ${host}\r\nConnection: Upgrade\r\nUpgrade: websocket\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Key: ${crypto.randomBytes(16).toString('base64')}\r\nOrigin: http://${host}\r\n${ip ? `X-Forwarded-For: ${ip}\r\n` : ''}\r\n`); let head = ''; c.on('error', () => { }); c.on('close', () => { this.shut = true; }); c.on('data', d => { if (!this.open) { head += d.toString('latin1'); const i = head.indexOf('\r\n\r\n'); if (i < 0) return; if (!head.startsWith('HTTP/1.1 101')) return c.destroy(); this.open = true; d = Buffer.from(head.slice(i + 4), 'latin1'); } this.buf = Buffer.concat([this.buf, d]); for (; ;) { const b = this.buf; if (b.length < 2) return; let l = b[1] & 127, h = 2; if (l === 126) { if (b.length < 4) return; l = b.readUInt16BE(2); h = 4; } else if (l === 127) { if (b.length < 10) return; l = Number(b.readBigUInt64BE(2)); h = 10; } if (b.length < h + l) return; const p = b.subarray(h, h + l); if ((b[0] & 15) === 1) this.got.push(JSON.parse(p)); else if ((b[0] & 15) === 8) this.code = p.readUInt16BE(0); this.buf = b.subarray(h + l); } }); }
+  send(q) { if (!this.shut) this.c.write(mask(typeof q === 'string' ? q : JSON.stringify(q))); return this; } wait(t, f = () => true, ms = 4000) { return until(() => this.got.find(q => q.t === t && f(q)), ms); }
+  async hi(token) { await until(() => this.open); this.send({ t: 'hi', v: 1, token, p: { v: 1 } }); await this.wait('hi'); return this; }
+  async play(more = {}) { this.got = []; this.send({ t: 'go', ...more }); const h = await until(() => this.got.find(q => q.t === 'hero' || q.t === 'none' || q.t === 'shut')); if (h?.t === 'hero') { this.i = h.i; this.k = h.k; this.q = h.q; } return h; }
+  async act(a, ...v) { const i = ++this.i; this.send({ t: 'a', i, a, v }); return (await this.wait('r', q => q.i === i, 6000))?.r; } post(o) { return this.act('post', o); } cut() { this.c.destroy(); } }
+export const seed = (name, lv = 40, more = {}) => ({ l: [lv, 0], r: 'home', p: [0, 0, 0], t: { ...fresh(name, 'm'), gold: 1000, bag: { iron: 5, berry: 20 }, ...more } });
+
+/** the end: nothing of ours stays behind, and the word whether all was well */
+export function finish() { for (const s of live) if (s.code === undefined) s.p.kill('SIGKILL'); fs.rmSync(TMP, { recursive: true, force: true }); console.log(bad ? `${bad} of ${n} BAD` : `all ${n} checks ok`, `${((Date.now() - T0) / 1000).toFixed(0)} s`); process.exit(bad ? 1 : 0); }

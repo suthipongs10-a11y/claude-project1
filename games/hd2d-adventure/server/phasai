@@ -25,18 +25,32 @@ backup() {
   # the saves of the players need room, too: on a small disk rather fewer old backups than a full one (never while restoring: it may be the one that is wanted)
   while [ "$KEEP" -lt 1000 ] && [ "$(df -Pm $BACK | awk 'NR==2{print $4}')" -lt $((${n:-0} + 256)) ] && [ "$(newest | wc -l)" -gt 3 ]; do rm -f "/var/backups/phasai/$(newest | tail -n 1)"; done
   tar -czf "$BACK/.new" --exclude='*.tmp' -C /var/lib phasai 2>/dev/null || code=$?; [ $code -le 1 ] || { rm -f /var/backups/phasai/.new; die 'เขียนไฟล์สำรองไม่ได้' 'ดิสก์อาจเต็ม ตรวจด้วย  df -h'; }; tar -tzf "$BACK/.new" >/dev/null || die 'ไฟล์สำรองเสีย ลองใหม่อีกครั้ง'
-  mv -f "$BACK/.new" "$BACK/$f"; newest | tail -n +$((KEEP + 1)) | while read -r n; do rm -f "/var/backups/phasai/$n"; done; printf 'สำรองแล้ว %s/%s (%s)\n' "$BACK" "$f" "$(du -h "$BACK/$f" | cut -f1)"; }
+  mv -f "$BACK/.new" "$BACK/$f"; newest | tail -n +$((KEEP + 1)) | while read -r n; do rm -f "/var/backups/phasai/$n"; done
+  # the page of the owner shows when that was. Written as the user of the game: this folder is his, and root follows no link of his
+  printf '%s %s %s\n' "$f" "$(stat -c %s "$BACK/$f")" "$(date +%s)" | timeout 10 runuser -u phasai -- tee $DATA/last-backup >/dev/null 2>&1 || true
+  printf 'สำรองแล้ว %s/%s (%s)\n' "$BACK" "$f" "$(du -h "$BACK/$f" | cut -f1)"; }
 restore() {
   local f="${1:-}" side names kinds; if [ -z "$f" ]; then printf 'ใช้แบบนี้  phasai restore <ไฟล์>  ไฟล์ที่มี\n'; newest | sed 's/^/  /'; return 1; fi; [ -f "$f" ] || f="$BACK/$f"; [ -f "$f" ] || die "ไม่พบไฟล์ $1" 'ดูรายชื่อไฟล์ด้วย  phasai restore'
   # only folders and plain files below phasai/: a file from somewhere else must not write anywhere else
   # (lists in variables: grep -q at the end of a pipe stops reading early, and pipefail would take that for a failure)
   names=$(tar -tzf "$f" 2>/dev/null) && kinds=$(tar -tvzf "$f" 2>/dev/null) || die 'ไฟล์นี้เปิดไม่ได้หรือเสีย'; if grep -Evq '^phasai(/|$)' <<<"$names" || grep -Eq '(^|/)\.\.(/|$)' <<<"$names" || grep -vq '^[-d]' <<<"$kinds" || ! grep -q '^phasai/accounts/' <<<"$names"; then die 'ไฟล์นี้ไม่ใช่ไฟล์สำรองของเกม'; fi
-  sure "จะเอาข้อมูลจาก $(basename "$f") มาแทนข้อมูลปัจจุบัน ผู้เล่นทุกคน กิลด์ และตลาดกลางจะกลับไป ณ ตอนนั้น คนที่เล่นอยู่จะหลุดครู่หนึ่งแล้วเล่นต่อจากข้อมูลที่กู้มา (ข้อมูลปัจจุบันจะถูกสำรองไว้ก่อน)"; if [ -d $DATA/accounts ]; then KEEP=1000 backup; fi; side="/var/lib/phasai-old-$(date +%Y%m%d-%H%M%S)"; mkdir -m 700 "$side" "$side/new"; tar -xzf "$f" -C "$side/new" --no-same-owner --no-same-permissions; systemctl stop phasai.service; mv -T $DATA "$side/data"; mv -T "$side/new/phasai" $DATA; rmdir "$side/new"; chown -R phasai:phasai $DATA; chmod 750 $DATA; chmod 700 $DATA/accounts
+  sure "จะเอาข้อมูลจาก $(basename "$f") มาแทนข้อมูลปัจจุบัน ผู้เล่นทุกคน กิลด์ และตลาดกลางจะกลับไป ณ ตอนนั้น คนที่เล่นอยู่จะหลุดครู่หนึ่งแล้วเล่นต่อจากข้อมูลที่กู้มา (ข้อมูลปัจจุบันจะถูกสำรองไว้ก่อน)"; if [ -d $DATA/accounts ]; then KEEP=1000 backup; fi; side="/var/lib/phasai-old-$(date +%Y%m%d-%H%M%S)"; mkdir -m 700 "$side" "$side/new"; tar -xzf "$f" -C "$side/new" --no-same-owner --no-same-permissions; systemctl stop phasai.service; mv -T $DATA "$side/data"; mv -T "$side/new/phasai" $DATA; rmdir "$side/new"
+  # the key of the page somsee.html and the addresses that are shut out are those of today: an old key may have been changed because somebody else knew it
+  for f in somsee-key.json guard.json; do rm -f "$DATA/$f"; if [ -f "$side/data/$f" ] && [ ! -L "$side/data/$f" ]; then cp -P "$side/data/$f" "$DATA/$f"; chmod 600 "$DATA/$f"; fi; done
+  chown -R phasai:phasai $DATA; chmod 750 $DATA; chmod 700 $DATA/accounts
   if command -v restorecon >/dev/null; then restorecon -R $DATA || true; fi; systemctl start phasai.service; awake || die 'เกมไม่ตอบหลังกู้ข้อมูล' "ข้อมูลก่อนกู้อยู่ที่ $side/data" 'ดูสาเหตุ:  phasai logs'; printf 'กู้ข้อมูลเรียบร้อย ข้อมูลก่อนกู้อยู่ที่ %s/data (มั่นใจแล้วลบทิ้งได้)\n' "$side"; }
 
 # the server reads and writes accounts all the time: for a change by hand it stands still for a second, and the players come back by themselves
 admin() { runuser -u phasai -- env DATA=$DATA $OPT/node/bin/node $OPT/game/server/admin.mjs "$@"; }
 still() { local code=0; admin saves "$2" >/dev/null; systemctl stop phasai.service; admin "$@" || code=$?; systemctl start phasai.service; awake || die 'เกมไม่ตอบ' 'ดูสาเหตุ:  phasai logs'; return $code; }
+
+# the key to the page of the owner. The game goes on meanwhile: it looks at the file each time
+somsee() {
+  local d k; d=$(conf DOMAIN); case "${1:-}" in
+    off) admin somsee off ;;
+    '') if [ -e $DATA/somsee-key.json ]; then sure "$(admin somsee) สร้างใหม่แล้วกุญแจเดิมกับทุกเครื่องที่เข้าไว้จะใช้ไม่ได้"; fi; k=$(admin somsee new); [ "${#k}" = 19 ] || die 'สร้างกุญแจไม่ได้' 'ดูว่าดิสก์เต็มหรือไม่ด้วย  df -h'
+      printf 'เปิดหน้านี้       https://%s/somsee.html\nกุญแจของคุณ     %s\n\nเก็บกุญแจไว้ให้ดีและอย่าส่งให้ใคร ใครมีกุญแจนี้ดูแลเซิร์ฟเวอร์ได้ทั้งหมด กุญแจแสดงครั้งเดียว\nลืมหรือหลุดไป สั่ง  phasai somsee  อีกครั้งเพื่อสร้างใหม่  ปิดหน้านี้ไปเลยด้วย  phasai somsee off\n' "$d" "$k" ;;
+    *) die "ไม่รู้จัก $1" 'ใช้  phasai somsee  หรือ  phasai somsee off' ;; esac; }
 
 # ---- the machine looks by itself whether there is a newer version. It asks GitHub; nobody needs to get into the machine for it
 alone() { exec 9>/run/phasai-update.lock; flock -w "$1" 9 || die 'มีการอัปเดตอื่นทำงานอยู่' 'รอสักครู่แล้วลองใหม่'; } # two updates at once would clear away each other's files
@@ -85,6 +99,7 @@ phasai backup            สำรองข้อมูลผู้เล่น�
 phasai restore <ไฟล์>     กู้ข้อมูลทั้งหมดจากไฟล์สำรอง (ไม่ใส่ไฟล์ = ดูรายชื่อ)
 phasai accounts          รายชื่อบัญชีทั้งหมด
 phasai password <ชื่อ>    ตั้งรหัสผ่านใหม่ให้คนที่ลืม
+phasai somsee [off]      สร้างกุญแจเข้าหน้าดูแลเซิร์ฟเวอร์ somsee.html หรือปิดหน้านั้น
 phasai saves <ชื่อ> [เลข]  ดูเซฟย้อนหลังของบัญชีหนึ่ง หรือกู้เซฟเลขนั้น
 phasai uninstall         ถอนเกมออก (ถามก่อน และเก็บข้อมูลผู้เล่นไว้)
 TXT
@@ -100,6 +115,7 @@ case "${1:-help}" in
   accounts) root "$@"; admin list ;;
   password) root "$@"; [ -n "${2:-}" ] || die 'ใส่ชื่อบัญชีด้วย' 'เช่น  phasai password somchai'; still pass "$2" ;;
   saves) root "$@"; [ -n "${2:-}" ] || die 'ใส่ชื่อบัญชีด้วย' 'เช่น  phasai saves somchai'; if [ -z "${3:-}" ]; then admin saves "$2"; else still saves "$2" "$3"; fi ;;
+  somsee) root "$@"; somsee "${2:-}" ;;
   uninstall) root "$@"; sure "จะถอนตัวเกมออกจากเครื่องนี้ ข้อมูลผู้เล่นใน $DATA และไฟล์สำรองใน $BACK จะยังอยู่"; if [ -d $DATA/accounts ]; then backup; fi; auto_off; systemctl disable -q --now phasai-backup.timer phasai.service || true; systemctl disable -q --now phasai-web.service 2>/dev/null || true; rm -f /etc/systemd/system/phasai.service /etc/systemd/system/phasai-web.service /etc/systemd/system/phasai-backup.service /etc/systemd/system/phasai-backup.timer; systemctl daemon-reload; rm -rf /opt/phasai /etc/phasai /var/lib/phasai-web; printf 'ถอนแล้ว ข้อมูลยังอยู่ที่ %s และ %s\nติดตั้งใหม่เมื่อไรก็ใช้ข้อมูลเดิมต่อได้เลย\n' $DATA $BACK; rm -f /usr/local/bin/phasai; exit 0 ;;
   help | -h | --help) help ;;
   *) help; die "ไม่มีคำสั่ง $1" ;;

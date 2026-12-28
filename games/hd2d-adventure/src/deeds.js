@@ -41,16 +41,20 @@ export const fair = (t, life = 1) => (0.2 + t / 10) * life;
 export function present(lv, rnd = Math.random) { const L = lv < 20 ? [['ore', 4], ['honey', 2]] : [['core', 1 + Math.floor(lv / 30)], ['ore', 4 + Math.floor(lv / 20)]]; L.push(lv < 18 ? ['bronze', 5] : lv < 40 ? ['lunar', 3] : ['stellar', 2]); if (rnd() < 0.06 + lv / 1500) L.push(['sunlamp', 1]); return L; }
 
 // ---- What everybody in the game hears of. Rules only, no picture: herald.js shows it. A page never sends a sentence, only what happened and to which
-// thing or creature, and every page makes the words itself: so nobody can put anything of his own into them.
+// thing or creature, and every page makes the words itself: so nobody can put anything of his own into them. Only 'say' carries a sentence: it is the
+// word of the people who run the game. The server lets no page send it, and herald.js believes it only when it comes from no page.
 /** the last step of the anvil */
 export const PEAK = 10;
+/** so many letters an announcement may have */
+export const SAID = 160;
 const own = k => typeof k === 'string' && k.length < 40 && Object.hasOwn(BEASTS, k), of = {
   soul: k => own(k) && valid(soul(k)) && [['', ' ได้รับ '], ['it', soul(k)], ['', ` 1 ea อัตราดรอป ${+(SOUL_RATE * 100).toFixed(3)}%`]],
   plus: k => { if (typeof k !== 'string' || k.length > 60 || !valid(k) || !item(k).slot || split(k)[2] !== PEAK) return null; const g = split(k)[1]; return [['', ' ตีบวกสำเร็จ '], ['it', k], ['', g && graded(split(k)[0]) ? ` ระดับ${GRADES[g].name}` : ''], ['', handOf(k) ? ' ' + handOf(k)[0] : '']]; },
   god: j => isJob(j) && [['', ' ก้าวข้ามขีดจำกัด กลายเป็นระดับ God '], ['foe', JOBS[j].god]],
   woke: k => own(k) && !!BEASTS[k].boss && [['', ' ปลุก'], ['foe', BEASTS[k].name], ['', ' ให้ตื่นแล้ว']],
-  mvp: k => own(k) && !!BEASTS[k].boss && [['', ' กำจัดบอส'], ['foe', BEASTS[k].name], ['', ' ได้เป็น MVP']] };
+  mvp: k => own(k) && !!BEASTS[k].boss && [['', ' กำจัดบอส'], ['foe', BEASTS[k].name], ['', ' ได้เป็น MVP']],
+  say: s => typeof s === 'string' && s.length <= 2 * SAID && !!s.trim() && [...s].length <= SAID && [['', s.trim()]] };
 /** what comes after the name: [[kind, text or key], ...], '' = words, it = a thing, foe = the name of a boss. null = no such news */
 export const parts = (k, v) => { const L = typeof k === 'string' && Object.hasOwn(of, k) && of[k](v); return L ? L.filter(p => p[1]) : null; };
-/** the same in one line */
-export const words = (n, k, v) => { const L = parts(k, v); return L ? n + L.map(([t, s]) => t === 'it' ? label(s) : s).join('') : ''; };
+/** the same in one line. An announcement is nobody's deed: no name before it */
+export const words = (n, k, v) => { const L = parts(k, v); return L ? (k === 'say' ? '' : n) + L.map(([t, s]) => t === 'it' ? label(s) : s).join('') : ''; };
