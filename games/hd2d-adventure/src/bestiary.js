@@ -67,11 +67,14 @@ for (const k in BEASTS) { const B = BEASTS[k]; B.drops = B.drops.map(([q, p, sur
 for (const k in BEASTS) { const { lv, boss, mini, drops } = BEASTS[k], main = lv < 18 ? 'bronze' : lv < 36 ? 'lunar' : 'stellar';
   if (boss) drops.push([main, 1, 0, 5], ['aegis', 1, 0, 3], ['dragonite', 0.3]); else if (mini) drops.push([main, 1, 0, 3], ['aegis', 1, 0, 2], ['dragonite', 0.12]); else { if (lv < 18) drops.push(['bronze', 0.1]); if (lv >= 12 && lv < 40) drops.push(['lunar', 0.06]); if (lv >= 36) drops.push(['stellar', 0.035]); if (lv >= 5) drops.push(['aegis', 0.02]); }
   if (boss ? lv >= 40 : mini && lv >= 60) drops.push(['divinite', boss ? 0.07 : 0.025]); }
+/** all of the above falls half as often, and it takes twice as many misses until a thing is sure. A pile that always falls stays sure and is half as large. The soul crystals come after this: their rate is fixed */
+export const LEAN = 0.5; const lean = ([q, p, sure = 0, n = 1]) => p >= 1 && n > 1 ? [q, p, sure, Math.ceil(n * LEAN)] : [q, Math.round(p * LEAN * 1e6) / 1e6, Math.ceil(sure / LEAN), n];
+for (const k in BEASTS) BEASTS[k].drops = BEASTS[k].drops.map(lean);
 /** and every one of them its own soul crystal, all but never */
 for (const k in BEASTS) { const { lv, name, boss, mini } = BEASTS[k], id = soul(k); BEASTS[k].drops.push([id, SOUL_RATE]); Object.assign(ITEMS[id], { name: 'ผลึกวิญญาณ' + name, tag: name, great: boss ? 2 : mini ? 1 : 0, from: `${name} เลเวล ${lv} โอกาส ${+(SOUL_RATE * 100).toFixed(3)}% ต่อตัว`, worth: Math.round((20000 + lv * 1200) * (boss ? 5 : mini ? 3 : 1)) }); }
-/** how often a creature drops its own lure: 7 in a hundred for the smallest, 4 for the strongest */
+/** how often a creature drops its own lure, before LEAN: 7 in a hundred for the smallest, 4 for the strongest */
 function lureRate(lv) { return Math.round((0.071 - 0.0007 * lv) * 1000) / 1000; }
-export const BEAST = Object.keys(BEASTS), REST = [['ore', 0.28], ['berry', 0.12], ['honey', 0.08]], LAIR = [['ore', 1, 0, 8], ['honey', 1, 0, 2], ['core', 1]];
+export const BEAST = Object.keys(BEASTS), REST = [['ore', 0.28], ['berry', 0.12], ['honey', 0.08]].map(lean), LAIR = [['ore', 1, 0, 8], ['honey', 1, 0, 2], ['core', 1]].map(lean);
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 export const dropsOf = (kind, boss) => own(BEASTS, kind) ? BEASTS[kind].drops : boss ? LAIR : REST;
 

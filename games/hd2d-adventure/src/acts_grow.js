@@ -7,7 +7,7 @@
 //   chest()  gem(number)  self()  lend(on)  auto(on)                                     the chest of a land, its crystals, a priest who calls himself back, strength on loan
 import { add, STORIES, RISES, own, int } from './acts.js';
 import { item, base, choose, rise, armed, winged, best } from './items.js';
-import { JOBS, KEYS, FIRST, tree, rank, learn, spread, forget, setKey, layKeys, ready, climb } from './jobs.js';
+import { JOBS, KEYS, FIRST, tree, rank, learn, spread, forget, setKey, layKeys, ready } from './jobs.js';
 import { WAYS } from './ways.js';
 import { ATTR, raise, attrReset, attrSpread } from './attr.js';
 import { TALES, DONE, REFILL, isTale, stage, taleStep, accept, drop, refill, hear, reward } from './tales.js';
@@ -53,7 +53,7 @@ add({
   /** says that a step is done, or hands over what was asked for. The last word pays */
   talk: (w, id) => {
     const { t } = w, s = isTale(id) && taleStep(t, id); if (!s || !(s.do === 'talk' || s.do === 'bring') || !at(w, s.land, s.who)) return null; const [r] = hear(t, { do: 'talk', who: s.who, land: w.land }, id); if (!r?.end) return r || null;
-    const won = reward(t, id, climb(w.lv)); w.grow(won.xp); return { ...r, won }; },
+    const won = reward(t, id, w.lv); w.grow(won.xp); return { ...r, won }; },
   refill: (w, id) => isTale(id) && own(REFILL, id) && at(w, TALES[id].land, TALES[id].who) && refill(w.t, id),
   drop: ({ t }, id) => isTale(id) && drop(t, id),
   track: ({ t }, id) => isTale(id) && !!t.tales[id] && t.tales[id][0] !== DONE && (t.track = id, true),

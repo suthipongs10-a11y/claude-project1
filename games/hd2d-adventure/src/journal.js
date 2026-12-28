@@ -1,7 +1,7 @@
 // The book: every errand with its steps, and every creature that has a page: how strong it is, how many you beat, what it drops and how
 // often, and how likely it is to follow you home. What stands in it comes from tales.js, bestiary.js and pets.js.
 // The manual and the catalogue of everything that can be worn are parts of the same book (almanac.js).
-import { TALES, TALE, DONE, stage, meant, taleStep, giftOf, firm } from './tales.js';
+import { TALES, TALE, DONE, stage, meant, taleStep, giftOf, firm, fee } from './tales.js';
 import { BEASTS, BEAST, page, tame } from './bestiary.js';
 import { PETS, POWERS, chance } from './pets.js';
 import { RIDES, rides } from './riding.js';
@@ -69,7 +69,7 @@ export class Journal {
   go(fn) { this.win.close(); fn(); }
   card(id, cls, ...top) { const Q = TALES[id], c = el('div', 'journal-card ' + cls); c.append(line('journal-top', el('b', '', Q.name), el('span', '', Q.kind), ...top)); return c; }
   half(name, e) { const d = el('div'); d.append(el('h4', '', name), e); return d; }
-  prize(id) { const h = this.h, G = TALES[id].gift; return this.half('รางวัล', gifts(giftOf(h.T, id), `ประสบการณ์ +${num(h.F.need * G.xp)}`, G.gold, h.T, h.F.level)); }
+  prize(id) { const h = this.h, G = TALES[id].gift; return this.half('รางวัล', gifts(giftOf(h.T, id), `ประสบการณ์ +${num(fee(id, h.F.level))}`, G.gold, h.T, h.F.level)); }
   running(id) {
     const h = this.h, T = h.T, track = T.track === id, w = h.errands.now(id), s = taleStep(T, id), q = h.errands.spot(id), c = this.card(id, 'on', el('span', 'tag', track ? 'กำลังติดตาม' : '')), ask = this.sure === id;
     c.append(line('journal-two', this.half('ขั้นตอน', steps(h, id, T.tales[id][0], w.n, 'now')), this.prize(id))); if (q && s.land !== h.land.id) c.append(el('p', 'dim', `ขั้นนี้อยู่ที่${landName(s.land)}`)); else if (q?.note) c.append(el('p', 'dim', `${BEASTS[s.kind]?.name || ''}${q.note}`));

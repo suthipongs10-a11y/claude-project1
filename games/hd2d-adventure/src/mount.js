@@ -24,7 +24,7 @@ const BODY = {
   elephant: { walk: 2.3, run: 3.9, acc: 13, turn: 6, beat: [1, 4, 7, 10], back: 1.74, len: 1.2 }, dragon: { walk: 2.1, run: 4.3, acc: 20, turn: 8.5, beat: [2, 8], back: 1.1, len: 1.1 } };
 const LONG = { spurt: 0.45, ram: 0.5, surge: 2, stomp: 0.95, howl: 1.15, breath: 1.2, phase: 0.4 }, POSE = { spurt: 0, ram: 0.55, surge: 0.45, phase: 0.42 };   // seconds a skill lasts, and how long its picture takes when that is shorter
 const DEEP = 1;   // metres of water under the hooves that cost strength
-const THROWN = 0.24;   // share of all HP that may be lost in a short while before the rider falls off
+const THROWN = 0.3;   // share of all HP that may be lost in a short while before the rider falls off
 
 export class Mount {
   constructor(h) { this.h = h; this.on = false; this.kit = this.move = this.st = this.k = null; this.rec = null; this.wish = this.poll = this.shock = this.rest = 0; this.ph = 0; }

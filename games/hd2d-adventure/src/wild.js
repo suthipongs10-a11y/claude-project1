@@ -93,7 +93,7 @@ export class Wild {
   by(f) { if (f === this.h.F) return 0; if (f.master || f.pet) return 4; const i = this.h.party.findIndex(q => q.f === f); return i < 0 ? 0 : i + 1; }
   bundle(i) { let b = this.heap.get(i); if (!b) this.heap.set(i, b = { life: 0, m: new Map() }); return b; }
   /** v = life taken, or for how 2 the share of its whole life */
-  hit(m, f, v, how) { const r = m.row; if (!r || !(v > 0) || f?.far) return; const by = f ? this.by(f) : 0, b = this.bundle(r.i), k = by * 10 + how, e = b.m.get(k); b.life += how === 2 ? v * m.max : v; if (e) e[1] += v; else b.m.set(k, [r.i, v, by, how]); if (f) m.felledBy = f; }
+  hit(m, f, v, how) { const r = m.row; const far = !!f?.far; if (!r || !(v > 0) || (far && how !== 2 /* what the island does to a foe of mine is mine to tell, even if a friend threw it there: the server knows whose push it was */)) return; const by = f && !far ? this.by(f) : 0, b = this.bundle(r.i), k = by * 10 + how, e = b.m.get(k); b.life += how === 2 ? v * m.max : v; if (e) e[1] += v; else b.m.set(k, [r.i, v, by, how]); if (f && !far) m.felledBy = f; }
   /** thrown, or dizzy for u seconds. Only for foes that are moved somewhere else: mine are thrown right here */
   shove(m, x, y, z, u) { const r = m.row; if (!r || r.mine) return; if (m.shoveT < this.now) m.shove0 = this.now; m.shoveT = this.now + 0.12 + Math.min(u, 0.3); const b = this.bundle(r.i); b.v = [x, y, z, Math.max(u, b.v?.[3] || 0)]; }
   taunt(m, s) { if (m.row && !(m.tauntT > this.now)) { m.tauntT = this.now + 0.5; this.out({ t: 'wt', i: m.row.i, s: r2(s) }); } }

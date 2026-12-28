@@ -33,7 +33,7 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 #sp b{position:absolute;inset:0;text-align:center;font:600 11.5px/13px var(--ft);letter-spacing:.02em;text-shadow:0 0 3px #0a1830,0 1px 1px #0a1830}
 .no{animation:no .34s}@keyframes no{25%{translate:-4px 0;box-shadow:0 0 0 2px #ff6a5e}75%{translate:4px 0;box-shadow:0 0 0 2px #ff6a5e}}
 #exp{height:3px;margin-top:3px;background:rgba(8,14,11,.6)}#exp i{display:block;height:100%;width:0;background:var(--gold);box-shadow:0 0 8px var(--gold);transition:width .3s}
-#gems{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:18px;font-weight:500}#lvN{margin-right:0}#exN{margin-right:8px;font-size:14px;color:var(--gold)}#exN:empty{display:none}#lvN.up{color:var(--gold)}#lvN.up::after{content:" (ทดลอง)";font-size:14px}
+#gems{display:flex;align-items:center;white-space:nowrap;gap:8px;margin-top:4px;font-size:18px;font-weight:500}#lvN{margin-right:0}#exN{margin-right:8px;font-size:14px;color:var(--gold)}#exN:empty{display:none}#lvN.up{color:var(--gold)}#lvN.up::after{content:" (ทดลอง)";font-size:14px}
 #gems svg{width:15px;height:23px}
 #tools{right:16px;top:14px;display:flex;gap:8px;pointer-events:auto}
 #tools button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(15,24,19,.55);display:grid;place-items:center;padding:0}
@@ -217,7 +217,9 @@ body:not([data-title=lab]) #keys .lab,[data-title=lab] #keys .life{display:none}
 #load{position:fixed;inset:0;display:grid;align-content:center;justify-items:center;gap:6px;text-align:center;padding:24px;background:var(--deep);opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}#load.on{opacity:1;visibility:visible;transition:opacity .35s .12s,visibility 0s}#load b{font-size:clamp(34px,6vw,64px);font-weight:600;line-height:1.25}#load small{font-size:18px;color:rgba(251,243,223,.8)}#load i{width:min(320px,70vw);height:4px;margin-top:16px;background:linear-gradient(90deg,var(--gold) var(--p,0%),rgba(251,243,223,.18) 0)}
 #fatal{position:fixed;inset:0;display:none;place-items:center;text-align:center;padding:30px;background:var(--deep)}
 @media (max-width:620px){#pick{gap:5px}#make{flex-direction:column;align-items:stretch;gap:12px}#sex label{flex:1}#nameL{width:100%}#alt button{font-size:16px;padding:0 13px}.touch #tasks{width:calc(100vw - 146px)}#bFig{grid-template-columns:117px minmax(0,1fr)}#bFig canvas{width:117px;height:144px}#bFig.winged{grid-template-columns:162px minmax(0,1fr)}#bFig.winged canvas{width:162px;height:144px}#mine canvas.winged{width:177px;height:140px}.ic{--s:36px}#bag .tile u{top:26px}#pick button{padding:4px 0 6px;font-size:15px}#pick .face{--z:1}#title{padding:20px 18px}#cls{padding:14px 10px}}
-@media (max-width:420px){#life{left:66px}#who,#whoN{left:11px;width:46px;height:46px}#who i{left:-6.5px;top:-3px}#tools{gap:4px;right:11px}#gems{font-size:15px;gap:4px}#lvN{margin-right:0}#exN{margin-right:4px;font-size:12px}.touch.me #bSk b{left:auto;right:-7px}}
+@media (max-width:420px){#life{left:66px}#who,#whoN{left:11px;width:46px;height:46px}#who i{left:-6.5px;top:-3px}#tools{gap:4px;right:11px}#gems{font-size:15px;gap:4px}#lvN{margin-right:0}#exN{margin-right:3px;font-size:12px}.touch.me #bSk b{left:auto;right:-7px}}
+/* three places behind the point from level 100 on, and still one line beside a purse of millions */
+@media (max-width:380px){#gems{font-size:13.5px;gap:3px}#exN{margin-right:2px;font-size:11px}}
 @media (max-width:480px){#lvN.up::after{content:""}}
 @media (orientation:portrait) and (max-width:620px){.touch #bL,.touch #bR{top:90px}.touch.me #tasks{top:138px}}
 @media (max-width:800px){body:not(.touch) #tasks{width:250px}}

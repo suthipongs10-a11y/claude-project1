@@ -256,7 +256,7 @@ return [start, control, move, fight, element, auto, rest];
 
 // ---- growing
 function part_b() {
-  const { JOBS, JOB, NOVICE, FIRST, SECOND, TOP, LEGEND, GREEN, GIFT, KEYS, NEED, climb, pay, toil, might, haste, purse, perks, steps, nameOf, lvOf, lead, title } = $jobs, { WAYS, SHAPE, SUITS, DEEP, ENDS, STEP_LV, SECOND: BY_SIDE, armOf } = $ways, { ATTR, ATTRS, MAIN, SHARE, CAP, A_LEVEL, plain, paid, attrPurse, attrSpread } = $attr, { ITEMS, GRADES, MOST, facts, attrWords, legendOf, unit, spirit, attack } = $items, { REALMS } = $realms, { BEASTS } = $bestiary, { TALES } = $tales, { PLACES } = $trade;
+  const { JOBS, JOB, NOVICE, FIRST, SECOND, TOP, LEGEND, GREEN, GIFT, KEYS, NEED, RATES, climb, pay, toil, might, haste, purse, perks, steps, nameOf, lvOf, lead, title } = $jobs, { WAYS, SHAPE, SUITS, DEEP, ENDS, STEP_LV, SECOND: BY_SIDE, armOf } = $ways, { ATTR, ATTRS, MAIN, SHARE, CAP, A_LEVEL, plain, paid, attrPurse, attrSpread } = $attr, { ITEMS, GRADES, MOST, facts, attrWords, legendOf, unit, spirit, attack } = $items, { REALMS } = $realms, { BEASTS } = $bestiary, { TALES } = $tales, { PLACES } = $trade;
 const num = n => Math.round(n).toLocaleString('en-US'), pc = (v, d = 0) => `${+(v * 100).toFixed(d)}%`;
 const tag = k => ATTRS[k].tag, jobOf = c => c.T.job || null, first = (L, x) => x === undefined ? L : [x, ...L.filter(q => q !== x)];
 /** the ways of the reader's class, the one he is on first: [[way, its number], ...] */
@@ -301,9 +301,11 @@ const level = { id: 'level', name: 'เลเวลและแผนที่�
     c => c.touch ? 'มีแต้มเหลือเมื่อไร จะมีตัวเลขขึ้นที่รูปดาวกับรูปตัวละคร แตะเข้าไปใช้ได้เลย' : 'หน้าต่างลงแต้มเปิดเองตอนเลเวลขึ้น ถ้าไม่ชอบให้เอาติ๊ก "เปิดหน้าต่างนี้เองเมื่อเลเวลอัพ" ที่ท้ายหน้าต่างออก',
   ] },
   { h: 'EXP และทางลัด', b: [
-    { table: { head: ['เลเวล', 'EXP ที่ต้องใช้', 'ล่าตัวเลเวลเท่ากัน'], rows: [1, 10, 20, 40, 60, 80, 100, 110, TOP - 1].map(l => [String(l), num(climb(l)), `ราว ${num(foes(l))} ตัว`]) } },
-    `ช่วงแรกเลเวลขึ้นไว พอพ้นเลเวล 20 หลอดจะค่อย ๆ กว้างขึ้นทุกเลเวล และช่วงท้ายเป็นทางไกลที่สุด มอนสเตอร์เลเวลสูงให้ EXP มากกว่าหลายเท่า จึงควรย้ายแผนที่ตามเลเวล`,
-    { tip: `เควสพิเศษจากชาวเมืองและชาวค่ายให้ EXP ${pc(Math.min(...gifts))} ถึง ${pc(Math.max(...gifts))} ของหลอด คิดตามเลเวลตอนส่ง หนึ่งเควสจึงได้ราวหนึ่งเลเวล ดูบท "เควส" ล่ากับเพื่อนในปาร์ตี้ก็ได้ EXP เพิ่ม ดูบท "เพื่อน ปาร์ตี้ และแชท"` },
+    { table: { head: ['เลเวล', 'EXP ที่ต้องใช้', 'ล่าตัวเลเวลเท่ากัน'], rows: [1, 10, 20, 40, 60, 80, LEGEND - 1, LEGEND, 110, TOP - 1].map(l => [String(l), num(climb(l)), `ราว ${num(foes(l))} ตัว`]) } },
+    'ช่วงแรกเลเวลขึ้นไว แล้วเรทของหลอดเพิ่มขึ้นทุก 20 เลเวล',
+    { rows: [...RATES.map((n, i) => [`เลเวล ${i * 20 + 1} ถึง ${Math.min(i * 20 + 20, LEGEND - 1)}`, n > 1 ? `หลอดยาว ${n} เท่า` : 'หลอดปกติ']), [`เลเวล ${LEGEND} ขึ้นไป`, `หนึ่งเลเวลใช้ EXP อย่างน้อยเท่ากับเลเวล 1 ถึง ${LEGEND - 1} รวมกัน`]] },
+    'มอนสเตอร์เลเวลสูงให้ EXP มากกว่าหลายเท่า จึงควรย้ายแผนที่ตามเลเวล',
+    { tip: `เควสพิเศษจากชาวเมืองและชาวค่ายให้ EXP ${pc(Math.min(...gifts))} ถึง ${pc(Math.max(...gifts))} ของหลอด คิดตามเลเวลตอนส่ง แต่ไม่เกินเลเวลของเควสบวก 10 และไม่เกินหลอดของเลเวล ${LEGEND - 1} ก่อนเลเวล ${LEGEND} ถ้ารับแล้วส่งเลยจึงได้ราวหนึ่งเลเวล ตั้งแต่เลเวล ${LEGEND} ได้ไม่ถึงหนึ่งในสิบของหลอด เก็บไว้ส่งทีหลังได้น้อยลง ดูบท "เควส" ล่ากับเพื่อนในปาร์ตี้ก็ได้ EXP เพิ่ม ดูบท "เพื่อน ปาร์ตี้ และแชท"` },
     `อยากลองแผนที่ที่ยังไปไม่ไหว ให้เปิดแผนที่แล้วติ๊ก "ยกเลเวลชั่วคราว" คุณจะสู้ด้วยเลเวลสูงสุดของแผนที่นั้น ใช้ไม่ได้ใน${LANDS[0][1]}`,
     { warn: 'ระหว่างยกเลเวลได้ EXP แค่ 35% และถ้ามอนสเตอร์สูงกว่าเลเวลจริงของคุณเกิน 8 เลเวล จะได้เหรียญแค่หนึ่งในห้า ไม่ได้ของสวมใส่ ไข่ และผลึกวิญญาณ' },
     { go: [['ดูเควส', { open: 'tales' }]] },
@@ -797,7 +799,7 @@ return [
       `ครบทั้ง ${places} แผนที่ แผนที่ละสองถึงสามตัว เก่งกว่ามอนสเตอร์ทั่วไป แต่เบากว่าบอสใหญ่ เลขหลังชื่อคือเลเวล`,
       { table: { head: ['มินิบอส', 'แผนที่', 'แถวที่พบ'], rows: MINI.map(k => [`${BEASTS[k].name} ${BEASTS[k].lv}`, land(BEASTS[k].land), near(k)]) } } ] },
     { h: 'องครักษ์และการคลั่ง', b: [
-      `บอสและมินิบอสทุกตัวหนังหนา รับดาเมจน้อยลง ${Math.round($beasts.HIDE * 100)}% ทั้งจากอาวุธและเวท`,
+      `บอสและมินิบอสทุกตัวหนังหนา รับดาเมจน้อยลง ${Math.round($beasts.HIDE * 100)}% ทั้งจากอาวุธและเวท ส่วนตัวธรรมดารับน้อยลง ${Math.round($beasts.PELT * 100)}%`,
       'พอเริ่มเสียเลือด มันจะเรียกมอนสเตอร์ตัวเก่งของแผนที่มาช่วย บอสใหญ่เรียกอีกครั้งเมื่อเลือดเหลือไม่ถึงครึ่ง ล้มตัวนายแล้วลูกน้องจะหายไปด้วย',
       { table: { head: ['ตัวนาย', 'องครักษ์'], rows: [...great, ...MINI].filter(k => $beasts.CREW[k]).map(k => [BEASTS[k].name, `${BEASTS[$beasts.CREW[k][0]].name} ${$beasts.CREW[k][1]} ตัว`]) } },
       `บางตัวคลั่งเมื่อใกล้ตาย ตีแรงขึ้นอีก ${pct($beasts.FURY - 1)} ขยับไวขึ้น และแทบไม่พัก ชื่อบนหลอดเลือดจะเปลี่ยนเป็นสีแดง ตัวที่คลั่งได้คือ ${[...great, ...MINI].filter(k => $beasts.MAD.has(k)).map(k => BEASTS[k].name).join(', ')}`,
