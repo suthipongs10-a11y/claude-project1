@@ -6,8 +6,8 @@ import { $, el, css, button, Win, named, num } from './ui.js';
 import { clamp } from './util.js';
 
 const KEEP = 'hd2d-power', HOLD = 700 /* ms a finger lies on the dark screen until it is light again: a pocket does not do that */, LONG = 45 /* s one must have been away to be told what happened */;
-/** ms between two pictures below which one is left out (0 = every picture the screen can show), share of the points, share of the grass */
-export const VIEWS = { full: { ms: 0, fine: 1, grass: 1, name: 'ลื่นที่สุด', what: 'ลื่นเท่าที่หน้าจอทำได้' }, mid: { ms: 10, fine: 1, grass: 1, name: 'สมดุล', what: 'ราว 60 ภาพต่อวินาที ภาพสวยเท่าเดิม' }, save: { ms: 27, fine: 0.8, grass: 0.6, name: 'ประหยัดแบต', what: 'ราว 30 ภาพต่อวินาที ลดความละเอียดและหญ้า' } };
+/** ms from one picture to the next (0 = every picture the screen can show), share of the points, share of the grass */
+export const VIEWS = { full: { ms: 0, fine: 1, grass: 1, name: 'ลื่นที่สุด', what: 'ลื่นเท่าที่หน้าจอทำได้' }, mid: { ms: 1000 / 60, fine: 1, grass: 1, name: 'สมดุล', what: 'ราว 60 ภาพต่อวินาที ภาพสวยเท่าเดิม' }, save: { ms: 1000 / 30, fine: 0.8, grass: 0.6, name: 'ประหยัดแบต', what: 'ราว 30 ภาพต่อวินาที ลดความละเอียดและหญ้า' } };
 const DOZE = [[0, 'ไม่ต้อง'], [3, '3 นาที'], [5, '5 นาที'], [10, '10 นาที']];
 /** what was stored, or as it comes: { view, back: goes on in another tab, hand: the auto mode takes over there, loud: with sound, lamp: the screen stays lit during auto, doze: minutes } */
 export function settle(q) { const o = { view: 'full', back: true, hand: false, loud: false, lamp: true, doze: 0 }; if (q && typeof q === 'object') { if (Object.hasOwn(VIEWS, q.view)) o.view = q.view; for (const k of ['back', 'hand', 'loud', 'lamp']) if (typeof q[k] === 'boolean') o[k] = q[k]; if (DOZE.some(d => d[0] === q.doze)) o.doze = q.doze; } return o; }
@@ -23,11 +23,12 @@ css('power-css', `#power .pwPick{display:grid;grid-template-columns:repeat(3,1fr
 
 export class Power {
   constructor(h) {
-    this.h = h; let q = null; try { q = JSON.parse(localStorage.getItem(KEEP) || 'null'); } catch { /* as it comes */ } this.on = settle(q); this.dark = false; this.lent = false; this.t = 0; this.touched = performance.now(); this.lock = null; this.lockT = 0; this.name = document.title; this.zero();
+    this.h = h; let q = null; try { q = JSON.parse(localStorage.getItem(KEEP) || 'null'); } catch { /* as it comes */ } this.on = settle(q); this.dark = false; this.lent = false; this.owes = false /* back, but not yet told what happened */; this.t = 0; this.touched = performance.now(); this.lock = null; this.lockT = 0; this.name = document.title; this.zero();
     const w = this.w = new Win('power', 'ประหยัดแบต', { fill: () => this.fill() }), go = $('tPow'); this.word = () => { go.lastChild.textContent = this.on.view === 'save' ? 'เปิด' : 'ปิด'; }; this.word(); go.onclick = () => { h.alone('power'); w.show(); };
     const D = this.d = el('div'); D.id = 'dark'; D.setAttribute('role', 'dialog'); D.setAttribute('aria-label', 'พักหน้าจอ'); const box = el('div', 'in'), hp = el('div', 'hp'), run = el('div', 'run'); hp.append(el('i')); run.append(el('i')); this.p = Object.fromEntries(['at', 'who', 'st', 'sum', 'got', 'key'].map(k => [k, el('div', 'pw-' + k)])); box.append(this.p.at, this.p.who, hp, this.p.st, this.p.sum, this.p.got, this.p.key, run); this.hp = hp.firstChild; D.append(box); document.body.append(D);
     const off = () => { clearTimeout(this.holdT); D.classList.remove('on'); }; D.addEventListener('pointerdown', e => { e.preventDefault(); off(); void D.offsetWidth; D.classList.add('on'); this.holdT = setTimeout(() => this.light(), HOLD); }); for (const k of ['pointerup', 'pointercancel', 'pointerleave']) D.addEventListener(k, off); D.addEventListener('contextmenu', e => e.preventDefault());
     /* the keys belong to the dark screen while it is there */ addEventListener('keydown', e => { if (!this.dark) return; e.stopImmediatePropagation(); if (e.ctrlKey || e.metaKey || e.altKey || /^F\d/.test(e.key)) return; e.preventDefault(); if (!e.repeat && ['Escape', 'Enter', ' '].includes(e.key)) this.light(); }, true);
+    /* a pad tells nobody that it is used: input.js asks here. While it is dark a button brings the picture back, and nothing else gets through */ h.input.on.pad = any => { this.touched = performance.now(); if (!this.dark) return false; if (any) this.light(); return true; };
     for (const k of ['pointerdown', 'pointermove', 'keydown', 'wheel', 'touchstart']) addEventListener(k, () => { this.touched = performance.now(); }, { capture: true, passive: true }); }
   get safe() { return this.w.shown; }
   get view() { return VIEWS[this.on.view]; }
@@ -38,11 +39,11 @@ export class Power {
   keep() { try { localStorage.setItem(KEEP, JSON.stringify(this.on)); } catch { /* until the page is closed */ } }
   set(k, v) { this.on[k] = v; this.keep(); this.word(); if (k === 'view') this.h.tune(); this.lamp(true); this.w.fill(); }
   /** all: back to the first page, not only into another land */
-  leave(all) { this.w.close(); if (!all) return; this.light(); this.lent = false; this.zero(); this.lock?.release?.().catch?.(() => { }); this.lock = null; }
-  begin() { this.zero(); }
+  leave(all) { this.w.close(); if (!all) return; this.light(); this.lent = false; this.zero(); this.lock?.release?.().catch?.(() => { }); this.lock = null; if (document.hidden) document.title = 'หยุดเล่นแล้ว · ' + this.name; }
+  begin() { this.zero(); if (this.mute) this.h.sound.quiet(true); /* pressed play and went away */ }
 
   // ---- what came in meanwhile
-  zero() { this.sum = { at: performance.now(), exp: 0, gold: 0, n: 0, best: [], fell: false }; this.was = null; }
+  zero() { this.owes = false; this.sum = { at: performance.now(), exp: 0, gold: 0, n: 0, best: [] }; this.was = null; }
   look() { const { F, T } = this.h; if (!T) { this.was = null; return; } const q = { T, lv: F.level, exp: F.exp, need: F.level >= TOP ? 0 : F.need }, w = this.was; if (w && w.T === T) this.sum.exp += gained(w, q); this.was = q; }
   /** an entry of the books (chat.js): what came and what went */
   deal(q) { const S = this.sum; if (q.gold > 0) S.gold += q.gold; for (const k in q.got) { S.n += q.got[k]; if (weigh(k) >= 2) S.best = [k, ...S.best.filter(o => o !== k)].slice(0, 3); } }
@@ -50,28 +51,30 @@ export class Power {
 
   // ---- once a second, on whichever clock the game runs
   update() {
-    const now = performance.now(); if (now < this.t) return; this.t = now + 1000; const h = this.h, F = h.F, P = h.P; this.look(); if (!P.hearts) this.sum.fell = true; this.lamp();
-    if (document.hidden) { const s = `${!P.hearts ? 'หมดสติ!' : h.auto ? 'ออโต้' : 'เล่นอยู่'} Lv ${F.level} HP ${Math.round(clamp(P.hearts / P.max) * 100)}% · ${this.name}`; if (document.title !== s) document.title = s; }
-    if (this.dark) this.paint(); else if (this.on.doze && h.auto && P.hearts && !document.hidden && now - this.touched > this.on.doze * 60000 && !document.querySelector('dialog[open]') && !h.busy) this.dim(); }
+    const now = performance.now(); if (now < this.t) return; this.t = now + 1000; const h = this.h, F = h.F, P = h.P; this.look(); this.lamp(); if (this.owes) this.home();
+    if (document.hidden) { const s = `${h.cut ? 'สายหลุด' : !P.hearts ? 'หมดสติ!' : h.auto ? 'ออโต้' : 'เล่นอยู่'} Lv ${F.level} HP ${Math.round(clamp(P.hearts / P.max) * 100)}% · ${this.name}`; if (document.title !== s) document.title = s; }
+    if (this.dark) this.paint(); else if (this.on.doze && h.auto && !document.hidden && now - this.touched > this.on.doze * 60000 && !document.querySelector('dialog[open]')) this.dim(); }
   /** the screen of a phone stays lit while the auto mode plays: a phone that falls asleep stops the game */
   lamp(now) {
-    const want = !document.hidden && this.h.playing && (this.dark || (this.on.lamp && this.h.auto)); if (!want) { this.lock?.release?.().catch?.(() => { }); this.lock = null; return; }
+    const want = !document.hidden && this.h.playing && (this.dark || (this.on.lamp && this.h.auto && this.h.P.hearts)); if (!want) { this.lock?.release?.().catch?.(() => { }); this.lock = null; return; }
     if (this.lock || this.asks || !navigator.wakeLock || (!now && performance.now() < this.lockT)) return; this.asks = true; this.lockT = performance.now() + 20000; navigator.wakeLock.request('screen').then(l => { this.lock = l; l.addEventListener('release', () => { if (this.lock === l) this.lock = null; }); }, () => { /* the battery is nearly empty, or it is not allowed */ }).finally(() => { this.asks = false; }); }
 
   // ---- the dark screen
-  dim() { const h = this.h; if (this.dark || !h.playing || h.busy) return; h.alone(); h.input.still(); this.zero(); this.dark = true; document.body.classList.add('dark'); /* over everything, also over a window that opens by itself */ this.p.key.textContent = h.input.touch ? 'แตะหน้าจอค้างไว้เพื่อกลับมาเล่น' : 'กด Esc หรือกดเมาส์ค้างไว้เพื่อกลับมาเล่น'; this.paint(); this.lamp(true); h.pace(); }
-  light() { clearTimeout(this.holdT); this.d.classList.remove('on'); if (!this.dark) return; this.dark = false; this.touched = performance.now(); document.body.classList.remove('dark'); this.h.input.still(); this.h.pace(); this.lamp(true); this.tell(); $('view').focus(); }
+  dim() { const h = this.h; if (this.dark || !h.playing || h.moving) return; h.alone(); h.input.still(); this.zero(); this.dark = true; document.body.classList.add('dark'); /* over everything, also over a window that opens by itself */ this.p.key.textContent = h.input.touch ? 'แตะหน้าจอค้างไว้เพื่อกลับมาเล่น' : 'กด Esc หรือกดเมาส์ค้างไว้เพื่อกลับมาเล่น'; this.paint(); this.lamp(true); h.pace(); }
+  light() { clearTimeout(this.holdT); this.d.classList.remove('on'); if (!this.dark) return; this.dark = false; this.touched = performance.now(); document.body.classList.remove('dark'); this.h.input.still(); this.h.pace(); this.lamp(true); this.owes = true; this.home(); $('view').focus(); }
   paint() {
     /* a window that opens by itself would take the finger away from the dark screen */ if (document.querySelector('dialog[open]')) this.h.alone();
     const h = this.h, F = h.F, P = h.P, S = this.sum, p = this.p, put = (e, s) => { if (e.textContent !== s) e.textContent = s; }, d = new Date(), m = d.getMinutes(); put(p.at, `${d.getHours()}:${String(m).padStart(2, '0')}`); const pc = F.level >= TOP ? '' : ` · EXP ${(Math.floor(F.exp / F.need * 1000) / 10).toFixed(1)}%`; put(p.who, `${h.T?.name || F.cls.name} เลเวล ${F.level}${pc}`); this.hp.style.width = Math.round(clamp(P.hearts / P.max) * 100) + '%';
-    p.st.classList.toggle('bad', !P.hearts); put(p.st, !P.hearts ? 'หมดสติแล้ว กลับมาเลือกจุดลุกขึ้น' : h.stall.grab ? `กำลังเฝ้าร้านที่${h.land.name}` : h.auto ? `ออโต้กำลังเล่นอยู่ที่${h.land.name}` : `ยืนอยู่ที่${h.land.name} ออโต้ปิดอยู่`); put(p.sum, [span((performance.now() - S.at) / 1000), ...this.words()].join(' · ')); const k = S.best.join(); if (k !== this.bestOf) { this.bestOf = k; p.got.replaceChildren(...S.best.map(q => named(q))); }
+    p.st.classList.toggle('bad', !P.hearts || !!h.cut); put(p.st, h.cut ? 'สายหลุด กำลังต่อเซิร์ฟเวอร์ใหม่' : !P.hearts ? 'หมดสติแล้ว กลับมาเลือกจุดลุกขึ้น' : h.stall.grab ? `กำลังเฝ้าร้านที่${h.land.name}` : h.auto ? `ออโต้กำลังเล่นอยู่ที่${h.land.name}` : `ยืนอยู่ที่${h.land.name} ออโต้ปิดอยู่`); put(p.sum, [span((performance.now() - S.at) / 1000), ...this.words()].join(' · ')); const k = S.best.join(); if (k !== this.bestOf) { this.bestOf = k; p.got.replaceChildren(...S.best.map(q => named(q))); }
     /* the letters wander a little: nothing burns into the screen */ this.d.style.setProperty('--dx', Math.round(Math.sin(m * 2.1) * 14) + 'px'); this.d.style.setProperty('--dy', Math.round(Math.cos(m * 1.3) * 22) + 'px'); }
 
   // ---- another tab, another window, and back again
   turn() {
-    const h = this.h, off = document.hidden; h.sound.quiet(this.mute); if (off) { h.input.still(); if (!this.dark) this.zero(); this.look(); if (this.goes && this.on.hand && h.playing && h.T && !h.auto && !h.busy && h.P.hearts && !h.stall.grab && !document.querySelector('dialog[open]')) { h.actions.auto(); this.lent = h.auto; } this.t = 0; }
-    else { document.title = this.name; this.touched = performance.now(); if (this.lent && h.auto) h.actions.auto(); this.lent = false; if (!this.dark) this.tell(); this.lamp(true); }
+    const h = this.h, off = document.hidden; h.sound.quiet(this.mute); if (off) { h.input.still(); if (!this.dark && !this.owes) this.zero(); this.look(); if (this.goes && this.on.hand && h.playing && h.T && !h.auto && !h.busy && h.P.hearts && !h.stall.grab && !document.querySelector('dialog[open]')) { h.actions.auto(); this.lent = h.auto; } this.t = 0; }
+    else { document.title = this.name; this.touched = performance.now(); this.owes = true; this.home(); this.lamp(true); }
     h.pace(); }
+  /** back in front of the picture: the auto mode that was lent goes, and what happened is told. Not while the line is down: then that is what there is to read */
+  home() { const h = this.h; if (h.cut || this.dark || document.hidden) return; this.owes = false; if (this.lent && h.auto) h.actions.auto(); this.lent = false; this.tell(); }
   /** what happened while nobody looked */
   tell() { const h = this.h, S = this.sum, s = (performance.now() - S.at) / 1000; this.look(); const L = this.words(); if (h.playing && h.T && s > LONG && L.length) h.hud.hint(`ระหว่าง ${span(s)}ที่ไม่ได้ดู ได้ ${L.join(' ')}`, 7); this.zero(); }
 
