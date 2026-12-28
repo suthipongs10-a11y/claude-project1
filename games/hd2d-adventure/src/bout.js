@@ -22,6 +22,8 @@ export const BREATH = 0.25;
 export const NOTICE = [0.34, 0.5];
 /** a great one does not strike where somebody stood, but where he is: while it draws back its arm it turns and steps after him, run = metres a second, turn = radians a second, and what it has drawn goes along,
  *  the circles within arm's length (near, m) also right down to its feet: whoever hugs it is not safe there. Only for the last lock s, of a plain blow and of a great one, the place is fixed: that is the moment to get out */
+/** the auto mode by itself lets a great one be that is not so many levels below, unless there are at least two real friends beside whoever plays: it would only die there. Whoever names one gets it all the same */
+export const SHY = 20, dares = (lv, mine, mates = 0) => lv <= mine - (mates > 1 ? 0 : SHY);
 export const HUNT = { run: 5, turn: 7, near: 3.4, lock: [0.2, 0.36] };
 /** the heart of a great one goes on beating: so much of its life comes back every second for as long as somebody fights it. One alone of its level hardly gets ahead of that, three or five do (Zenith: god.js, HEART) */
 export const PULSE = { boss: 0.0035, mini: 0.0045 };

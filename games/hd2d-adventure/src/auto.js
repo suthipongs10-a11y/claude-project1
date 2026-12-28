@@ -5,7 +5,7 @@ import { colliders, features } from './props.js';
 import { groundAt } from './player.js';
 import { wanted } from './orders.js';
 import { inTurn, fit } from './arts.js';
-import { DODGE, REST } from './bout.js';
+import { DODGE, REST, dares } from './bout.js';
 import { clamp, TAU } from './util.js';
 
 const R = Math.random, M = SX, at = (x, z) => clamp(Math.floor(x - X0), 0, M - 1) + clamp(Math.floor(z - Z0), 0, SZ - 1) * M, X = c => c % M + X0 + 0.5, Z = c => Math.floor(c / M) + Z0 + 0.5;
@@ -71,8 +71,8 @@ export class Brain {
   pick() {
     if (this.lure) return this.lure; /* on an errand: nothing else counts */ const f = this.f, P = f.P, A = f.arena, L = this.lead?.P, now = A.time, own = f.cls.own, O = this.duty?.rule || null; /* a traveller alone keeps to foes of its own size, unless the player says which ones or where */
     let b = null, bd = 1e9; const struck = (q, m) => now - (m.struck?.get(q) ?? -99) < (m.target ? 40 : 8) /* one who still hunts somebody is not forgotten half beaten */; for (const m of A.mobs) {
-      if (!m.alive || (this.skip.get(m) || 0) > now || (L && Math.hypot(m.x - L.x, m.z - L.z) > 15)) continue; const over = m.great && !(m.mini && struck(f, m)) && (m.lv > f.lv + (own && !A.fighters[1] ? 0 : 4) || own && f.cls.novice /* no match for any of them */); if (O && !wanted(O, m, { goal: m === this.goal, foe: L ? A.fighters.some(q => struck(q, m)) : struck(f, m), over })) continue;
-      const must = O?.t ? O.t.has(m.kind) : m.kind === this.want /* what the errand asks for goes first */, prize = !m.great ? 0 : over && !(O?.t && must) ? -60 : this.want && !must ? 0 : 40, size = m.great || O || must ? 0 : Math.max(0, own ? (m.lv - f.lv - 2) * 3 : m.lv - f.lv - 4, must ? 0 : (f.lv - m.lv - 5) * 0.7) * 6;
+      if (!m.alive || (this.skip.get(m) || 0) > now || (L && Math.hypot(m.x - L.x, m.z - L.z) > 15)) continue; const fresh = m.hp >= m.max && !m.target, over = m.great && !(m.mini && struck(f, m)) && (own ? f.cls.novice || !dares(m.lv, f.lv, this.mates?.()) : fresh || m.lv > f.lv + 4) /* no match for any of them; a companion never begins it */; if (O && !wanted(O, m, { goal: m === this.goal, foe: L ? A.fighters.some(q => struck(q, m)) : struck(f, m), over })) continue;
+      const must = O?.t ? O.t.has(m.kind) : m.kind === this.want /* what the errand asks for goes first */, prize = !m.great ? 0 : over && !(O?.t && must) ? -60 : this.want && !must ? 0 : 40, size = m.great || O || must ? 0 : Math.max(0, own ? (m.lv - f.lv - 2) * 3 : m.lv - f.lv - 4, must ? 0 : (f.lv - m.lv - 5) * 0.7) * 6; if (over && fresh && !must) continue;
       const d = Math.hypot(m.x - P.x, m.z - P.z) + Math.abs(m.y - P.y) * 2.2 - (m === this.goal ? 3 : 0) - prize + size - (must && !O?.t ? 60 : 0) + (m.under ? 6 : 0) - (m.target === this.f ? 2 : 0); if (d < bd) { bd = d; b = m; } }
     if (this.gems && !this.hunt && (!this.duty || this.duty.o.gems)) { for (const q of this.gems.items) { if (!q.on || (this.skip.get(q) || 0) > now) continue; const l = Math.hypot(q.x - P.x, q.z - P.z); if (O && (O.a ? Math.hypot(q.x - O.a[0], q.z - O.a[1]) > O.a[2] : l > 10)) continue; const d = (l + Math.abs(q.y - P.y) * 2) * (b ? 1.7 : 1); if (d < bd) { bd = d; b = q; } } }
     const place = c => c.goal ||= { x: c.x, z: c.z, y: heightAt(c.x, c.z), camp: true, on: true };

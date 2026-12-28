@@ -74,7 +74,7 @@ const kinds = k => {
   /** a beam along the ground in direction h: thin light above, one narrow scar below. Nobody is hit twice by the same one */
   const beam = (m, h, len, half, au, from = 1) => { const V = m.arena.vfx, s = Math.sin(h), c = Math.cos(h), y = m.y + 0.75, l = len / 2, once = new Set(); for (const w of [half * 0.50, half * 0.22]) V.dart(m.x + s * (from + l), y, m.z + c * (from + l), [s, 0, c], au, w, l, 0.5); for (let d = from; d <= len + from; d += half * 1.3) { const x = m.x + s * d, z = m.z + c * d, g = heightAt(x, z); if (d % 4 < half * 1.3) { V.crack(x, g, z, half, au, 0.7, 0.7); V.burst(x, g + 0.2, z, au, 3, 3); } m.arena.smash(m, x, m.y, z, half, 1, 1.7, once); } };
   /** the same lane, drawn beforehand */
-  const mark = (m, h, len, half, t) => { const was = m.h; m.h = h; m.lane(len, half, t); m.h = was; };
+  const mark = (m, h, len, half, t) => { const was = m.h; m.h = h; m.lane(len, half, t).still = true /* a star does not turn with him */; m.h = was; };
   const sweep = (m, s, t0) => { for (let i = 0; i < 6; i++) { const a = s * (1.45 - i * 0.58); m.tell(...ahead(m, 4.1, a), 2.0, t0 + i * 0.05, p => { m.burst(p, i % 2 ? gold : foe); i || m.arena.sound.slash(2, 0.8); }); if (i % 2) m.tell(...ahead(m, 7.0, a * 0.80), 1.9, t0 + i * 0.05, p => m.burst(p, gold)); } };
   /** how many safe places there are, and where: well apart, and never the same twice */
   const havens = (m, n, a0) => { const [x, z] = heart(m); return [...Array(n)].map((_, i) => { const a = a0 + i / n * TAU, [u, v] = around(x, z, 9.5 + (i % 2) * 4, a); return [u, v]; }); };
@@ -99,7 +99,7 @@ const kinds = k => {
   /** the halberd from one side to the other; the red comes round with the steel */
   const reap = (m, s, t0) => { for (let i = 0; i < 5; i++) m.tell(...ahead(m, 2.9, s * (1.3 - i * 0.65)), 1.5, t0 + i * 0.06, p => m.burst(p, i % 2 ? gold : foe)); };
   return {
-    zenith: { god: true, back: 1800, leap: 60 /* m at once: his step reaches whoever is in the arena */, more: 0.15 /* a crowd makes him grow less than other bosses: he is as strong as a crowd from the start */, k: 300000, w: 2.4, dmg: 19.5, soft: 0.35, size: 2.1, tall: 1.65, scale: 1.7, float: true, den: 27, v: 4.4, stride: 3.4, au: holy, skills: [
+    zenith: { god: true, back: 1800, leap: 60 /* m at once: his step reaches whoever is in the arena */, more: 0.15 /* a crowd makes him grow less than other bosses: he is as strong as a crowd from the start */, k: 300000, w: 2.4, dmg: 26, soft: 0.35, size: 2.1, tall: 1.65, scale: 1.7, float: true, den: 27, v: 4.4, stride: 3.4, au: holy, skills: [
       { n: 'เรียกทัพสวรรค์', a: 'roar', hp: [0.82, 0.52, 0.24], ...summon('legion', 2, { au: gold, hit: m => { m.arena.sound.roar(); m.arena.vfx.ring(m.x, m.y, m.z, 6, gold, 0.6); m.arena.quakeAt(m, 0.6); if (!low(m, 0.55)) m.arena.call(m, 'warden', 1) /* his captain comes once */; m.arena.call(m, 'legion', 2); } }) },
       { n: 'พิพากษาสวรรค์', hp: [0.30, 0.15], ...judge() },
       // what he is weighs on everybody in the arena, and nobody can step out of it: only life enough, somebody who heals and the shield of a God help

@@ -8,6 +8,7 @@ import { groundAt } from './player.js';
 import { AURA, T } from './vfx.js';
 import { NEAR } from './minis.js';
 import { FLIGHT } from './mobs.js';
+import { MUD } from './bout.js';
 import { gift } from './mvp.js';
 import { clamp, TAU } from './util.js';
 
@@ -54,7 +55,7 @@ export class Wild {
   ws(q) {
     const r = this.rows.get(q.i); if (!r || r.mine) return; Object.assign(r.told, { x: q.x, z: q.z, h: q.h, at: sec() }); r.x = q.x; r.z = q.z; r.g = q.g; const m = r.m, s = q.s, d = Array.isArray(q.d) ? q.d : [], [a, b, c, e] = d, L = r.K.skills; if (L?.[s]?.hp) r.did[s] = (r.did[s] || 0) + 1; if (s === 38) r.did.roars = (r.did.roars || 0) + 1; if (!m?.alive) return; this.aim(r); m.wait = 0;
     if (s === 63) return m.sk || m.st === 'wind' ? L ? m.drop() : (m.stopWarn(), m.st = 'hunt') : undefined; m.stun = 0; m.h = q.h;
-    if (s < 32) { if (!L?.[s] || !m.meta) return; if (m.sk) m.drop(); const t = m.target?.P; let g = m.toTarget(); if (d.length > 3) { const dx = a - m.x, dz = b - m.z, l = Math.hypot(dx, dz) || 1; g = { dx: dx / l, dz: dz / l, d: l, dy: t ? t.y - m.y : 0, P: { x: a, z: b, y: t?.y ?? m.y, vx: c, vz: e, hearts: 1, state: 'ground' } }; } if (s !== 0 && g === null && !L[s].hp) return; m.begin(s, g, m.chill > 0 ? 0.45 : 1); m.h = q.h; return; }
+    if (s < 32) { if (!L?.[s] || !m.meta) return; if (m.sk) m.drop(); const t = m.target?.P; let g = m.toTarget(); if (d.length > 3) { const dx = a - m.x, dz = b - m.z, l = Math.hypot(dx, dz) || 1; g = { dx: dx / l, dz: dz / l, d: l, dy: t ? t.y - m.y : 0, P: { x: a, z: b, y: t?.y ?? m.y, vx: c, vz: e, hearts: 1, state: 'ground' } }; } if (s !== 0 && g === null && !L[s].hp) return; m.begin(s, g, m.chill > 0 ? MUD[+m.great] : 1); m.h = q.h; if (m.drawn && d.length > 3 && t && Math.hypot(a - t.x, b - t.z) > 3) m.drawn = null; /* it is after a companion nobody sees here: what it has drawn stays where it was said */ return; }
     if (r.kind === 'slime') { if (s === 39 && !m.air) { m.a = 0; m.vx = a || 0; m.vz = b || 0; m.vy = 5.2; m.air = true; m.from = m.y; m.bite = true; } return; }
     if (r.kind === 'shade') { m.stopWarn(); if (s === 34) { m.st = 'fade'; m.w = 0; m.moved = false; m.arena.vfx.motes(m.x, m.y, m.z, 0.5, AURA.foe, 14, 2); } else if (s === 35) { m.moved = true; m.put(a, b); m.arena.vfx.beam(m.x, m.y, m.z, 0.6, 2.6, AURA.foe, 0.4); m.arena.vfx.motes(m.x, m.y, m.z, 0.5, AURA.foe, 12, 2); } else if (s === 32 || s === 33) { m.big = s === 33; m.st = 'wind'; m.w = 0; m.wd = m.big ? 0.85 : 0.55; m.cx = a; m.cz = b; m.warn(a, b, m.big ? 2.0 : 1.55, m.wd / (m.chill > 0 ? 0.45 : 1)); m.sprite.u.uSolve.value = 0; } return; }
     if (r.kind !== 'golem') return; if (s === 36) { m.stopWarn(); m.st = 'wind'; m.hard = false; m.w = 0; m.wd = clamp(c || 1.25, 0.5, 2); m.cx = a; m.cz = b; m.warn(a, b, 4.0, m.wd); } else if (s === 37) { m.stopWarn(); m.st = 'leap'; m.hard = true; m.w = 0; m.lx = m.x; m.lz = m.z; m.ly = m.y; m.cx = a; m.cz = b; m.cy = groundAt(a, b, (m.target?.P.y ?? m.y) + 0.5).h; const y = m.y; m.y = m.cy; m.warn(a, b, 4.2, FLIGHT); m.y = y; } else if (s === 38) { m.stopWarn(); m.st = 'roar'; m.w = 0; m.called = false; m.roars = (m.roars || 0) + 1; } }

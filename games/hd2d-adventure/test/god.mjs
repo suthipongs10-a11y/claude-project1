@@ -17,7 +17,7 @@ eq(I.NEW.slice(-38, -16), I.IDS.filter(i => I.ITEMS[i].god), 'their pictures sta
 for (let i = 0; i < 6; i++) { const t = I.tester('q', 'm', 120); I.choose(t, J.JOB[i], 120); ok(t.god && I.base(t.arm) === I.RELICS[i] && t.hat && I.wings(t), 'who tries it out'); }
 // the foe: he asks nobody for a level, he only hits harder than anything else
 { const gods = Object.keys(K.KINDS).filter(k => K.KINDS[k].god); eq(gods, ['zenith'], 'there is one'); const z = K.KINDS.zenith; if (z) {
-  ok(z.boss && z.lv === 120 && z.back >= 600 && z.k > 6 * K.KINDS.emperor.k && z.dmg > 2.2 * K.KINDS.emperor.dmg, 'the strongest there is'); ok(!('deals' in G) && !('dooms' in G), 'nobody is asked for a level');
+  ok(z.boss && z.lv === 120 && z.back >= 600 && z.k > 6 * K.KINDS.emperor.k && z.dmg > 3 * K.KINDS.emperor.dmg, 'the strongest there is'); ok(!('deals' in G) && !('dooms' in G), 'nobody is asked for a level');
   // how many plain blows somebody in the best there is stands, by the count of the page (combat.js, smash)
   const stands = (job, lv, on) => { const t = I.tester('q', 'm', lv); I.choose(t, job, lv); const s = I.stats(t); return (5 + s.hearts) / (z.dmg * Math.min(2.2, 1 + (120 - lv) * 0.06) * (1 - Math.min(0.75, s.def)) * (1 - (s.bulwark || 0)) * G.arrives(z, t.god === true, on ? G.aegis(job, true) : null)); };
   for (const j of J.JOB) { const [a, b, c, d, e] = [stands(j, 100), stands(j, 115), stands(j, 119), stands(j, 120), stands(j, 120, true)].map(v => Math.ceil(v)); ok(a <= 2 && b <= (j === 'knight' ? 3 : 2) && c >= 1 && c <= 3 && d > c && d <= 9 && e > d, `${j}: blows at 100 ${a}, 115 ${b}, 119 ${c}, God ${d}, with the shield ${e}`); } } }

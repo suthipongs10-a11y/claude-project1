@@ -96,7 +96,9 @@ export class Mob {
   solve(v) { this.sprite.u.uSolve.value = clamp(v) * 0.98; }
   queue(i) { this.nextSk = i; }
   daze(t, say = 'มึน!') { if (this.puppet && !this.busy) this.arena.wild.shove(this, 0, 0, 0, t); /* my blow did that: its owner has to know */ this.stun = t; /* whoever ran itself dizzy does not go on at once */ this.drop(); this.stun = t; this.arena.overlay.text(this.x, this.y + this.tall * 2 + 0.5, this.z, say, '#ffe27a', 1); }
-  later(t, fn) { const g = this.gen; this.arena.vfx.after(t, () => { if (this.gen === g && this.alive) fn(); }); }
+  later(t, fn) { const g = this.gen, o = this.org || this.sk; this.arena.vfx.after(t, () => { if (this.gen === g && this.alive) this.as(o, fn); }); }
+  /** what comes of a move later on is still that move: seen or unseen, light or heavy, whatever he has begun meanwhile (org) */
+  as(o, fn) { const was = this.org; this.org = o; try { return fn(); } finally { this.org = was; } }
   aim(x, z) { this.h = Math.atan2(x - this.x, z - this.z); }
   /** the nearest place to stand on the way to (x, z) */
   footing(x, z, y = this.y) { for (let k = 1; k > 0; k -= 0.12) { const px = this.x + (x - this.x) * k, pz = this.z + (z - this.z) * k, h = heightAt(px, pz); if (Math.abs(h - y) < 2.6 && !this.deep(px, pz, h) && !near(px, pz).some(c => !c.thin && h < c.top - 0.3 && Math.hypot(c.x - px, c.z - pz) < c.r + this.size * 0.5)) return [px, pz]; } return [this.x, this.z]; }
@@ -139,12 +141,12 @@ export class Mob {
   choose(g) { const L = this.K.skills; for (let i = 0; i < L.length; i++) if (L[i].hp && L[i].hp.filter(h => this.hp < this.max * h).length > (this.did[i] || 0)) { this.did[i] = (this.did[i] || 0) + 1; return i; } let sum = 0; const c = []; for (let i = 0; i < L.length; i++) if (this.fits(L[i], i, g)) { const p = L[i].p || 1; c.push([i, p]); sum += p; } let r = R() * sum; for (const [i, p] of c) if ((r -= p) <= 0) return i; return -1; }
   begin(i, g, slow) { const s = this.K.skills[i], rage = this.rage; this.sk = s; this.hard = !s.plain; /* what comes of it later on is as hard as it was */ this.ph = 0; this.w = 0; this.rate = slow * (this.great ? SWIFT : 1) * (this.mad ? 1.3 : rage ? this.boss ? 1.18 : 1.13 : 1) * (this.fury > 0 ? 1.2 : 1); if (this.great) this.rate = Math.min(this.rate, slow * Math.max(1, (s.w || 1) / NOTICE[+this.hard])); if (g) this.h = Math.atan2(g.dx, g.dz); this.cds[i] = (s.cd || 0) * (0.85 + R() * 0.3) / (this.great ? SWIFT : 1) + s.w; if (this.row?.mine) this.arena.wild.said(this, i, g ? [g.P.x, g.P.z, g.P.vx || 0, g.P.vz || 0] : undefined); this.drawn = this.leapTo = null; s.go?.(this, g); if (this.great && g) this.draws(s); if (s.n && !s.plain && Math.hypot(this.x - this.arena.hero.P.x, this.z - this.arena.hero.P.z) < 16) this.arena.overlay.text(this.x, this.y + this.tall * 2 * this.scale + 0.5, this.z, s.n, this.au.css, this.great ? 1 : 0.78); if (this.boss) this.arena.sound.charge(0.25); if (R() < (this.great ? 0.3 : 0.5)) this.arena.sound.say(this, 'cry'); }
   /** what a great one has just drawn for its blow, seen from itself: how far, and to which side */
-  draws(s) { if (this.leapTo && !s.hunt) return; const L = this.arena.plots.filter(p => p.m === this && !p.keep && p.w.length).map(p => { const x = p.x - this.x, z = p.z - this.z, d = p.len ? 0 : Math.hypot(x, z); return { p, d, a: d > 0.05 ? angDiff(this.h, Math.atan2(x, z)) : 0 }; }); if (L.length) this.drawn = L; }
+  draws(s) { if (this.leapTo && !s.hunt) return; const L = this.arena.plots.filter(p => p.m === this && !p.keep && !p.still && p.w.length).map(p => { const x = p.x - this.x, z = p.z - this.z, d = p.len ? 0 : Math.hypot(x, z); return { p, d, a: d > 0.05 ? angDiff(this.h, Math.atan2(x, z)) : 0 }; }); if (L.length) this.drawn = L; }
   /** and it goes along with whoever it is after, until there is no time left (bout.js, HUNT) */
   hunt(g, s, dt) {
     const A = this.arena; if (s.hunt) { const [x, z] = s.hunt(this, g); this.aim(x, z); for (const q of this.drawn) A.shift(q.p, x, z); return; } /* a jump: the place is fixed once it is in the air */
     const L = this.drawn.filter(q => q.p.t > HUNT.lock[+this.hard]); if (!L.length) return; this.h += clamp(angDiff(this.h, Math.atan2(g.dx, g.dz)), -HUNT.turn * dt, HUNT.turn * dt);
-    const arm = L.filter(q => q.d > 0.3 && q.d < HUNT.near), far = Math.max(0, ...arm.map(q => q.d)); if (far && g.d > far + 0.2 && !this.fly) this.slide(Math.min(HUNT.run, (g.d - far) / dt), dt);
+    const arm = L.filter(q => q.d > 0.3 && q.d < HUNT.near), far = Math.max(0, ...arm.map(q => q.d)); if (far && this.K.v && g.d > far + 0.2 && !this.fly) this.slide(Math.min(HUNT.run, (g.d - far) / dt), dt);
     for (const q of L) { const d = q.d < HUNT.near ? Math.min(q.d, Math.max(0.2, g.d)) : q.d; A.shift(q.p, this.x + Math.sin(this.h + q.a) * d, this.z + Math.cos(this.h + q.a) * d); } }
   perform(dt, g, f) {
     const s = this.sk, at = s.at ?? 0.55, A = this.meta.anims; this.w += dt * this.rate; let u;
