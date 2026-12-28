@@ -5,7 +5,7 @@ import { AURA } from './vfx.js';
 import { heightAt, waterAt } from './map.js';
 import { clamp, TAU, FONT } from './util.js';
 
-const R = Math.random, COIN = new Image(), coin = (g, x, y, r) => { if (COIN.complete) g.drawImage(COIN, x - r, y - r, r * 2, r * 2); }; COIN.src = './assets/coin.png';
+const R = Math.random, COIN = new Image(), coin = (g, x, y, r) => { if (COIN.naturalWidth) g.drawImage(COIN, x - r, y - r, r * 2, r * 2); }; COIN.src = './assets/coin.png';
 export class Loot {
   constructor(vfx, sound) { this.vfx = vfx; this.sound = sound; this.list = []; this.haste = 1; /* below 1: things do not lie about for long */ this.pic = new Image(); this.pic.src = './assets/wear/icons.png'; this.pic2 = new Image(); this.pic2.src = './assets/wear/souls.png'; }
   /** drops: [[key, how many], ...]; the better the grade, the longer it lies there and the brighter the light over it. 'gold' = coins */

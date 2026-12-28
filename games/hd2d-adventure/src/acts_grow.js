@@ -36,7 +36,7 @@ STORIES.push((w, ev) => { const id = LESSONS[w.t.quest[0]]?.id; return (id === '
 /** may this part of the first errands count, from where he stands */
 const told = (w, part) => { const s = LESSONS[w.t.quest[0]]; if (!s || w.land !== 'home') return false; switch (s.id) { case 'guard': case 'farmer': return part === s.id && w.near(s.at, 3); case 'move': return missing(w.t, part); case 'teach': return missing(w.t, part) && w.near(part, 3); case 'town': return part === 'town' && Math.abs(w.x + 110) < 37 && w.z < (w.server ? -23 : -27); } return false; };
 
-/** the crystals grow again: the server says when, for everybody */
+/** whoever has no book of the crystals yet gets one */
 TICKS.push(w => !!w.server && !!w.t && dawn(w.t, w.g));
 
 add({
@@ -64,7 +64,7 @@ add({
 
   chest: w => { const { t, o, land } = w; if (!isLand(land) || o[land]) return null; const [x, z] = chestOf(land); if (Math.hypot(w.x - x, w.z - z) > 7) return null; o[land] = 1; let sent = false; for (const [id, n] of HOARD) if (pocket(t, id, n)) sent = true; if (t.gem) t.gem.n = Math.min(HOLD, t.gem.n + IN_CHEST); mark(t, 'loot'); return { sent }; },
   /** one of the crystals (gems.js). Whoever only tries a class out has no purse for them: there it is the number that counts */
-  gem: (w, i) => { const { t, g, land } = w; if (t) { const p = isLand(land) && int(i, 0, 63) && gemsOf(land)[i]; return p && !(w.server && Math.hypot(w.x - p[0], w.z - p[1]) > NEAR) ? pick(t, land, i, w.now(), w.server ? 15000 : 0) : null; } if (!isLand(land) || !int(i, 0, 63)) return false; if (!Array.isArray(g[land])) g[land] = []; return !g[land].includes(i) && !!g[land].push(i); },
+  gem: (w, i) => { const { t, g, land } = w; if (t) { const p = isLand(land) && int(i, 0, 63) && gemsOf(land)[i]; return p && !(w.server && Math.hypot(w.x - p[0], w.z - p[1]) > NEAR) ? pick(t, land, i, w.now(), w.server ? 15000 : 3000 /* the page looks every two seconds */) : null; } if (!isLand(land) || !int(i, 0, 63)) return false; if (!Array.isArray(g[land])) g[land] = []; return !g[land].includes(i) && !!g[land].push(i); },
   /** crystals for a thing: number i of the list, n times */
   trade: (w, i, n = 1) => { const { t } = w, q = int(i, 0, WARES.length - 1) && WARES[i]; if (!q || !int(n, 1, 99) || canSwap(t, q) < n || !w.near(LADY, TALK)) return null; t.gem.n -= q[2] * n; const sent = pocket(t, q[0], q[1] * n); mark(t, 'gem'); return { sent }; },
   self: w => { const { t } = w, now = w.now(); if (t.job !== 'priest' || !t.arm || !(rank(t, 'x12') > 0) || now < (t.woke || 0) + SELF * 1000 - (w.server ? 5000 : 0) /* two clocks */) return false; t.woke = now; return true; },
