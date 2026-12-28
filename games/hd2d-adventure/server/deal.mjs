@@ -4,6 +4,7 @@
 //
 //   { t: 'a', a: 'deal', v: [{ do: 'yes', n: word of the trade, to: page of the other one, give: offer, get: offer }] }     { do: 'no', n }
 //   { t: 'a', a: 'shop', v: [{ do: 'buy', to: page of the owner, L: [[key, how many, the price that was seen], ...] }] }
+//                             { do: 'sell', to, L: [[key, how many, what the shop was seen to pay for one], ...] }   the other way round: what its owner has asked for
 //   { t: 'a', a: 'fair', v: [{ do: 'look' | 'sell' | 'buy' | 'back' | 'take', ... }] }
 //   { t: 'a', a: 'guild', v: [{ do: 'state' | 'board' | everything of src/clan.js, ... }] }
 //
@@ -13,9 +14,9 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { webcrypto } from 'node:crypto';
-import { fitOffer, covers, fitsIn, swap, seal, toSell, toBuy, settled, collectAll, fairOf, word, isBasket, whyBasket, fromStall, total } from '../src/trade.js';
+import { fitOffer, covers, fitsIn, swap, seal, toSell, toBuy, settled, collectAll, fairOf, word, isBasket, whyBasket, fromStall, whyWant, toStall, total } from '../src/trade.js';
 import { base, give, FULL, RICH } from '../src/items.js';
-import { COST, GIFT, TAG, THING, rung, worth } from '../src/clan.js';
+import { COST, GIFT, TAG, THING, rung, worth, feeOf } from '../src/clan.js';
 import { STORIES } from '../src/acts.js';
 import { mark } from '../src/ledger.js';
 import { idOf, name } from './accounts.mjs';
@@ -58,17 +59,22 @@ export class Deals {
       try { await fs.mkdir(this.dir, { recursive: true, mode: 0o700 }); await A.put(file, JSON.stringify([h, f].map(x => [x.id, x.book()]))); await G.put(h); await G.put(f); await fs.rm(file, { force: true }); } catch (e) { /* it counts all the same: both are written again soon */ h.dirty = f.dirty = true; this.o.log('deal: ' + e.stack); } return r; })); }
 
   // ---- the shop of a player. Its owner need not look: what lies there is for sale at the price that stands beside it
-  /** why he cannot buy there; '' = he can */
-  closed(h, f, L) { if (!f || !f.t || !h.t || !f.shop) return 'ร้านนี้ปิดไปแล้ว'; if (f === h) return 'นี่คือร้านของคุณเอง'; const S = f.t.stall; if (S.land !== h.land || Math.hypot(S.at[0] - h.x, S.at[1] - h.z) > STAND) return 'อยู่ไกลจากร้านเกินไป เดินเข้ามาใกล้ก่อน'; return whyBasket(h.t, f.t, L); }
+  /** why he cannot buy there; '' = he can. why = the same question about the basket itself: whyBasket for buying, whyWant for selling */
+  closed(h, f, L, why = whyBasket) { if (!f || !f.t || !h.t || !f.shop) return 'ร้านนี้ปิดไปแล้ว'; if (f === h) return 'นี่คือร้านของคุณเอง'; const S = f.t.stall; if (S.land !== h.land || Math.hypot(S.at[0] - h.x, S.at[1] - h.z) > STAND) return 'อยู่ไกลจากร้านเกินไป เดินเข้ามาใกล้ก่อน'; return why(h.t, f.t, L); }
   shop(h, q) {
-    if (q.do !== 'buy' || typeof q.to !== 'string' || !PEER.test(q.to) || !isBasket(q.L)) return no(BAD); const L = q.L.map(e => [...e]), f = this.other(q.to), why = this.closed(h, f, L); if (why) return no(why); const G = this.o.game;
+    if (q.do === 'sell') return this.sold(h, q); if (q.do !== 'buy' || typeof q.to !== 'string' || !PEER.test(q.to) || !isBasket(q.L)) return no(BAD); const L = q.L.map(e => [...e]), f = this.other(q.to), why = this.closed(h, f, L); if (why) return no(why); const G = this.o.game;
     return this.pair(h, f, () => { const why = this.closed(h, f, L); if (why) return no(why); const sum = total(L); if (!fromStall(h.t, f.t, L)) return no(BAD); h.dirty = f.dirty = true; for (const [k] of L) G.story(h, { do: 'get', id: base(k) }); G.story(h, { do: 'basket' }); f.push({ ev: [{ t: 'sold', L: L.map(([k, n, c]) => [k, n, n * c]), by: h.t.name }] }); G.show(f); const r = { ok: true, L, sum }; /* in the book that is written now: whoever asks again after this server has died hears that he has it */ h.rs.push([h.i, r, 1]); return r; }); }
+  /** somebody sells to the shop what its owner has asked for. The coins lie there already (trade.js, want); all of it is looked at again when nobody else can write one of the two: of two who
+   *  bring the last one only the first is paid, and whoever has taken the wish back or packed up meanwhile buys nothing */
+  sold(h, q) {
+    if (typeof q.to !== 'string' || !PEER.test(q.to) || !isBasket(q.L)) return no(BAD); const L = q.L.map(e => [...e]), f = this.other(q.to), why = this.closed(h, f, L, whyWant); if (why) return no(why); const G = this.o.game;
+    return this.pair(h, f, () => { const why = this.closed(h, f, L, whyWant); if (why) return no(why); const had = L.map(([k]) => f.t.store?.[k] || 0), sum = toStall(h.t, f.t, L); if (!sum) return no(BAD); h.dirty = f.dirty = true; for (const [k] of L) G.story(f, { do: 'get', id: base(k) }); f.push({ ev: [{ t: 'bought', L: L.map(([k, n, c]) => [k, n, n * c]), by: h.t.name, ...(L.some(([k], i) => (f.t.store?.[k] || 0) > had[i]) ? { home: 1 } : {}) }] }); G.show(f); const r = { ok: true, L, sum }; h.rs.push([h.i, r, 1]); return r; }); }
   /** swaps that were cut off by the end of the machine: whoever was not written yet is written now */
   async open() {
     for (const f of (await fs.readdir(this.dir).catch(() => [])).sort()) { const file = path.join(this.dir, f); if (f.endsWith('.tmp')) { await fs.rm(file, { force: true }); continue; } let L = null; try { L = JSON.parse(await fs.readFile(file, 'utf8')); } catch (e) { this.o.log(`${file}: ${e.message}`); } for (const [id, me] of Array.isArray(L) ? L : []) await this.o.accounts.lock(id, async () => { const q = await this.o.accounts.read(id); if (q && !(q.saves?.me?.d?.[1] >= me.d[1])) { q.saves = { lab: null, ...q.saves, me }; await this.o.accounts.write(id, q); this.o.log(`a swap of ${q.name || 'a guest'} was written after all`); } }); await fs.rm(file, { force: true }); } return this; }
 
   // ---- the central market
-  who(h) { const { name, job, sex } = h.t; return { id: h.id, by: h.name, name, lv: h.lv, job, sex }; }
+  who(h) { const { name, job, sex } = h.t; return { id: h.id, by: h.name, name, lv: h.lv, job, sex, fee: feeOf(h.t) }; }
   async fair(h, q) {
     if (!h.name) return no('', { out: true }); const R = this.o.realm, F = R.fair, t = h.t, rev = int(q.rev, 0, 1e15) ? q.rev : 0, look = () => F.look({ id: h.id }, rev); await this.mend(h); let r = { ok: true };
     switch (q.do) {

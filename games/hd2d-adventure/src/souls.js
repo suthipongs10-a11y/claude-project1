@@ -43,5 +43,8 @@ export const SOULS = {
   // the crimson sand
   cobra: arm({ atk: 25, crit: 0.05, v_human: 0.07 }), sphinx: hat({ exp: 0.06, st: { int: 4 } }, 'mask'), djinn: shoes({ sp: 45, might: 0.04 }, 'mouth'), anubis: hat({ hearts: 1.2, holy: 0.15 }),
   emperor: arm({ atk: 50, might: 0.1, giant: 0.2 }), minotaur: arm({ atk: 36, might: 0.06, st: { str: 5 }, v_brute: 0.1 }), sobek: mouth({ hearts: 1.8, leech: 0.02 }), fallen: mask({ might: 0.08, crit: 0.06, st: { luk: 6 } }),
+  // the fallen pantheon
+  zenith: arm({ atk: 70, might: 0.14, giant: 0.25 }),
+  legion: shield({ def: 0.05, bulwark: 0.05, r_holy: 0.12 }), skyspear: arm({ atk: 27, cdmg: 0.1, v_demon: 0.08 }), skybow: ring({ crit: 0.04, haste: 0.03, st: { dex: 3 } }), seraph: mouth({ heal: 0.08, sp: 45, regen: 0.25 }), warden: armor({ hearts: 1.5, might: 0.03, st: { str: 4 } }),
 };
 export const SOUL = Object.keys(SOULS), soul = kind => 'soul' + kind, isSoul = kind => Object.prototype.hasOwnProperty.call(SOULS, kind);

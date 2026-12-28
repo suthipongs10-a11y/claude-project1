@@ -8,7 +8,10 @@ enum { COPPER, BAMBOO, SILK, WISP, SUN, IRON, OGRE, BEETLE, GRAVE, BULL };
 struct Bulk { float ahead, behind, on, home, aside, L, tail, grow; };
 static const Bulk BULK[10] = {{7.8f, 11.0f, 5.2f, 5.2f, 5.2f, 13.0f, 4.6f, 1.10f}, {7.8f, 11.0f, 4.8f, 7.4f, 4.8f, 13.2f, 4.8f, 1.20f}, {7.6f, 12.4f, 5.0f, 5.0f, 4.8f, 13.4f, 5.0f, 1.10f}, {7.4f, 11.0f, 5.0f, 8.0f, 5.0f, 13.4f, 5.0f, 1.12f}, {10.0f, 11.0f, 9.4f, 8.6f, 5.0f, 14.0f, 5.6f, 1.12f},
   {10.6f, 12.4f, 7.6f, 6.0f, 5.4f, 17.6f, 8.6f, 1.16f}, {10.4f, 12.0f, 7.0f, 9.6f, 6.4f, 17.6f, 8.6f, 1.16f}, {9.0f, 14.6f, 5.6f, 10.4f, 5.6f, 17.6f, 8.6f, 1.18f}, {8.8f, 8.8f, 8.0f, 10.4f, 4.6f, 17.4f, 8.4f, 1.14f}, {12.4f, 12.4f, 7.0f, 11.6f, 7.0f, 17.6f, 8.8f, 1.16f}};
-static void wayArm(Rig& r, int k) { Model& m = r.m; const Pose& q = r.q; Bulk u = BULK[k]; for (float* w : {&u.ahead, &u.behind, &u.on, &u.home, &u.aside}) *w *= u.grow; const bool war = k >= IRON; const float L = u.L; V g = r.palm[1], d = norm(q.swordDir), e; const int how = (int)q.grip; float up = 0, f = -1; // f = where the top of the head points: -1 to the hand, 1 away from it
+/** a hammer in the hand: at() = on the shaft, hd() = on the head, x ahead, y up, z aside; L = from the hand to its middle, tail = how far it goes on below */
+struct Haft { Rig& r; V g, d, e, n; M B; float up, f, L, tail; V at(float x, float y, float z = 0) const { return g + e * x + d * (y + up) + n * z; } V hd(float x, float y, float z = 0) const { return at(x, L + f * y, z); } };
+struct Own { Bulk u; void (*draw)(const Haft&); };
+static void heavy(Rig& r, int k, const Own* own = nullptr) { Model& m = r.m; const Pose& q = r.q; Bulk u = own ? own->u : BULK[k]; for (float* w : {&u.ahead, &u.behind, &u.on, &u.home, &u.aside}) *w *= u.grow; const bool war = k >= IRON; const float L = u.L; V g = r.palm[1], d = norm(q.swordDir), e; const int how = (int)q.grip; float up = 0, f = -1; // f = where the top of the head points: -1 to the hand, 1 away from it
   if (r.icon) { e = {d.y, -d.x, 0}; up = war ? -5.0f : -3.0f; f = 1; }
   else if (r.stowed()) { const Load l = pack(r); const float x = (r.adv ? -7.6f : -10.2f) + (war ? 0 : 2.4f); g = l.at(x, r.adv ? 5.0f : 6.0f, -0.6f); d = l.R * norm(V{0.10f, -1, -0.06f}); e = l.R * norm(V{0.35f, 0, 0.94f}); e = norm(e - d * dot(e, d)); // head down at the side of the pack
     if (r.ride) { f = 1; g = l.at(x + 0.6f, (r.adv ? -5.4f : -4.0f) + (war ? 0 : 3.0f), -0.8f); d = l.R * norm(V{-0.30f, 1, -0.16f}); e = l.R * norm(V{0.70f, 0, 0.71f}); e = norm(e - d * dot(e, d)); } } // in the saddle head up over the shoulder
@@ -24,6 +27,7 @@ static void wayArm(Rig& r, int k) { Model& m = r.m; const Pose& q = r.q; Bulk u 
   auto ring = [&](float y, float R, int mat, float w = 0.6f, float bias = 0.04f) { m.cone(at(0, y), at(0, y + w), R, R, mat, 0, 0, bias); };
   size_t first = 0; auto head = [&] { first = m.p.size(); }; auto grown = [&] { for (size_t i = first; i < m.p.size(); i++) { Prim& p = m.p[i]; p.a = h + (p.a - h) * u.grow; p.ra *= u.grow; p.rb *= u.grow; if (p.type == ROUNDCONE) p.b = h + (p.b - h) * u.grow; else if (p.type != TORUS) p.half = p.half * u.grow; } }; // what is built between the two is the head
   auto twin = [&](std::function<void(int)> w) { w(1); w(-1); }; // the same on both broad sides
+  if (own) { own->draw({r, g, d, e, n, B, up, f, L, tail}); return; }
 
   if (k == COPPER) { m.cone(at(0, -tail), at(0, L + 5.4f), 1.1f, 1.1f, HORN); m.cone(at(0, -tail + 0.8f), at(0, 1.8f), 1.45f, 1.45f, LEATHER); ring(2.4f, 1.5f, PLATE); ring(-tail, 1.6f, PLATE); m.box(at(0, L + 4.9f), B, {1.5f, 0.3f, 1.3f}, 0.4f, HORN, 0, 0.14f); head(); // a cross peen hammer of copper: round polished face, square cheeks between iron bands, a long wedge behind
     m.box(h, B, {2.0f, 2.9f, 2.5f}, 0.7f, GOLD, 0, 0.0f); for (int s = -1; s <= 1; s += 2) m.box(hd(s * 2.4f, 0), B, {0.45f, 3.4f, 3.0f}, 0.5f, PLATE, 0, 0.02f); drum(m, hd(3.8f, 0), e, d, 1.0f, 2.7f, GOLD, -0.24f); drum(m, hd(6.0f, 0), e, d, 1.4f, 5.0f, GOLD, -0.02f); drum(m, hd(7.5f, 0), e, d, 0.3f, 3.8f, CREAM, -0.04f);
@@ -74,6 +78,8 @@ static void wayArm(Rig& r, int k) { Model& m = r.m; const Pose& q = r.q; Bulk u 
       line(m, {hd(s * 4.6f, 3.6f), hd(s * 8.0f, 4.0f), hd(s * 10.8f, 6.4f), hd(s * 11.2f, 10.0f)}, 2.5f, 1.2f, HORN, -0.02f, 0.05f); m.cone(hd(s * 11.2f, 10.0f), hd(s * 10.2f, 12.4f), 1.2f, 0.3f, HORN, 0, 0, 0.12f); }
     twin([&](int s) { m.ell(hd(0, -3.8f, s * 4.2f), B, {3.0f, 2.4f, 2.5f}, CREAM, 0, 0, 0.0f); for (int x = -1; x <= 1; x += 2) { m.ell(hd(x * 1.4f, -3.6f, s * 6.3f), B, {0.8f, 0.8f, 0.7f}, PLATE, 0, 0, -0.2f); m.ell(hd(x * 2.7f, 0.4f, s * 3.7f), B, {1.7f, 1.5f, 0.9f}, PLATE, 0, 0, -0.1f); m.ell(hd(x * 2.7f, 0.3f, s * 4.4f), B, {1.1f, 0.9f, 0.8f}, SLIME, 0, 0, 0.1f); } m.torus(hd(0, -5.9f, s * 5.4f), mul(B, rotX(rad(90))), 1.5f, 0.6f, 1, SLIME, 0, 0.0f); }); grown(); }
 }
+
+static void wayArm(Rig& r, int k) { heavy(r, k); }
 
 static Enlist hammersOfTheWays([] {
   palette("arm_forgea", {{GOLD, {0x4e1614, 0x8c3018, 0xcc5c28, 0xf49450, 0xffd4a4}}, {CREAM, {0x9c4424, 0xe07c40, 0xffb880, 0xffe0bc, 0xffffff}}, {HORN, {0x2e1a18, 0x4e2e22, 0x7a4c30, 0xa67446, 0xd2a46c}}, {LEATHER, {0x182434, 0x28405a, 0x3e6484, 0x6490ac, 0x9cc4d4}}, {PLATE, {0x181a28, 0x2c3044, 0x4a5068, 0x7a829a, 0xc4cedc}}});

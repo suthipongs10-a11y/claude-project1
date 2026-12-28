@@ -8,8 +8,9 @@
 // less and less, down the list. Everybody rolls for himself (items.js, roll):
 // nobody can take anything away from anybody else.
 import { BEASTS } from './bestiary.js';
+import { JOBS, isJob } from './jobs.js';
 import { SOUL_RATE, soul } from './souls.js';
-import { GRADES, item, split, valid, label, graded } from './items.js';
+import { GRADES, item, split, valid, label, graded, handOf } from './items.js';
 
 export const LIFE = { heal: 0.06, healed: 20 /* no more than so many: what another page believes ends there, too */, guard: 0.04, most: 0.2 };
 export const PART = [1, 0.6, 0.45, 0.35, 0.25], LEAST = 0.03 /* of all deeds: whoever did less only watched, unless it was a tenth of its life */, MORE = 0.4 /* so much more life has a boss for each further fighter */;
@@ -45,7 +46,9 @@ export function present(lv, rnd = Math.random) { const L = lv < 20 ? [['ore', 4]
 export const PEAK = 10;
 const own = k => typeof k === 'string' && k.length < 40 && Object.hasOwn(BEASTS, k), of = {
   soul: k => own(k) && valid(soul(k)) && [['', ' ได้รับ '], ['it', soul(k)], ['', ` 1 ea อัตราดรอป ${+(SOUL_RATE * 100).toFixed(3)}%`]],
-  plus: k => { if (typeof k !== 'string' || k.length > 60 || !valid(k) || !item(k).slot || split(k)[2] !== PEAK) return null; const g = split(k)[1]; return [['', ' ตีบวกสำเร็จ '], ['it', k], ['', g && graded(split(k)[0]) ? ` ระดับ${GRADES[g].name}` : '']]; },
+  plus: k => { if (typeof k !== 'string' || k.length > 60 || !valid(k) || !item(k).slot || split(k)[2] !== PEAK) return null; const g = split(k)[1]; return [['', ' ตีบวกสำเร็จ '], ['it', k], ['', g && graded(split(k)[0]) ? ` ระดับ${GRADES[g].name}` : ''], ['', handOf(k) ? ' ' + handOf(k)[0] : '']]; },
+  god: j => isJob(j) && [['', ' ก้าวข้ามขีดจำกัด กลายเป็นระดับ God '], ['foe', JOBS[j].god]],
+  woke: k => own(k) && !!BEASTS[k].boss && [['', ' ปลุก'], ['foe', BEASTS[k].name], ['', ' ให้ตื่นแล้ว']],
   mvp: k => own(k) && !!BEASTS[k].boss && [['', ' กำจัดบอส'], ['foe', BEASTS[k].name], ['', ' ได้เป็น MVP']] };
 /** what comes after the name: [[kind, text or key], ...], '' = words, it = a thing, foe = the name of a boss. null = no such news */
 export const parts = (k, v) => { const L = typeof k === 'string' && Object.hasOwn(of, k) && of[k](v); return L ? L.filter(p => p[1]) : null; };

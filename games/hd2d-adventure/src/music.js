@@ -6,7 +6,7 @@ import { HAVE } from './tracks.js';
 /** place: [what the place is called, whose piece it takes when its own is not there] */
 export const TRACKS = {
   title: ['หน้าแรก', 'town'], town: ['ในเมืองแดนผาสายน้ำ', 'field'], field: ['ทุ่งนอกกำแพงเมือง', 'forest'], forest: ['ป่าเห็ดพันปี', 'field'], desert: ['ทะเลทรายสุริยัน', 'field'], snow: ['ยอดเขาหิมะนิรันดร์', 'field'], volcano: ['หุบเขาไฟอเวจี', 'desert'], graveyard: ['สุสานจันทร์ดับ', 'volcano'],
-  bamboo: ['ป่าไผ่พยัคฆ์', 'forest'], webs: ['หุบเหวใยราตรี', 'graveyard'], ossuary: ['นครอัฐิ', 'graveyard'], crimson: ['ทะเลทรายโลหิต', 'desert'], boss: ['ศึกบอส', null] };
+  bamboo: ['ป่าไผ่พยัคฆ์', 'forest'], webs: ['หุบเหวใยราตรี', 'graveyard'], ossuary: ['นครอัฐิ', 'graveyard'], crimson: ['ทะเลทรายโลหิต', 'desert'], pantheon: ['สรวงสวรรค์ล่มสลาย', 'crimson'], boss: ['ศึกบอส', null] };
 const FADE = 2.2, TAIL = 3.2 /* seconds before the end the piece begins again over itself */;
 /** the piece for a place, or '' */
 export const pieceFor = (id, have = HAVE) => { const seen = new Set(); while (id && !seen.has(id)) { if (have.includes(id)) return id; seen.add(id); id = TRACKS[id]?.[1]; } return ''; };

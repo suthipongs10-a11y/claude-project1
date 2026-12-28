@@ -23,6 +23,7 @@
 #include "wings/forge.h"
 #include "wings/sky.h"
 #include "wings/legend.h"
+#include "wings/god.h"
 #else
 #include WING_SET
 #endif

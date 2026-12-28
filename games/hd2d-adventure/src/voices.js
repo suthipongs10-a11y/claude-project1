@@ -2,9 +2,9 @@
 
 /** creature: the voice it has. 'horse' and 'elephant' are made in audio.js, there is no recording of them */
 const SAY = {
-  slime: 'slime king', pig: 'boar darkboar', big: 'yeti bear mammoth oni minotaur headsman panda walrus', dog: 'wolf alpha cerberus bonehound anubis ninetail', cat: 'tigerling tiger sphinx',
-  bug: 'wasp crab spider scorpion brood moth mantis beetle arachne emperor antlion centipede', bird: 'crane roc phoenix', bat: 'bat', gob: 'goblin imp', dead: 'mummy dread dullahan warlock', bone: 'skeleton bonebow boneking',
-  ghost: 'shade ghost frost reaper lich djinn fallen', dragon: 'dragon drake loong wyrm worm sobek gargoyle', snake: 'cobra salamander lizard', leaf: 'stump treant cactus scarecrow maneater', cute: 'shroom', frog: 'toad', stone: 'golem turtle titan', monkey: 'monkey', horse: 'steed mare', elephant: 'elephant' };
+  slime: 'slime king', pig: 'boar darkboar', big: 'yeti bear mammoth oni minotaur headsman panda walrus warden', dog: 'wolf alpha cerberus bonehound anubis ninetail', cat: 'tigerling tiger sphinx',
+  bug: 'wasp crab spider scorpion brood moth mantis beetle arachne emperor antlion centipede', bird: 'crane roc phoenix', bat: 'bat', gob: 'goblin imp', dead: 'mummy dread dullahan warlock legion skyspear', bone: 'skeleton bonebow boneking',
+  ghost: 'shade ghost frost reaper lich djinn fallen skybow seraph', dragon: 'dragon drake loong wyrm worm sobek gargoyle zenith', snake: 'cobra salamander lizard', leaf: 'stump treant cactus scarecrow maneater', cute: 'shroom', frog: 'toad', stone: 'golem turtle titan', monkey: 'monkey', horse: 'steed mare', elephant: 'elephant' };
 export const FAMILY = Object.fromEntries(Object.entries(SAY).flatMap(([f, L]) => L.split(' ').map(k => [k, f])));
 /** how high a creature speaks: the small ones high, the great ones low */
 export const pitch = tall => Math.min(1.18, Math.max(0.72, (0.75 / (tall || 0.75)) ** 0.3));

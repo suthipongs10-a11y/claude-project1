@@ -26,7 +26,7 @@ export function whyForge(t, key, boost = null) { const q = quote(t, key, boost);
 /** one of these becomes something else, and where it is worn that is worn from now on */
 function become(t, key, up) { take(t, key); give(t, up); for (const s of SLOTS) if (t[s] === key) t[s] = up; return up; }
 /** { ok, key: what it is now, sure: it could not have failed }, or null = not possible */
-export function forge(t, key, boost = null, rnd = Math.random) { if (whyForge(t, key, boost)) return null; const [id, g, p, S] = split(key), up = join(id, g, p + 1, S); if ((t.bag[up] || 0) >= FULL) return null; const q = quote(t, key, boost); take(t, q.ore, q.cost); if (boost && q.base < 1) take(t, boost); t.gold -= q.gold;
+export function forge(t, key, boost = null, rnd = Math.random) { if (whyForge(t, key, boost)) return null; const [id, g, p, S, m] = split(key), up = join(id, g, p + 1, S, m); if ((t.bag[up] || 0) >= FULL) return null; const q = quote(t, key, boost); take(t, q.ore, q.cost); if (boost && q.base < 1) take(t, boost); t.gold -= q.gold;
   if (rnd() >= q.luck) { mark(t, 'miss'); return { ok: false, key }; } become(t, key, up); mark(t, 'forge'); return { ok: true, key: up }; }
 
 /** what a plus gives to something that is not a weapon (a weapon: four in a hundred more attack, see power): HP and a harder skin */
@@ -44,13 +44,13 @@ export function smelt(t, id, n = 1, keep = {}) { n = Math.floor(n); if (!(n > 0)
 /** may this crystal go into this thing: '' = yes, else why not, in words */
 export function whySet(t, key, gem) { const S = SOULS[item(gem)?.soul]; if (!S || !sockets(key)) return 'ใส่ไม่ได้'; if (S.slot !== item(key).slot) return 'คนละช่องสวมใส่'; if (souls(key).length >= sockets(key)) return 'ช่องผลึกเต็มแล้ว'; return !t.bag[key] || !t.bag[gem] ? 'ไม่มีในกระเป๋า' : ''; }
 /** sets it; returns the new key of the thing, or null */
-export function setSoul(t, key, gem) { if (whySet(t, key, gem)) return null; const [id, g, p, S] = split(key), up = join(id, g, p, [...S, item(gem).soul].sort()); if (!valid(up) || (t.bag[up] || 0) >= FULL) return null; take(t, gem); become(t, key, up); mark(t, 'set'); return up; }
+export function setSoul(t, key, gem) { if (whySet(t, key, gem)) return null; const [id, g, p, S, m] = split(key), up = join(id, g, p, [...S, item(gem).soul].sort(), m); if (!valid(up) || (t.bag[up] || 0) >= FULL) return null; take(t, gem); become(t, key, up); mark(t, 'set'); return up; }
 /** A crystal stays where it was set. The smith knows how to get one out unharmed, but he does not do it: true here opens that again, at his anvil too */
 export const PULL = false;
 /** what he would take for it */
 export const pullCost = kind => Math.round(price(soul(kind)) * 0.1 / 100) * 100;
 /** gets the i-th crystal out: both are whole. Returns the new key of the thing, or null */
-export function pullSoul(t, key, i = 0, open = PULL) { if (!open) return null; const [id, g, p, S] = split(key), k = S[i]; if (!k || !t.bag[key] || t.gold < pullCost(k) || (t.bag[soul(k)] || 0) >= FULL) return null; const up = join(id, g, p, S.filter((_, j) => j !== i)); if ((t.bag[up] || 0) >= FULL) return null; t.gold -= pullCost(k); become(t, key, up); give(t, soul(k)); mark(t, 'pull'); return up; }
+export function pullSoul(t, key, i = 0, open = PULL) { if (!open) return null; const [id, g, p, S, m] = split(key), k = S[i]; if (!k || !t.bag[key] || t.gold < pullCost(k) || (t.bag[soul(k)] || 0) >= FULL) return null; const up = join(id, g, p, S.filter((_, j) => j !== i), m); if ((t.bag[up] || 0) >= FULL) return null; t.gold -= pullCost(k); become(t, key, up); give(t, soul(k)); mark(t, 'pull'); return up; }
 /** things in the bag this crystal fits into, what is worn first */
 export const hosts = (t, gem) => Object.keys(t.bag).filter(k => !whySet(t, k, gem)).sort((a, b) => SLOTS.some(s => t[s] === b) - SLOTS.some(s => t[s] === a) || price(b) - price(a));
 /** crystals in the bag that fit into this thing */

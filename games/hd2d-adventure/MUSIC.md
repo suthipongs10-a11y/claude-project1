@@ -71,3 +71,8 @@ Original instrumental background music for a dead city built from giant bones, r
 ```
 Original instrumental background music for the final desert of red sand under a blood-red sky, with an emperor's tomb, in a fantasy MMORPG, nostalgic early-2000s Korean online RPG style. Epic, fateful and dangerous. 126 BPM, E phrygian. Duduk and electric violin lead, heavy frame drums and taiko, distorted bass, fast oud patterns, big strings and low brass. The last land before the end of the journey. Steady volume, no big intro, no fade out, ends the way it begins so it can loop. No vocals.
 ```
+
+## pantheon: สรวงสวรรค์ล่มสลาย
+```
+Original instrumental background music for a fallen heaven: a broken marble arena floating above a sea of clouds at golden dawn, where the last and strongest enemy waits, in a fantasy MMORPG, nostalgic early-2000s Korean online RPG style. Majestic, sorrowful and fearless. 138 BPM, C minor. Wordless choir and solo violin lead, answered by French horns, pipe organ, harp arpeggios, driving string ostinato, big orchestral drums and electric bass. Holy and dangerous at the same time. Steady volume, no big intro, no fade out, ends the way it begins so it can loop. No vocals.
+```

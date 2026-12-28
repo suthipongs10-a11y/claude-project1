@@ -87,17 +87,19 @@ export const dropsOf = (kind, boss) => own(BEASTS, kind) ? BEASTS[kind].drops : 
 /** how the grades are shared out for something that falls from a creature of level lv. Better grades need stronger creatures and get rarer
  *  and rarer; from an ordinary foe every grade is clearly rarer than the one before it. A boss is three times as generous and one grade ahead, a mini-boss (boss = 'mini') twice as generous. Adds up to 1 */
 export function shares(lv, boss, luck = 1) { const o = [0, 0, 0, 0, 0], small = boss === 'mini'; let all = 0; if (small) boss = false; for (let g = 1; g < GRADES.length; g++) { if (lv < GRADES[boss ? g - 1 : g].from && !(boss && g === 1)) continue; o[g] = Math.min(boss || small ? g > 1 ? o[g - 1] * 0.8 : 0.45 : g > 1 ? o[g - 1] * 0.5 : 0.3, GRADES[g].share * (1 + lv / 80) * (boss ? 3 : small ? 2 : 1) * luck); all += o[g]; } if (all > 0.92) { for (let g = 1; g < 5; g++) o[g] *= 0.92 / all; all = 0.92; } o[0] = 1 - all; return o; }
+/** what falls from the god of all bosses is never worse than this grade */
+export const LOWEST = { zenith: 2 };
 export function rollGrade(lv, boss, luck, rnd) { const s = shares(lv, boss, luck); let r = rnd(); for (let g = s.length - 1; g > 0; g--) if ((r -= s[g]) < 0) return g; return 0; }
 /** the coins it carries: [least, most] */
 export const coins = (lv, boss) => { const m = 3 + lv * 1.7; return boss === 'mini' ? [Math.round(m * 6), Math.round(m * 9)] : boss ? [Math.round(m * 16), Math.round(m * 24)] : [Math.ceil(m * 0.6), Math.round(m * 1.4)]; };
 
 /** for the book of monsters: [{ id, what: 'own' | 'any' | null, tier, p, n, grades: [five chances] | null }], p and grades in 0..1 */
-export function page(kind) { const B = BEASTS[kind]; return B.drops.map(([q, p, , n = 1]) => { const what = { '@': 'own', '*': 'any', '%': 'way', '&': 'anyway' }[q[0]] || null, tier = +q[1] || 0; return { id: what ? null : q, what, tag: q, tier, p, n, grades: what || graded(q) ? shares(B.lv, B.boss || (B.mini && 'mini')).map(s => s * p) : null }; }).sort((a, b1) => b1.p - a.p); }
+export function page(kind) { const B = BEASTS[kind]; return B.drops.map(([q, p, , n = 1]) => { const what = { '@': 'own', '*': 'any', '%': 'way', '&': 'anyway', '^': 'god', '!': 'anygod' }[q[0]] || null, tier = +q[1] || 0; return { id: what ? null : q, what, tag: q, tier, p, n, grades: what || graded(q) ? shares(B.lv, B.boss || (B.mini && 'mini')).map((s, g, S) => p * (g < (LOWEST[kind] || 0) ? 0 : g === LOWEST[kind] ? S.slice(0, g + 1).reduce((a, b) => a + b) : s)) : null }; }).sort((a, b1) => b1.p - a.p); }
 /** who drops it, and how often one of them does: [[kind, chance, which grades], ...], the best first. own = only somebody of that class (or way) gets it from there.
  *  any = for somebody who does not go the way of this weapon: only what falls for everybody */
 export function droppers(id, any) {
   const I = ITEMS[id], L = []; for (const k of BEAST) for (const q of page(k)) {
-    const p = q.id === id ? q.p : I.slot !== 'arm' ? 0 : q.what === 'own' ? I.cls !== 'novice' && !I.way && JOBS[I.cls]?.arms[q.tier - 1] === id ? q.p : 0 : q.what === 'any' ? !I.way && JOBS[I.cls]?.arms[q.tier - 1] === id ? q.p / JOB.length : 0 : q.what === 'way' ? !any && I.way && I.step === q.tier ? q.p : 0 : q.what === 'anyway' ? I.way && I.step === q.tier ? q.p / 15 : 0 : 0;
+    const p = q.id === id ? q.p : I.slot !== 'arm' ? 0 : q.what === 'own' ? I.cls !== 'novice' && !I.way && JOBS[I.cls]?.arms[q.tier - 1] === id ? q.p : 0 : q.what === 'any' ? !I.way && JOBS[I.cls]?.arms[q.tier - 1] === id ? q.p / JOB.length : 0 : q.what === 'way' ? !any && I.way && I.step === q.tier ? q.p : 0 : q.what === 'anyway' ? I.way && I.step === q.tier ? q.p / 15 : 0 : q.what === 'god' ? I.god ? q.p : 0 : q.what === 'anygod' ? I.god ? q.p / JOB.length : 0 : 0;
     if (p) { const old = L.find(r => r[0] === k); if (old) old[1] = 1 - (1 - old[1]) * (1 - p); else L.push([k, p, q.grades]); } }
   return L.sort((a, b) => b[1] - a[1] || BEASTS[a[0]].lv - BEASTS[b[0]].lv); }
 export { ITEMS, tame };

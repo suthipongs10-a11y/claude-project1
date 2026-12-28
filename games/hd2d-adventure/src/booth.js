@@ -53,10 +53,18 @@ void main() { vec4 w = modelMatrix * vec4(position, 1.), mv = viewMatrix * w; vW
 varying vec3 vW, vN; varying vec2 vUv; uniform sampler2D tSign;
 void main() { vec3 c = texture2D(tSign, vUv).rgb, L = uSunCol * sat(dot(vN, uSun)) * shadowAt(vW, vN) * cloudAt(vW.xz) + ambient(vN); gl_FragColor = finish(mix(c * L, c * 1.3, uNight * .8), vW); }` };
 const cut = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('th', { granularity: 'grapheme' }) : null, letters = s => cut ? [...cut.segment(s)].map(q => q.segment) : [...s];
-function paintSign(c, name) {
-  const g = c.getContext('2d'), w = c.width, h = c.height, max = w - 46; g.fillStyle = '#4a3022'; g.fillRect(0, 0, w, h); g.globalAlpha = 0.16; g.fillStyle = '#1d120c'; for (let i = 0; i < 5; i++) g.fillRect(0, (i + 0.94) * h / 5, w, 3); g.globalAlpha = 1; g.strokeStyle = '#8a6040'; g.lineWidth = 3; g.strokeRect(7, 7, w - 14, h - 14);
-  const L = letters(name), font = n => { g.font = `600 ${n}px ${FONT}`; }; let size = 74, s = L.join(''); font(size); while (size > 50 && g.measureText(s).width > max) font(--size); while (L.length > 5 && g.measureText(s).width > max) { L.pop(); s = L.join('').trimEnd() + '…'; }
-  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 7; g.strokeStyle = '#1f120a'; const y = h / 2 + 5; g.strokeText(s, w / 2, y); g.fillStyle = '#ffe6ac'; g.fillText(s, w / 2, y); }
+/** what hangs beside the name on the board of a merchant: a coin, or the hammer of a Black Smith */
+const COIN = (g, x, y) => { g.lineWidth = 4; g.strokeStyle = '#7d4e0c'; g.fillStyle = '#ffdc6b'; g.beginPath(); g.arc(x, y, 21, 0, 7); g.fill(); g.stroke(); g.lineWidth = 2.5; g.strokeStyle = '#b9801c'; g.beginPath(); g.arc(x, y, 14, 0, 7); g.stroke(); g.fillStyle = '#b9801c'; g.fillRect(x - 5, y - 5, 10, 10); g.fillStyle = '#fff6cf'; g.beginPath(); g.arc(x - 9, y - 10, 4, 0, 7); g.fill(); },
+  HAMMER = (g, x, y, s) => { g.save(); g.translate(x, y); g.rotate(s * 0.6); g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = '#3c1408'; for (const [c, a, b, w, h] of [['#8a4a22', -4, -12, 8, 40], ['#5c6b76', -19, -26, 38, 19]]) { g.fillStyle = c; g.beginPath(); g.rect(a, b, w, h); g.stroke(); g.fill(); } g.fillStyle = '#c4d2da'; g.fillRect(-19, -26, 38, 6); g.restore(); };
+/** fine: 0 = a board of dark wood, 1 = the gold plate of a merchant, 2 = that of a Black Smith, framed in red with rubies in its corners */
+function paintSign(c, name, fine = 0) {
+  const g = c.getContext('2d'), w = c.width, h = c.height; let max = w - 46;
+  if (fine) { const f = g.createLinearGradient(0, 0, 0, h); for (const [k, q] of [[0, '#fff3c4'], [0.42, '#f6cd62'], [0.56, '#e6ab38'], [1, '#c07f1e']]) f.addColorStop(k, q); g.fillStyle = f; g.fillRect(0, 0, w, h); g.globalAlpha = 0.34; g.fillStyle = '#fffbe2'; for (const x of [70, 118, 372]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + (x === 118 ? 14 : 34), 0); g.lineTo(x + (x === 118 ? -20 : 0), h); g.lineTo(x - 34, h); g.fill(); } g.globalAlpha = 1; const line = (d, n, q) => { g.strokeStyle = q; g.lineWidth = n; g.strokeRect(d, d, w - 2 * d, h - 2 * d); }; if (fine > 1) { line(6, 12, '#8f1f22'); line(13, 3, '#fff0b4'); } else { line(6, 5, '#8a5710'); line(11, 2.5, '#fff3c0'); }
+    if (fine > 1) for (const x of [15, w - 15]) for (const y of [15, h - 15]) { g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillStyle = '#ffe9a0'; g.fillRect(-9, -9, 18, 18); g.fillStyle = '#e23a45'; g.fillRect(-6, -6, 12, 12); g.fillStyle = '#ffb3b0'; g.fillRect(-5, -5, 5, 5); g.restore(); } }
+  else { g.fillStyle = '#4a3022'; g.fillRect(0, 0, w, h); g.globalAlpha = 0.16; g.fillStyle = '#1d120c'; for (let i = 0; i < 5; i++) g.fillRect(0, (i + 0.94) * h / 5, w, 3); g.globalAlpha = 1; g.strokeStyle = '#8a6040'; g.lineWidth = 3; g.strokeRect(7, 7, w - 14, h - 14); }
+  const L = letters(name), font = n => { g.font = `600 ${n}px ${FONT}`; }; let size = 74, s = L.join(''); if (fine) { font(54); const room = w - 170; if (g.measureText(s).width <= room) { max = room; for (const x of [-1, 1]) (fine > 1 ? HAMMER : COIN)(g, w / 2 + x * (w / 2 - 52), h / 2, x); } /* a long name needs their place */ }
+  font(size); while (size > 50 && g.measureText(s).width > max) font(--size); while (L.length > 5 && g.measureText(s).width > max) { L.pop(); s = L.join('').trimEnd() + '…'; }
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; const y = h / 2 + 5; g.lineWidth = fine ? 8 : 7; g.strokeStyle = fine ? 'rgba(255,246,206,.9)' : '#1f120a'; g.strokeText(s, w / 2, y); g.fillStyle = fine ? fine > 1 ? '#6d1016' : '#5a3305' : '#ffe6ac'; g.fillText(s, w / 2, y); }
 
 // ---- the goods: pictures of the bag on the grid of the figures (32 to a metre). They face the lens but have the depth of an upright card, like every figure
 const GOODS = { vert: /* glsl */`
@@ -85,18 +93,18 @@ let sheet = null; const FILES = ['icons', 'souls'], place1 = key => icon(key) + 
 const at = new THREE.Vector3(); export const bake = h => h.pipe.bakeShadows(h.scene, [U.uShadowM, U.uShadowM2].map(m => { const p = at.set(0.5, 0.5, 0).applyMatrix4(m.value.clone().invert()), k = (p.y - 2) / SUN.y; return [p.x - SUN.x * k, p.z - SUN.z * k]; }));
 
 export class Booth {
-  /** o: { at: [x, z, heading], name: what the board says, rug, clear: it is no wall for anybody (a stall that comes up around somebody would hold him fast) } */
+  /** o: { at: [x, z, heading], name: what the board says, fine: 1 = the gold board of a merchant, 2 = that of a Black Smith, rug, clear: it is no wall for anybody (a stall that comes up around somebody would hold him fast) } */
   constructor(h, o) {
     const [x, z, a] = o.at, y = this.y = heightAt(x, z), s = Math.sin(a), c = Math.cos(a), G = this.g = new THREE.Group(); Object.assign(this, { h, at: o.at, rug: !!o.rug, name: o.name, cells: [], solid: [], shown: null, keys: [] }); G.position.set(x, y, z); G.rotation.y = a;
     if (this.rug) G.add(new THREE.Mesh(cloth(), material(SOLID))); else {
       G.add(withShadow(new THREE.Mesh(stand(), SOLID), SOLID)); this.coins = withShadow(new THREE.Mesh(heap(), SOLID), SOLID); this.coins.visible = false; G.add(this.coins);
-      const cv = document.createElement('canvas'); cv.width = 512; cv.height = 114; this.canvas = cv; const tex = this.sign = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; this.call(o.name); const m = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 0.557), material({ ...SIGN, uniforms: { tSign: { value: tex } } })); m.matrixAutoUpdate = false; m.matrix.copy(mat(...BOARD)); G.add(m);
+      const cv = document.createElement('canvas'); cv.width = 512; cv.height = 114; this.canvas = cv; this.fine = o.fine || 0; const tex = this.sign = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; this.call(o.name); const m = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 0.557), material({ ...SIGN, uniforms: { tSign: { value: tex } } })); m.matrixAutoUpdate = false; m.matrix.copy(mat(...BOARD)); G.add(m);
       if (!o.clear) this.wall(); }
     h.scene.add(G); pictures().then(p => { if (this.g) { this.pics = p; this.stock(this.keys); } }).catch(() => { }); }
   /** from its own directions into the world: u to its right, v to the customers */
   to(u, v, y = 0) { const [x, z, a] = this.at, s = Math.sin(a), c = Math.cos(a); return [x + c * u + s * v, this.y + y, z - s * u + c * v]; }
   /** what the board says */
-  call(name) { this.name = name; const tex = this.sign; if (!tex) return; paintSign(this.canvas, name); tex.needsUpdate = true; document.fonts?.load(`600 60px ${FONT}`, name).then(() => { if (this.sign === tex && this.name === name) { paintSign(this.canvas, name); tex.needsUpdate = true; } }).catch(() => { }); }
+  call(name, fine = this.fine) { this.name = name; this.fine = fine; const tex = this.sign; if (!tex) return; paintSign(this.canvas, name, fine); tex.needsUpdate = true; document.fonts?.load(`600 60px ${FONT}`, name).then(() => { if (this.sign === tex && this.name === name && this.fine === fine) { paintSign(this.canvas, name, fine); tex.needsUpdate = true; } }).catch(() => { }); }
   /** solid for the hero, and a wall for everybody who looks for a way */
   wall() {
     const [x, z, a] = this.at, y = this.y, s = Math.sin(a), c = Math.cos(a), col = q => { colliders.push(q); this.solid.push(q); }; col({ x: x + s * 0.02, z: z + c * 0.02, ux: c, uz: -s, hx: 1.62, hz: 0.98, r: 1.9, base: y - 1, top: y + 2.9, box: true }); for (const [u, v, r, t] of [[2.0, 0.42, 0.38, 0.62], [-2.02, 0.42, 0.36, 0.58], [-2.0, -0.38, 0.45, 0.8], [2.02, -0.36, 0.34, 0.6]]) col({ x: x + c * u + s * v, z: z - s * u + c * v, r, base: y - 1, top: y + t }); indexColliders();

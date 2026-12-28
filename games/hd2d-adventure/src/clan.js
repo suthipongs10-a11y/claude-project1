@@ -136,26 +136,28 @@ export function tidy(g) {
 // ---- the central market. Whatever is offered lies with the market and no longer in a bag; what was bought, sold or came back waits in the box of
 // its owner until he says that he has it. Nothing is ever in two places, and nothing in none.
 export const LOTS = 12, WEEK = 7 * 864e5, TAX = 0.05, MOST = 999, RICH = 999999999, THING = /^[A-Za-z0-9_.+~-]{1,60}$/;
+/** what the market keeps of every thousand coins: less from merchants, and least from Black Smiths. It is written down with the thing when it is put there, and that is what counts when it is sold */
+export const FEE = Math.round(TAX * 1000), FEES = [30, 20], feeOf = t => t?.job !== 'merchant' ? FEE : FEES[t.adv ? 1 : 0];
 /** what is left of a price for whoever sold */
-export const net = gold => Math.max(1, gold - Math.ceil(gold * TAX));
+export const net = (gold, fee = FEE) => Math.max(1, gold - Math.ceil(gold * fee / 1000));
 export class Fair {
   constructor(data, o = {}) { this.o = { most: 6000, lots: LOTS, ...o }; this.rows = new Map(); this.box = new Map(); this.done = new Map(); this.rev = 1; this.load(data); }
   load(data) {
-    for (const r of Array.isArray(data?.rows) ? data.rows : []) { const c = isObj(r) && TAG.test(r.id) && THING.test(r.k) && WHO.test(r.by) && { id: r.id, k: r.k, n: clip(r.n, 0, MOST), c: clip(r.c, 0, RICH), by: r.by, w: line(r.w, 20), at: clip(r.at, 0, 9e15), ...(r.bot ? { bot: true } : {}) }; if (c && c.n && c.c) this.rows.set(c.id, c); }
+    for (const r of Array.isArray(data?.rows) ? data.rows : []) { const c = isObj(r) && TAG.test(r.id) && THING.test(r.k) && WHO.test(r.by) && { id: r.id, k: r.k, n: clip(r.n, 0, MOST), c: clip(r.c, 0, RICH), by: r.by, w: line(r.w, 20), at: clip(r.at, 0, 9e15), f: clip(r.f ?? FEE, FEES.at(-1), FEE), ...(r.bot ? { bot: true } : {}) }; if (c && c.n && c.c) this.rows.set(c.id, c); }
     if (isObj(data?.box)) for (const [id, L] of Object.entries(data.box)) if (WHO.test(id) && Array.isArray(L)) { const Q = L.filter(m => isObj(m) && TAG.test(m.id) && ['sold', 'got', 'back'].includes(m.t) && THING.test(m.k)).map(m => ({ id: m.id, t: m.t, k: m.k, n: clip(m.n, 1, MOST), g: clip(m.g, 0, RICH), w: line(m.w, 20), at: clip(m.at, 0, 9e15) })); if (Q.length) this.box.set(id, Q); }
     if (isObj(data?.done)) for (const [id, L] of Object.entries(data.done)) if (WHO.test(id) && Array.isArray(L)) this.done.set(id, L.filter(s => TAG.test(s)).slice(-80)); }
   dump() { return { rows: [...this.rows.values()], box: Object.fromEntries(this.box), done: Object.fromEntries(this.done) }; }
   post(id, m) { let L = this.box.get(id); if (!L) this.box.set(id, L = []); L.push(m); }
   did(id, op) { let L = this.done.get(id); if (!L) this.done.set(id, L = []); if (L.length >= 80) L.shift(); L.push(op); }
   /** what a page needs for its window. rev = the list it has already: then it is not sent again */
-  look(who, rev) { return yes({ rev: this.rev, ...(rev === this.rev ? {} : { rows: [...this.rows.values()].map(r => [r.id, r.k, r.n, r.c, r.w, r.at, r.by === who.id ? 1 : r.bot ? 2 : 0]) }), box: this.box.get(who.id) || [] }); }
+  look(who, rev) { return yes({ rev: this.rev, ...(rev === this.rev ? {} : { rows: [...this.rows.values()].map(r => [r.id, r.k, r.n, r.c, r.w, r.at, r.by === who.id ? 1 : r.bot ? 2 : 0, ...(r.by === who.id ? [r.f] : [])]) }), box: this.box.get(who.id) || [] }); }
   act(who, q, now, fresh = () => Math.random().toString(36).slice(2, 12).padEnd(10, '0')) {
     if (!isObj(who) || !WHO.test(who.id) || !isObj(q)) return no('คำสั่งไม่ถูกต้อง'); const bad = no('คำสั่งไม่ถูกต้อง');
     switch (q.do) {
       case 'sell': { if (!TAG.test(q.op) || !THING.test(q.k) || !(q.n >= 1 && q.n <= MOST) || !(q.c >= 1 && q.c <= RICH)) return bad; if (this.done.get(who.id)?.includes(q.op)) return yes({ again: true }); if (this.rows.has(q.op)) return bad; if ([...this.rows.values()].filter(r => r.by === who.id).length >= this.o.lots) return no(`ฝากขายได้ครั้งละ ${this.o.lots} รายการ`); if (this.rows.size >= this.o.most) return no('ตลาดเต็มแล้ว ลองใหม่ภายหลัง');
-        this.rows.set(q.op, { id: q.op, k: q.k, n: clip(q.n, 1, MOST), c: clip(q.c, 1, RICH), by: who.id, w: line(who.name, 20) || 'นักเดินทาง', at: now, ...(who.bot ? { bot: true } : {}) }); this.did(who.id, q.op); this.rev++; return yes(); }
+        this.rows.set(q.op, { id: q.op, k: q.k, n: clip(q.n, 1, MOST), c: clip(q.c, 1, RICH), by: who.id, w: line(who.name, 20) || 'นักเดินทาง', at: now, f: clip(who.fee ?? FEE, FEES.at(-1), FEE), ...(who.bot ? { bot: true } : {}) }); this.did(who.id, q.op); this.rev++; return yes(); }
       case 'buy': { if (!TAG.test(q.op) || !TAG.test(q.id)) return bad; if (this.done.get(who.id)?.includes(q.op)) return yes({ again: true }); const r = this.rows.get(q.id), n = clip(q.n, 0, MOST); if (!r) return no('ของชิ้นนี้ขายไปแล้ว'); if (r.by === who.id) return no('ซื้อของตัวเองไม่ได้'); if (r.c !== q.c) return no('ราคาเปลี่ยนไปแล้ว ดูใหม่อีกครั้ง'); if (n < 1 || n > r.n) return no(`เหลืออยู่ ${r.n} ชิ้น`); if (n * r.c > RICH) return no('ราคารวมสูงเกินไป ซื้อทีละน้อยลง');
-        if (!(r.n -= n)) this.rows.delete(r.id); this.did(who.id, q.op); if (!r.bot) this.post(r.by, { id: fresh(), t: 'sold', k: r.k, n, g: net(n * r.c), w: line(who.name, 20), at: now }); if (!who.bot) this.post(who.id, { id: fresh(), t: 'got', k: r.k, n, g: n * r.c, w: r.w, at: now }); this.rev++; return yes(); }
+        if (!(r.n -= n)) this.rows.delete(r.id); this.did(who.id, q.op); if (!r.bot) this.post(r.by, { id: fresh(), t: 'sold', k: r.k, n, g: net(n * r.c, r.f), w: line(who.name, 20), at: now }); if (!who.bot) this.post(who.id, { id: fresh(), t: 'got', k: r.k, n, g: n * r.c, w: r.w, at: now }); this.rev++; return yes(); }
       case 'back': { const r = this.rows.get(q.id); if (!r || r.by !== who.id) return no('รายการนี้ไม่อยู่แล้ว ดูในกล่องรับของ'); this.rows.delete(r.id); this.post(who.id, { id: fresh(), t: 'back', k: r.k, n: r.n, g: 0, w: '', at: now }); this.rev++; return yes(); }
       case 'took': { const S = new Set(Array.isArray(q.ids) ? q.ids.slice(0, 500) : []), L = (this.box.get(who.id) || []).filter(m => !S.has(m.id)); if (L.length) this.box.set(who.id, L); else this.box.delete(who.id); return yes(); } }
     return bad; }

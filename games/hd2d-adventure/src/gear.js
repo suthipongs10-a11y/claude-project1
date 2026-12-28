@@ -15,7 +15,7 @@ export const GEAR = {
   tigermail: armor('เกราะนักรบไผ่พยัคฆ์', 65, { hearts: 1.3, def: 0.028 }, 'str vit agi dex', [['tigerling', 0.04], ['tiger', 0.35, 3]]),
   shellmail: armor('เกราะกระดองราตรี', 83, { hearts: 1.5, def: 0.034, r_venom: 0.12 }, 'vit str dex int', [['beetle', 0.04], ['centipede', 0.22, 5]]),
   bonemail: armor('เกราะราชันอัฐิ', 100, { hearts: 1.9, def: 0.038, r_shadow: 0.12 }, 'vit str int dex', [['dread', 0.03], ['boneking', 0.35, 3]]),
-  sunmail: armor('เกราะสุริยคราส', 116, { hearts: 2.2, def: 0.042, might: 0.03 }, 'str vit int agi', [['anubis', 0.03], ['emperor', 0.35, 3]]),
+  sunmail: armor('เกราะสุริยคราส', 116, { hearts: 2.2, def: 0.042, might: 0.03 }, 'str vit int agi', [['anubis', 0.03], ['warden', 0.04], ['emperor', 0.35, 3]]),
 
   buckler: shield('โล่ไม้กลม', 3, { def: 0.01 }, 'vit str luk agi', [['goblin', 0.05]], 'smith'),
   crabguard: shield('โล่กระดองปู', 12, { def: 0.014, r_water: 0.08 }, 'vit str agi dex', [['crab', 0.04], ['golem', 0.35, 3]]),
@@ -24,7 +24,7 @@ export const GEAR = {
   skullguard: shield('โล่หน้ากะโหลก', 48, { def: 0.025, r_shadow: 0.12 }, 'vit luk str int', [['skeleton', 0.04], ['gargoyle', 0.22, 5], ['lich', 0.3, 3]]),
   tigerguard: shield('โล่ลายพยัคฆ์', 68, { def: 0.029, crit: 0.015 }, 'str agi vit luk', [['panda', 0.04], ['oni', 0.22, 5], ['tiger', 0.25]]),
   deathguard: shield('โล่อัศวินมรณะ', 99, { def: 0.036, bulwark: 0.04 }, 'vit str dex luk', [['dread', 0.035], ['headsman', 0.22, 5]]),
-  goldguard: shield('โล่ตะวันโลหิต', 115, { def: 0.041, r_fire: 0.1, r_holy: 0.1 }, 'vit str int luk', [['sphinx', 0.03], ['sobek', 0.22, 5], ['emperor', 0.3, 4]]),
+  goldguard: shield('โล่ตะวันโลหิต', 115, { def: 0.041, r_fire: 0.1, r_holy: 0.1 }, 'vit str int luk', [['sphinx', 0.03], ['legion', 0.03], ['sobek', 0.22, 5], ['emperor', 0.3, 4]]),
 
   roadcape: cape('ผ้าคลุมนักเดินทาง', 5, { speed: 0.01 }, 'agi vit luk dex', [['wasp', 0.04]], 'house'),
   leafcape: cape('ผ้าคลุมใบไม้พงไพร', 14, { flee: 0.012, r_earth: 0.08 }, 'agi int vit luk', [['shroom', 0.05], ['treant', 0.35, 3]]),
@@ -33,7 +33,7 @@ export const GEAR = {
   embercape: cape('ผ้าคลุมเถ้าเพลิง', 40, { flee: 0.02, r_fire: 0.12 }, 'agi str int dex', [['imp', 0.04], ['phoenix', 0.22, 5]]),
   duskcape: cape('ผ้าคลุมราตรีกาล', 50, { flee: 0.024, r_shadow: 0.12 }, 'agi luk int str', [['ghost', 0.04], ['lich', 0.35, 3]]),
   silkcape: cape('ผ้าคลุมไหมแมงมุม', 75, { flee: 0.028, r_venom: 0.12 }, 'agi dex int luk', [['brood', 0.03], ['arachne', 0.35, 3]]),
-  kingcape: cape('ผ้าคลุมราชันอมตะ', 104, { flee: 0.032, might: 0.03 }, 'str int agi vit', [['reaper', 0.025], ['boneking', 0.25, 4], ['fallen', 0.2, 6]]),
+  kingcape: cape('ผ้าคลุมราชันอมตะ', 104, { flee: 0.032, might: 0.03 }, 'str int agi vit', [['reaper', 0.025], ['seraph', 0.025], ['boneking', 0.25, 4], ['fallen', 0.2, 6]]),
 
   sandals: shoes('รองเท้าสานหญ้า', 1, { speed: 0.01 }, 'agi vit luk dex', [['boar', 0.05]], 'smith'),
   trailboots: shoes('รองเท้าหนังลุยป่า', 10, { speed: 0.015, hearts: 0.2 }, 'agi vit str luk', [['goblin', 0.04], ['roc', 0.25, 5]]),
@@ -43,7 +43,7 @@ export const GEAR = {
   craneshoes: shoes('รองเท้ากระเรียนวายุ', 61, { speed: 0.034, flee: 0.01 }, 'agi dex luk int', [['crane', 0.04], ['ninetail', 0.2, 6]]),
   mothshoes: shoes('รองเท้าปีกผีเสื้อ', 75, { speed: 0.034, sp: 30 }, 'agi int luk dex', [['moth', 0.03], ['maneater', 0.22, 5]]),
   reapershoes: shoes('รองเท้ายมทูต', 92, { speed: 0.038, haste: 0.02 }, 'agi luk str dex', [['reaper', 0.03], ['wyrm', 0.2, 6]]),
-  goldshoes: shoes('รองเท้าทองคำจักรพรรดิ', 113, { speed: 0.042, hearts: 0.8 }, 'vit agi str int', [['djinn', 0.03], ['minotaur', 0.2, 6]]),
+  goldshoes: shoes('รองเท้าทองคำจักรพรรดิ', 113, { speed: 0.042, hearts: 0.8 }, 'vit agi str int', [['djinn', 0.03], ['skyspear', 0.03], ['minotaur', 0.2, 6]]),
 
   beads: ring('สร้อยลูกปัดไม้', 5, { sp: 8 }, 'int vit luk dex', [['crab', 0.03]], 'house'),
   clover: ring('เข็มกลัดใบโคลเวอร์', 11, { luck: 0.04 }, 'luk agi dex int', [['spider', 0.03], ['toad', 0.2, 6]]),
@@ -56,6 +56,11 @@ export const GEAR = {
   webring: ring('แหวนเนตรแมงมุม', 80, { crit: 0.02, cdmg: 0.05 }, 'dex luk agi str', [['mantis', 0.02], ['arachne', 0.25, 4]]),
   skullring: ring('แหวนกะโหลกราชัน', 98, { might: 0.028, hearts: 0.5 }, 'str int vit dex', [['bonebow', 0.02], ['boneking', 0.25, 4]]),
   scarab: ring('จี้สคารับทองคำ', 108, { luck: 0.08, gold: 0.05 }, 'luk vit dex agi', [['cobra', 0.02], ['minotaur', 0.18, 6]]),
-  eclipsering: ring('แหวนสุริยคราส', 118, { might: 0.035, crit: 0.018 }, 'str int dex luk', [['anubis', 0.02], ['emperor', 0.2, 5], ['fallen', 0.18, 6]]),
+  eclipsering: ring('แหวนสุริยคราส', 118, { might: 0.035, crit: 0.018 }, 'str int dex luk', [['anubis', 0.02], ['skybow', 0.02], ['emperor', 0.2, 5], ['fallen', 0.18, 6]]),
+  // what only Zenith carries, and only a God can bear (bestiary.js: never less than rare)
+  godmail: armor('เกราะปฐมเทพ', 120, { god: true, hearts: 4, def: 0.055, might: 0.05 }, 'vit str int agi', [['zenith', 0.2, 4]]),
+  godshoes: shoes('รองเท้าก้าวข้ามสวรรค์', 120, { god: true, speed: 0.06, hearts: 1.6, haste: 0.03 }, 'agi vit dex luk', [['zenith', 0.2, 4]]),
+  godring: ring('แหวนปฐมเทพ', 120, { god: true, might: 0.07, crit: 0.03, cdmg: 0.08 }, 'str int dex luk', [['zenith', 0.16, 5]]),
+  godeye: ring('ดวงเนตรเซนิธ', 120, { god: true, giant: 0.1, bulwark: 0.05, hearts: 1 }, 'vit int str dex', [['zenith', 0.16, 5]]),
 };
 export const GEAR_IDS = Object.keys(GEAR), CAPES = GEAR_IDS.filter(i => GEAR[i].slot === 'cape'), SHIELDS = GEAR_IDS.filter(i => GEAR[i].slot === 'shield');

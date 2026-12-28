@@ -1,9 +1,9 @@
 // Money and things: shops, the smith, the bench, the kitchen, the store room, the stall, strangers who swap. One part of src/acts.js, which says how an act looks.
 import { add, TICKS, own, int, key, holds, SMITH } from './acts.js';
 import { ITEMS, FULL, RICH, base, spare, stats } from './items.js';
-import { SHOPS, STORE, buy, sell, stash, fetchBack, canStall, openStall, offer, recall, serve, catchUp, collect, closeStall, signed, fromShop, isBasket, SIT, visitor, judge, fitOffer, covers, fitsIn, swap } from './trade.js';
+import { SHOPS, STORE, buy, sell, stash, fetchBack, canStall, openStall, offer, recall, want, unwant, aside, serve, catchUp, collect, closeStall, signed, fromShop, isBasket, SIT, visitor, judge, fitOffer, covers, fitsIn, swap } from './trade.js';
 import { SMELT, smelt } from './refine.js';
-import { MADE, isSmith, make } from './craft.js';
+import { MADE, isSmith, make, choices } from './craft.js';
 import { DISHES, DISH, cook, cookLv, twice } from './food.js';
 import { tree } from './jobs.js';
 import { vals } from './ways.js';
@@ -35,8 +35,8 @@ add({
   /** a whole heap: L = [[key, how many], ...]. { got: coins, n: pieces } */
   dump: (w, L) => { if (!list(L, 200) || !w.near(KEEPERS, 4)) return null; const g = stats(w.t).gold, o = { got: 0, n: 0 }; for (const q of L) if (Array.isArray(q) && holds(w.t, q[0]) && int(q[1], 1, FULL)) { const c = sell(w.t, q[0], q[1], g); if (c) { o.got += c; o.n += q[1]; } } return o.n ? o : null; },
   smelt: (w, id, n) => SMELT.some(q => q[0] === id) && int(n, 1, FULL) && w.near(SMITH, 4) && smelt(w.t, id, n, wanted(w.t, w.lv)),
-  /** at the smith's, or at one's own stall */
-  make: (w, id, hot) => { const { t } = w, S = t.stall; return own(ITEMS, id) && MADE.includes(id) && isSmith(t) && (w.near(SMITH, 5.5) || (S?.open && S.land === w.land && gap(w, S.at[0], S.at[1]) < 4 + LATE)) && (!w.server || pace(ANVIL, w, HIT, 8)) ? make(t, id, craftOf(t, hot), w.rnd) : null; },
+  /** at the smith's, or at one's own stall. el = the element that is forged into a weapon, '' = none. Whose mark it bears is not asked: it is his own name, as his traveller has it here */
+  make: (w, id, hot, el = '') => { const { t } = w, S = t.stall; return own(ITEMS, id) && MADE.includes(id) && (el === '' || choices(id).includes(el)) && isSmith(t) && (w.near(SMITH, 5.5) || (S?.open && S.land === w.land && gap(w, S.at[0], S.at[1]) < 4 + LATE)) && (!w.server || pace(ANVIL, w, HIT, 8)) ? make(t, id, craftOf(t, hot), w.rnd, el) : null; },
 }, ['make']);
 
 // ---- the kitchen
@@ -61,16 +61,20 @@ const BEAT = 8, IDLE = 12 /* s between two looks at what was sold: with the owne
 const mayStand = (w, [x, z]) => (w.land === 'home' && Math.abs(x - TOWN.x) < TOWN.w + LATE && Math.abs(z - (TOWN.z + TOWN.n) / 2) < (TOWN.z - TOWN.n) / 2 + 8) || warpsOf(w.land).some(q => Math.hypot(q.x - x, q.z - z) < 20);
 add({
   stallUp: (w, at) => list(at, 3) && at.length === 3 && at.every(v => Number.isFinite(v) && Math.abs(v) < 1e3) && !w.t.stall?.open && gap(w, at[0], at[1]) < 5 + LATE && mayStand(w, at) && openStall(w.t, w.land, [...at], w.now()),
-  /** out it goes. What lies there already comes back first, so that the whole heap has one price and keeps its place. { ok } or null = it could not be */
-  stallPut: (w, k, n, cost) => { const { t } = w, S = t.stall; if (!S?.open || !canStall(t) || !key(k) || !int(n, 1, FULL) || !int(cost, 1, RICH)) return null; const i = S.list.findIndex(o => o[0] === k); if (i >= 0) recall(t, i); const o = S.list.find(o => o[0] === k) /* what a full bag did not take back */, m = Math.min(n - (o?.[1] || 0), spare(t, k));
-    const out = () => { w.tell({ do: 'vend' }); return { ok: true }; }; if (o && m < 1) { o[2] = cost; return out(); } if (m < 1 || !offer(t, k, m, cost)) return i >= 0 ? { ok: false } : null; if (i >= 0 && !o) S.list.splice(i, 0, S.list.pop()); return out(); },
+  /** out it goes. What lies there already stays where it is: only the price is another one, and some more or fewer are there. So nothing is taken off the shelf that finds no place on it again (somebody
+   *  may have forgotten the skill that gave him the places). { ok } or null = it could not be */
+  stallPut: (w, k, n, cost) => { const { t } = w, S = t.stall; if (!S?.open || !canStall(t) || !key(k) || !int(n, 1, FULL) || !int(cost, 1, RICH)) return null; const i = S.list.findIndex(o => o[0] === k), o = S.list[i], m = Math.min(n - (o?.[1] || 0), spare(t, k));
+    if (o) { o[2] = cost; if (n < o[1]) recall(t, i, o[1] - n); } if (m > 0 ? !offer(t, k, m, cost) : !o) return null; w.tell({ do: 'vend' }); return { ok: true }; },
   /** what stands on the sign; '' = the usual */
   stallName: ({ t }, s) => { if (typeof s !== 'string' || s.length > 400) return false; const q = signed(s); if (q) t.sign = q; else delete t.sign; return true; },
   stallBack: ({ t }, k) => { const i = key(k) && t.stall ? t.stall.list.findIndex(o => o[0] === k) : -1; return i >= 0 && recall(t, i); },
+  /** a merchant buys: n of it, c coins for one. The same word again changes the wish for that thing. What it costs is put aside at once (trade.js); who sells to him is the affair of server/deal.mjs */
+  wantPut: ({ t }, k, n, c) => key(k) && int(n, 1, FULL) && int(c, 1, RICH) && want(t, k, n, c),
+  wantBack: ({ t }, k) => key(k) && unwant(t, k),
   /** the coins that lay there */
   till: ({ t }) => collect(t),
-  /** packs up. { all: false = the bag was too full, some of it stays, coins, n: how many lots there were } */
-  stallDown: ({ t }) => { const S = t.stall; if (!S) return null; const m = S.till, n = S.list.length, all = closeStall(t); return { coins: m - (t.stall?.till || 0), n, all }; },
+  /** packs up. { all: false = the bag was too full, some of it stays, coins, n: how many lots there were, back: the coins that were put aside for wishes } */
+  stallDown: ({ t }) => { const S = t.stall; if (!S) return null; const m = S.till, n = S.list.length, a = aside(S), all = closeStall(t); return { coins: m - (t.stall?.till || 0), n, all, back: a - aside(t.stall) }; },
 });
 /** does somebody who has to sit behind his goods do so */
 export const minds = w => { const S = w.t.stall; return !!S?.open && S.land === w.land && gap(w, S.at[0], S.at[1]) < SIT; };

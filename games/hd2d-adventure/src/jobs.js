@@ -53,42 +53,42 @@ export const NOVICE = { id: 'novice', name: 'นักผจญภัยมื�
   s3: { name: 'ปฐมพยาบาล', lv: 2, max: 3, say: 'คุกเข่าทำแผล ฟื้น HP ให้ตัวเอง', heal: 2 } } };
 
 export const JOBS = {
-  knight: { id: 'knight', name: 'นักดาบ', up: 'จอมอัศวิน', teacher: 'ครูนักดาบ', css: '#8fdcff', hat: 'helm', arms: ['iron', 'axe', 'ice', 'flame', 'sun', 'fang', 'tyrant'], hearts: 1, line: 'ฟันระยะประชิด กวาดศัตรูได้ทั้งวง HP สูง ทนทาน', tool: 'ดาบ', skills: {
+  knight: { id: 'knight', name: 'นักดาบ', up: 'จอมอัศวิน', god: 'เทพสงคราม', teacher: 'ครูนักดาบ', css: '#8fdcff', hat: 'helm', arms: ['iron', 'axe', 'ice', 'flame', 'sun', 'fang', 'tyrant'], hearts: 1, line: 'ฟันระยะประชิด กวาดศัตรูได้ทั้งวง HP สูง ทนทาน', tool: 'ดาบ', skills: {
     s1: act('จันทร์เสี้ยว', 'จันทร์คู่', 10, 'ฟันคลื่นดาบพุ่งไปข้างหน้า ทะลุศัตรูทุกตัว', 2, 1, 'คลื่นดาบสองสาย', { more: { hit: 1.5, times: 2 } }),
     s2: act('วงวายุ', 'มหาวงวายุ', 12, 'หมุนดาบรอบตัว ดูดศัตรูเข้ามาแล้วระเบิดออก', 0.55, 6, 'ปล่อยคลื่นดาบหกทิศตอนจบ', { end: 1.8 }),
     s3: act('หอกแสง', 'ฝนหอกแสง', 15, 'เรียกหอกแสงตกใส่พื้นที่ตรงหน้า', 1, 11, 'หอกเพิ่มเป็น 18 เล่ม', { more: { times: 18 } }),
     ult: act('ดาบสวรรค์', 'ไตรดาบสวรรค์', 20, 'ดาบยักษ์ตกจากฟ้าใส่ทั้งลาน', 9, 1, 'ดาบสามเล่มตกต่อกัน'),
     p1: pas('ชำนาญดาบ', 'ดาเมจทุกอย่างแรงขึ้น', { might: 0.02 }), p2: pas('ผิวเหล็ก', 'รับดาเมจน้อยลง', { def: 0.025 }), a1: fury('ใจนักรบ'), a2: wake('เกียรติอัศวิน') } },
-  mage: { id: 'mage', name: 'นักเวทย์', up: 'มหาจอมเวท', teacher: 'ครูนักเวทย์', css: '#ff8b3d', hat: 'witch', arms: ['oak', 'staff', 'rime', 'ember', 'star', 'weaver', 'sirocco'], hearts: 0, sp: 20, line: 'ยิงเวทจากระยะไกล ระเบิดเป็นวงกว้าง SP เยอะที่สุด', tool: 'ไม้เท้า', skills: {
+  mage: { id: 'mage', name: 'นักเวทย์', up: 'มหาจอมเวท', god: 'เทพมหาเวท', teacher: 'ครูนักเวทย์', css: '#ff8b3d', hat: 'witch', arms: ['oak', 'staff', 'rime', 'ember', 'star', 'weaver', 'sirocco'], hearts: 0, sp: 20, line: 'ยิงเวทจากระยะไกล ระเบิดเป็นวงกว้าง SP เยอะที่สุด', tool: 'ไม้เท้า', skills: {
     s1: act('อุกกาบาต', 'อุกกาบาตแฝด', 10, 'เรียกหินธาตุตกใส่เป้าหมาย ระเบิดเป็นวง', 3.1, 1, 'ตกเพิ่มอีกสองลูก'),
     s2: act('วงเวทสะท้าน', 'วงเวทสะท้านฟ้า', 12, 'คลื่นเวทสามชั้นผลักศัตรูที่เข้ามาใกล้', 0.8, 2, 'มีคลื่นชั้นที่สี่ กว้างกว่าเดิม', { end: 1.6 }),
     s3: act('พายุธาตุ', 'มหาพายุธาตุ', 15, 'พายุธาตุผ่าลงในวงเวทต่อเนื่อง', 0.85, 14, 'ผ่าเพิ่มเป็น 21 ครั้ง', { more: { times: 21 } }),
     ult: act('มหาเวทดาราถล่ม', 'จักรวาลถล่ม', 20, 'ดาวตกสามธาตุถล่มทั้งลาน', 1.9, 11, 'ดาวตกเพิ่มเป็น 17 ลูก', { end: 5, more: { times: 17 } }),
     p1: pas('ชำนาญเวท', 'ดาเมจทุกอย่างแรงขึ้น', { might: 0.02 }), p2: pas('สมาธิ', 'SP สูงสุดเพิ่มและฟื้นเร็วขึ้น', { sp: 10, regen: 0.08 }), a1: fury('ญาณมนตรา'), a2: wake('ร่างดารา') } },
-  archer: { id: 'archer', name: 'นักธนู', up: 'จ้าวธนูวายุ', teacher: 'ครูนักธนู', css: '#7df0b0', hat: 'ranger', arms: ['bow', 'vine', 'hail', 'blaze', 'storm', 'talon', 'stinger'], hearts: 0, line: 'ยิงไวที่สุดจากระยะไกล ตีลังกาหลบแล้วยิงสวน', tool: 'ธนู', skills: {
+  archer: { id: 'archer', name: 'นักธนู', up: 'จ้าวธนูวายุ', god: 'เทพศรนภา', teacher: 'ครูนักธนู', css: '#7df0b0', hat: 'ranger', arms: ['bow', 'vine', 'hail', 'blaze', 'storm', 'talon', 'stinger'], hearts: 0, line: 'ยิงไวที่สุดจากระยะไกล ตีลังกาหลบแล้วยิงสวน', tool: 'ธนู', skills: {
     s1: act('ศรทะลวง', 'ศรพญาอินทรี', 10, 'ง้างยิงศรใหญ่ ทะลุศัตรูทุกตัวในแนว', 3.1, 1, 'ยิงศรเล็กประกบอีกสองดอก'),
     s2: act('ตีลังกายิงกระจาย', 'ตีลังกาพายุศร', 12, 'ตีลังกาถอยหลบแล้วยิงศรเป็นพัด', 0.85, 7, 'ศรเพิ่มเป็น 11 ดอก', { more: { times: 11 } }),
     s3: act('ห่าฝนธนู', 'มหาฝนธนู', 15, 'ยิงขึ้นฟ้า ให้ธนูตกใส่พื้นที่เป้าหมาย', 0.52, 24, 'ธนูเพิ่มเป็น 36 ดอก', { more: { times: 36 } }),
     ult: act('วิหคพายุ', 'ฝูงวิหคพายุ', 20, 'ศรกลายเป็นนกยักษ์พุ่งชนแล้วระเบิด', 5.6, 1, 'นกอีกสองตัวบินตาม'),
     p1: pas('ตาเหยี่ยว', 'โอกาสติดคริติคอลสูงขึ้น', { crit: 0.02 }), p2: pas('มือไว', 'โจมตีเร็วขึ้น', { haste: 0.015 }), a1: fury('ลมใต้ปีก'), a2: wake('จิตวิหค') } },
-  priest: { id: 'priest', name: 'นักบวช', up: 'นักบุญแห่งแสง', teacher: 'ครูนักบวช', css: '#ffd76a', hat: 'coif', arms: ['rod', 'bloom', 'aurora', 'lantern', 'dawn', 'lotus', 'seraph'], hearts: 0.5, sp: 10, line: 'เรียกแสงลงใส่ศัตรู ฟื้น HP และกางโล่ให้ทั้งทีม', tool: 'คทา', skills: {
+  priest: { id: 'priest', name: 'นักบวช', up: 'นักบุญแห่งแสง', god: 'เทพแห่งแสง', teacher: 'ครูนักบวช', css: '#ffd76a', hat: 'coif', arms: ['rod', 'bloom', 'aurora', 'lantern', 'dawn', 'lotus', 'seraph'], hearts: 0.5, sp: 10, line: 'เรียกแสงลงใส่ศัตรู ฟื้น HP และกางโล่ให้ทั้งทีม', tool: 'คทา', skills: {
     s1: act('แสงชำระ', 'แสงชำระสามสาย', 10, 'เสาแสงไล่ลงเป็นแนวยาวตรงหน้า', 0.95, 8, 'แตกเป็นสามแนว'),
     s2: act('วงพรศักดิ์สิทธิ์', 'วงพรสวรรค์', 12, 'กางวงแสง ฟื้น HP ทีมทุกจังหวะ', 0.6, 4, 'วงกว้างขึ้นและฟื้นเพิ่มอีกสองจังหวะ', { heal: 4, more: { heal: 6, times: 6 } }),
     s3: act('โล่แสงเทพ', 'โล่เทวทูต', 15, 'ผลักศัตรูออก แล้วกางโล่กันดาเมจให้ทีม', 1.5, 1, 'โล่กันได้เพิ่มอีกหนึ่งครั้ง', { guard: 2, more: { guard: 3 } }),
     ult: act('ปีกแห่งรุ่งอรุณ', 'ปีกเทวทูตหกปีก', 20, 'กางปีกแสง ฟื้น HP ทีมเต็มแล้วพิพากษาทั้งลาน', 1.35, 16, 'เสาแสงเพิ่มเป็น 24 ต้น', { end: 5.5, more: { times: 24 } }),
     p1: pas('ศรัทธา', 'ฟื้น HP ได้มากขึ้น และดาเมจแรงขึ้นเล็กน้อย', { heal: 0.08, might: 0.01 }), p2: pas('พรคุ้มครอง', 'รับดาเมจน้อยลง', { def: 0.02 }), a1: fury('เสียงสวรรค์'), a2: wake('แสงนิรันดร์') } },
-  assassin: { id: 'assassin', name: 'นักฆ่า', up: 'จ้าวเงา', teacher: 'ครูนักฆ่า', css: '#ee84e4', hat: 'hood', arms: ['knife', 'thorn', 'icicle', 'magma', 'eclipse', 'silken', 'requiem'], hearts: 0, line: 'แทงรัวเร็วที่สุด วาร์ปไปโผล่หลังศัตรู คริติคอลแรง', tool: 'มีดคู่', skills: {
+  assassin: { id: 'assassin', name: 'นักฆ่า', up: 'จ้าวเงา', god: 'เทพรัตติกาล', teacher: 'ครูนักฆ่า', css: '#ee84e4', hat: 'hood', arms: ['knife', 'thorn', 'icicle', 'magma', 'eclipse', 'silken', 'requiem'], hearts: 0, line: 'แทงรัวเร็วที่สุด วาร์ปไปโผล่หลังศัตรู คริติคอลแรง', tool: 'มีดคู่', skills: {
     s1: act('ก้าวเงา', 'ก้าวเงาสังหาร', 10, 'วาร์ปไปหลังศัตรู แทงติดคริติคอลแน่นอน', 2.1, 1, 'แทงซ้ำอีกครั้ง'),
     s2: act('วงมีดสังหาร', 'พายุมีดสังหาร', 12, 'หมุนตัวฟันแล้วซัดมีดออกรอบทิศ', 1.05, 12, 'มีดเพิ่มเป็น 18 เล่ม', { more: { times: 18 } }),
     s3: act('แยกเงา', 'กองทัพเงา', 15, 'ร่างเงารุมแทงเป้าหมายต่อเนื่อง', 0.62, 12, 'เงาแทงเพิ่มเป็น 19 ครั้ง', { end: 1.8, more: { times: 19 } }),
     ult: act('ราตรีสังหาร', 'ราตรีนิรันดร์', 20, 'หายตัวไล่ฟันศัตรูทั้งลาน', 0.85, 15, 'ฟันเพิ่มเป็น 22 ครั้ง', { end: 6.4, more: { times: 22 } }),
     p1: pas('จุดตาย', 'คริติคอลแรงขึ้นและติดง่ายขึ้น', { cdmg: 0.08, crit: 0.01 }), p2: pas('เท้าไว', 'โจมตีเร็วขึ้น', { haste: 0.015 }), a1: fury('สัญชาตญาณนักล่า'), a2: wake('ม่านราตรี') } },
-  merchant: { id: 'merchant', name: 'พ่อค้า', up: 'แบล็กสมิธ', teacher: 'ครูพ่อค้า', css: '#f2b066', hat: 'trader', arms: ['mallet', 'maul', 'glacier', 'anvil', 'titan', 'paw', 'colossus'], hearts: 0.5, line: 'ค้อนหนัก ปาเหรียญ เข็นรถชน ตั้งร้านขายของได้ พอเป็นแบล็กสมิธก็สร้างอาวุธและอุปกรณ์เองได้', perk: 'วางขายได้ 8 ที่ และจ่ายค่าตีบวกครึ่งเดียว', tool: 'ค้อน', skills: {
+  merchant: { id: 'merchant', name: 'พ่อค้า', up: 'แบล็กสมิธ', god: 'เทพค้อนสวรรค์', teacher: 'ครูพ่อค้า', css: '#f2b066', hat: 'trader', arms: ['mallet', 'maul', 'glacier', 'anvil', 'titan', 'paw', 'colossus'], hearts: 0.5, line: 'ค้อนหนัก ปาเหรียญ เข็นรถชน ตั้งร้านขายของได้ พอเป็นแบล็กสมิธก็สร้างอาวุธและอุปกรณ์เองได้', perk: 'วางขายได้สูงสุด 12 ที่ รับซื้อของได้ 6 อย่าง ค่าตลาดกลาง 2% และจ่ายค่าตีบวกครึ่งเดียว', tool: 'ค้อน', skills: {
     s1: act('ทุบสะเทือน', 'ทุบแผ่นดินแยก', 10, 'ฟาดค้อนลงพื้น คลื่นดินพุ่งไปข้างหน้า ศัตรูเซ', 2.3, 1, 'คลื่นดินแยกเป็นสามแนว'),
     s2: act('เหรียญกระจาย', 'ห่าเหรียญทอง', 12, 'ซัดเหรียญทองเป็นพัดใส่ศัตรูตรงหน้า', 0.62, 9, 'เหรียญเพิ่มเป็น 15 เหรียญ', { more: { times: 15 } }),
     s3: act('รถเข็นพุ่งชน', 'รถเข็นมหากาฬ', 15, 'เข็นรถสินค้าพุ่งชนทะลุศัตรูทั้งแนว แล้วของในรถระเบิด', 0.9, 4, 'ระเบิดซ้ำอีกสามจุดตามทาง', { end: 2.4 }),
     ult: act('ค้อนทลายฟ้า', 'ค้อนเทพทลายฟ้า', 20, 'ค้อนยักษ์ตกจากฟ้าทุบทั้งลาน', 9, 1, 'ค้อนยักษ์ทุบซ้ำอีกสองครั้ง'),
-    p1: pas('หัวการค้า', 'ขายของได้ราคาดีขึ้น ลูกค้ามาไวขึ้น และของตกบ่อยขึ้นเล็กน้อย', { gold: 0.05, luck: 0.02 }), p2: pas('ร่างแกร่ง', 'HP มากขึ้นและรับดาเมจน้อยลง', { hearts: 0.2, def: 0.015 }), a1: late('มือช่างเทพ', 'สร้างของสำเร็จง่ายขึ้น และได้เกรดสูงบ่อยขึ้น', { craft: 0.08 }), a2: wake('แรงค้อนสวรรค์') } },
+    p1: { ...pas('หัวการค้า', 'ขายของได้ราคาดีขึ้น วางของในร้านได้มากขึ้น ลูกค้ามาไวขึ้น และของตกบ่อยขึ้นเล็กน้อย', { gold: 0.05, luck: 0.02 }), shelf: 1 /* places in his shop for every rank (trade.js, PLACES) */ }, p2: pas('ร่างแกร่ง', 'HP มากขึ้นและรับดาเมจน้อยลง', { hearts: 0.2, def: 0.015 }), a1: late('มือช่างเทพ', 'สร้างของสำเร็จง่ายขึ้น และได้เกรดสูงบ่อยขึ้น', { craft: 0.08 }), a2: wake('แรงค้อนสวรรค์') } },
 };
 /** the arts of those who go on after 60: the same for every class, fifteen ranks each */
 const art = (name, say, per, lv) => ({ ...pas(name, say, per, lv), max: 15, adv: true });
@@ -101,7 +101,11 @@ export const isJob = j => typeof j === 'string' && has(JOBS, j);
 
 /** the tree this traveller learns from */
 export const tree = t => (t.job ? JOBS[t.job] : NOVICE).skills;
-export const title = t => !t.job ? NOVICE.name : t.adv ? JOBS[t.job].up : JOBS[t.job].name;
+/** the rank of God: the greater form at the very last level. A traveller's own book says so (t.god, set once by godly() in items.js); of somebody else his card tells form and level */
+export const isGod = t => !!t?.job && !!t.adv && (t.god === true || t.lv >= TOP);
+/** what the rank gives by itself, on top of everything learned and worn */
+export const GOD = { hearts: 12, sp: 200, might: 0.6, crit: 0.05, cdmg: 0.3, def: 0.05 };
+export const title = t => !t.job ? NOVICE.name : isGod(t) ? JOBS[t.job].god : t.adv ? JOBS[t.job].up : JOBS[t.job].name;
 export const nameOf = (t, n) => { const s = tree(t)[n]; return t.adv && s.up || s.name; };
 export const rank = (t, n) => t.sk[n] || 0;
 export const spent = t => Object.values(t.sk).reduce((a, b) => a + b, 0);
@@ -149,11 +153,11 @@ export const steps = (t, lv) => { const T = JOBS[t.job].skills; return [{ say: `
 export const ready = (t, lv) => !!t.job && !t.adv && steps(t, lv).every(s => s.ok);
 
 /** what class, form and passive skills give, in the terms of stats() */
-export function perks(t) { const o = {}, add = (q, k = 1) => { for (const n in q) o[n] = (o[n] || 0) + q[n] * k; }; if (!t.job) return o; const J = JOBS[t.job]; add({ hearts: J.hearts, sp: J.sp || 0 }); if (t.adv) add({ hearts: 1.5, sp: 40, might: 0.15 }); for (const n in J.skills) { const s = J.skills[n]; if (s.per && rank(t, n)) add(s.per, rank(t, n)); } return o; }
+export function perks(t) { const o = {}, add = (q, k = 1) => { for (const n in q) o[n] = (o[n] || 0) + q[n] * k; }; if (!t.job) return o; const J = JOBS[t.job]; add({ hearts: J.hearts, sp: J.sp || 0 }); if (t.adv) add({ hearts: 1.5, sp: 40, might: 0.15 }); if (t.adv && t.god) add(GOD); for (const n in J.skills) { const s = J.skills[n]; if (s.per && rank(t, n)) add(s.per, rank(t, n)); } return o; }
 export { isWay, wayNo, partNo };
 
 const pc = v => `${Math.round(v * 100)}%`, one = v => String(Math.round(v * 10) / 10);
 const GIVES = { again: v => `ตีซ้ำ ${one(v * 100)}%`, reach: v => `ยิงไกลขึ้น ${one(v * 100)}%`, speed: v => `เดินเร็วขึ้น ${one(v * 100)}%`, cdr: v => `สกิลรอสั้นลง ${one(v * 100)}%`, gold: v => `ขายได้ราคาดีขึ้น ${pc(v)}`, luck: v => `ของตกบ่อยขึ้น ${pc(v)}`, hearts: v => `HP +${one(v * 20)}%`, craft: v => `ฝีมือช่าง +${pc(v)}`, might: v => `ดาเมจ +${one(v * 100)}%`, def: v => `รับดาเมจ -${one(v * 100)}%`, crit: v => `โอกาสคริติคอล +${one(v * 100)}%`, cdmg: v => `คริติคอลแรง +${pc(v)}`, haste: v => `ตีเร็วขึ้น ${one(v * 100)}%`, sp: v => `SP +${v}`, regen: v => `SP ฟื้นเร็ว +${pc(v)}`, heal: v => `ฟื้น HP +${pc(v)}`, gauge: v => `เกจเร็วขึ้น ${pc(v)}`, wake: v => `นานขึ้น ${one(v)} วินาที` };
 /** the numbers of a skill at a rank, in words. cd and sp come from the class table; cut = what is left of the waiting for this traveller, heal = how much stronger it heals, edge = how much stronger its way is */
-export function numbers(t, n, r, K, cut = 1, heal = 0, edge = 1) { const own = tree(t)[n], s = t.adv && own.more ? { ...own, ...own.more } : own; if (!r) return ''; if (s.deep) { const say = q => Object.keys(q || {}).map(k => GIVES[k](q[k] * r)).join(' '), tool = WAYS[t.job][s.way - 1].tool; return [`ท่าของสายนี้แรงขึ้น ${one(s.deep * r * 100)}%`, say(s.per), s.held && `ถือ${tool} ${say(s.held)}`].filter(Boolean).join(' '); } if (s.per) return Object.keys(s.per).map(k => GIVES[k](s.per[k] * r)).join(' '); const m = might(t.job ? r : 2 + r) /* a novice's three ranks are worth four, five and six */ * edge, o = [];
+export function numbers(t, n, r, K, cut = 1, heal = 0, edge = 1) { const own = tree(t)[n], s = t.adv && own.more ? { ...own, ...own.more } : own; if (!r) return ''; if (s.deep) { const say = q => Object.keys(q || {}).map(k => GIVES[k](q[k] * r)).join(' '), tool = WAYS[t.job][s.way - 1].tool; return [`ท่าของสายนี้แรงขึ้น ${one(s.deep * r * 100)}%`, say(s.per), s.held && `ถือ${tool} ${say(s.held)}`].filter(Boolean).join(' '); } if (s.per) return Object.keys(s.per).map(k => GIVES[k](s.per[k] * r)).join(' ') + (s.shelf ? ` วางขายเพิ่ม ${s.shelf * r} ที่` : ''); const m = might(t.job ? r : 2 + r) /* a novice's three ranks are worth four, five and six */ * edge, o = [];
   if (s.hit) o.push(`ดาเมจ ${pc(s.hit * m)}${s.times > 1 ? ` x ${s.times}` : ''}${s.end ? ` และ ${pc(s.end * m)}` : ''}`); if (s.heal) o.push(`ฟื้น HP ${pc(s.heal * m / edge * (1 + heal) / 5)}`); if (s.tell) o.push(s.tell(vals(s, r))); if (s.guard) o.push(`โล่กันได้ ${s.guard + (r >= 8 ? 1 : 0)} ครั้ง`); if (K?.cd) o.push(`รอ ${one(K.cd * haste(t.job ? r : 2 + r) * cut)} วินาที`); if (K?.sp) o.push(`SP ${K.sp}`); return o.join(' '); }

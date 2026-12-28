@@ -9,8 +9,10 @@ usage: pack_icons.py <strip of 61.png> [goods.png] [icons.png]      makes the wh
        pack_icons.py --last <dir> [icons.png]                       keeps the first 137 as they are and puts wings and fashion hats behind them, in the
                                                                     order of src/wares.js. In <dir>: wings.pam, fashion.pam, and wings.txt, fashion.txt = what the two bakers say to 'list'
        pack_icons.py --ways <strip> <strip> ... --legend <wings.pam> [--to icons.png]   keeps the first 177 as they are and puts the 75 weapons of the ways behind them
-                                                                    (one strip for every baker, together in the order of ARMORY in src/ways.js), then the 6 wings of legend, the last of wings.pam
+                                                                    (one strip for every baker, together in the order of ARMORY in src/ways.js), then the 6 wings of legend, in wings.pam the last but the 6 of the Gods
        pack_icons.py --gear <gear.pam> [souls.png]                  puts the armour, shields, cloaks, shoes, rings and oils of bake_gear.cpp behind the ores and crystals of bake_souls.py
+       pack_icons.py --gods <gods.pam> <wings.pam> <godgear.pam> [souls.png]   the 22 things of the Gods at the very end of that strip: 6 hats and 6 weapons (bake_wear <dir> gods),
+                                                                    6 pairs of wings (the last of wings.pam), then armour, shoes, ring and eye (bake_gear <dir> gods)
 In the sheets of the hero magenta stands for the light of the element and is coloured while playing; a picture in the bag is not, so it gets its colour here."""
 import sys, os, re
 from PIL import Image
@@ -58,16 +60,22 @@ arg = sys.argv[1:]
 if not arg: sys.exit(__doc__)
 FULL = [n * 30 for n in (ALL, ALL + LATE, ALL + LATE + 40, ALL + LATE + 40 + 75 + 6)]   # how long the strip may be: it has grown four times
 icons = lambda i: arg[i] if len(arg) > i else os.path.join(W, 'icons.png')
+SOUL = 6 + len(re.findall(r'\w+: (?:arm|hat|mask|mouth|armor|shield|cape|shoes|ring)\(\{', open(os.path.join(W, '../../src/souls.js')).read()))   # in souls.png: ores and boosts, then the crystals
+sharp = lambda g: (g.putdata([(r, a, b, 255 if o > 127 else 0) for r, a, b, o in g.getdata()]), g)[1]
+if arg[0] == '--gods':
+    to = arg[4] if len(arg) > 4 else os.path.join(W, 'souls.png'); old = Image.open(to).convert('RGBA'); a, w, g = (sharp(image(f)) for f in arg[1:4]); KEEP = SOUL + len(re.findall(r"^  (?!god)\w+: (?:armor|shield|cape|shoes|ring)\(", open(os.path.join(W, '../../src/gear.js')).read(), re.M)) + len(re.findall(r'\bcoat\w+:', open(os.path.join(W, '../../src/kinds.js')).read()))
+    assert a.width == 12 * 30 and g.width == 4 * 30 and w.width >= 180 and old.width // 30 in (KEEP, KEEP + 22), (a.size, w.size, g.size, old.size, KEEP, 'a crystal is missing? bake_souls.py --add'); lit(a, {6: (255, 196, 96), 7: (124, 206, 255), 8: (128, 255, 170), 9: (255, 240, 176), 10: (160, 112, 255), 11: (255, 140, 52)})
+    s = Image.new('RGBA', ((KEEP + 22) * 30, 30)); s.paste(old.crop((0, 0, KEEP * 30, 30)), (0, 0)); s.paste(a, (KEEP * 30, 0)); s.paste(w.crop((w.width - 180, 0, w.width, 30)), ((KEEP + 12) * 30, 0)); s.paste(g, ((KEEP + 18) * 30, 0)); s.save(to, optimize=True); print(s.size); sys.exit()
 if arg[0] == '--gear':
     to = arg[2] if len(arg) > 2 else os.path.join(W, 'souls.png'); old = Image.open(to).convert('RGBA'); g = image(arg[1]); n = g.width // 30; src = lambda f: open(os.path.join(W, '../../src', f)).read()
-    want = len(re.findall(r"^  \w+: (?:armor|shield|cape|shoes|ring)\(", src('gear.js'), re.M)) + len(re.findall(r'\bcoat\w+:', src('kinds.js'))); KEEP = 6 + 77   # ores and boosts, then the crystals
-    assert n == want, (n, want); assert old.width >= KEEP * 30
-    g.putdata([(r, a, b, 255 if o > 127 else 0) for r, a, b, o in g.getdata()]); s = Image.new('RGBA', ((KEEP + n) * 30, 30)); s.paste(old.crop((0, 0, KEEP * 30, 30)), (0, 0)); s.paste(g, (KEEP * 30, 0)); s.save(to, optimize=True); print(s.size); sys.exit()
+    want = len(re.findall(r"^  (?!god)\w+: (?:armor|shield|cape|shoes|ring)\(", src('gear.js'), re.M)) + len(re.findall(r'\bcoat\w+:', src('kinds.js'))); KEEP = SOUL; tail = old.crop((min(old.width, (KEEP + n) * 30), 0, old.width, 30))   # what the Gods have stays behind it
+    assert n == want, (n, want); assert old.width >= KEEP * 30 and (tail.width in (0, 660)), (old.size, KEEP, 'a crystal is missing? bake_souls.py --add')
+    sharp(g); s = Image.new('RGBA', ((KEEP + n) * 30 + tail.width, 30)); s.paste(tail, ((KEEP + n) * 30, 0)) if tail.width else 0; s.paste(old.crop((0, 0, KEEP * 30, 30)), (0, 0)); s.paste(g, (KEEP * 30, 0)); s.save(to, optimize=True); print(s.size); sys.exit()
 if arg[0] == '--ways':
     import argparse; a = argparse.ArgumentParser(); a.add_argument('--ways', nargs='+'); a.add_argument('--legend'); a.add_argument('--to', default=os.path.join(W, 'icons.png')); a = a.parse_args(arg); KEEP = ALL + LATE + 40; old = image(a.to); assert old.width >= KEEP * 30, old.size
     css = re.findall(r"\['[^']+', (?:null|'\w+'), [\d.]+, '#(\w{6})'\]", open(os.path.join(W, '../../src/ways.js')).read()); L = [image(f) for f in a.ways]; n = sum(i.width for i in L) // 30; assert n == len(css) == 75, (n, len(css)); s = Image.new('RGBA', ((KEEP + 75 + 6) * 30, 30)); at = 0; arms = Image.new('RGBA', (75 * 30, 30))
     for i in L: arms.paste(i, (at, 0)); at += i.width
-    s.paste(old.crop((0, 0, KEEP * 30, 30)), (0, 0)); s.paste(lit(arms, {i: tuple(int(c[j:j + 2], 16) for j in (0, 2, 4)) for i, c in enumerate(css)}), (KEEP * 30, 0)); w = image(a.legend) if a.legend else old.crop((max(0, old.width - 180), 0, old.width, 30)); w = w.crop((w.width - 180, 0, w.width, 30)); s.paste(dyed(w) if a.legend else w, ((KEEP + 75) * 30, 0)); s.save(a.to, optimize=True); sys.exit(f'{a.to} {s.size}')
+    s.paste(old.crop((0, 0, KEEP * 30, 30)), (0, 0)); s.paste(lit(arms, {i: tuple(int(c[j:j + 2], 16) for j in (0, 2, 4)) for i, c in enumerate(css)}), (KEEP * 30, 0)); w = image(a.legend) if a.legend else old.crop((max(0, old.width - 180), 0, old.width, 30)); w = w.crop((w.width - 360, 0, w.width - 180, 30)) if a.legend else w; s.paste(dyed(w) if a.legend else w, ((KEEP + 75) * 30, 0)); s.save(a.to, optimize=True); sys.exit(f'{a.to} {s.size}')
 if arg[0] == '--late': out = icons(2); old = image(out); assert old.width in FULL and old.height == 30, old.size; f = far(arg[1]); rest = old.crop(((ALL + LATE) * 30, 0, max(old.width, (ALL + LATE) * 30), 30)); last = Image.new('RGBA', (f.width + rest.width, 30)); last.paste(f, (0, 0)); last.paste(rest, (f.width, 0)) if rest.width else 0; new = old.crop((OLD * 30, 0, ALL * 30, 30))
 elif arg[0] == '--last': out = icons(2); old = image(out); assert old.width in FULL[1:], old.size; tail = old.crop(((ALL + LATE + 40) * 30, 0, max(old.width, (ALL + LATE + 40) * 30), 30)); last = Image.new('RGBA', ((LATE + 40) * 30 + tail.width, 30)); last.paste(tail, ((LATE + 40) * 30, 0)) if tail.width else 0; last.paste(old.crop((ALL * 30, 0, (ALL + LATE) * 30, 30)), (0, 0)); last.paste(newest(arg[1]), (LATE * 30, 0)); new = old.crop((OLD * 30, 0, ALL * 30, 30))
 else:

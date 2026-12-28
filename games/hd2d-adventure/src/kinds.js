@@ -23,6 +23,8 @@ export const KIND = {
   brood: K('venom', 'insect'), moth: K('venom', 'insect'), mantis: K('wind', 'insect'), beetle: K('earth', 'insect'), arachne: K('venom', 'insect'), centipede: K('venom', 'insect'), maneater: K('earth', 'plant'),
   bonehound: K('shadow', 'undead'), reaper: K('shadow', 'demon'), bonebow: K('plain', 'undead'), dread: K('shadow', 'undead'), boneking: K('shadow', 'undead'), wyrm: K('shadow', 'dragon'), headsman: K('fire', 'human'),
   cobra: K('venom', 'brute'), sphinx: K('earth', 'stone'), djinn: K('wind', 'demon'), anubis: K('holy', 'human'), emperor: K('fire', 'insect'), minotaur: K('earth', 'brute'), sobek: K('water', 'human'), fallen: K('shadow', 'demon'),
+  zenith: K('shadow', 'demon'),
+  legion: K('holy', 'human'), skyspear: K('holy', 'human'), skybow: K('holy', 'human'), seraph: K('holy', 'demon'), warden: K('holy', 'human'),
 };
 const NONE = K('plain', 'stone');
 export const kindOf = k => Object.hasOwn(KIND, k) ? KIND[k] : NONE;

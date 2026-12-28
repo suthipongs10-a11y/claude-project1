@@ -2,7 +2,7 @@
 //
 // In a bag a thing is written as a key:  id[.grade][+plus][~crystals]   'iron' = an ordinary sword, 'iron.2' = a rare one, 'iron.2+3' = refined
 // three times, 'iron.2+3~slime' = with the soul crystal of a slime in it (souls.js). Food, herbs and stones have no grade, so their key is their id.
-import { JOBS, FIRST, LEGEND, lead } from './jobs.js';
+import { JOBS, FIRST, LEGEND, TOP, lead } from './jobs.js';
 import { DISHES } from './food.js';
 import { PETS, lure, egg } from './pets.js';
 import { rides } from './riding.js';
@@ -36,6 +36,10 @@ const chic = (name, lv, from, worth, o) => ({ slot: 'hat', name, lv, from, worth
 const wing = (name, lv, from, worth, css, o) => ({ slot: 'mouth', wing: true, name, lv, from, worth, css, ...o });
 /** the pair of a class for those who have come to level 100. bound = it cannot be sold, lent or traded */
 const legend = (cls, name, css, o) => ({ ...wing(name, LEGEND, 'ของขวัญเมื่ออาชีพขั้นสูงถึงเลเวล 100 สีเปลี่ยนตามสายที่เรียน', 100, css, { speed: 0.07, might: 0.09, ...o }), legend: true, bound: true, cls, adv: true });
+/** the rank of God, level 120 in the greater form: hat, wings and the first weapon come with it, once; better weapons and the rest only Zenith has (far_pantheon.js) */
+const RANK = 'ได้เมื่อขึ้นเป็นระดับ God ที่เลเวล 120', GAIN = { god: true, adv: true, lv: TOP };
+const crownOf = (cls, name, css, o) => ({ slot: 'hat', cls, name, from: RANK, worth: 100, css, bound: true, ...GAIN, hearts: 5, might: 0.12, ...o }), pinion = (cls, name, css, o) => ({ ...wing(name, TOP, RANK, 100, css, { speed: 0.1, might: 0.14, ...o }), cls, bound: true, ...GAIN });
+const relic = (cls, name, aura, css, o) => ({ slot: 'arm', cls, name, atk: 340, from: RANK + ' และเซนิธ เทพผู้ล้างสวรรค์ เลเวล 120 ซึ่งให้ระดับหายากขึ้นไปเสมอ', worth: 400000, aura, glow: 1, css, ...GAIN, might: 0.12, ...o });
 const SHOP = 'ห้องเสื้อแพรพลอยในเมืองธารศิลา';
 const raw = (name, worth, from) => ({ name, from, worth, raw: true });
 /** things a companion wears: atk, quick (less waiting) and perk (how much of what it does for you) */
@@ -68,7 +72,7 @@ export const ITEMS = {
   rose: mouth('กุหลาบคาบ', 13, 'แมงมุมใยมรณะ เลเวล 13', { hearts: 0.5, regen: 0.1 }),
   ninja: mouth('ผ้าปิดปากนินจา', 21, 'มัมมี่ผ้าพัน เลเวล 21', { haste: 0.03 }),
   fangs: mouth('หน้ากากเขี้ยว', 35, 'ซาลาแมนเดอร์ เลเวล 35', { crit: 0.05 }),
-  veil: mouth('ผ้าคลุมหน้าจักรพรรดิทราย', 117, 'องครักษ์อนูบิส เลเวล 117 และจักรพรรดิแมงป่องโลหิต เลเวล 120', { haste: 0.05, cdmg: 0.12 }),
+  veil: mouth('ผ้าคลุมหน้าจักรพรรดิทราย', 117, 'องครักษ์อนูบิส เลเวล 117 เสราฟผู้พิพากษา เลเวล 118 และจักรพรรดิแมงป่องโลหิต เลเวล 120', { haste: 0.05, cdmg: 0.12 }),
   wrap: fist('ผ้าพันมือ', 1, 3, 'ลุงชาวไร่ตอนเริ่มเกม และช่างตีเหล็กในเมืองธารศิลา', 'wood', 0, '#ffd9a0'),
   knuckle: fist('สนับมือก๊อบลิน', 5, 7, 'ก๊อบลินปล้น เลเวล 7', 'earth', 0, '#ffb27a'),
   crystal: fist('สนับมือคริสตัล', 8, 12, 'อัศวินเงา เลเวล 9 และโกเลมผู้พิทักษ์ เลเวล 10', 'frost', 1, '#8fdcff'),
@@ -204,13 +208,31 @@ export const ITEMS = {
   assassinwing: legend('assassin', 'ปีกจันทร์เสี้ยวรัตติกาล', '#d08cff', { haste: 0.05, flee: 0.05 }),
   merchantwing: legend('merchant', 'ปีกเตาหลอมสุริยัน', '#ffa04c', { hearts: 2, craft: 0.1, luck: 0.2 }),
   ...armory(),
+  warcrown: crownOf('knight', 'มงกุฎเทพสงคราม', '#ffd76a', { def: 0.04 }),
+  starcrown: crownOf('mage', 'มงกุฎดาราเทพ', '#8fb0ff', { sp: 100, regen: 0.2 }),
+  galecrown: crownOf('archer', 'มงกุฎเทพศรนภา', '#8af0b8', { crit: 0.05 }),
+  suncrown: crownOf('priest', 'รัศมีเทพแห่งแสง', '#fff0b8', { cdr: 0.04, heal: 0.1 }),
+  nightcrown: crownOf('assassin', 'มงกุฎเทพรัตติกาล', '#a88cff', { cdmg: 0.15 }),
+  forgecrown: crownOf('merchant', 'มงกุฎเทพค้อนสวรรค์', '#ffa04c', { luck: 0.2, def: 0.02 }),
+  godblade: relic('knight', 'มหาดาบเทพสงคราม', 'holy', '#ffe08a', { hearts: 3 }),
+  godstaff: relic('mage', 'คทาจักรวาล', 'storm', '#9fc0ff', { sp: 80 }),
+  godbow: relic('archer', 'คันศรทะลุนภา', 'wind', '#8af0b8', { crit: 0.06 }),
+  godrod: relic('priest', 'คทาปฐมแสง', 'holy', '#fff0b8', { heal: 0.15 }),
+  godfangs: relic('assassin', 'เขี้ยวเทพรัตติกาล', 'shadow', '#a88cff', { cdmg: 0.2 }),
+  godhammer: relic('merchant', 'ค้อนหลอมสวรรค์', 'fire', '#ffa04c', { hearts: 3 }),
+  godknightwing: pinion('knight', 'ปีกเทพสงคราม', '#ffd76a', { def: 0.05, hearts: 4 }),
+  godmagewing: pinion('mage', 'ปีกจักรวาล', '#8fb0ff', { cdr: 0.06, sp: 120 }),
+  godarcherwing: pinion('archer', 'ปีกเทพศรนภา', '#8af0b8', { crit: 0.08, cdmg: 0.2 }),
+  godpriestwing: pinion('priest', 'ปีกปฐมแสง', '#fff0b8', { heal: 0.2, hearts: 4 }),
+  godassassinwing: pinion('assassin', 'ปีกเทพรัตติกาล', '#a88cff', { haste: 0.06, flee: 0.06 }),
+  godmerchantwing: pinion('merchant', 'ปีกเทพค้อนสวรรค์', '#ffa04c', { hearts: 4, craft: 0.12, luck: 0.25 }),
   // for the anvil, and the crystals of all creatures (their names come from bestiary.js). Pictures: assets/wear/souls.png
   bronze: orb('แร่สัมฤทธิ์', 60, 'มอนสเตอร์เลเวล 1 ถึง 17 ช่างตีเหล็ก และหลอมจากวัสดุ', { ore: ['1'] }),
   lunar: orb('แร่จันทรา', 350, 'มอนสเตอร์เลเวล 12 ถึง 39 ช่างตีเหล็ก และหลอมจากแร่สัมฤทธิ์', { ore: ['2'] }),
   stellar: orb('แร่ดารา', 1400, 'มอนสเตอร์เลเวล 36 ขึ้นไป บอส และหลอมจากแร่จันทรา', { ore: ['3', '4'] }),
   aegis: orb('แร่เกราะแก้ว', 900, 'มอนสเตอร์เลเวล 5 ขึ้นไป บอส และหลอมจากแร่จันทรา', { ore: ['a'] }),
-  dragonite: orb('แร่มังกร', 9000, 'บอสและมินิบอส', { boost: 0.1 }),
-  divinite: orb('แร่เทวะ', 42000, 'บอสเลเวล 40 ขึ้นไป และมินิบอสเลเวล 60 ขึ้นไป (หายากมาก)', { boost: 0.2 }),
+  dragonite: orb('แร่มังกร', 9000, 'บอสและมินิบอส ส่วนเสราฟผู้พิพากษากับขุนพลผู้พิทักษ์บัลลังก์มีโอกาสน้อย', { boost: 0.1 }),
+  divinite: orb('แร่เทวะ', 42000, 'บอสเลเวล 40 ขึ้นไป มินิบอสเลเวล 60 ขึ้นไป และขุนพลผู้พิทักษ์บัลลังก์ (หายากมาก)', { boost: 0.2 }),
   // what is worn on the body (gear.js; who carries it is written down in bestiary.js), and coats for a weapon
   ...Object.fromEntries(Object.entries(GEAR).map(([id, { four, drops, shop, ...I }]) => [id, { ...I, from: '' }])),
   ...Object.fromEntries(Object.entries(COATS).map(([id, el]) => [id, { name: `น้ำมันเคลือบธาตุ${ELEMENTS[el].name}`, from: 'พ่อค้าคาราวาน ช่างตีเหล็ก และมอนสเตอร์ธาตุเดียวกัน', worth: el === 'holy' ? 900 : 420, coat: el, gear: true }])),
@@ -227,24 +249,42 @@ const places = (id, I) => TWO.includes(id) ? 2 : SOCKETS[I?.slot] || 0;
 export const wearable = slot => IDS.filter(i => ITEMS[i].slot === slot), ARMS = wearable('arm');
 
 // ---- keys
-const seen = new Map(), NONE = [null, 0, 0, []];
-/** a key taken apart: [id, grade, plus, [kinds whose crystals sit in it]]; [null, 0, 0, []] if it means nothing */
-export function split(key) { let q = seen.get(key); if (q) return q; const m = typeof key === 'string' && key.length < 64 ? /^([a-z]+)(?:\.([1-4]))?(?:\+(10|[1-9]))?((?:~[a-z]+)*)$/.exec(key) : null; if (!m || !own(ITEMS, m[1])) return NONE; const I = ITEMS[m[1]]; if ((m[2] && !graded(m[1])) || (m[3] && !I.slot)) return NONE; const S = m[4] ? m[4].slice(1).split('~') : []; if (S.length > Math.max(places(m[1], I), ONCE[I.slot] || 0) || !S.every(k => isSoul(k) && (SOULS[k].slot === I.slot || SOULS[k].was === I.slot))) return NONE; q = [m[1], +m[2] || 0, +m[3] || 0, S]; if (seen.size > 4000) seen.clear(); seen.set(key, q); return q; }
-export const join = (id, grade = 0, plus = 0, souls = []) => id + (grade ? '.' + grade : '') + (plus ? '+' + plus : '') + souls.map(k => '~' + k).join('');
+// The mark of whoever made a thing at the bench stands at the end of its key: `iron.3+7-fqrSHq8w`, a letter for the element that was forged into it (n = none) and
+// the name in letters that a key may have. So it goes wherever the thing goes, and two pieces of two makers never lie in one heap.
+export const FORGED = { n: null, f: 'fire', w: 'water', i: 'wind', e: 'earth', h: 'holy' };
+const MAKER = 14 /* letters of a name, as in items.js */, NOBODY = '?', thai = c => c >= '\u0e01' && c <= '\u0e3a' || c >= '\u0e3f' && c <= '\u0e5b';
+/** what of a name can stand in a key: Thai and Latin letters, digits and signs, one byte each */
+const signable = s => [...String(s ?? '')].filter(c => thai(c) || c >= ' ' && c <= '~' && c !== '<' && c !== '>').join('').replace(/(\p{M}{3})\p{M}+/gu, '$1').replace(/ +/g, ' ').trim().slice(0, MAKER).trim() || NOBODY;
+const wrap = s => btoa([...s].map(c => c < '\x80' ? c : String.fromCharCode(c.charCodeAt(0) - 0xe00 + 0x80)).join('')).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+const unwrap = s => { try { return [...atob(s.replace(/-/g, '+').replace(/_/g, '/'))].map(c => c < '\x80' ? c : String.fromCharCode(c.charCodeAt(0) - 0x80 + 0xe00)).join(''); } catch { return ''; } };
+/** the mark for a key: what element was forged in ('' = none) and who did it. Only make() in craft.js asks for one */
+export const markOf = (name, el = '') => (Object.keys(FORGED).find(k => FORGED[k] === el) || 'n') + wrap(signable(name));
+/** is that a mark as markOf would write it? One name has only one way to be written */
+const isMark = (m, I) => { const s = unwrap(m.slice(1)); return !!(I.slot || I.pslot) && (m[0] === 'n' || I.slot === 'arm') && signable(s) === s && wrap(s) === m.slice(1); };
+const seen = new Map(), NONE = [null, 0, 0, [], ''];
+/** a key taken apart: [id, grade, plus, [kinds whose crystals sit in it], the mark of its maker or '']; [null, 0, 0, [], ''] if it means nothing */
+export function split(key) { let q = seen.get(key); if (q) return q; const m = typeof key === 'string' && key.length < 64 ? /^([a-z]+)(?:\.([1-4]))?(?:\+(10|[1-9]))?((?:~[a-z]+)*)(?:-([nfwieh][A-Za-z0-9_-]{2,19}))?$/.exec(key) : null; if (!m || !own(ITEMS, m[1])) return NONE; const I = ITEMS[m[1]]; if ((m[2] && !graded(m[1])) || (m[3] && !I.slot)) return NONE; const S = m[4] ? m[4].slice(1).split('~') : []; if (S.length > Math.max(places(m[1], I), ONCE[I.slot] || 0) || !S.every(k => isSoul(k) && (SOULS[k].slot === I.slot || SOULS[k].was === I.slot))) return NONE; if (m[5] && !isMark(m[5], I)) return NONE; q = [m[1], +m[2] || 0, +m[3] || 0, S, m[5] || '']; if (seen.size > 20000 /* every maker has keys of his own */) seen.clear(); seen.set(key, q); return q; }
+export const join = (id, grade = 0, plus = 0, souls = [], mark = '') => id + (grade ? '.' + grade : '') + (plus ? '+' + plus : '') + souls.map(k => '~' + k).join('') + (mark ? '-' + mark : '');
+/** whose hands made it: the name, or ''. Names nobody can write in a key belong to a smith without a name */
+export const maker = key => { const m = split(key)[4], s = m && unwrap(m.slice(1)); return s === NOBODY ? 'ช่างนิรนาม' : s; };
+/** the element that was forged into a weapon, or null */
+export const madeEl = key => FORGED[split(key)[4][0]] || null;
+/** how much more a thing with a maker gives than the same one without: three to five in a hundred, by its grade */
+export const CRAFTED = [0.03, 0.035, 0.04, 0.045, 0.05], bonus = key => { const [, g, , , m] = split(key); return m ? CRAFTED[g] : 0; };
 export const base = key => split(key)[0], grade = key => split(key)[1], plus = key => split(key)[2], souls = key => split(key)[3], sockets = key => places(split(key)[0], item(key)), valid = key => split(key)[0] !== null;
 /** things to wear and eggs come in grades; the rest does not */
 export const graded = id => !!(ITEMS[id]?.slot || ITEMS[id]?.pslot || ITEMS[id]?.egg);
 export const item = key => ITEMS[split(key)[0]];
 /** what came later stands at the end of assets/wear/icons.png, all others in the order of ITEMS */
-export const LATE = ['fang', 'tyrant', 'weaver', 'sirocco', 'talon', 'stinger', 'lotus', 'seraph', 'silken', 'requiem', 'paw', 'colossus', 'stripes', 'regal', 'eyes', 'veil', ...IDS.filter(i => ITEMS[i].wing && !ITEMS[i].legend), ...IDS.filter(i => ITEMS[i].fashion), ...IDS.filter(i => ITEMS[i].way), ...IDS.filter(i => ITEMS[i].legend)], NEW = [...IDS.filter(i => ITEMS[i].ore || ITEMS[i].boost || ITEMS[i].soul), ...IDS.filter(i => ITEMS[i].gear)], ICONS = [...IDS.filter(i => !LATE.includes(i) && !NEW.includes(i)), ...LATE];
+export const LATE = ['fang', 'tyrant', 'weaver', 'sirocco', 'talon', 'stinger', 'lotus', 'seraph', 'silken', 'requiem', 'paw', 'colossus', 'stripes', 'regal', 'eyes', 'veil', ...IDS.filter(i => ITEMS[i].wing && !ITEMS[i].legend && !ITEMS[i].god), ...IDS.filter(i => ITEMS[i].fashion), ...IDS.filter(i => ITEMS[i].way), ...IDS.filter(i => ITEMS[i].legend)], NEW = [...IDS.filter(i => ITEMS[i].ore || ITEMS[i].boost || ITEMS[i].soul), ...IDS.filter(i => ITEMS[i].gear && !ITEMS[i].god), ...IDS.filter(i => ITEMS[i].god)], ICONS = [...IDS.filter(i => !LATE.includes(i) && !NEW.includes(i)), ...LATE];
 /** its place in assets/wear/icons.png, or, for whatever is in NEW (fresh), in assets/wear/souls.png */
 export const recent = key => NEW.includes(split(key)[0]), icon = key => (recent(key) ? NEW : ICONS).indexOf(split(key)[0]);
 export const label = key => { const [id, , p, S] = split(key); return id ? ITEMS[id].name + (p ? ` +${p}` : '') + (S.length ? ` ผลึก${S.length > 1 ? ' ' + S.length : ''}` : '') : ''; };
 export const tint = key => GRADES[shade(key)].css;
 /** the number of the colour a thing is shown in: its grade; crystals and what is meant for the anvil have none, but some of them are rarer than any grade */
 export const shade = key => { const [id, g] = split(key), I = ITEMS[id]; return !I ? 0 : I.soul ? 4 : I.boost ? (I.boost > 0.15 ? 3 : 2) : I.ore ? Math.min(2, ['bronze', 'lunar', 'stellar'].indexOf(id) + (id === 'aegis' ? 2 : 0)) : g; };
-/** a number of a thing with its grade in it (ward and the like stay what they are) */
-export const gives = (key, k) => { const I = item(key); return I && I[k] ? I[k] * (k === 'ward' ? 1 : GRADES[grade(key)].k) : 0; };
+/** a number of a thing with its grade in it, and what its maker adds (ward and the like stay what they are). The bonus attributes, a plus and crystals are the same for everybody's work */
+export const gives = (key, k) => { const I = item(key); return I && I[k] ? I[k] * (k === 'ward' ? 1 : GRADES[grade(key)].k * (1 + bonus(key))) : 0; };
 
 /** the attributes that hats, masks and the like bring along in the better grades (weapons: see ofArm) */
 const FOUR = { straw: 'vit luk agi dex', crown: 'int vit luk str', cap: 'vit int str luk', wolf: 'agi vit str luk', dragon: 'vit str int dex', goggles: 'dex luk int agi', bandit: 'luk agi dex str', shades: 'vit dex luk int', fox: 'int agi dex luk', bone: 'str int dex vit', stripes: 'agi str dex vit', regal: 'vit str int dex', eyes: 'int dex luk vit', veil: 'dex agi luk str',
@@ -252,6 +292,7 @@ const FOUR = { straw: 'vit luk agi dex', crown: 'int vit luk str', cap: 'vit int
   beanie: 'vit luk int agi', snapback: 'agi luk dex str', beret: 'int dex luk vit', propeller: 'agi dex luk int', fedora: 'luk dex int agi', frog: 'vit agi luk int', headset: 'dex int agi luk', bunny: 'agi luk vit dex', floral: 'int vit luk agi', cowboy: 'dex str luk agi', jester: 'luk agi dex int', tophat: 'luk int dex vit', pirate: 'str luk vit dex', astro: 'vit int dex str', kabuto: 'str vit agi dex', pharaoh: 'int dex vit luk', tiara: 'vit int luk dex', chada: 'str vit luk int', devil: 'str luk agi int', nimbus: 'vit int luk dex',
   knightwing: 'str vit agi dex', magewing: 'int dex vit luk', archerwing: 'dex agi luk str', priestwing: 'int vit dex luk', assassinwing: 'agi luk str dex', merchantwing: 'str luk vit dex',
   fairywing: 'int agi luk vit', mechwing: 'vit dex str agi', leafwing: 'agi int vit luk', sakurawing: 'luk agi int vit', clockwing: 'dex int agi luk', frostwing: 'int vit dex agi', oceanwing: 'vit int agi luk', dragonwing: 'str vit agi dex', phoenixwing: 'vit str int agi', angelwing: 'vit int luk agi', fallenwing: 'luk str agi int', aurorawing: 'int dex vit agi', stormwing: 'agi dex str luk', bladewing: 'str agi dex vit', butterflywing: 'agi luk int dex', seraphwing: 'vit int str luk', bonewing: 'str vit luk dex', demonwing: 'str luk agi vit', garudawing: 'agi str vit luk', galaxywing: 'luk str int dex',
+  warcrown: 'str vit agi dex', starcrown: 'int dex vit luk', galecrown: 'dex agi luk str', suncrown: 'int vit dex luk', nightcrown: 'agi luk str dex', forgecrown: 'str luk vit dex', godknightwing: 'str vit agi dex', godmagewing: 'int dex vit luk', godarcherwing: 'dex agi luk str', godpriestwing: 'int vit dex luk', godassassinwing: 'agi luk str dex', godmerchantwing: 'str luk vit dex',
   helm: 'vit str agi luk', witch: 'int dex luk vit', ranger: 'dex agi luk vit', coif: 'int vit luk dex', hood: 'agi luk str dex', trader: 'luk vit str dex' };
 /** the bonus attributes of a key: [[attribute, how much], ...], [] for an ordinary thing and for what is not worn */
 export const adds = key => { const [id, g] = split(key), I = ITEMS[id]; return !g || !I.slot ? [] : I.gear ? lines(GEAR[id].four.split(' '), I.lv, g).map(([k, n]) => [k, Math.ceil(n / 2)]) /* there are many places on a body */ : lines(I.slot === 'arm' ? ofArm(I.cls, I.aura) : FOUR[id].split(' '), I.lv, g); };
@@ -263,6 +304,8 @@ export const whose = c => c === 'novice' ? 'มือใหม่' : JOBS[c]?.na
 export const ownArm = (t, tier) => t.job ? JOBS[t.job].arms[tier - 1] || null : null;
 /** the weapon of a step (1..5) for the way this traveller goes: the one it has learned most of, else the one its weapon belongs to; null without either */
 export const wayFor = t => lead(t) || (t.adv ? suits(item(t.arm)) : 0);
+/** which way a weapon serves in the hands of this traveller: that of a God serves whichever its owner goes */
+export const serves = (t, key = t.arm) => { const I = item(key); return I?.god ? lead(t) : suits(I); };
 export const wayArm = (t, step) => { const W = t.job && t.adv && WAYS[t.job][wayFor(t) - 1]; return W && step >= 1 && step <= STEPS ? armOf(W, step) : null; };
 
 // ---- the bag
@@ -287,6 +330,9 @@ export function don(t, key) { const s = placeFor(t, key), old = t[s], o = s === 
 export const spare = (t, key) => item(key)?.bound ? 0 : (t.bag[key] || 0) - (wornAt(t, key) ? 1 : 0);
 /** the wings of legend of a class, or null */
 export const legendOf = job => job ? `${job}wing` : null;
+/** the things of the rank of God: [hat, weapon, wings] of a class; all the weapons */
+export const godsOf = job => job ? [...['hat', 'arm'].map(s => IDS.find(i => ITEMS[i].god && ITEMS[i].cls === job && ITEMS[i].slot === s)), `god${job}wing`] : [];
+export const RELICS = IDS.filter(i => ITEMS[i].god && ITEMS[i].slot === 'arm');
 /** every key of an id in the bag, best first */
 export const all = (t, id) => Object.keys(t.bag).filter(k => base(k) === id).sort((a, b) => grade(b) - grade(a) || plus(b) - plus(a));
 /** is there any, whatever its grade */

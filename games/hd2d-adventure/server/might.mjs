@@ -1,7 +1,7 @@
 // How hard a traveller can hit at the very most, from what the server knows of him: level, gear, skills, companions. A page says how much each of its blows
 // took off; what is beyond this is cut. The bound is generous on purpose (everything lit, every skill the moment it is ready, blessed by friends): nobody
 // who really plays must ever feel it. It stops made-up numbers, not good players.
-import { stats, edges, attack, petGear, item, coatOf, CRIT, CDMG } from '../src/items.js';
+import { stats, edges, attack, petGear, item, bladeOf, CRIT, CDMG } from '../src/items.js';
 import { JOBS, NOVICE, might, haste } from '../src/jobs.js';
 import { isWay, wayNo, vals, UNHOLY, BLESS, blessing } from '../src/ways.js';
 import { petStats, petMight, zeal, powerOf, nature, PETS, FINAL, GREAT } from '../src/pets.js';
@@ -26,7 +26,7 @@ const HITS = { bite: 3, fan: 5, rain: 6, leap: 1, rush: 1, nova: 1, spit: 1 }, K
 /** the lights a class may choose from as long as its weapon has none of its own (auras in classes.js), and those of its ways */
 const DYE = { knight: ['frost', 'storm', 'fire'], mage: ['fire', 'frost', 'storm'], archer: ['wind', 'fire', 'frost', 'storm'], priest: ['holy', 'fire', 'frost', 'storm'], assassin: ['shadow', 'fire', 'frost', 'storm'], merchant: ['fire', 'storm', 'frost'] }, ROAD = { knight: ['', ''], archer: ['', ''], merchant: ['', ''], mage: ['fire', 'frost', 'wind', 'earth', 'shadow'], priest: ['holy', 'holy'], assassin: ['', 'venom'] };
 /** with what elements he can strike at all */
-function lights(t, faith) { const L = new Set(['plain']), c = coatOf(t), I = item(t.arm), p = t.pets[t.pet], m = steedOf(t); if (c) L.add(c); else if (I?.aura) L.add(elementOf(I.aura)); else for (const a of DYE[t.job] || []) L.add(elementOf(a)); if (t.job === 'priest' || faith) L.add('holy'); (ROAD[t.job] || []).forEach((a, i) => { if (a && t.sk[`x${i + 1}2`]) L.add(elementOf(a)); }); for (const q of [p, m]) if (q) L.add(elementOf(PETS[q.k].au)); if (p?.k === 'salamander') L.add('fire'); return [...L]; }
+function lights(t, faith) { const L = new Set(['plain']), c = bladeOf(t) /* an oil, or what the smith has forged in */, I = item(t.arm), p = t.pets[t.pet], m = steedOf(t); if (c) L.add(c); else if (I?.aura) L.add(elementOf(I.aura)); else for (const a of DYE[t.job] || []) L.add(elementOf(a)); if (t.job === 'priest' || faith) L.add('holy'); (ROAD[t.job] || []).forEach((a, i) => { if (a && t.sk[`x${i + 1}2`]) L.add(elementOf(a)); }); for (const q of [p, m]) if (q) L.add(elementOf(PETS[q.k].au)); if (p?.k === 'salamander') L.add('fire'); return [...L]; }
 
 /** the numbers above count every skill the moment it is ready and every part of it. So much of that a real fighter gets done, twice and more what auto does (measured in the page, S/r28/t/lim_*):
  *  a second for the young, then for each way from level 50 and for each from level 100; and at once */

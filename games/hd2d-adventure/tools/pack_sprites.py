@@ -59,7 +59,7 @@ for a in names:
     fw, fh, cols = m['fw'], m['fh'], m['cols']; n = max(2 * m.get('half', 0), *(q['start'] + q['frames'] for q in m['anims'].values())) * 8 if m['anims'] else (s.shape[0] // fh) * cols; boxes, cells, same, seen = [], [], [], {}
     for i in range(n):
         c = s[i // cols * fh:i // cols * fh + fh, i % cols * fw:i % cols * fw + fw]; b = c[..., 3] > 0; ys, xs = np.where(b.any(1))[0], np.where(b.any(0))[0]
-        x0, y0, x1, y1 = (xs[0], ys[0], xs[-1] + 1, ys[-1] + 1) if len(ys) else (0, 0, 1, 1); q = c[y0:y1, x0:x1]; k = q.tobytes() + bytes([x1 - x0]); same.append(seen.setdefault(k, len(cells)))
+        x0, y0, x1, y1 = (xs[0], ys[0], xs[-1] + 1, ys[-1] + 1) if len(ys) else (0, 0, 1, 1); q = c[y0:y1, x0:x1]; k = q.tobytes() + int(x1 - x0).to_bytes(2, 'little'); same.append(seen.setdefault(k, len(cells)))
         if same[-1] == len(cells): cells.append(q)
         boxes.append((int(x0), int(y0), int(x1 - x0), int(y1 - y0)))
     u = [(0, 0, q.shape[1], q.shape[0]) for q in cells]; W, (at, H) = min(((W, pack(u, W)) for W in (512, 768, 1024, 1280, 1536, 2048, 2560, 3072, 4096)), key=lambda t: (max(t[0], t[1][1]) > 4096, max(t[0], t[1][1]) > 2048, t[0] * t[1][1]))

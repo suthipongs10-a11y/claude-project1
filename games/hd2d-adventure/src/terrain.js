@@ -181,6 +181,12 @@ void main() {
   if (uLiq > .5 && uLiq < 1.5) { // lava: a dark skin that keeps tearing open
     float v = mix(a.x + a.y, b.x + b.y, k) * .8 + mix(c.x + c.y, e.x + e.y, k) * 1.1, heat = floor(sat(.52 - v * 1.5 + smoothstep(.7, .0, d) * .5 + foamy * .4) * 6. + .5) / 6.;
     vec3 o = mix(vec3(.055, .018, .016), vec3(.62, .085, .018), smoothstep(.0, .35, heat)); o = mix(o, vec3(2.1, .52, .06), smoothstep(.35, .68, heat)); o = mix(o, vec3(3.3, 1.65, .34), smoothstep(.70, 1., heat)); gl_FragColor = vec4(fogged(o * (.92 + .08 * sin(uTime * 1.1 + vW.x * .2)), vW), 1.); return; }
+  if (uLiq > 3.5) { // no water at all: a sea of cloud. Slow, round, bright where the sun reaches it, lilac in its hollows
+    vec2 q = vW.xz * .0098 + uTime * vec2(.0011, .0006), u = texture2D(uNoise, vW.xz * .0041 - uTime * .0005).ba - .5, s = uSun.xz * .020; q += u * .30;
+    #define CLOUD(p) (texture2D(uNoise, p).r * .62 + texture2D(uNoise, (p) * 3.1 + u).g * .27 + texture2D(uNoise, (p) * 8.3 - u).b * .11 * (1. - far))
+    float o = CLOUD(q), up = CLOUD(q + s), lit = sat(.52 + (o - up) * 3.4), tall = smoothstep(.34, .62, o), sh4 = mix(.62, 1., shadowAt(vW, vec3(0., 1., 0.)));
+    lit = floor(sat(lit * .72 + tall * .42 - .08) * 9. + .5) / 9.; vec3 k4 = mix(uDeep, uShallow, smoothstep(.05, .75, lit)); k4 = mix(k4, uFoamC, smoothstep(.72, 1., lit));
+    k4 = mix(k4, uFoamC, smoothstep(1.1, .0, d) * .5); gl_FragColor = vec4(fogged(k4 * (uSunCol * .25 * sh4 + uSky * .78), vW), 1.); return; }
   if (uLiq > 1.5 && uLiq < 2.5 && !inside) { // the desert goes on to the horizon
     vec2 q = texture2D(uNoise, vW.xz * .004).rg; vec3 o = uCover.rgb * (.85 + .3 * q.r); gl_FragColor = vec4(fogged(o * (uSunCol * (.62 + .2 * q.g) + uSky * .8), vW), 1.); return; }
   vec3 n = normalize(vec3(w.x * 1.1, 1., w.y * 1.1)), V = normalize(cameraPosition - vW);

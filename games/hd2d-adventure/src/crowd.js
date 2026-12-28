@@ -21,6 +21,7 @@ import { Halo, stageOf } from './aura.js';
 import { heightAt } from './map.js';
 import { isWay } from './ways.js';
 import { honor } from './items.js';
+import { JOBS } from './jobs.js';
 import { nameOf } from './gems.js';
 
 const STATE = ['ground', 'air', 'climb', 'swim', 'mantle', 'plunge', 'sit'], LATE = 0.16 /* seconds we look into the past, so that there is always a next place to walk to */, SEE = 46, SKILL = ['atk', 's1', 's2', 's3', 'ult', 'dash', 'ride'];
@@ -29,7 +30,7 @@ const NAME = '#bfe6ff', STRIDE = { boar: [1.5, 2.9], wolf: [1.9, 4.1], steed: [2
 /** the dressed pictures, shared by all who look alike, and thrown away some time after the last one has left */
 const suits = new Map();
 function suit(look, ride) {
-  const id = [look.sex, look.job, look.adv, look.hat, look.mask, look.mouth, look.arm, look.shield, !!ride].join(); let q = suits.get(id); if (!q) { q = { n: 0, id, p: null, s: null, t: 0 }; q.p = ready({ ...look, wing: null, cape: null } /* wings and cloaks have a card of their own */, ride).then(() => q.s = compose(look, ride)).catch(e => { suits.delete(id); throw e; }); suits.set(id, q); } q.n++; clearTimeout(q.t); return q; }
+  const id = [look.sex, look.job, look.adv, look.god, look.hat, look.mask, look.mouth, look.arm, look.shield, !!ride].join(); let q = suits.get(id); if (!q) { q = { n: 0, id, p: null, s: null, t: 0 }; q.p = ready({ ...look, wing: null, cape: null } /* wings and cloaks have a card of their own */, ride).then(() => q.s = compose(look, ride)).catch(e => { suits.delete(id); throw e; }); suits.set(id, q); } q.n++; clearTimeout(q.t); return q; }
 const drop = q => { if (q && --q.n <= 0) q.t = setTimeout(() => { if (q.n > 0) return; suits.delete(q.id); q.s?.tex.dispose(); q.s?.arm?.tex.dispose(); }, 9000); };
 
 /** the light of a weapon that was made better */
@@ -39,13 +40,13 @@ class Other {
   constructor(c, peer) { Object.assign(this, { c, peer, steps: [], P: new Player([0, 0]), f: null, suit: null, saddle: null, rider: null, mount: '', id: '', who: null, seen: 0, ph: 0, words: null, wordsT: 0, dead: false, ridden: false, hp: 1, actT: 9 }); this.P.hearts = this.P.max; }
   /** what it says about itself: name, class, clothes, mount */
   know(q, more) {
-    const L = q.look, id = JSON.stringify(L); this.who = q; if (this.lv && q.lv > this.lv && this.shown) this.c.h.ascend?.rise(this.P, this); this.lv = q.lv; if (this.f) { this.f.name = q.name; this.f.honor = honor(q.job, q.way, q.lv) || nameOf(q.ex); } const au = typeof more?.au === 'string' && Object.hasOwn(AURA, more.au) ? more.au : null; if (au && this.f) { this.f.aura = AURA[au]; this.f.light.c = this.f.aura.c; } this.au = au;
+    const L = q.look, id = JSON.stringify(L); this.who = q; if (this.lv && q.lv > this.lv && this.shown) this.c.h.ascend?.rise(this.P, this); this.lv = q.lv; if (this.f) { this.f.name = q.name; this.f.honor = honor(q.job, q.way, q.lv) || nameOf(q.ex); this.f.divine = L.god ? JOBS[q.job]?.god : null; } const au = typeof more?.au === 'string' && Object.hasOwn(AURA, more.au) ? more.au : null; if (au && this.f) { this.f.aura = AURA[au]; this.f.light.c = this.f.aura.c; } this.au = au;
     if (id !== this.id) { this.id = id; const s = suit(L); s.p.then(() => { if (this.dead || this.id !== id) return drop(s); this.dress(s, L); this.fledge(L, id); }).catch(() => { drop(s); this.id = ''; }); }
     const k = rides(more?.ride) ? more.ride : ''; if (k + id !== this.mount) { this.mount = k + id; if (k) { const s = suit(L, true); Promise.all([mountSheet(k), s.p]).then(([m]) => { if (this.dead || this.mount !== k + id) return drop(s); const { h } = this.c, r = this.rider ||= new Rider(h.scene, h.pipe.dynScene); r.set(m, s.s, shine(L.plus)); r.back(backOf(L), s.s.meta); r.visible = false; this.kind = k; drop(this.saddle); this.saddle = s; }).catch(() => { drop(s); this.mount = ''; }); } } }
   /** the wings come after the clothes, whenever they are there: nobody stays unseen for them. After a bad connection they are asked for again */
   fledge(L, id) { if (L.wing || L.cape) backsOf(L).then(w => { if (this.dead || this.id !== id) return; if (!w) { setTimeout(() => this.fledge(L, id), 5000); return; } this.body.back(w); if (this.rider && this.saddle) this.rider.back(w, this.saddle.s.meta); }); }
   dress(s, L) {
-    const { h } = this.c, g = guise(L); drop(this.suit); this.suit = s; if (!this.f) { const sp = new Sprite(s.s.tex, s.s.meta, h.scene, h.pipe.dynScene); this.body = sp; this.f = new Fighter(h.arena, this.P, sp, { name: this.who.name, bot: true, cls: 'traveller' }); this.f.honor = honor(this.who.job, this.who.way, this.who.lv) || nameOf(this.who.ex); this.f.far = true; this.f.held = true; sp.visible = false; } const f = this.f; f.act = null; f.setClass(g, this.au || undefined); f.held = !!L.arm; this.body.wear(s.s.tex, s.s.meta); this.body.arm(s.s.arm, shine(L.plus)); this.body.back(backOf(L)); }
+    const { h } = this.c, g = guise(L); drop(this.suit); this.suit = s; if (!this.f) { const sp = new Sprite(s.s.tex, s.s.meta, h.scene, h.pipe.dynScene); this.body = sp; this.f = new Fighter(h.arena, this.P, sp, { name: this.who.name, bot: true, cls: 'traveller' }); this.f.honor = honor(this.who.job, this.who.way, this.who.lv) || nameOf(this.who.ex); this.f.divine = L.god ? JOBS[this.who.job]?.god : null; this.f.far = true; this.f.held = true; sp.visible = false; } const f = this.f; f.act = null; f.setClass(g, this.au || undefined); f.held = !!L.arm; this.body.wear(s.s.tex, s.s.meta); this.body.arm(s.s.arm, shine(L.plus)); this.body.back(backOf(L)); }
   /** [x, y, z, heading, code, share of life], and when it came */
   step(m, t) { const L = this.steps, a = L.at(-1); if (a && Math.hypot(m[0] - a[1], m[2] - a[3]) > 14) L.length = 0; /* a crystal, not a walk */ L.push([t, ...m]); if (L.length > 12) L.shift(); this.seen = t; }
   act(k, h) { const { f, P } = this; if (!f || !this.shown) return; P.heading = h; if (k === 'ride') { this.actT = 0; return; } if (this.ridden || !(SKILL.includes(k) || isWay(k)) || (k !== 'atk' && k !== 'dash' && !f.skills[k])) return; f.act = null; f.want = null; for (const c in f.cd) f.cd[c] = 0; f.sp = f.spMax; f.comboT = Math.max(f.comboT, 0.2); const V = this.c.h.vfx; try { V.gain = f.soft; f.begin(k, [Math.sin(h), Math.cos(h)]); } catch (e) { console.warn(e); f.act = null; } V.gain = 1; P.lunge.t = 0; }
@@ -67,7 +68,7 @@ export class Crowd {
   constructor(h) {
     this.h = h; this.men = new Map(); this.folk = new Map(); this.t = 0; this.pick = 0; this.sig = ''; this.far = ''; document.body.classList.add('net'); const net = this.net = served ? new Online() : new Commons(), chat = this.chat = new Chat(h, this); this.herald = new Herald(h, this);
     net.on('peers', c => { for (const k of c.left) { this.folk.delete(k); this.gone(k); } for (const k of [...c.joined, ...c.updated]) this.meet(k); }); net.on('mv', L => { const now = performance.now() / 1000; for (const [k, ...m] of L) { const o = this.men.get(k) || this.meet(k); o?.step(m, now); } }); net.on('out', L => { for (const k of L) { const o = this.men.get(k); if (o) { o.steps.length = 0; o.hide(); } } });
-    net.on('do', q => q.k === 'mvp' ? h.mvp?.crown(q.peer) : this.men.get(q.peer)?.act(q.k, q.h)); net.on('say', l => chat.heard(l)); net.on('n', () => chat.count()); net.on('open', () => { chat.count(); this.sig = ''; }); net.on('close', () => chat.count()); net.on('new', () => chat.line(null, 'เกมมีรุ่นใหม่แล้ว โหลดหน้านี้ใหม่เพื่ออัปเดต')); net.start();
+    net.on('do', q => q.k === 'mvp' ? h.mvp?.crown(q.peer) : q.k === 'god' ? h.aegis?.heard(q.peer) : this.men.get(q.peer)?.act(q.k, q.h)); net.on('say', l => chat.heard(l)); net.on('n', () => chat.count()); net.on('open', () => { chat.count(); this.sig = ''; }); net.on('close', () => chat.count()); net.on('new', () => chat.line(null, 'เกมมีรุ่นใหม่แล้ว โหลดหน้านี้ใหม่เพื่ออัปเดต')); net.start();
     /* what I do, for the others */ h.arena.acted = (f, n) => { if (f === h.F && h.T && h.playing) net.act(n, h.P.heading); }; }
   /** the others who are here, as net.js reads them */
   get here() { return [...this.folk.values()]; }

@@ -6,7 +6,7 @@
 //   accept(errand)  talk(errand)  refill(errand)  drop(errand)  track(errand)  the errands of tales.js
 //   chest()  gem(number)  trade(number, how often)  self()  lend(on)  auto(on)                                     the chest of a land, its crystals, a priest who calls himself back, strength on loan
 import { add, STORIES, RISES, TICKS, own, int } from './acts.js';
-import { item, base, choose, rise, armed, winged, best } from './items.js';
+import { item, base, choose, rise, armed, winged, godly, best } from './items.js';
 import { JOBS, KEYS, FIRST, tree, rank, learn, spread, forget, setKey, layKeys, ready } from './jobs.js';
 import { WAYS } from './ways.js';
 import { ATTR, raise, attrReset, attrSpread } from './attr.js';
@@ -24,6 +24,8 @@ export const HOARD = [['berry', 2], ['ore', 4]];
 // ---- a new level, or a new form
 /** the wings of legend, once, to whoever should have them */
 RISES.push(w => { const id = winged(w.t, w.lv); if (id) w.tell({ do: 'wings', id }); });
+/** level 120: a God is born, and everybody hears of it */
+RISES.push(w => { const L = godly(w.t, w.lv); if (L) { w.tell({ do: 'god', L }); w.cry('god', w.t.job); } });
 const risen = w => { for (const f of RISES) f(w); };
 /** the first weapon of every way that was begun: [keys] */
 const arms = t => { const L = []; for (const n in t.sk) { const id = armed(t, n); if (id) L.push(id); } return L; };

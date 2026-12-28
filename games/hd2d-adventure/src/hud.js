@@ -27,7 +27,7 @@ export class Hud {
   /** another land: its crystals, its picture, its ways out. spots = [{x, z, lv, boss, mini, m (it is there), t (seconds until it is back)}] */
   land(L, go, spots) { this.L = L; this.gems = L.gems; this.spots = spots; this.count(); this.warps(L.props.features.warps, go); for (const b of $('lands').children) if (b.dataset.l) b.setAttribute('aria-current', b.dataset.l === L.id); $('map').querySelector('h2').textContent = L.name; }
   /** the row of lands above the map */
-  lands(list, go) { for (const l of list) { const b = document.createElement('button'), i = document.createElement('small'); b.dataset.l = l.id; b.style.setProperty('--lc', l.css); b.append(l.name); i.textContent = `เลเวล ${l.lv[0]}-${l.lv[1]}`; b.append(i); b.title = l.note; b.onclick = () => { this.big.close(); go(l.id); }; $('lands').append(b); } }
+  lands(list, go) { for (const l of list) { const b = document.createElement('button'), i = document.createElement('small'); b.dataset.l = l.id; b.style.setProperty('--lc', l.css); b.append(l.name); i.textContent = `เลเวล ${[...new Set(l.lv)].join('-')}${l.noLend ? ' บอสระดับ God' : ''}`; if (l.noLend) b.dataset.god = ''; /* a row of its own at the end */ b.append(i); b.title = l.note; b.onclick = () => { this.big.close(); go(l.id); }; $('lands').append(b); } }
   /** which lands suit you */
   fit(list, lv) { for (const l of list) { const b = $('lands').querySelector(`[data-l=${l.id}]`); b.dataset.fit = lv + 3 < l.lv[0] ? 'hard' : lv > l.lv[1] + 4 ? 'easy' : 'ok'; } }
   /** buttons on the map that carry you to a crystal */

@@ -57,7 +57,7 @@ export const CAMPERS = {
 };
 for (const p of FAR) CAMPERS[p.id] = p.folk;
 /** the storehouse has somebody in every camp: where he stands */
-export const KEEPER = { forest: [-61.8, 33.7], desert: [-71.9, 33.5], snow: [-50.6, 35.1], volcano: [-31, 35], graveyard: [-44.7, 35.1], bamboo: [-93.1, 30.5], webs: [-60.6, 33.9], ossuary: [-47.9, 34.1], crimson: [-79.8, 39.5] };
+export const KEEPER = { forest: [-61.8, 33.7], desert: [-71.9, 33.5], snow: [-50.6, 35.1], volcano: [-31, 35], graveyard: [-44.7, 35.1], bamboo: [-93.1, 30.5], webs: [-60.6, 33.9], ossuary: [-47.9, 34.1], crimson: [-79.8, 39.5], pantheon: [-47.2, 34] };
 
 /** the rhythm of the wild, in seconds and metres: when the next one of a camp comes, a boss, the golem; from how near and up to how far they are there */
 export const WILD = { camp: 17, boss: 90, golem: 130, first: 60, kills: 55, kills0: 12, see: 52, lose: 64, seeGreat: 56, loseGreat: 78, crowd: 7, wake: 20 };

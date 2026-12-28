@@ -57,7 +57,7 @@ static void way_punch(Rig& r, int k, const way_Spot& at) { Model& m = r.m;
 static V way_turn(V a, V b, float most) { const float t = acosf(clampf(dot(a, b), -1, 1)); if (t <= most) return b; V o = b - a * dot(a, b); if (len(o) < 0.05f) return a; o = norm(o); return a * cosf(most) + o * sinf(most); }
 /** how far the pieces from here on hang over the lower edge of the picture, seen by the worst of the eight cameras */
 static float way_over(const Model& m, size_t from) { float most = -1e9f; for (int d = 0; d < 8; d++) { const float yaw = d * PI / 4; const V u = V{-sinf(yaw), 0, cosf(yaw)} * sinf(CAM_PITCH) + V{0, -cosf(CAM_PITCH), 0}; for (size_t i = from; i < m.p.size(); i++) { const Prim& p = m.p[i]; most = std::max(most, p.type == ROUNDCONE ? std::max(dot(p.a, u) + p.ra, dot(p.b, u) + p.rb) : p.type == TRIANGLE ? dot(p.a, u) + p.ra : dot(p.a, u) + sits::reach(p, u)); } } return most - 9.8f; }
-static void wayKnives(Rig& r, int k) { const Pose& q = r.q; const bool fist = k >= 5; V mid{0, 0, 0};
+static void way_pair(Rig& r, int k, void (*own)(Rig&, const way_Spot&) = nullptr) { const Pose& q = r.q; const bool fist = k >= 5; V mid{0, 0, 0};
   for (int i = 0; i < 2; i++) { const float s = i ? -1 : 1; V d, g, w;
     if (r.stowed()) { d = mul(r.Rp, rotZ(rad(s * 122))).y; g = r.pp(s * 3.6f, 4.4f, (r.adv ? -7.4f : -5.6f) - (i ? 0 : 1.6f)); w = r.Rp * V{s, 0.6f, 0}; } // crossed at the lower back
     else { g = r.palm[i]; if (fist) { const V to = norm(i ? q.swordDir : q.offDir); d = mix(q.grip > 0 ? r.hd[i] : way_turn(r.hd[i], to, 0.75f + 0.8f * smooth((fabsf(to.y) - 0.4f) / 0.4f)), to, clampf(q.laid, 0, 1)); w = r.Rc * V{s * 0.75f, 0.65f, 0}; } // a katar goes on where the forearm ends; in a blow the wrist bends a little towards the enemy
@@ -68,11 +68,12 @@ static void wayKnives(Rig& r, int k) { const Pose& q = r.q; const bool fist = k 
       d = norm(d + r.Rc.x * (s * 2.4f * u * up) - V{0, 1.1f * u * (1 - up), 0}); } // a blade that would pass before the face gives way: one that stands up leans outward, one that lies across sinks to the chest
     if (!r.icon && !r.stowed() && g.y + d.y * 18 < 2) { d.y = (2 - g.y) / 18; d = norm(d); } // never into the ground
     if (q.laid > 0) w = mix(w, cross(d, V{0, 1, 0}) * s, clampf(q.laid, 0, 1)); // left on the ground it lies flat
-    const size_t from = r.m.p.size(); for (int n = 0;; n++) { V e = w - d * dot(w, d); e = len(e) > 0.2f ? norm(e) : norm(cross(d, V{0, 0, 1})); const way_Spot at{g, d, e, norm(cross(d, e))}; if (fist) way_punch(r, k - 5, at); else way_twin(r, k, at);
+    const size_t from = r.m.p.size(); for (int n = 0;; n++) { V e = w - d * dot(w, d); e = len(e) > 0.2f ? norm(e) : norm(cross(d, V{0, 0, 1})); const way_Spot at{g, d, e, norm(cross(d, e))}; if (own) own(r, at); else if (fist) way_punch(r, k - 5, at); else way_twin(r, k, at);
       const float over = r.icon || r.ride || r.stowed() || q.laid > 0 || n > 9 ? 0 : way_over(r.m, from); if (over <= 0) break; d = norm(d + V{0, 0.02f + over / 18, 0}); r.m.p.erase(r.m.p.begin() + from, r.m.p.end()); } // a point far out in front, crouching after a jump, rises until the picture holds it
     if (q.laid > 0 && q.tilt != 0) { sits::press(r.m, from, r.m.p.size()); sits::keep(r.m, from); } // beside a fallen body: flat on the ground and inside the picture
     mid = mid + (g + d * 6.f) * 0.5f; }
   r.mid = mid; }
+static void wayKnives(Rig& r, int k) { way_pair(r, k); }
 
 static Enlist way_knives([] {
   palette("arm_twina", {{PLATE, {0x0a1230, 0x162a5c, 0x274690, 0x4674c4, 0x94c0f0}}, {SCARF, {0x4a1410, 0x86281a, 0xc44826, 0xea7440, 0xffb080}}});

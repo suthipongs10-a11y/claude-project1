@@ -9,7 +9,7 @@ import { vals } from './ways.js';
 import { SELF } from './acts_grow.js';
 
 const LANDED = 0.46 /* seconds until the body is on the ground */, ASK = 1 /* and until the button is there: no key that was meant for a blow carries anybody away */, FADE = 0.45;
-const CAUSE = { fall: 'ตกจากที่สูง', lava: 'ลาวาร้อนเกินทน' };
+const CAUSE = { fall: 'ตกจากที่สูง', lava: 'ลาวาร้อนเกินทน', cloud: 'ตกจากสรวงสวรรค์' };
 /** the save point for whoever falls at x, z */
 export const haven = (x, z) => features.warps.reduce((a, b) => Math.hypot(b.to[0] - x, b.to[1] - z) < Math.hypot(a.to[0] - x, a.to[1] - z) ? b : a);
 

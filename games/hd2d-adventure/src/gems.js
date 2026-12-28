@@ -8,7 +8,7 @@ import { REALMS } from './realms.js';
 /** where they are, in the order the page puts them there (test/gems.mjs and the page compare both). The river land is built by props.js and town.js */
 const HOME = [[5.64, -10.23], [2.67, -13.17], [6.5, -27.3], [-17.5, -26], [-1.4, 2.1], [-0.5, 3.2], [-7.6, -8], [5, 18.4], [-15, 20], [-33, 25.6], [15, 33], [12, 45], [-8, 36], [-23, -11], [-38, -2], [-46, 3], [-32, -27], [-44, -44], [-13.4, -45.5], [2, -50], [31, -52], [48, -50], [43, -8], [31, 4], [40, 24], [21, -38.5], [-46, 40], [30, 38], [13.67, -23.1], [-141, 19], [-133, 14], [-86.5, -8.4], [-91, 28], [-96, -21.6], [-134, -28], [-110, -58.6], [-122, -61.5], [-72, 36], [-146, 40], [-138, -41.6]];
 export const gemsOf = id => id === 'home' ? HOME : Object.hasOwn(REALMS, id) ? REALMS[id].gems : [];
-export const GEM_LANDS = ['home', ...Object.keys(REALMS)];
+export const GEM_LANDS = ['home', ...Object.keys(REALMS).filter(id => REALMS[id].gems.length)]; // the fallen pantheon has none: one goes there for a fight
 
 export const HOLD = 9999 /* as many as one can have */, IN_CHEST = 3, NEAR = 11 /* m: so near he has to be, says the server; a rider is fast and the line is slow */;
 /** for a land that is complete: crystals at once, points for attributes for good */

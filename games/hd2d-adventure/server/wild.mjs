@@ -64,6 +64,7 @@ import { earn } from '../src/wares.js';
 import { mark } from '../src/ledger.js';
 import { UNHOLY, BLESS } from '../src/ways.js';
 import { SIZE, NEAR, SHARE, BONUS } from '../src/social.js';
+import { FEED } from '../src/god.js';
 import { Might } from './might.mjs';
 import { frame } from './ws.mjs';
 
@@ -80,9 +81,9 @@ const TICK = 100, CARE = 500 /* ms between two looks at who is where */, SEE = 7
   /** ms a place he has left is still good for a blow: a shot, a wound, a companion who stayed behind. Longer for who can put something down that fights by itself: a turret, a guardian, a trap */
   TRAIL = 12000, TOWER = 24000, TOWERS = { merchant: 'x14', mage: 'x45', archer: 'x24' },
   /** who may call whom, and how many at once */
-  CALLS = { king: ['slime', 3], treant: ['shroom', 3], worm: ['scorpion', 2], mammoth: ['wolf', 2], lich: ['skeleton', 3], warlock: ['skeleton', 1], golem: ['shade', 3], darkboar: ['boar', 2], alpha: ['wolf', 2], maneater: ['moth', 2], tiger: ['tigerling', 2], emperor: ['cobra', 2], boneking: ['dread', 1, 'bonebow', 2, 'bonehound', 3], arachne: ['brood', 4] },
-  /** who heals itself by what it does: [at most at once, ms in between, at most in one life] */
-  MENDS = { bat: [0.25, 1200, 1e9], phoenix: [0.17, 0, 0.18] },
+  CALLS = { king: ['slime', 3], treant: ['shroom', 3], worm: ['scorpion', 2], mammoth: ['wolf', 2], lich: ['skeleton', 3], warlock: ['skeleton', 1], golem: ['shade', 3], darkboar: ['boar', 2], alpha: ['wolf', 2], maneater: ['moth', 2], tiger: ['tigerling', 2], emperor: ['cobra', 2], boneking: ['dread', 1, 'bonebow', 2, 'bonehound', 3], arachne: ['brood', 4], zenith: ['warden', 1, 'legion', 2], warden: ['legion', 2] },
+  /** who heals itself by what it does: [at most at once, ms in between, at most in one life]. The soldiers of the fallen heaven are healed by the song of the seraph who stands among them */
+  MENDS = { bat: [0.25, 1200, 1e9], phoenix: [0.17, 0, 0.18], ...Object.fromEntries(['legion', 'skyspear', 'skybow', 'seraph', 'warden'].map(k => [k, [0.12, 5000, 0.36]])) },
   /** who can make a foe look at him and at nobody else, by which skill and for how many seconds (arts_knight.js; arts_mage_b.js: there it is his golem) */
   TAUNTS = { knight: [['x22', 5], ['x23', 6]], mage: [['x45', 2.5]] }, HEALS = ['s2', 'x12', 'x15', 'x16'] /* what a priest gives others life with */,
   /** the moves of those who have no table of skills: number on the wire -> [seconds it keeps them busy, seconds until the same one may come again]; the golem roars when it is hurt so far */
@@ -132,9 +133,9 @@ export class Wild {
   vanish(L, L1) { if (!L1.length) return; for (const f of L1) this.drop(L, f); this.mail(L, { t: 'wv', m: L1.map(f => f.i) }); }
   /** twice a second: who comes, who goes, who leads whom, who mends */
   care(L, now) {
-    const men = [...L.men], P = men.map(s => s.h), gone = []; for (const s of men) { s.down = s.h.p?.m?.[5] === 0 ? s.down || now : 0; this.walked(s, now); } const near = (x, z) => { let b = 1e9; for (const h of P) { const d = (h.x - x) ** 2 + (h.z - z) ** 2; if (d < b) b = d; } return Math.sqrt(b); };
+    const men = [...L.men], P = men.map(s => s.h), gone = []; for (const s of men) { const was = s.down; s.down = s.h.p?.m?.[5] === 0 ? s.down || now : 0; if (s.down && !was) this.feed(L, s, now); this.walked(s, now); } const near = (x, z) => { let b = 1e9; for (const h of P) { const d = (h.x - x) ** 2 + (h.z - z) ** 2; if (d < b) b = d; } return Math.sqrt(b); };
     for (const c of L.camps) { const d = near(c.x, c.z), rare = KINDS[c.kind].rare; if (d > WILD.lose) { if (c.live.size) for (const f of [...c.live]) if (!f.tg && !f.held) gone.push(f); continue; /* what fell here comes back in its own time, wherever its hunter goes meanwhile */ } if (c.live.size >= c.n || d > WILD.see) continue; if (now < c.due + (c.fill || d > WILD.crowd ? 0 : 5000)) continue; c.fill = true; while (c.live.size < c.n) c.live.add(this.born(L, c.kind, c.lv, ...this.spot(c.x, c.z, 3.2), c.no, { camp: c })); }
-    for (const l of L.lairs) { if (l.f) { const f = l.f, d = near(f.x, f.z); if (!f.tg && !f.held && (d > WILD.loseGreat || (l.mini && d > 50 && (([x, z]) => x !== l.x || z !== l.z)(l.at[placeOf(l.kind, now)])))) gone.push(f); continue; } let d = near(l.x, l.z); if (l.mini && d > 50) { this.settle(l, now); d = near(l.x, l.z); } if (d < WILD.seeGreat && now >= l.due + (l.mini && d < 14 ? 20000 : 0)) l.f = this.born(L, l.kind, l.lv, l.x, l.z, 'L' + l.no, { lair: l }); }
+    for (const l of L.lairs) { if (l.f) { const f = l.f, d = near(f.x, f.z); if (!f.tg && !f.held && (d > WILD.loseGreat || (l.mini && d > 50 && (([x, z]) => x !== l.x || z !== l.z)(l.at[placeOf(l.kind, now)])))) gone.push(f); continue; } let d = near(l.x, l.z); if (l.mini && d > 50) { this.settle(l, now); d = near(l.x, l.z); } if (d < WILD.seeGreat && now >= l.due + (l.mini && d < 14 ? 20000 : 0)) { l.f = this.born(L, l.kind, l.lv, l.x, l.z, 'L' + l.no, { lair: l }); if (KINDS[l.kind].god && !l.told) { l.told = true; const s = [...L.men].reduce((a, b) => !a || dist(l, b.h) < dist(l, a.h) ? b : a, null); s?.h.world.cry('woke', l.kind); } } }
     const g = L.golem; if (g?.f) { if (near(g.f.x, g.f.z) > 75 && !g.f.tg) { gone.push(g.f); g.due = now + 45000; } } else if (g && (now >= g.due || L.kills >= g.need)) { /* it wakes where somebody is who can stand up to it, and never beside a beginner */ let b = null, bd = 75; for (const a of g.at) { let d = 1e9, no = false; for (const h of P) { const q = Math.hypot(h.x - a[0], h.z - a[1]); if (h.lv < 4 || !(h.t?.quest?.[0] >= PLAY)) { if (q < 30) no = true; } else d = Math.min(d, q); } if (!no && d < bd) { bd = d; b = a; } } if (b) g.f = this.born(L, 'golem', KINDS.golem.lv, ...this.spot(...b, 2), 'G', { fl: 20 }); }
     /* the helpers go when their master gives up */ if (![...L.all.values()].some(f => f.great && f.tg)) for (const f of L.all.values()) if (f.minion && !f.tg && now - f.ownT > 4000) gone.push(f);
     this.vanish(L, [...new Set(gone)].filter(f => !f.gone));
@@ -239,12 +240,14 @@ export class Wild {
   last1(s, f, now) { this.limit(s, f.kind, now); const e = s.end; if (now - e.t > 4000) { if (now - e.t < s.might.end * 1000) return false; e.t = now; e.n = 0; } return ++e.n <= ENDS; }
   /** back to where it belongs */
   home(L, f, now) { f.x = f.hx; f.z = f.hz; f.go = LEAP; f.goT = f.backT = now; this.around(L, f, buf({ t: 'wz', i: f.i, x: r2(f.x), z: r2(f.z) })); }
+  /** somebody who fought the god of all bosses has fallen beside him: he drinks a little of that life (god.js) */
+  feed(L, s, now) { for (const f of L.all.values()) if (f.K.god && f.hits.has(s) && f.hp < f.max && now >= (s.fedT || 0) && dist(s.h, f) <= FEED.r) { s.fedT = now + FEED.wait * 1000; f.hp = Math.min(f.max, f.hp + f.max * FEED.part); L.hot.add(f); } }
   /** how strong he can be against it: [at once, a second] */
   limit(s, kind, now, again) { const h = s.h, v = this.lent(h); if (s.might.due(now, again)) s.might.look(h.t, Math.max(h.lv, v), s.bots, now, this.gifts(s, now), v); return s.might.of(kind); }
   /** the blessings his party can really give him: who stood beside him a moment ago, and what they have learned */
   gifts(s, now) { const G = s.gifts ||= {}, o = {}; for (const m of this.mates(s.L, s)) { const t = m.h.t; if (t.adv) for (const id in BLESS) { const [job, k] = BLESS[id], r = t.job === job && t.sk[k] || 0; if (r) G[id] = [r, now + 65000]; } } for (const id in G) if (G[id][1] > now) o[id] = G[id][0]; return o; }
   /** the level he has on loan (acts_grow.js), 0 = none */
-  lent(h) { const v = h.lend === true && Object.hasOwn(REALMS, h.land) ? REALMS[h.land].lv[1] : 0; return v > h.lv ? v : 0; }
+  lent(h) { const v = h.lend === true && Object.hasOwn(REALMS, h.land) && !REALMS[h.land].noLend ? REALMS[h.land].lv[1] : 0; return v > h.lv ? v : 0; }
   blows(L, s, q, now) {
     const h = s.h, R = rows(q.m, 80), F = rows(q.f, 24), out = new Map(); if (Number.isSafeInteger(q.n) && q.n >= 0) s.n = q.n; if (!R.length && !F.length) return 0; if (!draw(s.rows, R.length + F.length, now)) return 1; if (s.down && now - s.down > DOWN) return 0;
     const tell = (f, was = f.owner) => { let o = out.get(f); if (!o) out.set(f, o = { v: [0, 0, 0], u: 0, f: [], was }); return o; };
@@ -281,7 +284,7 @@ export class Wild {
   fall(L, f, by, now, quiet) {
     if (f.K.rises && !(f.fl & 2) && !f.minion) { f.fl |= 2; f.hp = f.max * 0.4; L.hot.add(f); this.mail(L, { t: 'wr', i: f.i, hp: r2(f.hp), max: r2(f.max) }); return; }
     const { K } = f; if (f.great) this.tally(L, f, now); for (const r of f.deeds.rows.values()) if (!r.bot) { const s = f.who.get(r.id); if (s?.L !== L || !s.h.p) r.bot = r.left = true; /* gone before it fell */ } const men = [...f.deeds.rows.values()].filter(r => !r.bot), pals = r => [...f.deeds.rows.values()].find(q => q.id === 'b' + r.id.slice(1)); const alone = new Set([...f.deeds.rows.values()].filter(r => !r.left).map(r => r.peer)).size === 1 && ![...f.deeds.rows.values()].some(r => r.left && r.dmg > 0.03); if (alone) for (const r of men) r.me = true; let list = f.deeds.list; this.drop(L, f); L.kills++;
-    let back; if (f.camp) { f.camp.due = now + (K.rare || WILD.camp) * 1000; f.camp.fill = false; } if (f.lair) { back = f.lair.mini ? (AWAY[0] + this.rnd() * (AWAY[1] - AWAY[0])) * 1000 : WILD.boss * 1000; f.lair.due = now + back; } if (f.home === 'G' && L.golem) { back = WILD.golem * 1000; L.golem.due = now + back; L.golem.need = L.kills + WILD.kills; }
+    let back; if (f.camp) { f.camp.due = now + (K.rare || WILD.camp) * 1000; f.camp.fill = false; } if (f.lair) { back = f.lair.mini ? (AWAY[0] + this.rnd() * (AWAY[1] - AWAY[0])) * 1000 : (K.back || WILD.boss) * 1000; f.lair.due = now + back; f.lair.told = false; } if (f.home === 'G' && L.golem) { back = WILD.golem * 1000; L.golem.due = now + back; L.golem.need = L.kills + WILD.kills; }
     /* what each of them gets. Made-up friends win for the one they belong to, as if they were one fighter */ const won = new Map(), all = list.reduce((a, r) => a + r.pts, 0) || 1, count = Math.max(1, list.filter(r => !r.bot).length); for (const r of list) { if (r.bot) continue; const s = f.who.get(r.id), b = pals(r), v = b ? list.find(q => q.id === b.id)?.pts || 0 : 0; won.set(s, { r, share: (r.pts + v) / all, part: alone ? 1 : Math.max(r.part, v > r.pts && v / all >= LEAST ? 0.6 * Math.max(0.2, Math.min(1, v / all * (count + 1) * 2)) : 0), best: r.mvp && !!K.boss }); }
     for (const r of list) if (r.bot && !r.left) { const s = f.who.get(r.id); if (s?.L === L && s.h.p && !won.has(s) && r.pts / all >= LEAST) won.set(s, { r, share: r.pts / all, part: alone ? 1 : 0.6 * Math.max(0.2, Math.min(1, r.pts / all * (count + 1) * 2)), best: false }); }
     const out = { t: 'wx', i: f.i, p: by?.peer || 0, x: r2(f.x), z: r2(f.z), k: f.kind }; if (f.great) { out.r = list.slice(0, 12).map(r => ({ id: r.peer + (r.id[0] === 'b' ? ':b' : ''), peer: r.peer, name: r.name, lv: r.lv, bot: r.bot ? 1 : 0, rank: r.rank, mvp: r.mvp ? 1 : 0, share: r3(r.share), part: r3(won.get(f.who.get(r.id))?.part ?? 0), dmg: r3(r.dmg), heal: r2(r.heal), guard: r2(r.guard) })); if (back) out.back = Math.round(back); } if (!quiet) this.mail(L, out);

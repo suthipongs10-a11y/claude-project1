@@ -79,14 +79,14 @@ static void sidearm(const Plane& p, int k) { Model& m = p.m; static const int WR
 static float draw(V g, V d, V x, int k, float lo) { static const float W[5][2][2] = {{{4.6f, 28.0f}, {4.2f, 28.6f}}, {{6.4f, 27.4f}, {3.2f, 31.0f}}, {{6.6f, 26.0f}, {1.0f, 32.0f}}, {{4.6f, 26.0f}, {3.2f, 31.0f}}, {{6.2f, 25.0f}, {1.0f, 32.0f}}}; // half the breadth, how far out
   float best = 0, least = 1e9f; for (float back = lo; back < 14; back += 0.25f) { float out = 0; for (int c = 0; c < 6; c++) { const float a = c > 3 ? 1.2f : W[k][c / 2][0], b = c > 3 ? (k == 3 ? -8.6f : -6.8f) : W[k][c / 2][1]; const V h = g + d * (b - back) + x * (c & 1 ? a : -a); const float o = hypotf(h.x, h.z), y = h.y * 0.891f, z = o * 0.454f, R = 1.5f;
       out = std::max({out, o + R - 38.5f, y + z + R - 66.5f, z + R - y - 10.2f, c > 3 ? 0.f : 0.7f - h.y}); } const float cost = out * 12 + fabsf(back); if (cost < least) least = cost, best = back; } return best; }
-static void great(Rig& r, int k) { const Pose& q = r.q; V g = r.palm[1], d = norm(q.swordDir), flat{0, 1, 0.2f}; const int how = (int)q.grip; float side = q.scarfDir.x < 0 ? 1.f : -1.f, back = 0; // side: the sharp side leads the blow
+static void great(Rig& r, int k, void (*own)(const Plane&) = nullptr) { const Pose& q = r.q; V g = r.palm[1], d = norm(q.swordDir), flat{0, 1, 0.2f}; const int how = (int)q.grip; float side = q.scarfDir.x < 0 ? 1.f : -1.f, back = 0; // side: the sharp side leads the blow
   if (r.icon) { d = norm(V{0.71f, 0.71f * 0.891f, -0.71f * 0.454f}); flat = {0, 0.454f, 0.891f}; side = 1; }
   else if (r.stowed()) { g = r.cp(-7.6f, 8.6f, r.adv ? -8.6f : -6.6f); d = r.Rc * norm(V{0.52f, -0.85f, -0.10f}); flat = r.Rc.z; side = -1; } // slung across the back, the hilt over the right shoulder
   else if (q.sword < 0.5f) { const V rest = r.S[1] + r.Rc * V{-7.0f, 5.0f, -2.0f}; d = how == nv::RUSH ? norm(V{-0.30f, 0.20f, -0.93f}) : how == nv::AIR ? norm(V{-0.60f, 0.70f, 0.32f}) : norm(norm(V{-0.40f, 0.86f, -0.28f}) + norm(rest - g) * 0.7f); flat = {0.70f, 0.2f, 0.70f}; side = k == 3 ? 1.f : -1.f; } // carried over the shoulder
   else { if (q.floor && d.x < 0.4f) d = norm(V{-0.5f, 0.5f, 0.7f}); // sitting down: from the shoulder to the lap
     const bool two = len(q.arm[0].target - q.arm[1].target) < 2.6f && q.arm[0].ik && q.laid <= 0; if (two) { flat = {0.82f, 0.57f, 0}; side = -1; } else flat = mix(flat, r.Rc.z * -1.f, smooth(clampf((d.y - 0.6f) / 0.2f, 0, 1))); if (q.floor) flat = norm(V{0, 0.86f, 0.5f}); }
   flat = norm(flat - d * dot(d, flat)); const V x = norm(cross(d, flat)) * side; if (q.laid > 0) g = g - V{g.x, 0, g.z} * (0.07f * q.laid); if (!r.icon && !r.stowed()) back = draw(g, d, x, k, q.laid > 0 ? -8.f : 0.f); const Plane p{r.m, g - d * back, x, d, cross(x, d)}; r.mid = g + d * 11.0f;
-  k == 0 ? cliff(p) : k == 1 ? jaw(p) : k == 2 ? scales(p) : k == 3 ? spine(p) : heaven(p); }
+  own ? own(p) : k == 0 ? cliff(p) : k == 1 ? jaw(p) : k == 2 ? scales(p) : k == 3 ? spine(p) : heaven(p); }
 /** sword in the right hand, shield on the left forearm */
 static void guard(Rig& r, int k) { const Pose& q = r.q; V g = r.palm[1], d = norm(q.swordDir), flat{0, 1, 0}; const int how = (int)q.grip; const float c = cosf(q.hairPhase * 2 * PI);
   const V h = norm(r.W[0] - r.E[0]); V at, n, up; // the shield: its middle, the way it looks, its upper end
