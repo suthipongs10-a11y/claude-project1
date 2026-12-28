@@ -82,7 +82,7 @@ export class Market {
   leave() { this.w.close(); }
   /** the server has changed something while the window is open */
   synced(C) { if (this.w.shown && !this.waits && (C.has('bag') || C.has('gold'))) this.w.fill(); }
-  use() { const h = this.h, P = h.P; let q = null, d = 3.4; if (!h.T) return null; for (const f of h.land.folk.list) if (SHOPS[f.name]) { const e = Math.hypot(f.x - P.x, f.z - P.z); if (e < d) { d = e; q = f; } } return q && { d, label: 'ร้าน' + q.name, go: () => this.open(q.name, q.name === SMITH && h.quest.on('forge') ? 'forge' : 'buy') }; }
+  use() { const h = this.h, P = h.P; let q = null, d = 3.4; if (!h.T) return null; for (const f of h.land.folk.list) if (SHOPS[f.name] && !SHOPS[f.name].basket /* shops.js */) { const e = Math.hypot(f.x - P.x, f.z - P.z); if (e < d) { d = e; q = f; } } return q && { d, label: 'ร้าน' + q.name, go: () => this.open(q.name, q.name === SMITH && h.quest.on('forge') ? 'forge' : 'buy') }; }
   open(who, tab = 'buy') { const h = this.h; if (!SHOPS[who] || !h.T || !h.playing || h.busy) return; h.alone('market'); if (who !== this.who) this.at = {}; this.last = 0; this.who = who; for (const b of this.extra) b.hidden = who !== SMITH; this.w.d.classList.toggle('marketTab4', who === SMITH); this.w.title(SHOPS[who].name); this.fresh(); this.shot = ''; this.held.clear(); this.portrait(0); this.w.begin(who === SMITH || tab === 'buy' || tab === 'sell' ? tab : 'buy'); }
   /** a look at something else: amounts and second thoughts start again */
   fresh() { this.n = 1; this.bulk = this.sure = false; this.word = ''; this.note = this.boost = null; }

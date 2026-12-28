@@ -102,7 +102,7 @@ export class People {
   draw(o, cam) { const c = this.h.crowd; for (const q of this.h.party) if (q.here && q.wordsT > 0) c.bubble(o, cam, q.f.P, 2.7, q, 'words', q.wordsT); }
 
   // ---- after somebody of the party, over land and sea
-  follow(m) { const h = this.h; this.win.close(); this.who.close(); if (!m || h.rest?.nudge()) return; if (h.errands) h.errands.going = null; this.after = m; this.aT = 0; this.gT = 0; this.cameT = 0; if (m.land && m.land !== h.land.id) { h.hud.hint(`กำลังตาม ${m.name} ไป${landName(m.land)}`, 5); this.go(m); } else h.hud.hint(`กำลังตาม ${m.name} ขยับเองเมื่อไรก็หยุดตาม`, 5); }
+  follow(m) { const h = this.h; this.win.close(); this.who.close(); if (!m || h.rest?.nudge() || h.stall?.bound()) return; if (h.errands) h.errands.going = null; this.after = m; this.aT = 0; this.gT = 0; this.cameT = 0; if (m.land && m.land !== h.land.id) { h.hud.hint(`กำลังตาม ${m.name} ไป${landName(m.land)}`, 5); this.go(m); } else h.hud.hint(`กำลังตาม ${m.name} ขยับเองเมื่อไรก็หยุดตาม`, 5); }
   /** to the land where he is. A journey of my own ends the walk after him, this one does not */
   go(m) { this.trip = true; this.cameT = Date.now(); this.from = this.h.land.id; Promise.resolve(this.h.travel(m.land)).finally(() => { this.trip = false; }); }
   stop() { const h = this.h; if (!this.after) return; this.after = null; h.brain.lure = null; }

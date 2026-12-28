@@ -51,7 +51,6 @@ for (const p of FAR) for (const k in p.who) { const [lv, name, drops, boss] = p.
 for (const k in WHO) { const [lv, name, land, drops] = WHO[k]; BEASTS[k] = { ...b(lv, name, land, drops), mini: true }; }
 /** what only bosses had before, some of the mini-bosses carry, too: the card of the thing says so */
 for (const id in ITEMS) { const L = MINI.filter(k => WHO[k][3].some(q => q[0] === id)); if (L.length && ITEMS[id].slot && !ITEMS[id].cls && ITEMS[id].from) ITEMS[id].from += ` และมินิบอส${L.map(k => `${WHO[k][1]} เลเวล ${WHO[k][0]}`).join(' กับ')}`; }
-for (const k in PETS) BEASTS[k].drops.push([lure(k), lureRate(PETS[k].lv)]);
 /** armour and the like: who carries it is written beside the thing itself */
 const SOLD = { smith: 'ช่างตีเหล็กในเมืองธารศิลา', house: 'ห้องเสื้อแพรพลอยในเมืองธารศิลา' };
 for (const id in GEAR) { const { drops, shop } = GEAR[id]; for (const [k, p, sure] of drops) BEASTS[k].drops.push(sure ? [id, p, sure] : [id, p]); const L = drops.map(([k]) => `${BEASTS[k].name} เลเวล ${BEASTS[k].lv}`); ITEMS[id].from = [shop && SOLD[shop], ...L].filter(Boolean).reduce((s, q, i, A) => s + (!i ? '' : i === A.length - 1 ? ' และ' : ' ') + q, ''); }
@@ -70,17 +69,24 @@ for (const k in BEASTS) { const { lv, boss, mini, drops } = BEASTS[k], main = lv
 /** all of the above falls half as often, and it takes twice as many misses until a thing is sure. A pile that always falls stays sure and is half as large. The soul crystals come after this: their rate is fixed */
 export const LEAN = 0.5; const lean = ([q, p, sure = 0, n = 1]) => p >= 1 && n > 1 ? [q, p, sure, Math.ceil(n * LEAN)] : [q, Math.round(p * LEAN * 1e6) / 1e6, Math.ceil(sure / LEAN), n];
 for (const k in BEASTS) BEASTS[k].drops = BEASTS[k].drops.map(lean);
+// ---- what is said here is final: no luck of the numbers above changes it
+/** what tames a creature: one in a thousand from the smallest of them, one in five thousand from the greatest. A great foe that carries one has it ten times as often */
+export const LURE = [0.001, 0.0002]; const tameLv = Object.values(PETS).map(p => p.lv), lureRate = lv => Math.round((LURE[0] - (LURE[0] - LURE[1]) * (lv - Math.min(...tameLv)) / (Math.max(...tameLv) - Math.min(...tameLv))) * 1e5) / 1e5;
+/** What an ordinary foe carries that can be worn: one in a hundred at the most for the common grade, less the stronger the foe is, and every better grade is rarer than the one before it
+ *  (shares). Whatever is rarer than that already stays as it is. What is sure after so many misses is so after three times as many as it takes on average */
+export const WORN = [0.01, 0.004], wornMost = lv => WORN[0] - (WORN[0] - WORN[1]) * (lv - 1) / 119;
+/** the ores of the anvil from an ordinary foe: about one in two hundred, the better the rarer */
+export const ORED = { bronze: 0.006, lunar: 0.005, stellar: 0.004, aegis: 0.003 };
+for (const k in BEASTS) { const B = BEASTS[k], big = B.boss || B.mini, most = Math.floor(wornMost(B.lv) / shares(B.lv)[0] * 1e6) / 1e6; B.drops = B.drops.map(([q, p, sure, n]) => { const I = ITEMS[q]; if (I?.lure) return [q, lureRate(PETS[I.lure].lv) * 10, 0, n]; if (big) return [q, p, sure, n]; if (ORED[q]) return [q, ORED[q], 0, n]; return (I && !I.slot && !I.pslot) || p <= most ? [q, p, sure, n] : [q, most, sure && Math.ceil(3 / most), n]; }); if (PETS[k]) B.drops.push([lure(k), lureRate(PETS[k].lv)]); }
 /** and every one of them its own soul crystal, all but never */
 for (const k in BEASTS) { const { lv, name, boss, mini } = BEASTS[k], id = soul(k); BEASTS[k].drops.push([id, SOUL_RATE]); Object.assign(ITEMS[id], { name: 'ผลึกวิญญาณ' + name, tag: name, great: boss ? 2 : mini ? 1 : 0, from: `${name} เลเวล ${lv} โอกาส ${+(SOUL_RATE * 100).toFixed(3)}% ต่อตัว`, worth: Math.round((20000 + lv * 1200) * (boss ? 5 : mini ? 3 : 1)) }); }
-/** how often a creature drops its own lure, before LEAN: 7 in a hundred for the smallest, 4 for the strongest */
-function lureRate(lv) { return Math.round((0.071 - 0.0007 * lv) * 1000) / 1000; }
 export const BEAST = Object.keys(BEASTS), REST = [['ore', 0.28], ['berry', 0.12], ['honey', 0.08]].map(lean), LAIR = [['ore', 1, 0, 8], ['honey', 1, 0, 2], ['core', 1]].map(lean);
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 export const dropsOf = (kind, boss) => own(BEASTS, kind) ? BEASTS[kind].drops : boss ? LAIR : REST;
 
 /** how the grades are shared out for something that falls from a creature of level lv. Better grades need stronger creatures and get rarer
- *  and rarer; a boss is three times as generous and one grade ahead, a mini-boss (boss = 'mini') twice as generous. Adds up to 1 */
-export function shares(lv, boss, luck = 1) { const o = [0, 0, 0, 0, 0], small = boss === 'mini'; let all = 0; if (small) boss = false; for (let g = 1; g < GRADES.length; g++) { if (lv < GRADES[boss ? g - 1 : g].from && !(boss && g === 1)) continue; o[g] = Math.min(g > 1 ? o[g - 1] * 0.8 : 0.45, GRADES[g].share * (1 + lv / 80) * (boss ? 3 : small ? 2 : 1) * luck); all += o[g]; } if (all > 0.92) { for (let g = 1; g < 5; g++) o[g] *= 0.92 / all; all = 0.92; } o[0] = 1 - all; return o; }
+ *  and rarer; from an ordinary foe every grade is clearly rarer than the one before it. A boss is three times as generous and one grade ahead, a mini-boss (boss = 'mini') twice as generous. Adds up to 1 */
+export function shares(lv, boss, luck = 1) { const o = [0, 0, 0, 0, 0], small = boss === 'mini'; let all = 0; if (small) boss = false; for (let g = 1; g < GRADES.length; g++) { if (lv < GRADES[boss ? g - 1 : g].from && !(boss && g === 1)) continue; o[g] = Math.min(boss || small ? g > 1 ? o[g - 1] * 0.8 : 0.45 : g > 1 ? o[g - 1] * 0.5 : 0.3, GRADES[g].share * (1 + lv / 80) * (boss ? 3 : small ? 2 : 1) * luck); all += o[g]; } if (all > 0.92) { for (let g = 1; g < 5; g++) o[g] *= 0.92 / all; all = 0.92; } o[0] = 1 - all; return o; }
 export function rollGrade(lv, boss, luck, rnd) { const s = shares(lv, boss, luck); let r = rnd(); for (let g = s.length - 1; g > 0; g--) if ((r -= s[g]) < 0) return g; return 0; }
 /** the coins it carries: [least, most] */
 export const coins = (lv, boss) => { const m = 3 + lv * 1.7; return boss === 'mini' ? [Math.round(m * 6), Math.round(m * 9)] : boss ? [Math.round(m * 16), Math.round(m * 24)] : [Math.ceil(m * 0.6), Math.round(m * 1.4)]; };

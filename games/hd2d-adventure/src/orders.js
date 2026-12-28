@@ -9,7 +9,7 @@ export const SIZES = [['แคบ', 10], ['กลาง', 18], ['กว้าง
 /** what the auto mode costs: things fall only so often from a foe that it has beaten. Learning, coins and presents stay as they are */
 export const LAZY = 0.5;
 /** but what falls more seldom than this by hand (as the books show it: of a thing to wear every grade for itself) falls as often as ever */
-export const RARE = 0.001;
+export const RARE = 0.0005;
 /** how often things fall when the share a (0..1) of one's own blows was dealt while the auto mode was on */
 export const ease = a => 1 - (1 - LAZY) * Math.min(1, Math.max(0, a || 0));
 export const SLOTS = ['s1', 's2', 's3', 'ult', ...[1, 2, 3, 4, 5].flatMap(b => ids(b).slice(1))];

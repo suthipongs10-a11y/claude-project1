@@ -192,7 +192,7 @@ class Pal {
     const P = this.h.P, dt = this.dt, d = Math.hypot(P.x - this.x, P.z - this.z), dy = P.y - this.y, on = (P.state === 'ground' && !this.afloat) || ((this.flies || this.swims) && P.state === 'swim'), last = this.trail[this.trail.length - 1];
     if (on && (!last || Math.hypot(P.x - last.x, P.z - last.z) > 0.8)) { this.trail.push({ x: P.x, z: P.z }); if (this.trail.length > 30) this.trail.shift(); }
     if (d > WAY || Math.abs(dy) > (on ? HIGH : WAY)) return on ? (this.puff(), this.come()) : P.state === 'air' && d < WAY * 1.4 && Math.abs(dy) < WAY ? this.stay() : this.go(); if (!on && P.state !== 'air') { this.way = null; return this.stay(); }   // he climbs or swims: it waits at the foot
-    const loose = this.foe ? 2.6 : 2.4; if (!this.way && (d > loose || d < 0.62)) { this.way = this.spot(); this.wayT = 0; this.lost = 0; } if (!this.way) return this.stay();
+    const loose = this.foe ? 2.6 : 2.4, front = !!this.h.stall?.grab && (this.x - P.x) * Math.sin(P.heading) + (this.z - P.z) * Math.cos(P.heading) > 0.2; /* nobody stands on the goods */ if (!this.way && (d > loose || d < 0.62 || front)) { this.way = this.spot(); this.wayT = 0; this.lost = 0; } if (!this.way) return this.stay();
     if ((this.wayT -= dt) <= 0) { this.wayT = 0.18; if (d > loose || d < 0.62) this.way = this.spot(); this.path = this.route(this.way); }
     const q = this.path, l = q ? Math.hypot(q.x - this.x, q.z - this.z) : 9, end = q === this.way; if (q && l < (end ? 0.14 : 0.4)) { if (end) { this.way = null; return this.stay(); } this.wayT = 0; }
     if (q && l < 1.1 && end && this.way.poor) { this.way = null; return this.stay(); }

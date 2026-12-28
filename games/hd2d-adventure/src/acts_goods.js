@@ -1,7 +1,7 @@
 // Money and things: shops, the smith, the bench, the kitchen, the store room, the stall, strangers who swap. One part of src/acts.js, which says how an act looks.
 import { add, TICKS, own, int, key, holds, SMITH } from './acts.js';
 import { ITEMS, FULL, RICH, base, spare, stats } from './items.js';
-import { SHOPS, STORE, buy, sell, stash, fetchBack, canStall, openStall, offer, recall, serve, catchUp, collect, closeStall, visitor, judge, fitOffer, covers, fitsIn, swap } from './trade.js';
+import { SHOPS, STORE, buy, sell, stash, fetchBack, canStall, openStall, offer, recall, serve, catchUp, collect, closeStall, signed, fromShop, isBasket, SIT, visitor, judge, fitOffer, covers, fitsIn, swap } from './trade.js';
 import { SMELT, smelt } from './refine.js';
 import { MADE, isSmith, make } from './craft.js';
 import { DISHES, DISH, cook, cookLv, twice } from './food.js';
@@ -28,6 +28,8 @@ export const craftOf = (t, hot) => stats(t).craft + (hot === true && t.job === '
 add({
   /** the coins it took, 0 = no */
   buy: (w, who, id, n) => { const c = own(SHOPS, who) && own(ITEMS, id) && int(n, 1, FULL) && w.near(who, 4) ? buy(w.t, who, id, n) : 0; if (c) w.tell({ do: 'get', id }); return c; },
+  /** a whole basket at a shop of the town: L = [[key, how many, the price that was seen], ...]. The coins it took, 0 = no */
+  basket: (w, who, L) => { const c = own(SHOPS, who) && SHOPS[who].basket && isBasket(L) && w.near(who, 6) ? fromShop(w.t, who, L) : 0; if (c) { for (const [k] of L) w.tell({ do: 'get', id: base(k) }); w.tell({ do: 'basket' }); } return c; },
   /** the coins it brought */
   sell: (w, k, n) => holds(w.t, k) && int(n, 1, FULL) && w.near(KEEPERS, 4) ? sell(w.t, k, n, stats(w.t).gold) : 0,
   /** a whole heap: L = [[key, how many], ...]. { got: coins, n: pieces } */
@@ -54,22 +56,26 @@ export const opens = (lv, was = lv - 1) => DISH.filter(k => DISHES[k].lv > was &
 const move = (f, from) => (w, k, n) => { const { t } = w; if (!w.near(STAFF, 4)) return 0; const go = (q, m) => key(q) && Object.hasOwn(from(t), q) ? f(t, q, m) : 0; return Array.isArray(k) ? list(k, STORE) ? k.reduce((s, q) => s + (go(q, FULL) ? 1 : 0), 0) : 0 : int(n, 1, FULL) ? go(k, n) : 0; };
 add({ stash: move(stash, t => t.bag), fetch: move(fetchBack, t => t.store) });
 
-// ---- the stall of a merchant. Things on it are named by their key: one may have been sold since the window was drawn
+// ---- the shop of a player. Things on it are named by their key: one may have been sold since the window was drawn
 const BEAT = 8, IDLE = 12 /* s between two looks at what was sold: with the owner in the same land, and without */;
 const mayStand = (w, [x, z]) => (w.land === 'home' && Math.abs(x - TOWN.x) < TOWN.w + LATE && Math.abs(z - (TOWN.z + TOWN.n) / 2) < (TOWN.z - TOWN.n) / 2 + 8) || warpsOf(w.land).some(q => Math.hypot(q.x - x, q.z - z) < 20);
 add({
   stallUp: (w, at) => list(at, 3) && at.length === 3 && at.every(v => Number.isFinite(v) && Math.abs(v) < 1e3) && !w.t.stall?.open && gap(w, at[0], at[1]) < 5 + LATE && mayStand(w, at) && openStall(w.t, w.land, [...at], w.now()),
   /** out it goes. What lies there already comes back first, so that the whole heap has one price and keeps its place. { ok } or null = it could not be */
-  stallPut: ({ t }, k, n, cost) => { const S = t.stall; if (!S?.open || !canStall(t) || !key(k) || !int(n, 1, FULL) || !int(cost, 1, RICH)) return null; const i = S.list.findIndex(o => o[0] === k); if (i >= 0) recall(t, i); const o = S.list.find(o => o[0] === k) /* what a full bag did not take back */, m = Math.min(n - (o?.[1] || 0), spare(t, k));
-    if (o && m < 1) { o[2] = cost; return { ok: true }; } if (m < 1 || !offer(t, k, m, cost)) return i >= 0 ? { ok: false } : null; if (i >= 0 && !o) S.list.splice(i, 0, S.list.pop()); return { ok: true }; },
+  stallPut: (w, k, n, cost) => { const { t } = w, S = t.stall; if (!S?.open || !canStall(t) || !key(k) || !int(n, 1, FULL) || !int(cost, 1, RICH)) return null; const i = S.list.findIndex(o => o[0] === k); if (i >= 0) recall(t, i); const o = S.list.find(o => o[0] === k) /* what a full bag did not take back */, m = Math.min(n - (o?.[1] || 0), spare(t, k));
+    const out = () => { w.tell({ do: 'vend' }); return { ok: true }; }; if (o && m < 1) { o[2] = cost; return out(); } if (m < 1 || !offer(t, k, m, cost)) return i >= 0 ? { ok: false } : null; if (i >= 0 && !o) S.list.splice(i, 0, S.list.pop()); return out(); },
+  /** what stands on the sign; '' = the usual */
+  stallName: ({ t }, s) => { if (typeof s !== 'string' || s.length > 400) return false; const q = signed(s); if (q) t.sign = q; else delete t.sign; return true; },
   stallBack: ({ t }, k) => { const i = key(k) && t.stall ? t.stall.list.findIndex(o => o[0] === k) : -1; return i >= 0 && recall(t, i); },
   /** the coins that lay there */
   till: ({ t }) => collect(t),
   /** packs up. { all: false = the bag was too full, some of it stays, coins, n: how many lots there were } */
   stallDown: ({ t }) => { const S = t.stall; if (!S) return null; const o = { coins: S.till, n: S.list.length }; return { ...o, all: closeStall(t) }; },
 });
+/** does somebody who has to sit behind his goods do so */
+export const minds = w => { const S = w.t.stall; return !!S?.open && S.land === w.land && gap(w, S.at[0], S.at[1]) < SIT; };
 /** Customers come whether the owner looks or not. On the server only: a page without one does it by itself (stall.js) */
-TICKS.push(w => { const { t } = w, S = t.stall; if (!S?.open || !canStall(t)) return false; const now = w.now(), dt = (now - S.when) / 1000; if (!(dt >= 0)) { S.when = now; /* written down by a clock that was wrong */ return false; } const here = S.land === w.land && dt < 60; if (dt < (here ? BEAT : IDLE)) return false;
+TICKS.push(w => { const { t } = w, S = t.stall; if (!S?.open || !canStall(t)) return false; const now = w.now(), dt = (now - S.when) / 1000; if (!(dt >= 0)) { S.when = now; /* written down by a clock that was wrong */ return false; } const here = S.land === w.land && dt < 60; if (dt < (here ? BEAT : IDLE)) return false; if (S.rug && !(minds(w) && here)) { /* nobody sells for him while he is away from his cloth */ S.when = now; return false; }
   const g = stats(t).gold, L = here ? serve(t, dt, g, w.rnd) : catchUp(t, now, g, w.rnd); S.when = now; if (L.length) w.hero?.push({ ev: [{ t: 'sold', L, slept: dt >= 60 }] }); return false; });
 
 // ---- travellers made up by the game, who wait at the fountain with something to swap. Whoever plays has his own three: what is in their bags is not for the page to say

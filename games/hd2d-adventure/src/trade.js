@@ -1,7 +1,8 @@
 // Coins and things that change hands: the shops, a merchant's own stall, and a swap between two travellers. Rules only.
 //
 // Of a traveller t it uses  bag, gold, stall: null | { open, land, at: [x, z, heading], list: [[key, how many, price of one]], till: coins
-//   waiting to be picked up, sold: [[key, how many, coins]] the last few, when: the time (ms) it was last looked after }
+//   waiting to be picked up, sold: [[key, how many, coins, the player who bought it]] the last few, when: the time (ms) it was last looked after,
+//   rug: 1 = no stall of wood, but goods on a cloth before somebody who sits there himself }   vend: 1 = has learned to keep a shop   sign: what stands on it
 import { ITEMS, IDS, GRADES, FULL, RICH, SLOTS, valid, item, base, grade, join, graded, give, spare, price, label } from './wares.js';
 import { JOBS, JOB, TOP } from './jobs.js';
 import { BEASTS, rollGrade } from './bestiary.js';
@@ -24,6 +25,7 @@ export const SHOPS = {
   'พ่อค้าคาราวาน': { name: 'คาราวานกลางทะเลทราย', say: 'ของหายากจากทุกทิศ ดูก่อนได้ ไม่ซื้อไม่ว่า', goods: ['spice', 'flour', 'egg', 'chili', 'fungus', 'honey', 'lamp', 'ribbon', 'bell', 'straw', 'coatfire', 'coatwater', 'coatwind', 'coatearth', 'coatholy'] },
   'ลุงชื่น': { name: 'คอกสัตว์ของลุงชื่น', say: 'ตะเกียงฟักไข่อยู่ทางนี้ วางไข่ใต้แสงอุ่น ๆ แล้วพาออกไปเดินเล่นด้วยกันนะ', goods: ['lamp', 'berry', 'honey', 'ribbon', 'bell'] },
   'ช่างเสื้อแพรพลอย': { name: 'ห้องเสื้อแพรพลอย', say: 'เข้ามาลองได้ทุกชิ้นเลยค่ะ ชอบตัวไหนค่อยซื้อ', goods: IDS.filter(id => ITEMS[id].from.startsWith('ห้องเสื้อ')).sort((a, b) => !!ITEMS[b].wing - !!ITEMS[a].wing) },
+  /* the lady who teaches how to keep a shop: hers looks and works like that of a player (shops.js) */ 'เจ๊ทองใบ': { name: 'แผงของเจ๊ทองใบ', basket: true, say: 'หยิบใส่ตะกร้าได้เลยจ้ะ ครบแล้วค่อยกดซื้อทีเดียว', goods: ['berry', 'honey', 'herb', 'flour', 'spice', 'lamp', 'ribbon', 'straw'] },
   'ช่างตีเหล็ก': { name: 'โรงตีเหล็ก', say: 'อาวุธพื้น ๆ กับแร่ มีให้ ของดีกว่านี้ต้องไปล่าเอง', goods: ['bronze', 'lunar', 'ore', '@1', 'wrap', 'tunic', 'buckler', 'sandals', 'coatfire', 'coatwater', 'coatwind', 'coatearth'] },
 };
 export const goodsOf = (t, who) => (SHOPS[who]?.goods || []).map(id => id[0] === '@' ? (t.job ? JOBS[t.job].arms[+id[1] - 1] : null) : id).filter(Boolean);
@@ -34,30 +36,48 @@ export const bid = (key, gold = 0) => Math.max(1, Math.floor(price(key) * Math.m
 export function buy(t, who, id, n = 1) { n = Math.floor(n); const c = ask(id) * n; if (!(n > 0) || !goodsOf(t, who).includes(id) || t.gold < c || (t.bag[id] || 0) + n > FULL) return 0; t.gold -= c; give(t, id, n); mark(t, 'buy'); return c; }
 export function sell(t, key, n = 1, gold = 0) { n = Math.floor(n); if (!(n > 0) || !valid(key) || spare(t, key) < n) return 0; const c = bid(key, gold) * n; if (!(t.bag[key] -= n)) delete t.bag[key]; t.gold = Math.min(RICH, t.gold + c); mark(t, 'sell'); return c; }
 
-// ---- the stall of a merchant
-export const canStall = t => t.job === 'merchant', PLACES = t => t.adv ? 8 : 6, AWAY = 4 * 3600;
+// ---- a shop of one's own. A merchant puts up a stall of wood that sells while he is somewhere else. Everybody else learns it from the lady with the sign in town (tales.js,
+// vendor): he sits down behind a cloth with his goods on it, has less room, and the shop is there for as long as he is. Whoever only tries the classes out may do it at once
+export const canStall = t => t.job === 'merchant' || !!t.vend || !!t.kit, wooden = t => t.job === 'merchant', PLACES = t => wooden(t) ? t.adv ? 8 : 6 : 4, AWAY = 4 * 3600, SIT = 8 /* m: so near to his goods he has to be */, LAZY = 0.5 /* customers the game makes up come by the cloth half as often */;
+/** the name of the shop as its owner has written it: one short line of things that can be seen; '' = the usual one */
+export const SIGN = 24, signed = s => [...String(s ?? '').slice(0, 400).normalize('NFC').replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cn}\p{Cs}\p{DI}\u2800<>]/gu, '').replace(/(\p{M}{3})\p{M}+/gu, '$1').replace(/\s+/g, ' ').trim()].slice(0, SIGN).join('').trim(), signOf = t => t.sign || `ร้าน${t.name}`;
 /** seconds until somebody buys one lot, when it is offered at `ask1` and is worth `worth`; gold = stats(t).gold */
 export const patience = (ask1, worth, gold = 0) => (22 + 2.2 * Math.sqrt(worth)) * Math.exp(2.4 * (Math.max(0.3, ask1 / worth) - 1)) / (1 + gold);
 /** what the fashion house has new for less, nobody buys at a stall: else a merchant could live on carrying it from there to here */
 const HOUSE = new Set(SHOPS['ช่างเสื้อแพรพลอย'].goods); export const dear = (key, cost) => HOUSE.has(base(key)) && !grade(key) && cost >= ask(key);
 /** cheap things go by the handful */
 export const lot = worth => Math.min(10, Math.max(1, Math.floor(50 / worth)));
-export function openStall(t, land, at, when = 0) { if (!canStall(t)) return false; t.stall ||= { open: false, land, at, list: [], till: 0, sold: [], when }; Object.assign(t.stall, { open: true, land, at, when }); return true; }
+export function openStall(t, land, at, when = 0) { if (!canStall(t)) return false; t.stall ||= { open: false, land, at, list: [], till: 0, sold: [], when }; Object.assign(t.stall, { open: true, land, at, when }); if (wooden(t)) delete t.stall.rug; else t.stall.rug = 1; return true; }
 /** puts something out; what is on the stall is not in the bag */
 export function offer(t, key, n, cost) { const s = t.stall; n = Math.floor(n); cost = Math.round(cost); if (!s || !(n > 0) || !(cost > 0) || cost > RICH || !valid(key) || spare(t, key) < n) return false; const o = s.list.find(q => q[0] === key); if (o ? o[1] + n > FULL : s.list.length >= PLACES(t)) return false; if (!(t.bag[key] -= n)) delete t.bag[key]; if (o) { o[1] += n; o[2] = cost; } else s.list.push([key, n, cost]); mark(t, 'shelf'); return true; }
 export function recall(t, i) { const o = t.stall?.list[i]; if (!o) return false; const room = FULL - (t.bag[o[0]] || 0), n = Math.min(room, o[1]); if (n < 1) return false; give(t, o[0], n); if (!(o[1] -= n)) t.stall.list.splice(i, 1); mark(t, 'back'); return true; }
 /** time goes by at the stall: [[key, n, coins], ...] of what was sold. dt in seconds; the nearer the price is to what a thing is worth, the sooner it goes */
-export function serve(t, dt, gold = 0, rnd = Math.random) { const s = t.stall, out = []; if (!s?.open || !(dt > 0)) return out; for (const o of s.list) { const w = price(o[0]), x = dear(o[0], o[2]) ? 0 : dt / patience(o[2], w, gold), k = Math.floor(x) + (rnd() < x % 1 ? 1 : 0), n = Math.min(o[1], k * lot(w)); if (n) { o[1] -= n; const c = n * o[2]; s.till = Math.min(RICH, s.till + c); s.sold.unshift([o[0], n, c]); out.push([o[0], n, c]); } } s.sold.length = Math.min(s.sold.length, 8); s.list = s.list.filter(o => o[1] > 0); for (const [k, n, c] of out) tellOf(t, { why: 'sold', lost: { [k]: n }, gold: c }); return out; }
+export function serve(t, dt, gold = 0, rnd = Math.random) { const s = t.stall, out = []; if (!s?.open || !(dt > 0)) return out; if (s.rug) dt *= LAZY; for (const o of s.list) { const w = price(o[0]), x = dear(o[0], o[2]) ? 0 : dt / patience(o[2], w, gold), k = Math.floor(x) + (rnd() < x % 1 ? 1 : 0), n = Math.min(o[1], k * lot(w)); if (n) { o[1] -= n; const c = n * o[2]; earn(t, o[0], n, c); out.push([o[0], n, c]); } } s.list = s.list.filter(o => o[1] > 0); return out; }
+/** the coins for something that was sold: into the box of the stall, or straight into the purse of whoever sits there. who = the player who bought it */
+function earn(t, key, n, c, who = '') { const s = t.stall, e = { why: s.rug ? 'shopsold' : 'sold', who, lost: { [key]: n } }; if (s.rug) { mark(t); t.gold = Math.min(RICH, t.gold + c); tellOf(t, e); mark(t, e.why, who); } else { s.till = Math.min(RICH, s.till + c); tellOf(t, { ...e, gold: c }); } s.sold.unshift(who ? [key, n, c, who] : [key, n, c]); s.sold.length = Math.min(s.sold.length, 8); }
 /** what was sold while nobody was here: at half the pace, and for four hours at most */
-export const catchUp = (t, now, gold = 0, rnd = Math.random) => { const s = t.stall; if (!s) return []; const dt = Math.min(AWAY, Math.max(0, (now - s.when) / 1000)) / 2; s.when = now; return dt > 5 ? serve(t, dt, gold, rnd) : []; };
+export const catchUp = (t, now, gold = 0, rnd = Math.random) => { const s = t.stall; if (!s) return []; if (s.rug) { s.when = now; return []; } const dt = Math.min(AWAY, Math.max(0, (now - s.when) / 1000)) / 2; s.when = now; return dt > 5 ? serve(t, dt, gold, rnd) : []; };
 export const collect = t => { const n = t.stall?.till || 0; if (n) { t.gold = Math.min(RICH, t.gold + n); t.stall.till = 0; mark(t, 'till'); } return n; };
 /** packs up: everything goes back into the bag and the coins into the purse. false = the bag is too full for some of it, and that stays */
 export function closeStall(t) { const s = t.stall; if (!s) return true; for (let i = s.list.length; i--;) recall(t, i); collect(t); if (s.list.length) return false; t.stall = null; return true; }
+
+// ---- customers who are players. L = what is in the basket: [[key, how many, the price that was seen], ...]
+/** is that a basket: each thing once, whole numbers */
+export const isBasket = L => Array.isArray(L) && L.length > 0 && L.length <= 8 && L.every(q => Array.isArray(q) && q.length === 3 && typeof q[0] === 'string' && valid(q[0]) && Number.isSafeInteger(q[1]) && q[1] > 0 && q[1] <= FULL && Number.isSafeInteger(q[2]) && q[2] > 0 && q[2] <= RICH) && new Set(L.map(q => q[0])).size === L.length;
+export const total = L => L.reduce((s, q) => s + q[1] * q[2], 0);
+/** why b cannot have it, for his side of it: '' = he can */
+const payer = (b, L) => b.gold < total(L) ? 'เหรียญไม่พอ' : L.some(([k, n]) => (b.bag[k] || 0) + n > FULL) ? 'กระเป๋าใส่ของชิ้นนี้เพิ่มไม่ได้แล้ว' : '';
+/** why b cannot buy that basket at the shop of s, '' = he can. All of it or nothing: a price that has changed meanwhile, or a thing that is gone, is said and not guessed */
+export function whyBasket(b, s, L) { const S = s?.stall; if (!isBasket(L)) return 'ตะกร้านี้ซื้อไม่ได้'; if (!S?.open) return 'ร้านนี้ปิดไปแล้ว'; for (const [k, n, c] of L) { const o = S.list.find(o => o[0] === k); if (!o || o[1] < n) return `${label(k)}${o ? `เหลือแค่ ${o[1]} ชิ้น` : 'ขายหมดแล้ว'}`; if (o[2] !== c) return `${label(k)}เปลี่ยนราคาแล้ว`; } if ((S.rug ? s.gold : S.till) + total(L) > RICH) return 'ร้านนี้รับเงินเพิ่มไม่ได้แล้ว'; return payer(b, L); }
+/** b buys that basket at the shop of s: both change, or neither. The coins, 0 = no */
+export function fromStall(b, s, L) { if (b === s || whyBasket(b, s, L)) return 0; const c = total(L), S = s.stall; b.gold -= c; for (const [k, n, one] of L) { const o = S.list.find(o => o[0] === k); o[1] -= n; earn(s, k, n, n * one, b.name); give(b, k, n); } S.list = S.list.filter(o => o[1] > 0); mark(b, 'shopbuy', s.name); return c; }
+/** the same at a shop of the town, which never runs out */
+export function fromShop(t, who, L) { if (!isBasket(L)) return 0; const G = goodsOf(t, who); if (L.some(([k, , c]) => !G.includes(k) || ask(k) !== c) || payer(t, L)) return 0; const c = total(L); t.gold -= c; for (const [k, n] of L) give(t, k, n); mark(t, 'buy'); return c; }
 const HOUSE_AT = [-98.8, -48.6], MOVED = [-109.09, -53.72, 0.26] /* where the fashion house is now there was room for a stall once */, whole = (v, a, b) => Math.min(b, Math.max(a, Math.floor(Number(v)) || 0));
 /** out of a save: t is the clean traveller, q what was stored */
 export function keepStall(t, q) { const s = q.stall; if (!s || typeof s !== 'object') return; const list = []; for (const o of (Array.isArray(s.list) ? s.list : []).slice(0, 8)) if (Array.isArray(o) && valid(o[0]) && whole(o[1], 0, FULL) && whole(o[2], 0, RICH) && !list.some(p => p[0] === o[0])) list.push([o[0], whole(o[1], 1, FULL), whole(o[2], 1, RICH)]);
   if (!canStall(t)) { for (const o of list) give(t, o[0], o[1]); t.gold = Math.min(RICH, t.gold + whole(s.till, 0, RICH)); return; }
-  const at = Array.isArray(s.at) && s.at.length === 3 && s.at.every(Number.isFinite) ? s.at.map(Number) : null; if (at && s.land === 'home' && Math.hypot(at[0] - HOUSE_AT[0], at[1] - HOUSE_AT[1]) < 5) at.splice(0, 3, ...MOVED); t.stall = { open: s.open === true && !!at, land: typeof s.land === 'string' ? s.land.slice(0, 20) : 'home', at: at || [0, 0, 0], list, till: whole(s.till, 0, RICH), sold: [], when: Number.isFinite(s.when) ? s.when : 0 }; }
+  const at = Array.isArray(s.at) && s.at.length === 3 && s.at.every(Number.isFinite) ? s.at.map(Number) : null; if (at && s.land === 'home' && Math.hypot(at[0] - HOUSE_AT[0], at[1] - HOUSE_AT[1]) < 5) at.splice(0, 3, ...MOVED); t.stall = { open: s.open === true && !!at, land: typeof s.land === 'string' ? s.land.slice(0, 20) : 'home', at: at || [0, 0, 0], list, till: whole(s.till, 0, RICH), sold: [], when: Number.isFinite(s.when) ? s.when : 0, ...(s.rug ? { rug: 1 } : {}) }; }
 
 // ---- the central market, seen from one traveller. t.fair = { out: what was given away and is not yet confirmed, got: the letters that were already emptied,
 // here: the books of the market itself, on a page that has no server, when: until when its made-up customers have been, day: when its made-up sellers last came }

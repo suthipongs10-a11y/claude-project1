@@ -58,7 +58,7 @@ export class Hall {
   // ---- what they say about themselves
   /** false = not taken: no object, too large, too deep */
   patch(p, q, by = p.by, any = false) {
-    if (!isObj(q)) return false; /* nobody says by himself which guild he is of */ q = { ...q, g: this.o.badge?.(by) || null }; /* nor who he is, once the server has his traveller */ const card = this.o.game?.of(p)?.card; if (card && (q.v === undefined ? p.p.v : q.v)) Object.assign(q, card); const d = Object.create(null), next = Object.assign(Object.create(null), p.p);
+    if (!isObj(q)) return false; /* nobody says by himself which guild he is of */ q = { ...q, g: this.o.badge?.(by) || null }; /* nor who he is, once the server has his traveller; nor that he has a shop: only the server can sell anything out of it */ const card = this.o.game?.of(p)?.card, v = q.v === undefined ? p.p.v : q.v; delete q.shop; if (card && v) Object.assign(q, card); else if (p.p.shop) q.shop = null; const d = Object.create(null), next = Object.assign(Object.create(null), p.p);
     for (const k of Object.keys(q)) { if (NO.has(k) || !KEY.test(k)) continue; if (q[k] === null) { if (k in next) { delete next[k]; d[k] = null; any = true; } continue; } const v = clean(q[k]); if (v === undefined) return false; if (JSON.stringify(v) === JSON.stringify(next[k])) continue; next[k] = d[k] = v; any = true; }
     if (!any) return true; if (Object.keys(next).length > 64) return false; const json = JSON.stringify(next); if (Buffer.byteLength(json) > WIDE) return false; p.p = next; p.json = json; this.shout({ t: 'pr', peer: p.peer, p: d, by }, p.peer); return true; }
   move(p, q) {

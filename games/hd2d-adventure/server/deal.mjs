@@ -3,6 +3,7 @@
 // his level; what a page says is only what its player wants.
 //
 //   { t: 'a', a: 'deal', v: [{ do: 'yes', n: word of the trade, to: page of the other one, give: offer, get: offer }] }     { do: 'no', n }
+//   { t: 'a', a: 'shop', v: [{ do: 'buy', to: page of the owner, L: [[key, how many, the price that was seen], ...] }] }
 //   { t: 'a', a: 'fair', v: [{ do: 'look' | 'sell' | 'buy' | 'back' | 'take', ... }] }
 //   { t: 'a', a: 'guild', v: [{ do: 'state' | 'board' | everything of src/clan.js, ... }] }
 //
@@ -12,7 +13,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { webcrypto } from 'node:crypto';
-import { fitOffer, covers, fitsIn, swap, seal, toSell, toBuy, settled, collectAll, fairOf, word } from '../src/trade.js';
+import { fitOffer, covers, fitsIn, swap, seal, toSell, toBuy, settled, collectAll, fairOf, word, isBasket, whyBasket, fromStall, total } from '../src/trade.js';
 import { base, give, FULL, RICH } from '../src/items.js';
 import { COST, GIFT, TAG, THING, rung, worth } from '../src/clan.js';
 import { STORIES } from '../src/acts.js';
@@ -21,7 +22,7 @@ import { idOf, name } from './accounts.mjs';
 import { Bucket } from './limits.mjs';
 
 globalThis.crypto ||= webcrypto; // Node 18
-const FAR = 12 /* m between two who swap: 8 on the page, and both walk */, YES = 90000 /* ms a yes holds */, PEER = /^[\w-]{8}$/, WORD = /^[a-z0-9]{12}$/;
+const FAR = 12 /* m between two who swap: 8 on the page, and both walk */, STAND = 12 /* m between a customer and the shop: 5 on the page, and the word where he is comes late */, YES = 90000 /* ms a yes holds */, PEER = /^[\w-]{8}$/, WORD = /^[a-z0-9]{12}$/;
 const isObj = v => typeof v === 'object' && v !== null && !Array.isArray(v), int = (n, a, b) => Number.isSafeInteger(n) && n >= a && n <= b, no = (why, more) => ({ ...more, ok: false, why }), text = (s, n) => typeof s === 'string' && s.length <= n ? s : '';
 /* what falls is worth something to the guild of everybody who had a part in it (wild.mjs tells of it) */ STORIES.push((w, ev) => { if (w.server && w.hero && ev.do === 'slay') w.game.guildPoints?.(w.hero, worth(ev.lv || 1)); });
 const SLOW = 'กดถี่เกินไป รอสักครู่', BAD = 'คำสั่งไม่ถูกต้อง';
@@ -29,7 +30,7 @@ const SLOW = 'กดถี่เกินไป รอสักครู่', BA
 export class Deals {
   /** o: { dir, accounts, realm, log, hall() } */
   constructor(o) { this.o = o; this.dir = path.join(o.dir, 'deals'); this.n = 0; }
-  get acts() { return { deal: (g, h, q) => this.often(h) ? isObj(q) ? this.deal(h, q) : no(BAD) : no(SLOW), fair: (g, h, q) => this.often(h) ? this.turn(h, () => this.fair(h, isObj(q) ? q : {})) : no(SLOW), guild: (g, h, q) => this.often(h) ? this.turn(h, () => this.guild(h, isObj(q) ? q : {})) : no(SLOW) }; }
+  get acts() { return { deal: (g, h, q) => this.often(h) ? isObj(q) ? this.deal(h, q) : no(BAD) : no(SLOW), shop: (g, h, q) => this.often(h) ? isObj(q) ? this.shop(h, q) : no(BAD) : no(SLOW), fair: (g, h, q) => this.often(h) ? this.turn(h, () => this.fair(h, isObj(q) ? q : {})) : no(SLOW), guild: (g, h, q) => this.often(h) ? this.turn(h, () => this.guild(h, isObj(q) ? q : {})) : no(SLOW) }; }
   /** one after the other for each traveller, also when his page is loaded anew in the middle of one */
   turn(h, fn) { const p = (h.turn || Promise.resolve()).then(fn); h.turn = p.catch(() => { }); return p; }
   often(h) { return (h.often ||= new Bucket(...this.o.game.o.often || [2, 40])).may(); }
@@ -45,12 +46,23 @@ export class Deals {
   may(h, f, mine, theirs) {
     if (!f || f === h || !f.t || !h.t) return 'อีกฝ่ายไม่ได้อยู่ในเกมแล้ว'; if (f.land !== h.land || Math.hypot(f.x - h.x, f.z - h.z) > FAR) return 'อยู่ไกลกันเกินไป เดินเข้ามาใกล้กันก่อน'; if (!covers(h.t, mine)) return 'ของหรือเหรียญของคุณมีไม่ครบ'; if (!covers(f.t, theirs)) return 'ของหรือเหรียญของอีกฝ่ายมีไม่ครบ'; if (!fitsIn(h.t, theirs, mine)) return 'กระเป๋าของคุณรับไม่ได้'; if (!fitsIn(f.t, mine, theirs)) return 'กระเป๋าของอีกฝ่ายรับไม่ได้'; return ''; }
   /** nobody else writes one of the two while this goes on. What is in memory is swapped in one step; on the disk one file says it for both before each of them does */
-  async both(h, f, n, mine, theirs) {
-    const A = this.o.accounts, G = this.o.game, [a, b] = [h, f].sort((x, y) => x.id < y.id ? -1 : 1), file = path.join(this.dir, `${Date.now()}-${++this.n}.json`); h.yes = f.yes = null;
+  both(h, f, n, mine, theirs) {
+    const G = this.o.game; h.yes = f.yes = null; return this.pair(h, f, () => {
+      const why = this.may(h, f, mine, theirs); if (why) return no(why); swap(h.t, mine, theirs, f.t.name); swap(f.t, theirs, mine, h.t.name);
+      for (const [x, o] of [[h, theirs], [f, mine]]) { x.dirty = true; for (const k in o.items) G.story(x, { do: 'get', id: base(k) }); } /* told again if his line is just broken (hero.mjs) */ f.dealt = { t: 'dealt', n, give: theirs, get: mine, at: Date.now() }; f.push({ ev: [f.dealt] }); return { ok: true, done: true, give: mine, get: theirs }; }); }
+  /** fn changes both of them in memory, in one step, and says { ok } or why not */
+  pair(h, f, fn) {
+    const A = this.o.accounts, G = this.o.game, [a, b] = [h, f].sort((x, y) => x.id < y.id ? -1 : 1), file = path.join(this.dir, `${Date.now()}-${++this.n}.json`);
     return A.lock(a.id, () => A.lock(b.id, async () => {
-      if (G.heroes.get(h.id) !== h || G.heroes.get(f.id) !== f) return no('อีกฝ่ายไม่ได้อยู่ในเกมแล้ว'); const why = this.may(h, f, mine, theirs); if (why) return no(why); swap(h.t, mine, theirs, f.t.name); swap(f.t, theirs, mine, h.t.name);
-      for (const [x, o] of [[h, theirs], [f, mine]]) { x.dirty = true; for (const k in o.items) G.story(x, { do: 'get', id: base(k) }); } /* told again if his line is just broken (hero.mjs) */ f.dealt = { t: 'dealt', n, give: theirs, get: mine, at: Date.now() }; f.push({ ev: [f.dealt] });
-      try { await fs.mkdir(this.dir, { recursive: true, mode: 0o700 }); await A.put(file, JSON.stringify([h, f].map(x => [x.id, x.book()]))); await G.put(h); await G.put(f); await fs.rm(file, { force: true }); } catch (e) { /* it counts all the same: both are written again soon */ h.dirty = f.dirty = true; this.o.log('deal: ' + e.stack); } return { ok: true, done: true, give: mine, get: theirs }; })); }
+      if (G.heroes.get(h.id) !== h || G.heroes.get(f.id) !== f) return no('อีกฝ่ายไม่ได้อยู่ในเกมแล้ว'); const r = fn(); if (!r.ok) return r;
+      try { await fs.mkdir(this.dir, { recursive: true, mode: 0o700 }); await A.put(file, JSON.stringify([h, f].map(x => [x.id, x.book()]))); await G.put(h); await G.put(f); await fs.rm(file, { force: true }); } catch (e) { /* it counts all the same: both are written again soon */ h.dirty = f.dirty = true; this.o.log('deal: ' + e.stack); } return r; })); }
+
+  // ---- the shop of a player. Its owner need not look: what lies there is for sale at the price that stands beside it
+  /** why he cannot buy there; '' = he can */
+  closed(h, f, L) { if (!f || !f.t || !h.t || !f.shop) return 'ร้านนี้ปิดไปแล้ว'; if (f === h) return 'นี่คือร้านของคุณเอง'; const S = f.t.stall; if (S.land !== h.land || Math.hypot(S.at[0] - h.x, S.at[1] - h.z) > STAND) return 'อยู่ไกลจากร้านเกินไป เดินเข้ามาใกล้ก่อน'; return whyBasket(h.t, f.t, L); }
+  shop(h, q) {
+    if (q.do !== 'buy' || typeof q.to !== 'string' || !PEER.test(q.to) || !isBasket(q.L)) return no(BAD); const L = q.L.map(e => [...e]), f = this.other(q.to), why = this.closed(h, f, L); if (why) return no(why); const G = this.o.game;
+    return this.pair(h, f, () => { const why = this.closed(h, f, L); if (why) return no(why); const sum = total(L); if (!fromStall(h.t, f.t, L)) return no(BAD); h.dirty = f.dirty = true; for (const [k] of L) G.story(h, { do: 'get', id: base(k) }); G.story(h, { do: 'basket' }); f.push({ ev: [{ t: 'sold', L: L.map(([k, n, c]) => [k, n, n * c]), by: h.t.name }] }); G.show(f); return { ok: true, L, sum }; }); }
   /** swaps that were cut off by the end of the machine: whoever was not written yet is written now */
   async open() {
     for (const f of (await fs.readdir(this.dir).catch(() => [])).sort()) { const file = path.join(this.dir, f); if (f.endsWith('.tmp')) { await fs.rm(file, { force: true }); continue; } let L = null; try { L = JSON.parse(await fs.readFile(file, 'utf8')); } catch (e) { this.o.log(`${file}: ${e.message}`); } for (const [id, me] of Array.isArray(L) ? L : []) await this.o.accounts.lock(id, async () => { const q = await this.o.accounts.read(id); if (q && !(q.saves?.me?.d?.[1] >= me.d[1])) { q.saves = { lab: null, ...q.saves, me }; await this.o.accounts.write(id, q); this.o.log(`a swap of ${q.name || 'a guest'} was written after all`); } }); await fs.rm(file, { force: true }); } return this; }

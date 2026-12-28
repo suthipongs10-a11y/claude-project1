@@ -13,6 +13,8 @@ import { fresh, revive, stats, tidy, VERSION, SLOTS, valid, give } from '../src/
 import { PETS, release } from '../src/pets.js';
 import { isEgg } from '../src/eggs.js';
 import { DISHES } from '../src/food.js';
+import { signOf, closeStall } from '../src/trade.js';
+import { minds } from '../src/acts_goods.js';
 import { COATS } from '../src/kinds.js';
 import { TALES } from '../src/tales.js';
 import { tree, usualKeys, BAR, filled } from '../src/jobs.js';
@@ -52,7 +54,9 @@ export class Hero {
   /** the same for the disk: with the last answers his page may still wait for. The line may come back only after he was put away here, or after this server was started anew */
   book() { const rs = this.rs.filter(e => e[2] && (JSON.stringify(e[1])?.length || 0) < 1500).slice(-5), late = this.dealt && Date.now() - this.dealt.at < LATE; return { ...this.save(), ...(rs.length ? { rs } : {}), ...(late ? { dealt: this.dealt } : {}) }; }
   /** what everybody may see of him, whatever his page says */
-  get card() { const { id, name, sex, job, adv } = this.t; return { id, name, sex, job: job || null, adv: !!adv, lv: this.lv }; }
+  get card() { const { id, name, sex, job, adv } = this.t; return { id, name, sex, job: job || null, adv: !!adv, lv: this.lv, shop: this.shop }; }
+  /** his shop, for everybody's eyes: the land, where it stands, what is on the sign, 1 = a stall of wood, the goods with their prices. null = there is none. Whoever sits behind a cloth has one only while he does */
+  get shop() { const S = this.t.stall; return S?.open && S.list.length && (!S.rug || minds(this.world)) ? { l: S.land, a: S.at, n: signOf(this.t), w: S.rug ? 0 : 1, L: S.list } : null; }
   /** what changed since the page was last told; {} = nothing */
   change(quiet) { const d = diff(this.shadow, this.t), o = {}; if (d.length) { patch(this.shadow, d); o.d = d; } if (this.lv !== this.told[0] || this.exp !== this.told[1]) o.l = this.told = [this.lv, this.exp]; const e = news(this.t); if (e.length && !quiet) o.e = e; if (this.seen.length) { o.s = this.seen; this.seen = []; } if (o.d || o.l) this.dirty = true; return o; }
   send(q) { if (q.t === 'r' || q.t === 'd') this.m++; const w = this.p?.line?.wire; if (w && !w.shut) w.send(frame(JSON.stringify(q))); }
@@ -80,7 +84,7 @@ export class Game {
     if (seed) h = this.instead(id, new Hero(this, id, seed, h?.name), p);
     if (q.new && isObj(q.new) && !(q.k && h?.k === q.k && h.t)) { /* another computer has begun one meanwhile: that one is not thrown away unseen */ if (h?.t && q.new.over !== h.t.id) return say({ t: 'has', q: h.save() }); if (h?.t) { await this.store(h, true); const o = this.heroes.get(id); /* or meanwhile */ if (o?.t && q.new.over !== o.t.id) return say({ t: 'has', q: o.save() }); } h = this.instead(id, new Hero(this, id, { t: fresh(tidy(q.new.name), q.new.sex) }, h?.name), p); if (this.born(id).v < 1) h.t.poor = 1; /* lessons.js */ this.store(h, true).catch(e => this.o.log('store: ' + e.message)); }
     if (!h?.t) return say({ t: 'none' }); const back = !!q.k; /* a line that comes back by itself takes nothing away from the page somebody has pressed 'play' on meanwhile */ if (back && q.k !== h.k) return say({ t: 'moved' }); if (h.p && h.p !== p) { h.send({ t: 'moved' }); this.out?.(h); }
-    /* every 'play' is a session of its own: what the page before it still has to say does not count any more */ if (!back) { h.k = crypto.randomBytes(9).toString('base64url'); h.rs = []; h.dealt = null; h.lend = h.auto = false; h.dirty = true; } h.p = p; h.gone = 0; h.tickT = Date.now(); h.name = p.by || h.name; /* somebody who was not heard has gone on walking all the same */ { const now = Date.now(), v = this.pace(h, now); h.far = Math.max(h.far, Math.min(Math.max(LEAP, v * AWAY), h.far + Math.max(0, now - h.farT) / 1000 * v)); h.farT = now; }
+    /* every 'play' is a session of its own: what the page before it still has to say does not count any more */ if (!back) { h.k = crypto.randomBytes(9).toString('base64url'); h.rs = []; h.dealt = null; h.lend = h.auto = false; h.dirty = true; /* a shop on a cloth is there only as long as its owner is: the goods wait in his bag */ if (h.t.stall?.rug && !closeStall(h.t)) h.t.stall.open = false; } h.p = p; h.gone = 0; h.tickT = Date.now(); h.name = p.by || h.name; /* somebody who was not heard has gone on walking all the same */ { const now = Date.now(), v = this.pace(h, now); h.far = Math.max(h.far, Math.min(Math.max(LEAP, v * AWAY), h.far + Math.max(0, now - h.farT) / 1000 * v)); h.farT = now; }
     /* a question of the old line may still be under way */ if (h.run) await h.run; if (h.p !== p) return; /* what other parts have to bring to its end first */ for (const f of this.begins) await f(h); if (h.p !== p) return;
     /* what was said into a dead line is done now, once, each where it was said */ const at = m => { if (Array.isArray(m)) this.moved(p, m[0], [m[1], null, m[2]], true); }; if (back && Array.isArray(q.ops)) for (const o of q.ops.slice(0, 200)) if (Array.isArray(o)) { if (o[0] > h.i) at(o[3]); await this.act(h, o[0], o[1], o[2], true); if (h.p !== p) return; } if (back) at(q.m);
     h.full({ rs: h.rs.map(e => [e[0], e[1]]) }); this.came?.(h); /* what his level should have brought him long ago */ this.grown(h); h.push(); if (h.dealt && Date.now() - h.dealt.at < LATE) h.push({ ev: [h.dealt] }); /* a new key is known on the disk, too */ if (!back) this.store(h).catch(e => this.o.log('store: ' + e.message)); }
@@ -129,10 +133,12 @@ export class Game {
   tick() {
     const now = Date.now(); for (const h of this.heroes.values()) { try { if (h.p) this.beat(h, now); } catch (e) { this.oops(h, e); } if (h.dirty && now - h.savedT > STORE) this.store(h).catch(e => this.o.log('store: ' + e.message)); /* nobody goes out of here before the disk has him: he would come back as he was before */ if (!h.p && now > h.gone && !h.dirty && !h.pend) this.drop(h); } }
   /** a second of one of them. What goes wrong here is his own affair: the others live on, and so does the rest of him */
-  beat(h, now) { const dt = Math.min(5, (now - h.tickT) / 1000); h.tickT = now; if (!h.p.line) return; if (h.lateT && now >= h.lateT) this.came(h); if (h.owes) this.heal(h); const c = JSON.stringify(h.card); if (c !== h.shown) { h.shown = c; this.hall.patch(h.p, {}); } let on = false; for (const f of TICKS) try { if (f(h.world, dt)) on = true; } catch (e) { this.oops(h, e); } if (on || now - h.slowT > SLOW) { h.slowT = now; h.push(); } }
+  beat(h, now) { const dt = Math.min(5, (now - h.tickT) / 1000); h.tickT = now; if (!h.p.line) return; if (h.lateT && now >= h.lateT) this.came(h); if (h.owes) this.heal(h); this.show(h); let on = false; for (const f of TICKS) try { if (f(h.world, dt)) on = true; } catch (e) { this.oops(h, e); } if (on || now - h.slowT > SLOW) { h.slowT = now; h.push(); } }
+  /** what everybody may see of him is told if it has changed */
+  show(h) { if (!h.p) return; const c = JSON.stringify(h.card); if (c !== h.shown) { h.shown = c; this.hall.patch(h.p, {}); } }
   oops(h, e) { const now = Date.now(); if (now - (h.oopsT || 0) < 60000) return; h.oopsT = now; this.o.log(`${h.name || 'guest'} ${h.id}: ${e?.stack}`); }
   /** the page is gone, or its player went back to the first page */
-  leave(h) { this.out?.(h); h.p = null; h.gone = Date.now() + 1500; h.change(true); this.store(h, true).catch(e => this.o.log('store: ' + e.message)); }
+  leave(h) { const p = h.p; this.out?.(h); h.p = null; if (p?.p?.shop && this.hall.people.get(p.peer) === p) this.hall.patch(p, {}); /* the shop closes with him */ h.gone = Date.now() + 1500; h.change(true); this.store(h, true).catch(e => this.o.log('store: ' + e.message)); }
   left(p) { const h = this.of(p); if (h) this.leave(h); }
   /** somebody's account becomes another one: he is out of here at once, and what is in memory goes onto the disk. A page that asks for him meanwhile waits until that is done.
    *  held = whoever asks holds the lock of this account, so that nothing can change hands between this and what he does next */
