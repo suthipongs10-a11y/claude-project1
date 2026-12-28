@@ -4,6 +4,7 @@
 // They are kept in t.st = { str, agi, vit, int, dex, luk }. Everybody starts with 1 of each, and that first one gives nothing: what
 // counts is what comes on top of it.
 import { TOP } from './jobs.js';
+import { FULL_POINTS } from './gems.js';
 
 export const ATTR = ['str', 'agi', 'vit', 'int', 'dex', 'luk'];
 export const ATTRS = {
@@ -25,7 +26,9 @@ export const cost = v => v < 20 ? 1 : v < 40 ? 2 : v < 60 ? 3 : v < 80 ? 4 : 5;
 export const paid = v => { let s = 0; for (let i = 1; i < v; i++) s += cost(i); return s; };
 export const attrPurse = lv => A_LEVEL * (Math.max(1, Math.min(lv, TOP)) - 1);
 export const attrSpent = t => ATTR.reduce((s, k) => s + paid(t.st[k]), 0);
-export const attrPoints = (t, lv) => Math.max(0, attrPurse(lv) - attrSpent(t));
+/** on top of what the levels bring: two for every land whose crystals are complete (gems.js) */
+export const attrMore = t => (t.gem?.done.length || 0) * FULL_POINTS;
+export const attrPoints = (t, lv) => Math.max(0, attrPurse(lv) + attrMore(t) - attrSpent(t));
 /** one more of k; false = the points do not reach, or it is as high as it goes */
 export function raise(t, k, lv) { if (!ATTR.includes(k) || t.st[k] >= CAP || attrPoints(t, lv) < cost(t.st[k])) return false; t.st[k]++; return true; }
 /** all points back, free of charge */
@@ -37,7 +40,7 @@ export const SHARE = { novice: { str: 4, vit: 3, agi: 2, luk: 1 }, knight: { str
 /** spends everything there is the way the class would; returns how many steps that were */
 export function attrSpread(t, lv) { const W = SHARE[t.job || 'novice']; let n = 0; const next = (L, by) => L.filter(k => t.st[k] < CAP && cost(t.st[k]) <= attrPoints(t, lv)).sort((a, b) => by(a) - by(b))[0]; for (let k; (k = next(Object.keys(W), k => (paid(t.st[k]) + 1) / W[k]) || next(ATTR, k => t.st[k])) && raise(t, k, lv);) n++; return n; }
 /** out of a save: whole numbers, and never more than the level has paid for */
-export function keepAttr(t, q, lv) { const s = q && typeof q === 'object' && !Array.isArray(q) ? q : {}; for (const k of ATTR) t.st[k] = Math.min(CAP, Math.max(1, Math.floor(Number(s[k])) || 1)); if (attrSpent(t) > attrPurse(lv)) attrReset(t); }
+export function keepAttr(t, q, lv) { const s = q && typeof q === 'object' && !Array.isArray(q) ? q : {}; for (const k of ATTR) t.st[k] = Math.min(CAP, Math.max(1, Math.floor(Number(s[k])) || 1)); if (attrSpent(t) > attrPurse(lv) + attrMore(t)) attrReset(t); }
 
 // ---- what good equipment adds: a line for every grade above the ordinary one. It is always the same for the same thing and grade, so
 // that a thing in a bag, in a stall and in somebody else's hands is worth the same

@@ -4,8 +4,8 @@
 //   choose(class)  rise()                                                      with a teacher at hand: a class, its greater form
 //   step(part or null)                                                         the first errands (lessons.js): one of its parts was done, or the step is over by itself
 //   accept(errand)  talk(errand)  refill(errand)  drop(errand)  track(errand)  the errands of tales.js
-//   chest()  gem(number)  self()  lend(on)  auto(on)                                     the chest of a land, its crystals, a priest who calls himself back, strength on loan
-import { add, STORIES, RISES, own, int } from './acts.js';
+//   chest()  gem(number)  trade(number, how often)  self()  lend(on)  auto(on)                                     the chest of a land, its crystals, a priest who calls himself back, strength on loan
+import { add, STORIES, RISES, TICKS, own, int } from './acts.js';
 import { item, base, choose, rise, armed, winged, best } from './items.js';
 import { JOBS, KEYS, FIRST, tree, rank, learn, spread, forget, setKey, layKeys, ready } from './jobs.js';
 import { WAYS } from './ways.js';
@@ -15,6 +15,7 @@ import { LESSONS, count, turn, missing } from './lessons.js';
 import { chestOf, isLand } from './places.js';
 import { pocket } from './trade.js';
 import { mark } from './ledger.js';
+import { gemsOf, pick, dawn, canSwap, WARES, LADY, NEAR, HOLD, IN_CHEST } from './gems.js';
 
 export const GURU = /^ครู(พ่อค้า|นัก(ดาบ|เวทย์|บวช|ธนู|ฆ่า))$/, TALK = 3.6 /* m from which people talk */, SELF = 300 /* seconds between two times somebody calls himself back */;
 /** what comes with a chest */
@@ -34,6 +35,9 @@ STORIES.push((w, ev) => ev.do === 'talk' ? null : hear(w.t, ev) /* to talk is an
 STORIES.push((w, ev) => { const id = LESSONS[w.t.quest[0]]?.id; return (id === 'slay' && (ev.do === 'slay' || ev.do === 'fell')) || (id === 'forge' && ev.do === 'forge') ? [count(w)] : null; });
 /** may this part of the first errands count, from where he stands */
 const told = (w, part) => { const s = LESSONS[w.t.quest[0]]; if (!s || w.land !== 'home') return false; switch (s.id) { case 'guard': case 'farmer': return part === s.id && w.near(s.at, 3); case 'move': return missing(w.t, part); case 'teach': return missing(w.t, part) && w.near(part, 3); case 'town': return part === 'town' && Math.abs(w.x + 110) < 37 && w.z < (w.server ? -23 : -27); } return false; };
+
+/** the crystals grow again: the server says when, for everybody */
+TICKS.push(w => !!w.server && !!w.t && dawn(w.t, w.g));
 
 add({
   learn: ({ t, lv }, n) => own(tree(t), n) && learn(t, n, lv) ? { gift: arms(t) } : null,
@@ -58,9 +62,11 @@ add({
   drop: ({ t }, id) => isTale(id) && drop(t, id),
   track: ({ t }, id) => isTale(id) && !!t.tales[id] && t.tales[id][0] !== DONE && (t.track = id, true),
 
-  chest: w => { const { t, o, land } = w; if (!isLand(land) || o[land]) return null; const [x, z] = chestOf(land); if (Math.hypot(w.x - x, w.z - z) > 7) return null; o[land] = 1; let sent = false; for (const [id, n] of HOARD) if (pocket(t, id, n)) sent = true; mark(t, 'loot'); return { sent }; },
-  /** worth nothing: only the number of those that were found */
-  gem: ({ g, land }, i) => { if (!isLand(land) || !int(i, 0, 63)) return false; if (!Array.isArray(g[land])) g[land] = []; return !g[land].includes(i) && !!g[land].push(i); },
+  chest: w => { const { t, o, land } = w; if (!isLand(land) || o[land]) return null; const [x, z] = chestOf(land); if (Math.hypot(w.x - x, w.z - z) > 7) return null; o[land] = 1; let sent = false; for (const [id, n] of HOARD) if (pocket(t, id, n)) sent = true; if (t.gem) t.gem.n = Math.min(HOLD, t.gem.n + IN_CHEST); mark(t, 'loot'); return { sent }; },
+  /** one of the crystals (gems.js). Whoever only tries a class out has no purse for them: there it is the number that counts */
+  gem: (w, i) => { const { t, g, land } = w; if (t) { const p = isLand(land) && int(i, 0, 63) && gemsOf(land)[i]; return p && !(w.server && Math.hypot(w.x - p[0], w.z - p[1]) > NEAR) ? pick(t, land, i, w.now(), w.server ? 15000 : 0) : null; } if (!isLand(land) || !int(i, 0, 63)) return false; if (!Array.isArray(g[land])) g[land] = []; return !g[land].includes(i) && !!g[land].push(i); },
+  /** crystals for a thing: number i of the list, n times */
+  trade: (w, i, n = 1) => { const { t } = w, q = int(i, 0, WARES.length - 1) && WARES[i]; if (!q || !int(n, 1, 99) || canSwap(t, q) < n || !w.near(LADY, TALK)) return null; t.gem.n -= q[2] * n; const sent = pocket(t, q[0], q[1] * n); mark(t, 'gem'); return { sent }; },
   self: w => { const { t } = w, now = w.now(); if (t.job !== 'priest' || !t.arm || !(rank(t, 'x12') > 0) || now < (t.woke || 0) + SELF * 1000 - (w.server ? 5000 : 0) /* two clocks */) return false; t.woke = now; return true; },
   /** strength on loan, to look at a land one is too weak for (game.lent says what that costs) */
   lend: (w, on) => { if (typeof on !== 'boolean') return false; if (w.hero) w.hero.lend = on; return true; },

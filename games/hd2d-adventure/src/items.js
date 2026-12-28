@@ -23,6 +23,7 @@ import { extra } from './refine.js';
 import { SOULS, SOUL_RATE } from './souls.js';
 import { GUARDS, FEUDS, sayKind, ELEMENTS, COATS, COAT_SECS } from './kinds.js';
 import { GEAR_IDS } from './gear.js';
+import { keepGems } from './gems.js';
 import { ATTR, ATTRS, plain, worth, attrReset, attrSpread, keepAttr } from './attr.js';
 export * from './wares.js';
 export * from './refine.js';
@@ -89,7 +90,7 @@ export function revive(q, lv = 1) {
   if (isJob(q.job) && lv >= FIRST) { t.job = q.job; t.adv = q.adv === true && lv >= 50; } t.id = typeof q.id === 'string' && /^[a-z0-9]{8,24}$/.test(q.id) ? q.id : null;
   if (q.woke > 0 && q.woke <= Date.now()) t.woke = Math.floor(q.woke); /* when somebody called himself back to life */ t.gold = whole(q.gold, 0, RICH); const bag = obj(q.bag); for (const key of Object.keys(bag).slice(0, 2000)) if (valid(key)) { const n = whole(bag[key], 0, FULL); if (n) t.bag[key] = n; }
   for (const id of IDS) { const p = whole(q.pity?.[id], 0, 999); if (p) t.pity[id] = p; }
-  const T = tree(t); for (const n in T) { const r = whole(q.sk?.[n], 0, T[n].max); if (r && (!T[n].adv || t.adv)) t.sk[n] = r; } keepWays(t, lv); keepKeys(t, q.keys); if (t.job && !t.sk.s1) t.sk.s1 = 1; if (spent(t) > purse(t, lv)) forget(t); if (t.adv && Array.isArray(q.armed)) { const g = [...new Set(q.armed.map(Number))].filter(b => WAYS[t.job][b - 1]); if (g.length) t.armed = g; } if (t.adv && !(q.v >= 8)) t.paths = true; /* told once that there are ways now */ keepAttr(t, q.st, lv);
+  const T = tree(t); for (const n in T) { const r = whole(q.sk?.[n], 0, T[n].max); if (r && (!T[n].adv || t.adv)) t.sk[n] = r; } keepWays(t, lv); keepKeys(t, q.keys); if (t.job && !t.sk.s1) t.sk.s1 = 1; if (spent(t) > purse(t, lv)) forget(t); if (t.adv && Array.isArray(q.armed)) { const g = [...new Set(q.armed.map(Number))].filter(b => WAYS[t.job][b - 1]); if (g.length) t.armed = g; } if (t.adv && !(q.v >= 8)) t.paths = true; /* told once that there are ways now */ keepGems(t, q.gem); keepAttr(t, q.st, lv);
   if (t.job && t.gold < ask(JOBS[t.job].arms[0]) && !JOBS[t.job].arms.some(id => has(t, id) || Object.keys(obj(q.store)).some(k => base(k) === id))) give(t, JOBS[t.job].arms[0]); /* a class is never without its weapon: who cannot pay the smith for a new one finds it in the bag */
   for (const s of SLOTS) if (typeof q[s] === 'string' && fits(q[s], s) && t.bag[q[s]] && !(item(q[s]).wing && wings(t)) && !(s === 'ring2' && base(q[s]) === base(t.ring))) t[s] = q[s];
   if (Array.isArray(q.coat) && own(COATS, q.coat[0])) { const s = Math.min(COAT_SECS, Number(q.coat[1]) || 0); if (s > 0) t.coat = [q.coat[0], s]; } const store = obj(q.store); for (const key of Object.keys(store).slice(0, 2000)) if (valid(key)) { const n = whole(store[key], 0, FULL); if (n) t.store[key] = n; }
