@@ -14,7 +14,8 @@ import { heightAt } from './map.js';
 import { toil } from './jobs.js';
 import { FAR } from './realms.js';
 import { WHO, kinds as small } from './minis.js';
-import { SWIFT, FORCE } from './bout.js';
+import { SWIFT, FORCE, PULSE } from './bout.js';
+import { HEART } from './god.js';
 import { clamp, lerp, angDiff, TAU } from './util.js';
 
 const R = Math.random, { fire, frost, foe, heal, shadow, venom, earth, silk, wind } = AURA, dir = (m, g) => Math.atan2(g.P.x - m.x, g.P.z - m.z);
@@ -28,12 +29,14 @@ const around = (x, z, r, a = R() * TAU) => [x + Math.sin(a) * r, z + Math.cos(a)
 const blow = (d, r, t, au, o = {}) => ({ r: [0, d + r - 0.5], cd: 1.6, w: t, rec: 0.5, go: m => m.tell(...ahead(m, d), r, t / m.rate, p => m.burst(p, au || foe, o.big)), ...o });
 /** a run straight ahead; a wall stops it and leaves it dizzy */
 const charge = (len, v, o) => ({ act: len / v, loop: 'run', rec: 0.5, armor: true, go: m => m.lane(len, 1.0 + m.size * 0.5, o.w / m.rate), run: (m, dt) => { const s = m.slide(m.great ? v * m.rate : v, dt); m.touch(m.size + 0.45); m.dusty(dt, 26); if (s === 'wall') { const [x, z] = ahead(m, m.size); m.arena.vfx.crack(x, m.y, z, 1.6, earth, 0.9); m.arena.fx.dust(x, m.y, z, 14, 1.6); m.arena.sound.boom(0.6); m.daze(o.daze || 1.6); m.arena.quakeAt(m, 0.5); } return !!s; }, ...o });
+/** where a jump would come down now */
+const onto = (m, g, reach, T) => { const [x, z] = lead(g, m.great ? Math.max(0.25, 0.75 * T / m.rate) : 0.25) /* a great one jumps where he will be: running straight on does not help */, d = Math.hypot(x - m.x, z - m.z), k = Math.min(1, reach / (d || 1)); return m.footing(m.x + (x - m.x) * k, m.z + (z - m.z) * k); };
 /** a jump onto the target; the circle shows where it comes down */
-const pounce = (T, up, r, o) => ({ act: T, rec: 0.45, armor: true, reach: 5, go: (m, g) => { let [x, z] = lead(g, 0.25); const d = Math.hypot(x - m.x, z - m.z), k = Math.min(1, (o.reach || 5) / (d || 1)); [x, z] = m.footing(m.x + (x - m.x) * k, m.z + (z - m.z) * k); m.aim(x, z); m.leapTo = [x, z]; m.tell(x, z, r, (o.w + T) / m.rate, p => { m.burst(p, o.au || foe, o.big); o.land?.(m, p); }); }, run: (m, dt, u) => { m.arcTo(u, up); }, end: m => m.touchDown(), ...o });
+const pounce = (T, up, r, o) => ({ act: T, rec: 0.45, armor: true, reach: 5, go: (m, g) => { const [x, z] = onto(m, g, o.reach || 5, T); m.aim(x, z); m.leapTo = [x, z]; m.tell(x, z, r, (o.w + T) / m.rate, p => { m.burst(p, o.au || foe, o.big); o.land?.(m, p); }); }, run: (m, dt, u) => { m.arcTo(u, up); }, hunt: (m, g) => m.leapTo = onto(m, g, o.reach || 5, T), end: m => m.touchDown(), ...o });
 /** n things flying apart, `fan` radians between them; all = the whole way round */
 const volley = (n, fan, b, o) => ({ rec: 0.5, hit: (m, g) => { const a0 = o.all ? R() * TAU : g ? dir(m, g) : m.h; for (let i = 0; i < n; i++) m.bolt(a0 + (o.all ? i / n * TAU : (i - (n - 1) / 2) * fan), b); }, ...o });
 /** circles one after another, away from the caster towards the target */
-const line = (n, step, r, o) => ({ rec: 0.6, hit: (m, g) => { const a0 = g ? dir(m, g) : m.h; for (const q of o.fan || [0]) for (let i = 1; i <= n; i++) { const d = m.size + i * step, x = m.x + Math.sin(a0 + q) * d, z = m.z + Math.cos(a0 + q) * d; m.later(0.09 * i, () => m.tell(x, z, r, 0.62, p => { m.burst(p, o.au); o.land?.(m, p); }, { keep: true })); } }, ...o });
+const line = (n, step, r, o) => ({ rec: 0.6, hit: (m, g) => { const a0 = g ? dir(m, g) : m.h, d0 = m.great && g ? Math.min(m.size + step, Math.hypot(g.P.x - m.x, g.P.z - m.z)) /* it begins at his feet, however near he is */ : m.size + step; for (const q of o.fan || [0]) for (let i = 1; i <= n; i++) { const d = d0 + (i - 1) * step, x = m.x + Math.sin(a0 + q) * d, z = m.z + Math.cos(a0 + q) * d; m.later(0.09 * i, () => m.tell(x, z, r, 0.62, p => { m.burst(p, o.au); o.land?.(m, p); }, { keep: true })); } }, ...o });
 /** gone, and back somewhere else: behind the target, or away from it */
 const blink = (where, o) => ({ w: 0.32, act: 0.36, rec: 0.12, r: [0, 10], during: (m, u) => m.solve(u), hit: (m, g) => { m.puff(); if (g) { const a = dir(m, g), s = where === 'behind' ? [g.P.x + Math.sin(a) * 1.5, g.P.z + Math.cos(a) * 1.5] : [m.x - Math.sin(a) * 4.6, m.z - Math.cos(a) * 4.6], [x, z] = m.footing(...s, g.P.y); m.put(x, z); m.h = dir(m, g); m.puff(); } }, run: (m, dt, u) => m.solve(1 - u), end: m => { m.solve(0); o.next >= 0 && m.queue(o.next); }, ...o });
 const guard = o => ({ a: 'guard', act: 2.2, hold: true, w: 0.3, rec: 0.3, r: [0, 9], at: 0.9, armor: true, hit: m => { m.shell = true; }, end: m => { m.shell = false; }, ...o });
@@ -169,9 +172,14 @@ export const STURDY = 1.5, HIDE = 1 - 1 / 1.5, CREW = { king: ['goblin', 1], tre
   darkboar: ['goblin', 1], roc: ['goblin', 1], bear: ['stump', 1], toad: ['stump', 1], antlion: ['mummy', 2], lizard: ['cactus', 2], alpha: ['yeti', 1], walrus: ['yeti', 2], cerberus: ['imp', 2], titan: ['turtle', 2], phoenix: ['salamander', 2], scarecrow: ['skeleton', 2], gargoyle: ['bat', 2], dullahan: ['ghost', 2],
   oni: ['panda', 2], ninetail: ['tigerling', 2], loong: ['crane', 2], centipede: ['beetle', 2], maneater: ['mantis', 1], wyrm: ['reaper', 2], headsman: ['dread', 2], minotaur: ['sphinx', 2], sobek: ['djinn', 2], fallen: ['anubis', 2] },
   MAD = new Set(['mammoth', 'drake', 'tiger', 'boneking', 'emperor', 'darkboar', 'bear', 'alpha', 'cerberus', 'dullahan', 'oni', 'centipede', 'headsman', 'minotaur']), FURY = 1.3;
+/** what each of them needs on top [life, force] to be what a great one has to be: nobody of its own level, whatever his trade, fells it alone, and a party does. Measured, not guessed: README, "ความเก่งของบอสและมินิบอส" */
+export const RANK = {
+  king: [2.5, 2.35], golem: [4.8, 1.45], treant: [1, 1.93], worm: [3.8, 2.11], mammoth: [4.1, 3.23], drake: [3.4, 3.09], lich: [10.6, 2.28], tiger: [1.6, 1.82], arachne: [2.8, 2.12], boneking: [1.2, 1.93], emperor: [4, 3.07],
+  roc: [7, 1.27], antlion: [4.6, 1.78], walrus: [6.4, 2.7], phoenix: [8.1, 2.54], cerberus: [7.3, 2.88], scarecrow: [5.4, 2.2], oni: [4.2, 1.43], centipede: [7.8, 1.7], headsman: [5.3, 2.66], bear: [2.8, 1.8], lizard: [5, 2.81], darkboar: [4.9, 1.74],
+  toad: [3.3, 2.07], alpha: [3.8, 2.7], titan: [9, 3.35], gargoyle: [8.8, 2.17], ninetail: [4.8, 1.56], maneater: [5, 2.22], fallen: [7.2, 3.3], dullahan: [13.3, 2.4], wyrm: [3.6, 2.04], loong: [5.5, 2.07], minotaur: [3.1, 1.88], sobek: [3, 2.05] };
 /** and everybody else in the wild: a quarter more life, a quarter more force in blows and skills, and a hide as if they had a quarter more life once again */
 export const TOUGH = 1.25, PELT = 1 - 1 / TOUGH;
-for (const k in KINDS) { const K = KINDS[k]; if (!K.boss && !K.mini) { K.k *= TOUGH; K.dmg = (K.dmg || 1) * TOUGH; K.def = PELT; continue; } K.k *= STURDY; K.dmg = (K.dmg || 1) * STURDY * FORCE; if (K.v) K.v *= SWIFT; K.def = HIDE; /* a plain blow gives no sign on the ground, only the great moves do: one has to watch its hands */ K.skills?.forEach(s => { if (!s.hp && (s.plain ?? (s.cd || 0) <= 2.4)) s.plain = true; }); K.mad = MAD.has(k); const C = CREW[k]; if (!C || !K.skills) continue; const has = K.skills.map(s => s.a);
+for (const k in KINDS) { const K = KINDS[k]; if (!K.boss && !K.mini) { K.k *= TOUGH; K.dmg = (K.dmg || 1) * TOUGH; K.def = PELT; continue; } K.k *= STURDY; { const [life, force] = RANK[k] || [1, 1]; K.k *= life; K.dmg = (K.dmg || 1) * STURDY * FORCE * force; } if (K.v) K.v *= SWIFT; K.heart = K.god ? HEART : K.boss ? PULSE.boss : PULSE.mini; K.def = HIDE; /* a plain blow gives no sign on the ground, only the great moves do: one has to watch its hands */ K.skills?.forEach(s => { if (!s.hp && (s.plain ?? (s.cd || 0) <= 2.4)) s.plain = true; }); K.mad = MAD.has(k); const C = CREW[k]; if (!C || !K.skills) continue; const has = K.skills.map(s => s.a);
   /* last of all, so that the numbers of the others stay: pages tell each other a skill by its number */ K.skills = [...K.skills, { n: 'เรียกองครักษ์', a: ['roar', 'howl', 'summon', 'cast'].find(a => has.includes(a)) || has.find(Boolean), hp: K.boss ? [0.93, 0.45] : [0.93], ...summon(C[0], C[1], { au: K.au, w: 0.7, rec: 0.5 }) }]; }
 /** health of a kind at a level, and what it is worth */
 export const lifeOf = (k, lv) => k.k * (16 + 4 * lv);

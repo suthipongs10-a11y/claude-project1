@@ -4,6 +4,7 @@
 import { groundAt } from './player.js';
 import { AURA, sprout, coin, cart, sledge } from './vfx.js';
 import { JOBS } from './jobs.js';
+import { vals } from './ways.js';
 import { clamp, TAU } from './util.js';
 
 const R = Math.random, rr = (a, b) => a + R() * (b - a), fwd = h => [Math.sin(h), Math.cos(h)], floor = (x, z, y) => groundAt(x, z, y + 1).h;
@@ -19,6 +20,9 @@ function rift(f, h, { dmg, n = 8, hit = new Set(), stun = 0, big = false, wait =
     A.strike(f, { x, y: g, z, r: 1.3, dmg, knock: 5, up: 3, big, soft: true, once: hit }); if (stun) for (const m of [...hit].slice(was)) if (m.alive && !m.heavy && !m.armor && !(m.grit > A.time)) m.stun = Math.max(m.stun, stun); A.quake(f, 0.1); }); }
 /** every ultimate: the light dims, the camera leans in, the name appears */
 const wake = (f, A, V, S) => { const P = f.P; f.gauge = 0; P.safe = 3; if (!f.bot) { A.dim = 2.6; A.focus = 1.6; A.hud.banner(f.skills.ult.name, f.aura.css); } S.charge(1); V.light(P.x, P.y + 1.4, P.z, 9, f.aura.c, 2.2, 1.6, P); };
+
+/** what a trader has instead of a strong point: he can always cheer himself on (after Loud Exclamation and Power Thrust of Ragnarok) */
+const spur = (f, V) => { if (!f.cls.own || !f.sk?.s2) return; const { t, ...per } = vals(J.s2, f.sk.s2); f.boon({ id: 's2', name: 'ฮึดสู้', css: '#ffc27a', t, per }); V.ring(f.P.x, f.P.y, f.P.z, 1.4, AURA.gold, 0.4); };
 
 const kit = {
   /** across, back again, and straight down: slower than a sword, but every blow counts */
@@ -37,7 +41,7 @@ const kit = {
     const toss = (x, y, z, d, home, dmg, left, once = new Set()) => { let c; A.shot(f, { x, y, z, d, v: left ? 15 : 12, t: left ? 0.62 : 0.55, r: 0.34, home, turn: left < 1 ? 9 : 5, dmg, knock: 2.4, up: 1, soft: true, bare: true, once, trail: s => { c ||= coin(V, s.x, s.y, s.z, AURA.gold, { life: 9, vy: 0 }); c.x = s.x; c.y = s.y; c.z = s.z; },
       end: (s, wall) => { if (c) c.life = 0; const to = !wall && left && s.once.size ? A.mobs.filter(m => m.alive && !s.once.has(m) && Math.hypot(m.x - s.x, m.z - s.z) < 5 && Math.abs(m.y - s.y) < 2.5).sort((a, b) => Math.hypot(a.x - s.x, a.z - s.z) - Math.hypot(b.x - s.x, b.z - s.z))[0] : null; V.star(s.x, s.y, s.z, 0.42, AURA.gold, 0.12, 0.8);
         if (to) V.after(0, () => { const a = Math.atan2(to.x - s.x, to.z - s.z); toss(s.x, s.y + 0.1, s.z, [Math.sin(a) * 0.7, 0.71, Math.cos(a) * 0.7], to, dmg * 0.5, left - 1, s.once); }); /* the list of shots is being cleared up just now */ else { const a = R() * TAU; coin(V, s.x, s.y, s.z, AURA.gold, { life: 0.42, vx: Math.cos(a) * 1.6, vz: Math.sin(a) * 1.6, vy: 3, trail: drop }); } } }); };
-    f.start('s2', 'throw', 0.54, 0.42, Array.from({ length: 3 }, (_, w) => [0.24 + w * 0.04, () => { S.orb(); if (!w) S.fist(1); const x = P.x + s[0] * 0.6, y = P.y + 1.15, z = P.z + s[1] * 0.6; for (let k = w; k < n; k += 3) { const m = L.length ? L[((k - w) / 3 + w) % L.length] : null, o = (k / (n - 1) - 0.5) * 1.15, a = h + o; toss(x, y, z, [Math.sin(a), 0.12, Math.cos(a)], m, q.hit, f.adv ? 2 : 1); } }]), {}); },
+    f.start('s2', 'throw', 0.54, 0.42, Array.from({ length: 3 }, (_, w) => [0.24 + w * 0.04, () => { S.orb(); if (!w) { S.fist(1); spur(f, V); } const x = P.x + s[0] * 0.6, y = P.y + 1.15, z = P.z + s[1] * 0.6; for (let k = w; k < n; k += 3) { const m = L.length ? L[((k - w) / 3 + w) % L.length] : null, o = (k / (n - 1) - 0.5) * 1.15, a = h + o; toss(x, y, z, [Math.sin(a), 0.12, Math.cos(a)], m, q.hit, f.adv ? 2 : 1); } }]), {}); },
   /** out of the way: the cart comes through, and what was on it goes everywhere */
   s3(f, dir, { P, A, V, S, au }) { f.aim(dir, 9); const h = P.heading, s = fwd(h), q = of(f, 's3'), at = d => { const x = P.x + s[0] * d, z = P.z + s[1] * d; return { x, z, y: Math.max(floor(x, z, P.y), P.y - 0.4) }; }; let c, x0 = P.x, z0 = P.z, gone = false;
     P.thrust(s[0], s[1], 11, 0.62); P.safe = Math.max(P.safe, 0.75); S.dash(); V.ring(P.x, P.y, P.z, 1.4, au, 0.3);

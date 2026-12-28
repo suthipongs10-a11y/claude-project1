@@ -251,7 +251,7 @@ ok(I.honor(null, 1, 120) === null && I.honor('knight', 0, 120) === null && I.hon
 // ---- the great ones: stronger, guarded by the strong of their own land; the ordinary ones a quarter stronger
 {
   const B = await import('../src/beasts.js'), Y = await import('../src/bestiary.js'), GREAT = Object.keys(B.KINDS).filter(k => B.KINDS[k].boss || B.KINDS[k].mini); ok(GREAT.length === 36, 'twelve bosses and 24 lesser ones', GREAT.length);
-  eq([B.KINDS.slime.k, B.KINDS.boar.k, B.KINDS.anubis.k, B.KINDS.anubis.dmg, B.KINDS.king.k], [5.625, 12.5, 57.5, 2.9375, 315], 'a quarter once, and never on top of the half of the great ones');
+  eq([B.KINDS.slime.k, B.KINDS.boar.k, B.KINDS.anubis.k, B.KINDS.anubis.dmg, B.KINDS.king.k], [5.625, 12.5, 57.5, 2.9375, 315 * B.RANK.king[0]], 'a quarter once, and never on top of the half of the great ones');
   for (const k in B.KINDS) { const K = B.KINDS[k], C = B.CREW[k]; if (!GREAT.includes(k)) { ok(Math.abs(K.def - 0.2) < 1e-9 && K.dmg >= 1.25 - 1e-9 && !K.mad && !C, 'ordinary: ' + k); continue; }
     ok(Math.abs(K.def - 1 / 3) < 1e-9 && K.dmg >= 1.05, 'thick hide, heavy hand: ' + k); ok(!K.skills || K.skills.length <= 31, 'skills fit the wire: ' + k); if (k === 'golem' || K.god /* he fights alone, and calls whom he wants in his own time */) { ok(!C, 'no guard: ' + k); continue; }
     const last = K.skills.at(-1), G = B.KINDS[C[0]]; ok(C && G && !G.boss && !G.mini, 'its guard is an ordinary one: ' + k); ok(last.a && last.hp[0] === 0.93 && last.hp.length === (K.boss ? 2 : 1), 'it calls them: ' + k); ok(Y.BEASTS[C[0]].land === Y.BEASTS[k].land, 'from its own land: ' + k + ' ' + C[0]); }

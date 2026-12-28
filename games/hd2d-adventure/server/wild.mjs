@@ -64,7 +64,7 @@ import { earn } from '../src/wares.js';
 import { mark } from '../src/ledger.js';
 import { UNHOLY, BLESS } from '../src/ways.js';
 import { SIZE, NEAR, SHARE, BONUS } from '../src/social.js';
-import { FEED, HEART } from '../src/god.js';
+import { FEED } from '../src/god.js';
 import { lift } from '../src/tonic.js';
 import { SWIFT, WAKE } from '../src/bout.js';
 import { Might } from './might.mjs';
@@ -143,7 +143,7 @@ export class Wild {
     const g = L.golem; if (g?.f) { if (near(g.f.x, g.f.z) > 75 && !g.f.tg) { gone.push(g.f); g.due = now + 45000; } } else if (g && (now >= g.due || L.kills >= g.need)) { /* it wakes where somebody is who can stand up to it, and never beside a beginner */ let b = null, bd = 75; for (const a of g.at) { let d = 1e9, no = false; for (const h of P) { const q = Math.hypot(h.x - a[0], h.z - a[1]); if (h.lv < WAKE || !(h.t?.quest?.[0] >= PLAY)) { if (q < 30) no = true; } else d = Math.min(d, q); } if (!no && d < bd) { bd = d; b = a; } } if (b) g.f = this.born(L, 'golem', KINDS.golem.lv, ...this.spot(...b, 2), 'G', { fl: 20 }); }
     /* the helpers go when their master gives up */ if (![...L.all.values()].some(f => f.great && f.tg)) for (const f of L.all.values()) if (f.minion && !f.tg && now - f.ownT > 4000) gone.push(f);
     this.vanish(L, [...new Set(gone)].filter(f => !f.gone));
-    for (const f of L.all.values()) { if (f.held && now > f.held.till) this.loose(L, f); if (f.K.god && f.hits.size && f.hp > 0 && f.hp < f.max) { f.hp = Math.min(f.max, f.hp + f.max * HEART * CARE / 1000); L.hot.add(f); } if (f.owner && now - Math.max(f.talk, f.ownT) > TALK) f.mute = { s: f.owner, till: now + 3000 }; this.crew(L, f, now); this.watch(L, f, now); this.lead(L, f, now); if (!f.tg && !f.held && f.hp < f.max && now - f.hurtT > REST) { f.hp = Math.min(f.max, f.hp + f.max * (f.great ? 0.06 : 0.05) * CARE / 1000); L.hot.add(f); } if (f.hp >= f.max && !f.tg && f.hits.size && now - f.hurtT > REST) this.forget(L, f); }
+    for (const f of L.all.values()) { if (f.held && now > f.held.till) this.loose(L, f); if (f.K.heart && f.hits.size && f.hp > 0 && f.hp < f.max) { f.hp = Math.min(f.max, f.hp + f.max * f.K.heart * CARE / 1000); L.hot.add(f); } if (f.owner && now - Math.max(f.talk, f.ownT) > TALK) f.mute = { s: f.owner, till: now + 3000 }; this.crew(L, f, now); this.watch(L, f, now); this.lead(L, f, now); if (!f.tg && !f.held && f.hp < f.max && now - f.hurtT > REST) { f.hp = Math.min(f.max, f.hp + f.max * (f.great ? 0.06 : 0.05) * CARE / 1000); L.hot.add(f); } if (f.hp >= f.max && !f.tg && f.hits.size && now - f.hurtT > REST) this.forget(L, f); }
     for (const s of men) if (s.cared?.length) this.cared(L, s, now);
     /* somebody has come close to one whose place and life he has not heard of for a while */ for (const s of men) { const N = new Set(), a = [], b = []; for (const f of L.all.values()) if (dist(f, s.h) < SEE) { N.add(f); if (!s.near.has(f) && !L.new?.includes(f)) { a.push(this.at(f)); b.push(this.life(f)); } } s.near = N; if (a.length) this.push(s, buf(`{"t":"wm","m":[${a}]}`)); if (b.length) { this.push(s, buf(`{"t":"wh","n":${s.n},"m":[${b}]}`)); s.told = s.n; } if (s.lag && s.h.p?.line && !(s.h.p.line.wire?.waiting > LAG / 4)) this.all(s); }
     const [n, at] = this.great(L, now), key = JSON.stringify([L.lairs.map(l => [l.f ? 0 : l.due, l.x, l.z]), g && [g.f ? 0 : g.due]]); if (key !== L.key) { if (L.key) this.mail(L, { t: 'wk', n, at }); L.key = key; } }

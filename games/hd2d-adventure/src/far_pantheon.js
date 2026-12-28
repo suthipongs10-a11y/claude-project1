@@ -99,7 +99,7 @@ const kinds = k => {
   /** the halberd from one side to the other; the red comes round with the steel */
   const reap = (m, s, t0) => { for (let i = 0; i < 5; i++) m.tell(...ahead(m, 2.9, s * (1.3 - i * 0.65)), 1.5, t0 + i * 0.06, p => m.burst(p, i % 2 ? gold : foe)); };
   return {
-    zenith: { god: true, back: 1800, leap: 60 /* m at once: his step reaches whoever is in the arena */, more: 0.15 /* a crowd makes him grow less than other bosses: he is as strong as a crowd from the start */, k: 300000, w: 2.4, dmg: 26, soft: 0.35, size: 2.1, tall: 1.65, scale: 1.7, float: true, den: 27, v: 4.4, stride: 3.4, au: holy, skills: [
+    zenith: { god: true, back: 1800, leap: 60 /* m at once: his step reaches whoever is in the arena */, more: 0.15 /* a crowd makes him grow less than other bosses: he is as strong as a crowd from the start */, k: 300000, w: 2.4, dmg: 19.5, soft: 0.35, size: 2.1, tall: 1.65, scale: 1.7, float: true, den: 27, v: 4.4, stride: 3.4, au: holy, skills: [
       { n: 'เรียกทัพสวรรค์', a: 'roar', hp: [0.82, 0.52, 0.24], ...summon('legion', 2, { au: gold, hit: m => { m.arena.sound.roar(); m.arena.vfx.ring(m.x, m.y, m.z, 6, gold, 0.6); m.arena.quakeAt(m, 0.6); if (!low(m, 0.55)) m.arena.call(m, 'warden', 1) /* his captain comes once */; m.arena.call(m, 'legion', 2); } }) },
       { n: 'พิพากษาสวรรค์', hp: [0.30, 0.15], ...judge() },
       // what he is weighs on everybody in the arena, and nobody can step out of it: only life enough, somebody who heals and the shield of a God help

@@ -14,10 +14,22 @@ export const ATTRS = {
 /** what makes the blows of a class strong */
 export const MAIN = { novice: 'str', knight: 'str', mage: 'int', archer: 'dex', priest: 'int', assassin: 'str', merchant: 'str' };
 export const mainOf = t => MAIN[t.job || 'novice'];
+/** what a class is by birth, after Ragnarok Online (README, "จุดเด่นจุดด้อยของแต่ละอาชีพ"): hp = its life against that of others of its level, def = how much of what it wears
+ *  and learns against blows it can use, wall = no more than so much of it ever, flee = quick feet from the start, nimble = what a point of AGI is worth for them, slip = no more than so much of it ever, force = what its blows are worth */
+export const BODY = {
+  novice: { hp: 1, def: 1, wall: 0.5, flee: 0, nimble: 1, slip: 0.35, force: 1 },
+  knight: { hp: 1.3, def: 1.1, wall: 0.68, flee: 0, nimble: 0.8, slip: 0.25, force: 1 },
+  merchant: { hp: 1.05, def: 1, wall: 0.56, flee: 0, nimble: 1, slip: 0.3, force: 1.1 },
+  priest: { hp: 0.95, def: 0.9, wall: 0.5, flee: 0, nimble: 0.8, slip: 0.25, force: 1.1 },
+  assassin: { hp: 0.8, def: 0.65, wall: 0.4, flee: 0.12, nimble: 1.6, slip: 0.55, force: 1 },
+  archer: { hp: 0.75, def: 0.65, wall: 0.4, flee: 0.08, nimble: 1.5, slip: 0.5, force: 1.12 },
+  mage: { hp: 0.7, def: 0.55, wall: 0.35, flee: 0, nimble: 0.3, slip: 0.1, force: 1.08 },
+};
+export const bodyOf = job => BODY[job || 'novice'] || BODY.novice;
 /** what one point gives, in the terms of stats() */
-const PER = { str: { cdmg: 0.003 }, agi: { haste: 0.002, flee: 0.0025, speed: 0.001 }, vit: { hearts: 0.04, def: 0.0015, vigor: 0.015 }, int: { sp: 1.5, regen: 0.008, heal: 0.005 }, dex: { cdr: 0.003 }, luk: { crit: 0.002, luck: 0.006, flee: 0.0005 } }, FORCE = 0.007, SIDE = 0.0015;
+const PER = { str: { cdmg: 0.003 }, agi: { haste: 0.002, flee: 0.0025, speed: 0.001 }, vit: { hearts: 0.05, def: 0.002, vigor: 0.015 }, int: { sp: 1.5, regen: 0.008, heal: 0.005 }, dex: { cdr: 0.003 }, luk: { crit: 0.002, luck: 0.006, flee: 0.0005 } }, FORCE = 0.007, SIDE = 0.0015;
 /** what n points of an attribute are worth for a class */
-export function worth(job, k, n) { const o = {}; for (const q in PER[k]) o[q] = PER[k][q] * n; if (k === MAIN[job || 'novice']) o.might = FORCE * n; else if (k === 'str' || k === 'int' || k === 'dex') o.might = SIDE * n; return o; }
+export function worth(job, k, n) { const o = {}; for (const q in PER[k]) o[q] = PER[k][q] * n; if (o.flee) o.flee *= bodyOf(job).nimble; if (k === MAIN[job || 'novice']) o.might = FORCE * n; else if (k === 'str' || k === 'int' || k === 'dex') o.might = SIDE * n; return o; }
 
 // ---- points
 export const CAP = 99, A_LEVEL = 3, plain = () => ({ str: 1, agi: 1, vit: 1, int: 1, dex: 1, luk: 1 });

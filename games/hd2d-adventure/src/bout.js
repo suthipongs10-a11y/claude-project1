@@ -13,7 +13,22 @@ export const GREEN = { give: 0.12, take: 1.6 };
  *  moment after it (safe, s, down to least). No more than `most` of them count, and those below level `from` hardly do */
 export const GANG = { from: 8, r: 8, most: 5, hit: 0.3, soon: 0.1, safe: 0.15, least: 0.25 };
 /** how much faster bosses and mini-bosses are on their feet, with their hands and between two moves, and how much harder they hit */
-export const SWIFT = 1.2, FORCE = 1.25;
+export const SWIFT = 1.7, FORCE = 1.25;
+/** a great move of theirs, one that shows red, strikes so much harder than a plain blow; and whoever was hit by one of them is safe for this many s only, not for the 0.9 all others leave him */
+export const HEAVY = 1.5, AFTER = 0.55;
+/** and between two moves they breathe for this share of the time only */
+export const BREATH = 0.25;
+/** but however angry it is: so many s are left at the least between the first sign and the blow, of a plain one and of a great one. Hard to get away from, never impossible */
+export const NOTICE = [0.34, 0.5];
+/** a great one does not strike where somebody stood, but where he is: while it draws back its arm it turns and steps after him, run = metres a second, turn = radians a second, and what it has drawn goes along,
+ *  the circles within arm's length (near, m) also right down to its feet: whoever hugs it is not safe there. Only for the last lock s, of a plain blow and of a great one, the place is fixed: that is the moment to get out */
+export const HUNT = { run: 5, turn: 7, near: 3.4, lock: [0.2, 0.36] };
+/** the heart of a great one goes on beating: so much of its life comes back every second for as long as somebody fights it. One alone of its level hardly gets ahead of that, three or five do (Zenith: god.js, HEART) */
+export const PULSE = { boss: 0.0035, mini: 0.0045 };
+/** cold and mud: at what pace somebody slowed down goes on, an ordinary one and a great one */
+export const MUD = [0.45, 0.7];
+/** quick feet (flee). Every foe beyond the second takes a tenth of it, as in Ragnarok, and a great move of a great one can be slipped only half as often */
+export const slip = (flee, foes, hard) => flee * Math.max(0, 1 - 0.1 * Math.max(0, foes - 2)) * (hard ? 0.5 : 1);
 /** whoever rolls through a blow of a great one at the last moment finds it open: so much more each blow does to it, for so many seconds */
 export const OPEN = { k: 0.3, t: 2.5, wait: 0.9 };
 /** the level somebody must have before the golem wakes near him */
