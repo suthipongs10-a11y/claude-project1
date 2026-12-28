@@ -40,7 +40,7 @@ export class Power {
   set(k, v) { this.on[k] = v; this.keep(); this.word(); if (k === 'view') this.h.tune(); this.lamp(true); this.w.fill(); }
   /** all: back to the first page, not only into another land */
   leave(all) { this.w.close(); if (!all) return; this.light(); this.lent = false; this.zero(); this.lock?.release?.().catch?.(() => { }); this.lock = null; if (document.hidden) document.title = 'หยุดเล่นแล้ว · ' + this.name; }
-  begin() { this.zero(); if (this.mute) this.h.sound.quiet(true); /* pressed play and went away */ }
+  begin() { this.zero(); if (document.hidden) this.turn(); /* pressed play and went away */ }
 
   // ---- what came in meanwhile
   zero() { this.owes = false; this.sum = { at: performance.now(), exp: 0, gold: 0, n: 0, best: [] }; this.was = null; }
@@ -70,7 +70,7 @@ export class Power {
 
   // ---- another tab, another window, and back again
   turn() {
-    const h = this.h, off = document.hidden; h.sound.quiet(this.mute); if (off) { h.input.still(); if (!this.dark && !this.owes) this.zero(); this.look(); if (this.goes && this.on.hand && h.playing && h.T && !h.auto && !h.busy && h.P.hearts && !h.stall.grab && !document.querySelector('dialog[open]')) { h.actions.auto(); this.lent = h.auto; } this.t = 0; }
+    const h = this.h, off = document.hidden; h.sound.quiet(this.mute); if (off) { h.input.still(); if (!this.dark && !this.owes) this.zero(); this.look(); if (this.goes && h.playing && (h.auto || this.on.hand) && !h.stall.grab && !h.snare.grab && !h.barter.safe) h.alone(); /* a window left open would hold the auto mode back */ if (this.goes && this.on.hand && h.playing && h.T && !h.auto && !h.busy && h.P.hearts && !h.stall.grab && !document.querySelector('dialog[open]')) { h.actions.auto(); this.lent = h.auto; } this.t = 0; }
     else { document.title = this.name; this.touched = performance.now(); this.owes = true; this.home(); this.lamp(true); }
     h.pace(); }
   /** back in front of the picture: the auto mode that was lent goes, and what happened is told. Not while the line is down: then that is what there is to read */
