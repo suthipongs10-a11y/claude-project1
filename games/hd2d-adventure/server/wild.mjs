@@ -96,6 +96,8 @@ const purse = (rate, cap, now) => ({ rate, cap, v: cap, t: now }), draw = (b, n,
 /** how often a skill comes at the most (Mob.begin: its cd less a seventh, and the seconds of warning), and whether this kind lets one skill call the next */
 const often = s => Math.max(0.3, 0.85 * (s.cd || 0) + (s.w || 0)), chains = K => K.chains ??= !!K.skills?.some(s => s.next !== undefined || [s.hit, s.run, s.end].some(f => f && /queue\(/.test(String(f))));
 /** metres a second a great one makes at the most: angry, on its feet, and with every leap and charge it has. All others may be thrown about by blows */
+/** m it may be further at once than where it was last seen: one kind steps through the air to whoever runs from it */
+const leapOf = K => K.leap || LEAP;
 const paceOf = K => K.pace ??= !(K.boss || K.mini) || !K.skills ? PACE : Math.max(6, Math.min(PACE, (K.v || 0) * 1.8 + K.skills.reduce((a, s) => a + (s.run && !s.hp ? (Math.min(20, s.r?.[1] ?? 9) + 2) / often(s) * (chains(K) ? 3 : 1) : 0), 0)));
 
 export class Wild {
@@ -127,7 +129,7 @@ export class Wild {
   around(L, f, b, not) { for (const s of L.men) if (s !== not && dist(s.h, f) <= SEE) this.push(s, b); }
 
   // ---- foes come and go
-  born(L, kind, lv, x, z, home, o) { const K = KINDS[kind], now = this.now(), base = lifeOf(K, lv), f = { i: ++this.seq, kind, K, lv, base, max: base, hp: base, x, z, h: r3(this.rnd() * 6.283), hx: x, hz: z, home, owner: null, tg: null, fl: 16, great: !!(K.boss || K.mini), size: K.size || 0.5, deeds: new Deeds(), who: new Map(), hits: new Map(), hurtT: 0, turnT: 0, tgT: 0, calmT: 0, ownT: now, talk: now, go: LEAP, goT: now, sentT: now, told: 0, mended: 0, mendT: 0, callT: 0, ...o }; if (f.minion) f.fl |= 1; L.all.set(f.i, f); this.lead(L, f, now, true); (L.new ||= []).push(f); return f; }
+  born(L, kind, lv, x, z, home, o) { const K = KINDS[kind], now = this.now(), base = lifeOf(K, lv), f = { i: ++this.seq, kind, K, lv, base, max: base, hp: base, x, z, h: r3(this.rnd() * 6.283), hx: x, hz: z, home, owner: null, tg: null, fl: 16, great: !!(K.boss || K.mini), size: K.size || 0.5, deeds: new Deeds(), who: new Map(), hits: new Map(), hurtT: 0, turnT: 0, tgT: 0, calmT: 0, ownT: now, talk: now, go: leapOf(K), goT: now, sentT: now, told: 0, mended: 0, mendT: 0, callT: 0, ...o }; if (f.minion) f.fl |= 1; L.all.set(f.i, f); this.lead(L, f, now, true); (L.new ||= []).push(f); return f; }
   spot(x, z, r) { const a = this.rnd() * 6.2832, d = Math.sqrt(this.rnd()) * r; return [r2(x + Math.sin(a) * d), r2(z + Math.cos(a) * d)]; }
   drop(L, f) { L.all.delete(f.i); L.hot.delete(f); L.moved.delete(f); f.gone = true; f.camp?.live.delete(f); if (f.lair?.f === f) f.lair.f = null; if (L.golem?.f === f) L.golem.f = null; if (L.new) L.new = L.new.filter(q => q !== f); }
   vanish(L, L1) { if (!L1.length) return; for (const f of L1) this.drop(L, f); this.mail(L, { t: 'wv', m: L1.map(f => f.i) }); }
@@ -172,7 +174,7 @@ export class Wild {
   lead(L, f, now, quiet) {
     let t = this.fit(L, f.tg, f, now) ? f.tg : null, o = f.owner; if (f.held) t = null; else if (f.lure && now < f.lure.till && this.fit(L, f.lure.s, f, now)) t = f.lure.s; else if (f.hits.size && (!t || now - f.turnT > 3000)) { let b = null, bv = 0; for (const q of f.hits.values()) { if (now - q.t > CREW || q.t <= f.calmT || !this.fit(L, q.s, f, now)) continue; const v = this.recent(q, now); if (v > bv) { bv = v; b = q.s; } } if (b && b !== t) { const q = t && f.hits.get(t); if (!t || !q && bv > 0 || q && bv > this.recent(q, now) * 1.3) t = b; } }
     if (t) o = t; else if (!this.fit(L, o, f, now)) { let b = null, bd = KEEP, c = null, cd = 1e9; for (const s of L.men) { const d = dist(s.h, f); if (d < bd && this.fit(L, s, f, now)) { bd = d; b = s; } if (d < cd && s.h.p?.line && s !== f.mute?.s) { cd = d; c = s; } } o = b || c || (o?.L === L && o.h.p?.line ? o : null); }
-    if (t !== f.tg) { f.turnT = f.tgT = now; } if (o === f.owner && t === f.tg) return; if (o !== f.owner) { if (f.owner) f.was = { s: f.owner, t: now }; f.ownT = f.talk = now; f.go = LEAP; f.goT = now; } f.owner = o; f.tg = t; if (!quiet) this.say(L, f); }
+    if (t !== f.tg) { f.turnT = f.tgT = now; } if (o === f.owner && t === f.tg) return; if (o !== f.owner) { if (f.owner) f.was = { s: f.owner, t: now }; f.ownT = f.talk = now; f.go = leapOf(f.K); f.goT = now; } f.owner = o; f.tg = t; if (!quiet) this.say(L, f); }
   say(L, f) { this.mail(L, { t: 'wn', i: f.i, p: f.owner?.peer || 0, g: f.tg?.peer || 0 }); }
 
   // ---- the beat
@@ -198,7 +200,7 @@ export class Wild {
    *  walks at its own pace, and further from home than its camp only after somebody beside its owner s (hunts): nobody gathers them from all over the land. What came late over a bad line has had the time for it */
   step(f, s, x, z, now, hunts) {
     const d = Math.hypot(x - f.x, z - f.z), off = Math.hypot(x - f.hx, z - f.hz), dt = (now - f.goT) / 1000; f.goT = now;
-    if (f.great || f.held || now - f.hurtT < TOUCH || f.push && now - f.push.t < TOUCH) f.go = Math.min(LEAP, f.go + dt * paceOf(f.K)); else {
+    if (f.great || f.held || now - f.hurtT < TOUCH || f.push && now - f.push.t < TOUCH) f.go = Math.min(leapOf(f.K), f.go + dt * paceOf(f.K)); else {
       const w = s.h.p?.line?.wire, late = now - (w?.gapT || 0) < 2500 ? Math.min(HELD, w.gap) / 1000 : 0, v = (f.K.v || 4) * 2 + 2, yard = Math.max(YARD[f.K.skills ? 0 : 1], Math.hypot(f.x - f.hx, f.z - f.hz) + 0.05); if (hunts && !s.down && dist(f, s.h) <= HUNT) { if (now - (f.huntT || 0) >= RUSH) f.go += SPRING[1] - SPRING[0]; /* the first thing it does may be to leap at him */ f.huntT = now; } const after = now - (f.huntT || 0) < RUSH; f.go = Math.min(SPRING[after || now - f.ownT < 2000 ? 1 : 0] + late * v, f.go + dt * v);
       if (off > yard && !after && !draw(f.stray ||= purse(...STRAY, now), off - yard, now)) return false; }
     if (d > f.go) return off < 3; if (!f.held) f.go -= d; return true; }
@@ -211,7 +213,7 @@ export class Wild {
   /** where an owner has them */
   where(L, s, q, now) {
     const back = []; for (const r of rows(q.m, 60)) { const f = L.all.get(r[0]), x = r[1], z = r[2]; if (!f || f.owner !== s || !isNum(x) || !isNum(z)) continue; f.talk = now; const d = Math.hypot(x - f.x, z - f.z), off = Math.hypot(x - f.hx, z - f.hz);
-      if (!this.step(f, s, x, z, now, r[4] === 1)) { this.no(s, `a leap of ${f.kind}`, now); if (now - (f.backT || 0) > 1000) { f.backT = now; back.push(f); } continue; } if (this.astray(L, f, s, x, z, now)) { this.bar(f, s, now, 'off'); this.lead(L, f, now); back.push(f); continue; } if (off > HOME || this.dumped(L, f, s, x, z)) { f.x = f.hx; f.z = f.hz; f.go = LEAP; f.tg = null; f.hits.clear(); f.lure = null; f.hurtT = 0; f.backT = now; this.say(L, f); back.push(f); continue; }
+      if (!this.step(f, s, x, z, now, r[4] === 1)) { this.no(s, `a leap of ${f.kind}`, now); if (now - (f.backT || 0) > 1000) { f.backT = now; back.push(f); } continue; } if (this.astray(L, f, s, x, z, now)) { this.bar(f, s, now, 'off'); this.lead(L, f, now); back.push(f); continue; } if (off > HOME || this.dumped(L, f, s, x, z)) { f.x = f.hx; f.z = f.hz; f.go = leapOf(f.K); f.tg = null; f.hits.clear(); f.lure = null; f.hurtT = 0; f.backT = now; this.say(L, f); back.push(f); continue; }
       if (!f.held) { if (d > 0.005 || now - f.sentT > 900) { f.sentT = now; L.moved.add(f); } f.x = x; f.z = z; if (isNum(r[3])) f.h = r[3] % 6.2832; } f.fl &= ~16;
       if (r[4] === 1 && !f.tg && !f.held && !s.down && !(f.barred && now < (f.barred.get(s.h.id) || 0))) { f.tg = s; f.tgT = now; this.say(L, f); } else if (r[4] === 0 && f.tg === s && now - f.tgT > 1500 && !(f.lure && now < f.lure.till)) { f.tg = null; f.lure = null; f.tgT = f.calmT = now /* old blows are forgiven */; this.say(L, f); } }
     for (const f of back) this.around(L, f, buf({ t: 'wz', i: f.i, x: r2(f.x), z: r2(f.z) })); return -0.3; }
@@ -239,7 +241,7 @@ export class Wild {
   /** the last secret of two classes ends a crowd in one go: so many foes within a few seconds, and then not again until the skill is back */
   last1(s, f, now) { this.limit(s, f.kind, now); const e = s.end; if (now - e.t > 4000) { if (now - e.t < s.might.end * 1000) return false; e.t = now; e.n = 0; } return ++e.n <= ENDS; }
   /** back to where it belongs */
-  home(L, f, now) { f.x = f.hx; f.z = f.hz; f.go = LEAP; f.goT = f.backT = now; this.around(L, f, buf({ t: 'wz', i: f.i, x: r2(f.x), z: r2(f.z) })); }
+  home(L, f, now) { f.x = f.hx; f.z = f.hz; f.go = leapOf(f.K); f.goT = f.backT = now; this.around(L, f, buf({ t: 'wz', i: f.i, x: r2(f.x), z: r2(f.z) })); }
   /** somebody who fought the god of all bosses has fallen beside him: he drinks a little of that life (god.js) */
   feed(L, s, now) { for (const f of L.all.values()) if (f.K.god && f.hits.has(s) && f.hp < f.max && now >= (s.fedT || 0) && dist(s.h, f) <= FEED.r) { s.fedT = now + FEED.wait * 1000; f.hp = Math.min(f.max, f.hp + f.max * FEED.part); L.hot.add(f); } }
   /** how strong he can be against it: [at once, a second] */

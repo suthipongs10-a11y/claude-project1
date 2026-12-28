@@ -16,7 +16,7 @@ export const SHIELD = {
   assassin: { name: 'ม่านรัตติกาล', say: 'ตัวเองหลบการโจมตีได้บ่อยขึ้น 20%', own: { per: { flee: 0.2 } } },
   merchant: { name: 'เกราะหลอมสวรรค์', say: 'ตัวเองได้เกราะที่รับดาเมจแทนอีก 4 หัวใจ', own: { stone: 4 } } };
 /** the blessing it leaves. mine = on the one who called it */
-export const aegis = (job, mine) => { const q = SHIELD[job]; return q ? { id: 'aegis', name: q.name, css: '#ffe9a8', t: AEGIS.t, off: mine && q.off || AEGIS.off, ...(mine ? q.own : null) } : null; };
+export const aegis = (job, mine) => { const q = SHIELD[job]; return q ? { id: 'aegis', name: q.name, css: '#ffe9a8', t: AEGIS.t, mine: !!mine, off: mine && q.off || AEGIS.off, ...(mine ? q.own : null) } : null; };
 /** how much of a blow arrives. K = the kind it comes from, god = is he one, boon = the blessing above, if it is on him */
 export const arrives = (K, god, boon) => (god && K?.god ? 1 - BODY : 1) * (1 - (boon?.off || 0));
 /** such a foe drinks the life of whoever falls near him: so much of all he has, once a while for each. A crowd that runs in again and again only feeds him */

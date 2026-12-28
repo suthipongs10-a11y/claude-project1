@@ -16,15 +16,15 @@ export class Aegis {
     if (this.cool > 0) return no(`${Q.name} พร้อมใน ${Math.ceil(this.cool)} วินาที`); if ((P.state !== 'ground' && P.state !== 'air') || P.stun > 0 || F.busy) return no('ใช้ได้ตอนยืนอยู่บนพื้น');
     if (F.steed?.on) F.steed.off(); if (P.sit) P.rest(false); this.cool = AEGIS.cd; F.start('god', pose(T.job), 0.6, 0.35, [], { hold: 0.2 }); h.arena.acted?.(F, 'god');
     for (const f of h.arena.mates(P.x, P.z, AEGIS.r)) this.give(f, T.job, f === F); if (Q.sp) F.refund(F.spMax * Q.sp); this.show(P); h.overlay.text(P.x, P.y + 2.5, P.z, Q.name, '#ffe9a8', 1.1); return true; }
-  give(f, job, mine) { const h = this.h, q = SHIELD[job], b = aegis(job, mine), was = f.has?.('aegis'); if (!b || (was && was.off > b.off && was.left > b.t * 0.6)) return; if (f.boon(b)) { this.dome(f.P); if (q.heal && f.P.hearts) h.arena.mend(f, f.P.max * q.heal); } }
+  give(f, job, mine) { const h = this.h, q = SHIELD[job], b = aegis(job, mine), was = f.has?.('aegis'); if (!b) return; if (was?.mine && !mine ? was.left = Math.max(was.left, b.t) /* his own is the better one: that of another only makes it last */ : f.boon(b)) { this.dome(f.P); if (q.heal && f.P.hearts) h.arena.mend(f, f.P.max * q.heal); } }
   /** a thin skin of light on whoever is in it, and one glow on the ground: nobody is hidden by it */
   dome(P) { const V = this.h.vfx; V.ring(P.x, P.y, P.z, 1.4, AURA.gold, 0.4, 0.8); V.motes(P.x, P.y, P.z, 0.5, AURA.gold, 8, 2.4); }
   show(P) { const h = this.h, V = h.vfx, au = AURA.gold; V.ring(P.x, P.y, P.z, AEGIS.r, au, 0.7, 0.8); V.circle(P.x, P.y, P.z, 2.4, au, 2.2, 0.8); V.beam(P.x, P.y, P.z, 0.7, 5, au, 0.7); V.light(P.x, P.y + 1.4, P.z, 7, au.c, 1.6, 1.1); h.sound.ward(); }
-  /** another God near by has called his. Whoever stands in it has it too, friend or stranger */
+  /** another God near by has called his. Whoever stands in it has it too, friend or stranger, also if this page does not draw that God (crowd.js draws only the nearest) */
   heard(peer) {
-    const h = this.h, o = h.crowd?.men.get(peer), who = h.crowd?.folk.get(peer), t = h.arena.time; if (!o?.steps.length || !o.shown || !who?.look?.god || !isJob(who.job) || t < (this.last.get(peer) ?? -1)) return; if (this.last.size > 200) this.last.clear(); this.last.set(peer, t + AEGIS.cd - 4);
-    o.f?.start?.('god', pose(who.job), 0.6, 0.35, []); this.show(o.P); h.overlay.text(o.P.x, o.P.y + 2.5, o.P.z, SHIELD[who.job].name, '#ffe9a8', 0.9);
-    const { P, F } = h; if (h.playing && P.hearts && Math.hypot(P.x - o.P.x, P.z - o.P.z) <= AEGIS.r + 1 && Math.abs(P.y - o.P.y) < 4) this.give(F, who.job, false); }
+    const h = this.h, o = h.crowd?.men.get(peer), who = h.crowd?.folk.get(peer), t = performance.now() / 1000 /* the clock on the wall: that of the game stands still at every blow */; if (!o?.steps.length || !who?.look?.god || !isJob(who.job) || t < (this.last.get(peer) ?? -1)) return; if (this.last.size > 200) this.last.clear(); this.last.set(peer, t + AEGIS.cd / 2);
+    const { P, F } = h, [, x, y, z] = o.steps.at(-1); if (o.shown) { o.f?.start?.('god', pose(who.job), 0.6, 0.35, []); this.show(o.P); h.overlay.text(o.P.x, o.P.y + 2.5, o.P.z, SHIELD[who.job].name, '#ffe9a8', 0.9); }
+    if (h.playing && P.hearts && Math.hypot(P.x - x, P.z - z) <= AEGIS.r + 1 && Math.abs(P.y - y) < 4) this.give(F, who.job, false); }
   /** the hero has fallen: who feeds on that. With a server it is the server that knows (wild.mjs) */
   fell() { const h = this.h, { P } = h, t = h.arena.time; for (const m of h.arena.mobs) { if (!m.alive || !m.K?.god || Math.hypot(m.x - P.x, m.z - P.z) > FEED.r) continue; const V = h.vfx; for (let i = 0; i < 10; i++) V.after(i * 0.06, () => { const u = i / 9; V.motes(P.x + (m.x - P.x) * u, P.y + 0.6 + u, P.z + (m.z - P.z) * u, 0.25, AURA.shadow, 3, 1.4); }); h.overlay.text(m.x, m.y + m.tall * 2.3, m.z, 'กลืนวิญญาณ', '#ee84e4', 1); if (!h.led && !m.puppet && t > (this.fedT ?? -1)) { this.fedT = t + FEED.wait; m.hp = Math.min(m.max, m.hp + m.max * FEED.part); } } }
   /** the auto mode: when a great foe is about to strike, or the life runs low beside one */

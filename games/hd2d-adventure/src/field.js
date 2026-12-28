@@ -30,7 +30,7 @@ export const fighter = {
   /** a blow is about to begin: what waits for it goes into it. Returns how much stronger it is */
   spend(n) { if (n === 'dash' || this.skills[n]?.calm) return 1; let k = 1; for (const b of [...this.boons]) { if (b.next) { k *= 1 + b.next.k; if (--b.next.n <= 0) this.unboon(b); } if (b.unseen) { k *= 1 + (b.first || 0); this.unboon(b); } } return k; },
   /** a blow has landed on him: a skin of stone takes what it can. Returns what is left of it */
-  absorb(n) { for (const b of [...this.boons]) if (b.stone > 0 && n > 0) { const v = Math.min(b.stone, n); b.stone -= v; n -= v; if (b.stone <= 1e-3) this.unboon(b, true); } return n; },
+  absorb(n) { for (const b of [...this.boons]) if (b.stone > 0 && n > 0) { const v = Math.min(b.stone, n); b.stone -= v; n -= v; if (b.stone <= 1e-3) { if (b.off) b.stone = 0; /* the shield of a God holds on without its stone */ else this.unboon(b, true); } } return n; },
 };
 
 /** for the Arena */
