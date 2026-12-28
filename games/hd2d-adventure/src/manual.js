@@ -4,6 +4,7 @@
 // or one of { list }, { steps }, { rows: [[left, right], ...] }, { table: { head, rows } }, { tip }, { warn } and { go: [[words, { npc } or { open }], ...] },
 // or a function of the reader c = { T: the traveller, lv, touch, key(k, word) } that gives one of these. A new chapter also needs a place in GROUPS.
 import * as $attr from './attr.js';
+import * as $beasts from './beasts.js';
 import * as $bestiary from './bestiary.js';
 import * as $care from './care.js';
 import * as $clan from './clan.js';
@@ -795,6 +796,12 @@ return [
     { h: `มินิบอส ${MINI.length} ตัว`, b: [
       `ครบทั้ง ${places} แผนที่ แผนที่ละสองถึงสามตัว เก่งกว่ามอนสเตอร์ทั่วไป แต่เบากว่าบอสใหญ่ เลขหลังชื่อคือเลเวล`,
       { table: { head: ['มินิบอส', 'แผนที่', 'แถวที่พบ'], rows: MINI.map(k => [`${BEASTS[k].name} ${BEASTS[k].lv}`, land(BEASTS[k].land), near(k)]) } } ] },
+    { h: 'องครักษ์และการคลั่ง', b: [
+      `บอสและมินิบอสทุกตัวหนังหนา รับดาเมจน้อยลง ${Math.round($beasts.HIDE * 100)}% ทั้งจากอาวุธและเวท`,
+      'พอเริ่มเสียเลือด มันจะเรียกมอนสเตอร์ตัวเก่งของแผนที่มาช่วย บอสใหญ่เรียกอีกครั้งเมื่อเลือดเหลือไม่ถึงครึ่ง ล้มตัวนายแล้วลูกน้องจะหายไปด้วย',
+      { table: { head: ['ตัวนาย', 'องครักษ์'], rows: [...great, ...MINI].filter(k => $beasts.CREW[k]).map(k => [BEASTS[k].name, `${BEASTS[$beasts.CREW[k][0]].name} ${$beasts.CREW[k][1]} ตัว`]) } },
+      `บางตัวคลั่งเมื่อใกล้ตาย ตีแรงขึ้นอีก ${pct($beasts.FURY - 1)} ขยับไวขึ้น และแทบไม่พัก ชื่อบนหลอดเลือดจะเปลี่ยนเป็นสีแดง ตัวที่คลั่งได้คือ ${[...great, ...MINI].filter(k => $beasts.MAD.has(k)).map(k => BEASTS[k].name).join(', ')}`,
+      { tip: 'เก็บท่าแรงและยาไว้ใช้ช่วงท้าย และเก็บองครักษ์ก่อนถ้ารับไม่ไหว' } ] },
     { h: 'หามินิบอสให้เจอ', b: [
       `ล้มแล้วกลับมาใน ${min(AWAY[0])} ถึง ${min(AWAY[1])} นาที มักย้ายไปอีกจุดหนึ่งในแผนที่เดิม`,
       c => `${c.key('M', 'แผนที่เล็ก')} แล้วมองหารูปหัวมีเขา รูปทึบแปลว่าอยู่ตรงนั้น รูปโปร่งแปลว่ายังไม่กลับมา และมีเวลาบอกไว้`,

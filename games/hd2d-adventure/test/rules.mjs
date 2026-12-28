@@ -209,4 +209,12 @@ ok(I.honor(null, 1, 120) === null && I.honor('knight', 0, 120) === null && I.hon
   // whatever is done, in whatever order: what the book says is exactly what changed
   { const w = L.watch(I.fresh('c', 'm')); w.gold = 5e5; for (const k of ['ore', 'core', 'iron', 'ice.2', 'jelly']) I.give(w, k, 60); L.watch(w); const was = { gold: w.gold, bag: { ...w.bag } }, sum = { got: {}, lost: {}, gold: 0 }; for (let i = 0; i < 900; i++) { const q = rnd(), K = Object.keys(w.bag), k = K[Math.floor(rnd() * K.length)]; if (q < 0.25) T.sell(w, k); else if (q < 0.5) T.buy(w, 'ป้าขายผัก', 'flour', 1 + Math.floor(rnd() * 3)); else if (q < 0.7) I.forge(w, k, rnd); else if (q < 0.8) { I.give(w, 'jelly', 2); L.mark(w, 'loot'); } else if (q < 0.9) T.swap(w, { gold: 5, items: { [k]: 1 } }, { gold: 1, items: { ore: 2 } }, 'ง'); else if (i % 7 === 0) I.give(w, 'horn'); if (rnd() < 0.3) for (const e of L.news(w)) L.join2(sum, e); } for (const e of L.news(w)) L.join2(sum, e);
     const back = { ...was.bag }; for (const k in sum.got) back[k] = (back[k] || 0) + sum.got[k]; for (const k in sum.lost) if (!(back[k] -= sum.lost[k])) delete back[k]; const sort = o => Object.fromEntries(Object.entries(o).sort()); eq([sort(back), was.gold + sum.gold], [sort(w.bag), w.gold], 'the book is right'); } }
+// ---- the great ones: stronger, guarded by the strong of their own land; the ordinary ones as they always were
+{
+  const B = await import('../src/beasts.js'), Y = await import('../src/bestiary.js'), GREAT = Object.keys(B.KINDS).filter(k => B.KINDS[k].boss || B.KINDS[k].mini); ok(GREAT.length === 35, 'eleven bosses and 24 lesser ones', GREAT.length);
+  for (const k in B.KINDS) { const K = B.KINDS[k], C = B.CREW[k]; if (!GREAT.includes(k)) { ok(!K.def && !K.mad && !C, 'ordinary: ' + k); continue; }
+    ok(Math.abs(K.def - 1 / 3) < 1e-9 && K.dmg >= 1.05, 'thick hide, heavy hand: ' + k); ok(!K.skills || K.skills.length <= 31, 'skills fit the wire: ' + k); if (k === 'golem') continue;
+    const last = K.skills.at(-1), G = B.KINDS[C[0]]; ok(C && G && !G.boss && !G.mini, 'its guard is an ordinary one: ' + k); ok(last.a && last.hp[0] === 0.93 && last.hp.length === (K.boss ? 2 : 1), 'it calls them: ' + k); ok(Y.BEASTS[C[0]].land === Y.BEASTS[k].land, 'from its own land: ' + k + ' ' + C[0]); }
+  for (const k of B.MAD) ok(GREAT.includes(k) && B.KINDS[k].mad, 'may lose its temper: ' + k); ok([...B.MAD].filter(k => B.KINDS[k].boss).length === 5, 'some, not all');
+}
 console.log(bad ? `${bad} FAILED of ${n}` : `ALL ${n} OK`);

@@ -162,6 +162,14 @@ export const KINDS = {
 const kit = { R, AURA, fire, frost, foe, heal, shadow, venom, earth, silk, wind, storm: AURA.storm, holy: AURA.holy, gold: AURA.gold, dir, ahead, lead, around, blow, charge, pounce, volley, line, blink, guard, summon, burrow, swoop, flee, cloud, heightAt, clamp, lerp, angDiff, TAU };
 for (const p of FAR) { const K = p.kinds(kit); for (const k in p.who) { const [lv, name, , boss] = p.who[k]; KINDS[k] = { name, lv, ...(boss ? { boss: true } : {}), ...K[k] }; } }
 { const K = small(kit); for (const k in WHO) { const [lv, name] = WHO[k]; KINDS[k] = { name, lv, ...K[k] }; } }
+/** the great ones, bosses and mini-bosses alike: half as much life again, half as much force in every blow, and a hide that turns aside a third of whatever comes, steel and spells alike
+ *  (as if they had half as much life once more). CREW: the strongest of their land, who come when the fight begins, and with a boss once more when he is hurt. MAD: near the end these lose their temper */
+export const STURDY = 1.5, HIDE = 1 - 1 / 1.5, CREW = { king: ['goblin', 1], treant: ['stump', 2], worm: ['mummy', 2], mammoth: ['yeti', 2], drake: ['turtle', 2], lich: ['ghost', 2], tiger: ['panda', 2], arachne: ['mantis', 2], boneking: ['reaper', 2], emperor: ['anubis', 2],
+  darkboar: ['goblin', 1], roc: ['goblin', 1], bear: ['stump', 1], toad: ['stump', 1], antlion: ['mummy', 2], lizard: ['cactus', 2], alpha: ['yeti', 1], walrus: ['yeti', 2], cerberus: ['imp', 2], titan: ['turtle', 2], phoenix: ['salamander', 2], scarecrow: ['skeleton', 2], gargoyle: ['bat', 2], dullahan: ['ghost', 2],
+  oni: ['panda', 2], ninetail: ['tigerling', 2], loong: ['crane', 2], centipede: ['beetle', 2], maneater: ['mantis', 1], wyrm: ['reaper', 2], headsman: ['dread', 2], minotaur: ['sphinx', 2], sobek: ['djinn', 2], fallen: ['anubis', 2] },
+  MAD = new Set(['mammoth', 'drake', 'tiger', 'boneking', 'emperor', 'darkboar', 'bear', 'alpha', 'cerberus', 'dullahan', 'oni', 'centipede', 'headsman', 'minotaur']), FURY = 1.3;
+for (const k in KINDS) { const K = KINDS[k]; if (!K.boss && !K.mini) continue; K.k *= STURDY; K.dmg = (K.dmg || 1) * STURDY; K.def = HIDE; K.mad = MAD.has(k); const C = CREW[k]; if (!C || !K.skills) continue; const has = K.skills.map(s => s.a);
+  /* last of all, so that the numbers of the others stay: pages tell each other a skill by its number */ K.skills = [...K.skills, { n: 'เรียกองครักษ์', a: ['roar', 'howl', 'summon', 'cast'].find(a => has.includes(a)) || has.find(Boolean), hp: K.boss ? [0.93, 0.45] : [0.93], ...summon(C[0], C[1], { au: K.au, w: 0.7, rec: 0.5 }) }]; }
 /** health of a kind at a level, and what it is worth */
 export const lifeOf = (k, lv) => k.k * (16 + 4 * lv);
 export const worth = (k, lv, by = toil) => k.boss ? by(lv) * 1.2 : k.mini ? by(lv) * 0.54 : by(lv) / 15 * k.w;

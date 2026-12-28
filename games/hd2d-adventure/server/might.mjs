@@ -54,7 +54,7 @@ export function power(t, lv, n = 0, gifts = {}, shareOf = share) {
 const act = q => Array.isArray(q) ? q : [q.name, q.act || q.move, q.cd, q.dmg];
 
 /** [at once, a second] against foes of this kind */
-export function limit(P, kind) { const K = KINDS[kind], { s } = P, f = Math.max(...P.with.map(a => against(a, kindOf(kind)))), g = f * (K?.boss || K?.mini ? 1 + s.giant : 1) * (UNHOLY.has(kind) ? 1 + s.holy + P.un : 1) * (1 + (s['v_' + kindOf(kind).race] || 0)); return [0, 1].map(i => P.own[i] * g + (P.ride[i] * g + P.aid[i] * f) * MORE[i]); }
+export function limit(P, kind) { const K = KINDS[kind], { s } = P, f = Math.max(...P.with.map(a => against(a, kindOf(kind)))) * (1 - (K?.def || 0)), g = f * (K?.boss || K?.mini ? 1 + s.giant : 1) * (UNHOLY.has(kind) ? 1 + s.holy + P.un : 1) * (1 + (s['v_' + kindOf(kind).race] || 0)); return [0, 1].map(i => P.own[i] * g + (P.ride[i] * g + P.aid[i] * f) * MORE[i]); }
 
 const LAST = 20000 /* ms: a shot, a wound or a tower of stone still has the strength of the moment it was made */, LOAN = 5000 /* what was only borrowed is given back sooner */;
 /** the strength of one traveller as time goes by: the best of the last twenty seconds counts */

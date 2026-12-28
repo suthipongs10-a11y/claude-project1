@@ -47,7 +47,7 @@
 //   { t: 'wy', p: [peers of my party, without me], b: how many made-up companions fight beside me 0...3 }     when it changes, and every 20 s. Counted only if the other says it, too
 //   { t: 'wq' }                                              everything again, please (`wl`); at most one in 2 s
 //  Unknown numbers are not answered. Nothing here is refused aloud; what is not possible simply does not change the life.
-import { KINDS, lifeOf, worth } from '../src/beasts.js';
+import { KINDS, CREW as GUARDS, lifeOf, worth } from '../src/beasts.js';
 import { WILD, wildOf, isLand } from '../src/places.js';
 import { REALMS } from '../src/realms.js';
 import { AWAY, placeOf } from '../src/minis.js';
@@ -88,6 +88,7 @@ const TICK = 100, CARE = 500 /* ms between two looks at who is where */, SEE = 7
   /** the moves of those who have no table of skills: number on the wire -> [seconds it keeps them busy, seconds until the same one may come again]; the golem roars when it is hurt so far */
   MOVES = { slime: { 39: [0.7, 0.7] }, shade: { 32: [1, 1.5], 33: [1.3, 1.7], 34: [0.4, 5], 35: [0, 5] }, golem: { 36: [1.9, 2.4], 37: [1.5, 2], 38: { hp: [0.68, 0.33], w: 1.5 } } },
   NIGH = 30 /* m from home: no further is a great one led by somebody who has not really fought it */, REAL = 0.02 /* of its life: that is really */, STILL = 5000 /* ms in which those who fight it cannot get at it */, SHUT = 60000 /* ms after their last blow in which they would still like to */, BARRED = 30000, AGAIN = 15000, WELL = 15 /* so many helpers of one master teach something */;
+for (const k in GUARDS) CALLS[k] = [...(CALLS[k] || []), ...GUARDS[k]]; /* and the guards every great one has */
 const isNum = v => typeof v === 'number' && v > -1e9 && v < 1e9, r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), clip = (v, m) => isNum(v) ? Math.max(-m, Math.min(m, v)) : 0, rows = (L, n) => Array.isArray(L) ? L.slice(0, n).filter(Array.isArray) : [], buf = o => frame(typeof o === 'string' ? o : JSON.stringify(o));
 /** a small purse that fills with the clock of the fights */
 const purse = (rate, cap, now) => ({ rate, cap, v: cap, t: now }), draw = (b, n, now) => { b.v = Math.min(b.cap, b.v + (now - b.t) / 1000 * b.rate); b.t = now; if (b.v < n) return false; b.v -= n; return true; };
@@ -221,7 +222,7 @@ export class Wild {
    *  is done only once each time it is hurt so far comes so often: one more than that, because the word may be here before the blow */
   turn(f, i, q, d, now) {
     const K = f.K, own = Object.hasOwn(MOVES, f.kind) ? MOVES[f.kind][i] : null, m = own || (i < 32 ? K.skills?.[i] : null); if (!m) return false; if (d?.length > 3 && !own && Math.hypot(d[0] - q.x, d[1] - q.z) > (m.hp ? 45 : (m.r?.[1] ?? 9) + 6)) return false;
-    const c = (f.casts ||= {})[i] ||= { n: 0, at: -1e9, b: m.hp ? null : purse((chains(K) ? 3.4 : 1.15) / (own ? own[1] : often(m)), chains(K) ? 4 : 2, now) }, busy = f.busy ||= purse(1, 6 /* the longest of all takes 4.2 */, now), cost = Array.isArray(own) ? own[0] : ((m.w || 0) + (m.run ? 0 : m.act || 0) + (own ? 0 : m.rec ?? 0.4)) / 1.45 /* as fast as anger makes it; a charge may end at the first wall */;
+    const c = (f.casts ||= {})[i] ||= { n: 0, at: -1e9, b: m.hp ? null : purse((chains(K) ? 3.4 : 1.15) / (own ? own[1] : often(m)), chains(K) ? 4 : 2, now) }, busy = f.busy ||= purse(1, 6 /* the longest of all takes 4.2 */, now), cost = Array.isArray(own) ? own[0] : ((m.w || 0) + (m.run ? 0 : m.act || 0) + (own ? 0 : m.rec ?? 0.4)) / 1.6 /* as fast as anger makes it; a charge may end at the first wall */;
     if (m.hp && c.n >= this.hurtBy(f, m.hp) + this.ahead(c.n, c.at, now)) return false; if (c.b && !draw({ ...c.b }, 1, now)) return false; if (!draw(busy, cost, now)) return false; if (c.b) draw(c.b, 1, now); c.n++; c.at = now; return true; }
   hurtBy(f, hp) { return hp.filter(k => f.hp < f.max * k).length; }
   /** one before its time, but not again and again by letting it heal in between */
