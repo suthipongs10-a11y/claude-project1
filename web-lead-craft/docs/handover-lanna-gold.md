@@ -3,6 +3,13 @@
 ผู้จัด: **Pua Cycling Club** (ACP club code 604007) · นายเกษแก้ว ช่างทอง · 41 หมู่ 3 อ.ปัว จ.น่าน 55120
 โทร 083-202-1036 · kaewpuabike@gmail.com
 
+## รอบ 13 — อีเมลใบสมัคร (28 ธ.ค. 2569)
+
+- ใบทดสอบ 21:09 ถึง kaewpuabike@gmail.com แล้ว แต่ผู้จัดหาไม่เจอจนใช้คำค้น `in:anywhere shopdashth` (ไม่ทราบว่าตกในสแปมหรือแท็บอื่น)
+- ใบทดสอบแรก (20:55) ไม่ถึง: กรอกด้วยสคริปต์ราว 2.5 วิ น่าจะโดนตัวกันบอทของ Worker (`elapsed < 2500`) ทดสอบด้วยสคริปต์ต้องหน่วงเวลา
+- เปลี่ยนใน SITES: `name` = "ปัว 1200", `label` = "🚴 ใบสมัครใหม่", ชื่อผู้ส่ง "PUA 1200 Registration" ที่อยู่ผู้ส่งคงเดิม เพื่อให้ตัวกรอง Gmail ใช้ได้ตลอด
+- **รอ:** เจ้าของวาง SITES ใหม่ + ผู้จัดตั้งตัวกรอง Gmail
+
 ## รอบ 12 — เวลารอแพ (27 ธ.ค. 2569)
 
 - CP14 เพิ่ม "เวลารอแพนับรวมในกรอบ 90/120 ชม." ตามคำตอบผู้จัด
@@ -132,7 +139,7 @@
    "https://pua1200.com": {   // และ https://www.pua1200.com อีกบล็อกถ้าเปิดทั้งสองแบบ
      "name": "Lanna East to Mekong 1200",
      "emailTo": ["kaewpuabike@gmail.com"],
-     "emailFrom": "Lanna 1200 Registration <register@shopdashth.com>",
+     "emailFrom": "PUA 1200 Registration <register@shopdashth.com>",
      "forms": { "register": { "label": "ใบสมัคร", "attach": ["image", "pdf"], "entries": true } }
    }
    ```
