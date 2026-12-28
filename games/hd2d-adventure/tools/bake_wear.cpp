@@ -26,6 +26,7 @@ namespace cl {
 #include "wear/rest.h"
 #include "wear/trial.h"
 #include "wear/novice.h"
+#include "wear/hair.h"
 #include "wear/face.h"
 #ifndef HAT_SET   // -DHAT_SET='"wear/costume.h"': only one file of them, to look at while they are being made
 #include "wear/fashion.h"
@@ -127,6 +128,7 @@ static vector<Sheet> sheets() { vector<Sheet> s; const char* sx[2] = {"_m", "_f"
   for (int j = 0; j < NJOB; j++) if (ART[j].body) for (int adv = 0; adv <= (j ? 2 : 0); adv++) for (int g = 0; g < 2; g++) { const std::string n = std::string(JOB[j]) + (adv ? adv > 1 ? "3" : "2" : ""); s.push_back({"body_" + n + sx[g], n, !!g, !!adv, all(j, true), nullptr, false, false}); s.back().god = adv > 1; if (adv == 1 && ART[j].hair) s.push_back({"hair_" + n + sx[g], "hair_" + n, !!g, true, all(j, false), ART[j].hair, false, false}); }
   auto both = [&](const std::string& n, const std::string& c, bool g, std::function<void(Rig&)> f, bool hairy) { s.push_back({n, c, g, false, heads(), f, hairy, false}); };   // one sheet for all classes
   for (int g = 0; g < 2; g++) { both(std::string("hair") + sx[g], "novice", !!g, g ? herHair : hisHair, false); both(std::string("flat") + sx[g], "novice", !!g, g ? herFlat : hisFlat, false); }
+  for (int i = 0; i < 7; i++) for (int g = 0; g < 2; g++) for (int f = 0; f < 2; f++) both((f ? "flat_" : "hair_") + std::to_string(i + 2) + sx[g], "novice", !!g, [=](Rig& r) { styles::draw(r, g, i, f); }, false); // the other styles: wear/hair.h
   for (auto& t : THINGS) { both(t.name, t.name, false, t.draw, t.name[0] == 'h'); s.back().turns = t.fashion; }
   for (int j = 0; j < NJOB; j++) { if (ART[j].hat) s.push_back({"hat_" + ART[j].hatName, "hat_" + ART[j].hatName, false, false, all(j, false), ART[j].hat, true, false}); if (ART[j].arm) for (int i = 0; i < (int)ART[j].arms.size(); i++) for (int adv = 0; adv <= (j ? 1 : 0); adv++) { if (j && !adv && i >= 4) continue; /* from the fifth on they are for the advanced class only */ const std::string n = "arm_" + ART[j].arms[i]; auto f = ART[j].arm; s.push_back({n + (adv ? "_2" : ""), n, false, !!adv, all(j, false), [=](Rig& r) { f(r, i); }, true, true}); } }
 #ifdef WITH_GODS

@@ -12,13 +12,14 @@ import { tidy } from './items.js';
 import { isJob, TOP, toil } from './jobs.js';
 import { plain } from './commons.js';
 import { clamp } from './util.js';
+import { hairOf } from './hair.js';
 
 export const FRIENDS = 60, SIZE = 5, NEAR = 45 /* m within which a party learns together */, SHARE = 0.5, BONUS = 0.1;
 const ID = /^[a-z0-9]{8,24}$/, WORD = /^[a-z0-9]{8}$/, LAND = /^[a-z]{2,12}$/, ASKS = 20, CALL = 90000, LOST = 15000, GONE = 180000, SLEPT = 600000 /* one whose page is open but does nothing: a hidden tab */, KEY = 'hd2d-party', now = () => Date.now(), num = (v, a, b) => typeof v === 'number' && Number.isFinite(v) ? clamp(v, a, b) : a, word = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => (b % 36).toString(36)).join('');
 /** what is kept of a friend */
-const card = w => ({ id: w.id, name: w.name, sex: w.sex, job: w.job, adv: !!w.adv, lv: w.lv, by: w.by || null, at: now() });
+const card = w => ({ id: w.id, name: w.name, sex: w.sex, ...hairOf(w.look || w), job: w.job, adv: !!w.adv, lv: w.lv, by: w.by || null, at: now() });
 /** a card as it may be kept, whoever wrote it */
-const clean = e => { const job = isJob(e.job) ? e.job : null; return { id: e.id, name: tidy(e.name), sex: e.sex === 'f' ? 'f' : 'm', job, adv: !!job && e.adv === true, lv: Math.floor(num(e.lv, 1, TOP)), by: typeof e.by === 'string' && e.by.length < 60 ? e.by : null, at: num(e.at, 0, 9e15) }; }, ok = (t, e) => !!e && typeof e === 'object' && typeof e.id === 'string' && ID.test(e.id) && e.id !== t.id;
+const clean = e => { const job = isJob(e.job) ? e.job : null; return { id: e.id, name: tidy(e.name), sex: e.sex === 'f' ? 'f' : 'm', ...hairOf(e), job, adv: !!job && e.adv === true, lv: Math.floor(num(e.lv, 1, TOP)), by: typeof e.by === 'string' && e.by.length < 60 ? e.by : null, at: num(e.at, 0, 9e15) }; }, ok = (t, e) => !!e && typeof e === 'object' && typeof e.id === 'string' && ID.test(e.id) && e.id !== t.id;
 /** what changes the friends of a traveller; acts of src/acts_people.js, so that they are kept by the game's own server too. False = nothing has changed */
 export const PAL = {
   /** a friend, or what is new about one. He was asked, that is settled now */ pal(t, q) { if (!ok(t, q)) return false; const c = clean(q), i = t.friends.findIndex(f => f.id === c.id); if (i < 0 && t.friends.length >= FRIENDS) return false; if (i < 0) t.friends.push(c); else Object.assign(t.friends[i], c); if (t.asked.some(f => f.id === c.id)) t.asked = t.asked.filter(f => f.id !== c.id); return true; },

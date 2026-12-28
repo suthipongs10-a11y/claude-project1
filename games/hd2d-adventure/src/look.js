@@ -8,10 +8,11 @@ import { flatly } from './wings.js';
 import { WAYS } from './ways.js';
 import { HANDS } from './pins.js';
 import { TAU } from './util.js';
+import { HUES, WAS, hairSheet } from './hair.js';
 
 const DIR = './assets/wear/', FULL = { wolf: 1, dragon: 1, stripes: 1, headset: 1, bunny: 1, floral: 1, tiara: 1, nimbus: 1, devil: 1, warcrown: 1, starcrown: 1, galecrown: 1, suncrown: 1, nightcrown: 1, forgecrown: 1, neko: 1, wyrmling: 1, chick: 1 };   // ears, horns and what is only laid on it leave the hair alone, everything else presses it flat
-/** the colour of the hair in the greater forms, darkest first; WAS = the hair everybody starts with, as it is on the flat sheets */
-const WAS = [0x4a2a26, 0x7a4632, 0xa96a3e, 0xd39a58, 0xf6cf8c], HAIR = {
+/** the colour of the hair in the greater forms, darkest first, for those who have not chosen their own (hair.js); WAS = the colours it has on the sheets */
+const HAIR = {
   knight: [0x76688a, 0xb0a4ac, 0xe0d6c4, 0xf8f0d6, 0xffffff], mage: [0x4a3a7c, 0x7e6cb4, 0xb4a4de, 0xdcd2f6, 0xffffff], archer: [0x3f7264, 0x86b488, 0xc6cc84, 0xf0e4a0, 0xfffad4], priest: [0x94704e, 0xc8a26c, 0xeed69c, 0xfff2c8, 0xfffff2], assassin: [0x565a85, 0x8a90b9, 0xb9c2de, 0xe2e8f5, 0xffffff], merchant: [0x6a1c1a, 0xa8381c, 0xe06428, 0xfa9a46, 0xffd894] };
 /** where the pictures of somebody in the saddle are: the same layers, sitting, with all their moves in one sheet */
 const RIDE = 'ride/';
@@ -20,7 +21,7 @@ const RIDE = 'ride/';
  *  its moves have its names */
 function layers(q, ride) {
   const j = q.job || 'novice', pre = ride ? 'ride:' : '', head = (n, dye, own) => n && { n, pre, dye, own: own || !!ride }, only = n => ({ n: (ride ? RIDE : '') + n, pre: '', own: true }), flat = q.hat && !FULL[q.hat], own = q.hat && ITEMS[q.hat].cls;
-  return [only(`body_${j}${q.adv ? q.god ? 3 : 2 : ''}_${q.sex}`), flat || !q.adv ? head(`${flat ? 'flat' : 'hair'}_${q.sex}`, q.adv ? j : null) : head(`hair_${j}2_${q.sex}`, null, true), head(q.mask && `mask_${q.mask}`), head(q.mouth && `mouth_${q.mouth}`), q.hat ? head(`hat_${q.hat}`, null, !!own) : null, q.arm ? head(`arm_${q.arm}${q.adv ? '_2' : ''}`, null, true) : null]; }
+  return [only(`body_${j}${q.adv ? q.god ? 3 : 2 : ''}_${q.sex}`), q.hair ? { ...head(hairSheet(q.sex, q.hair, flat)), hue: q.hue } : flat || !q.adv ? head(`${flat ? 'flat' : 'hair'}_${q.sex}`, q.adv ? j : null) : head(`hair_${j}2_${q.sex}`, null, true), head(q.mask && `mask_${q.mask}`), head(q.mouth && `mouth_${q.mouth}`), q.hat ? head(`hat_${q.hat}`, null, !!own) : null, q.arm ? head(`arm_${q.arm}${q.adv ? '_2' : ''}`, null, true) : null]; }
 /** the sheet of a pair of wings: they are no layer, but stand behind and before all the others (wings.js) */
 const span = q => q.wing ? 'wing_' + q.wing.slice(0, -4) : null;
 const sheets = {}, canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -61,13 +62,19 @@ export const loaded = q => there(q) && (files(q).forEach(n => lent.delete(n)), t
 
 /** the line round a shape, as the baker mixes it from the darkest shade: in the shadow, and on the lit side */
 const line = (c, f) => (c >> 16) * f + 10 << 16 | (c >> 8 & 255) * f + 6 << 8 | (c & 255) * f + 16;
+/** which colour becomes which: from the hair on the sheets to another one, with the line around it */
+const turns = to => { const m = new Map(WAS.map((v, i) => [v, to[i]])); for (const f of [0.5, 0.8]) m.set(line(WAS[0], f), line(to[0], f)); return m; }, TURN = HUES.map(([, to]) => turns(to)), recolour = (p, m) => { for (let i = 0; i < p.length; i += 4) { const v = m.get(p[i] << 16 | p[i + 1] << 8 | p[i + 2]); if (v !== undefined) { p[i] = v >> 16; p[i + 1] = v >> 8 & 255; p[i + 2] = v & 255; } } };
+/** the hair in a small picture, d = its ImageData, in one of the colours of hair.js */
+export const dye = (d, hue) => { if (hue > 1) recolour(d.data, TURN[hue - 1]); return d; };
+/** a whole sheet in the colour somebody has chosen. There are so many of them that only the last few are kept */
+const TINTS = new Map(), tint = (n, hue) => { const S = sheets[n]; if (!(hue > 1)) return S.i; const key = n + hue; let c = TINTS.get(key); if (c?.of !== S.i) { c = canvas(S.i.width, S.i.height); c.of = S.i; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(S.i, 0, 0); const d = g.getImageData(0, 0, c.width, c.height); recolour(d.data, TURN[hue - 1]); g.putImageData(d, 0, 0); } TINTS.delete(key); TINTS.set(key, c); if (TINTS.size > 6) TINTS.delete(TINTS.keys().next().value); return c; };
 /** the same sheet with its hair dyed */
-const dyed = (n, j) => { const S = sheets[n], to = HAIR[j]; if (!to) return S.i; if (S[j]) return S[j]; const c = S[j] = canvas(S.i.width, S.i.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(S.i, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), p = d.data, m = new Map(WAS.map((v, i) => [v, to[i]])); for (const f of [0.5, 0.8]) m.set(line(WAS[0], f), line(to[0], f)); for (let i = 0; i < p.length; i += 4) { const v = m.get(p[i] << 16 | p[i + 1] << 8 | p[i + 2]); if (v !== undefined) { p[i] = v >> 16; p[i + 1] = v >> 8 & 255; p[i + 2] = v & 255; } } g.putImageData(d, 0, 0); return c; };
+const dyed = (n, j) => { const S = sheets[n], to = HAIR[j]; if (!to) return S.i; if (S[j]) return S[j]; const c = S[j] = canvas(S.i.width, S.i.height), g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(S.i, 0, 0); const d = g.getImageData(0, 0, c.width, c.height), p = d.data; recolour(p, turns(to)); g.putImageData(d, 0, 0); return c; };
 /** where a layer keeps every frame of a body. A shared sheet knows a move by the name the body gives it (as); closed eyes change only
  *  the face (skip = how far into that move) */
 const maps = new Map(), mapOf = (bn, l) => { const key = bn + '|' + l.n; let q = maps.get(key); if (!q) { const A = sheets[bn].m.anims, B = sheets[l.n].m.anims, N = sheets[bn].m.cut.length / 48; q = new Uint32Array(N); for (const k in A) { const a = A[k], w = l.pre + (l.own ? k : a.as || k), t = B[w] || B.idle, skip = l.own && B[w] ? 0 : a.skip || 0; for (let f = 0; f < a.frames; f++) q[a.start + f] = t.start + Math.min(t.frames - 1, f + skip); } maps.set(key, q); } return q; };
-/** a layer ready to be drawn: its sheet, and where in it each frame of the body is */
-const layer = (bn, l) => ({ c: sheets[l.n].m.cut, i: dyed(l.n, l.dye), f: l.n === bn ? null : mapOf(bn, l), back: sheets[l.n].m.back, gem: sheets[l.n].m.gem });
+/** a layer ready to be drawn: its sheet, and where in it each frame of the body is. one = only a single picture is wanted: its hair gets its colour there (lay) */
+const layer = (bn, l, one) => ({ c: sheets[l.n].m.cut, i: l.hue && !one ? tint(l.n, l.hue) : dyed(l.n, l.dye), turn: one && l.hue > 1 ? TURN[l.hue - 1] : null, f: l.n === bn ? null : mapOf(bn, l), back: sheets[l.n].m.back, gem: sheets[l.n].m.gem });
 /** the shield on the left arm: two layers, what is seen of it before the body and what behind. Every shield is there in five tilts and eight directions, and
  *  where the arm is in each picture comes from pins.js */
 function guard(bn, id) {
@@ -98,12 +105,12 @@ function blade(A, H, n, meta) {
 export const picture = c => { const t = new THREE.CanvasTexture(c); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.magFilter = t.minFilter = THREE.LinearFilter; t.generateMipmaps = false; t.anisotropy = 4; return t; };
 
 // ---- small flat pictures of the same person: title screen, bag, and the round button in the corner
-const PAD = 8, buf = canvas(96, 96), bx = buf.getContext('2d', { willReadFrequently: true }), sil = canvas(96, 96), sx = sil.getContext('2d');
-function lay(g, l, i, x = PAD, y = PAD) { const [p, c, k] = cell(l, i); if (c[k + 2] && c[k + 3]) g.drawImage(p, c[k], c[k + 1], c[k + 2], c[k + 3], x + c[k + 4], y + c[k + 5], c[k + 2], c[k + 3]); }
+const PAD = 8, buf = canvas(96, 96), bx = buf.getContext('2d', { willReadFrequently: true }), sil = canvas(96, 96), sx = sil.getContext('2d'), pot = canvas(96, 96), px = pot.getContext('2d', { willReadFrequently: true });
+function lay(g, l, i, x = PAD, y = PAD) { const [p, c, k] = cell(l, i); if (l.turn) { const w = c[k + 2], h = c[k + 3]; if (!w || !h) return; px.clearRect(0, 0, 96, 96); px.drawImage(p, c[k], c[k + 1], w, h, 0, 0, w, h); const d = px.getImageData(0, 0, w, h); recolour(d.data, l.turn); px.putImageData(d, 0, 0); g.drawImage(pot, 0, 0, w, h, x + c[k + 4], y + c[k + 5], w, h); return; } if (c[k + 2] && c[k + 3]) g.drawImage(p, c[k], c[k + 1], c[k + 2], c[k + 3], x + c[k + 4], y + c[k + 5], c[k + 2], c[k + 3]); }
 function edge(l, i, css, r, a) { sx.globalCompositeOperation = 'source-over'; sx.clearRect(0, 0, 96, 96); lay(sx, l, i); sx.globalCompositeOperation = 'source-in'; sx.fillStyle = css; sx.fillRect(0, 0, 96, 96); bx.globalAlpha = a; for (const [x, y] of [[r, 0], [-r, 0], [0, r], [0, -r]]) bx.drawImage(sil, x, y); bx.globalAlpha = 1; }
 /** draws a look on g: anim and frame f of it, direction d (0 = towards us), k screen pixels to a pixel, feet at x, y. false = not loaded yet */
 export function paint(g, q, anim, f, d, k, x, y) {
-  if (!there(q)) return false; const N = layers(q), bn = N[0].n, a = sheets[bn].m.anims[anim] || sheets[bn].m.anims.idle, i = (a.start + f % a.frames) * 8 + d, [B, ...H] = N.map(l => l && layer(bn, l)), A = H.pop(); bx.globalCompositeOperation = 'source-over'; bx.clearRect(0, 0, 96, 96); const G = q.shield ? guard(bn, q.shield) : null; if (G) lay(bx, G.back, i); lay(bx, B, i);
+  if (!there(q)) return false; const N = layers(q), bn = N[0].n, a = sheets[bn].m.anims[anim] || sheets[bn].m.anims.idle, i = (a.start + f % a.frames) * 8 + d, [B, ...H] = N.map(l => l && layer(bn, l, true)), A = H.pop(); bx.globalCompositeOperation = 'source-over'; bx.clearRect(0, 0, 96, 96); const G = q.shield ? guard(bn, q.shield) : null; if (G) lay(bx, G.back, i); lay(bx, B, i);
   const arm = () => { const I = ITEMS[q.arm], p = q.plus || 0; if (p >= 7) edge(A, i, I.css, 2, 0.28); if (p >= 4 || I.glow) edge(A, i, I.css, 1, p >= 7 ? 0.95 : 0.6); lay(bx, A, i); }, under = A && behind(A, i);
   if (under) arm(); for (const l of H) if (l) lay(bx, l, i); if (G) lay(bx, G.front, i); if (A && !under) arm(); if (q.arm || q.adv || q.job) ink(q);
   const X = Math.round(x - (40 + PAD) * k), Y = Math.round(y - (68 + PAD) * k), S = sheets[span(q)], hang = [q.cape && [cloak(q.cape), sheets.capes.i], S && [S.m, pair(q)]].filter(Boolean).map(([m, pic]) => [m, pic, flatly(m, sheets[bn].m, anim, f, d)]), wing = ([m, pic, W], b) => { const C = m.cut, j = W[b], p = j * 6; if (C[p + 2] > 1 || C[p + 3] > 1) g.drawImage(pic, C[p], C[p + 1], C[p + 2], C[p + 3], X + (40 + PAD + W[2] + C[p + 4]) * k, Y + (68 + PAD - W[3] + C[p + 5]) * k, C[p + 2] * k, C[p + 3] * k); };

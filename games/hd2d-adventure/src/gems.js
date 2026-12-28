@@ -48,6 +48,8 @@ export function keepGems(t, q) { if (!isObj(q)) return; const all = lists(q.all)
 /** whoever begins anew in the same account does not get the ones the traveller before him has just taken, and what was given for a complete land is not given again:
     else one could harvest, trade and begin anew all day. The points and the name are earned as ever. G = the book of the one before */
 export function afresh(t, G) { if (!isObj(G)) return; const paid = GEM_LANDS.filter(id => G.done?.includes(id) || G.paid?.includes(id)); t.gem = { n: 0, got: lately(G.got), all: {}, done: [], ...(paid.length && { paid }) }; }
+/** another traveller of the same account takes his place: what has been taken lately is taken for him too, and a land pays for its last crystal only one of them */
+export function share(t, G) { if (!isObj(G)) return; if (!t.gem) return afresh(t, G); const paid = GEM_LANDS.filter(id => G.done?.includes(id) || G.paid?.includes(id) || t.gem.paid?.includes(id)), a = lately(t.gem.got), b = lately(G.got); t.gem.got = lately(Object.fromEntries(GEM_LANDS.map(id => [id, [...new Set([...(a[id] || []), ...(b[id] || [])])].sort((x, y) => x - y)]))); if (paid.length) t.gem.paid = paid; }
 /** the very first time a book is begun. The one who keeps the books says when: the server, or the page where there is none */
 export function dawn(t, found) { if (t.gem) return false; t.gem = begin(found); return true; }
 /** he picks up the one at place i of a land. slack: so many ms it may have gone or be about to come (the word of a page is a moment old). null = there is none, or not for him any more;

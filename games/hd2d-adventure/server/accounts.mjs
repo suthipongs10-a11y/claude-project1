@@ -4,12 +4,13 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { house, local } from './limits.mjs';
+import { briefs } from '../src/cast.js';
 
 const DAY = 864e5, LIFE = 60 * DAY, KEYS = 12 /* computers logged in at once */, SAVE = 262144, HOUR = 36e5;
 const COST = { N: 32768, r: 8, p: 1 };
 /** how old (ms) a kept version must be against the next younger one: the five reach from a moment ago to a week back */
 const AGES = [0, 10 * 60e3, HOUR, DAY, 7 * DAY];
-const sha = s => crypto.createHash('sha256').update(s).digest('hex'), isObj = v => typeof v === 'object' && v !== null && !Array.isArray(v);
+const sha = s => crypto.createHash('sha256').update(s).digest('hex'), isObj = v => typeof v === 'object' && v !== null && !Array.isArray(v), copy = v => JSON.parse(JSON.stringify(v));
 
 export class No extends Error { constructor(status, code, why, more) { super(code); Object.assign(this, { status, code, why, more }); } }
 
@@ -83,13 +84,13 @@ export class Accounts {
   /** a new password; every other computer has to log in again */
   async pass(w, b, ip) { if (w.q.guest) throw new No(403, 'guest', 'ยังไม่มีบัญชี สมัครบัญชีก่อนแล้วจึงตั้งรหัสผ่านได้'); const pass = secret(b.pass); if (!pass) throw new No(400, 'pass', 'รหัสผ่านใหม่ต้องยาว 6 ถึง 100 ตัว'); if (key(w.q.name) === key(pass)) throw new No(400, 'pass', 'รหัสผ่านต้องไม่เหมือนชื่อ'); const ok = this.guess(w.id, ip, w.q); if (!await this.fits(w.q, secret(b.old) || '')) throw new No(403, 'wrong', 'รหัสผ่านเดิมไม่ถูกต้อง'); ok(); const pw = await this.seal(pass); return this.lock(w.id, async () => { const q = await this.read(w.id), e = q && this.find(q, w.t); if (!e) throw new No(401, 'token', 'ต้องเข้าสู่ระบบใหม่'); q.pw = pw; q.keys = [e]; await this.write(w.id, q); this.o.log(`new password ${q.name}`); return {}; }); }
   /** sid, n: which page wrote it and its how manieth: a page that was closed before it heard the answer finds its own work again by that */
-  load(w) { const { q } = w; return { rev: q.rev, saves: q.saves, name: q.name, at: q.at, sid: q.sid || null, n: q.n || 0 }; }
+  load(w) { const { q } = w; const { cast, ...saves } = q.saves || {}; return { rev: q.rev, saves, seats: briefs(copy(q.saves || {})) /* the travellers of the account, for the first page */, name: q.name, at: q.at, sid: q.sid || null, n: q.n || 0 }; }
   /** b: { rev: the version this one was made from, saves, sid, n: optional, which page wrote it and its how manieth. A page whose answer got lost asks again: that is no quarrel } */
   async store(w, b) {
     /* a page from before the server kept the travellers: 'stored' would be a lie, and he would play on for hours for nothing. It shows him this text */ if (b.saves?.me) throw new No(400, 'old', 'หน้าเกมนี้เป็นรุ่นเก่า โหลดหน้านี้ใหม่ก่อนเล่นต่อ');
     const saves = sane(b.saves), rev = b.rev; if (!saves || !Number.isSafeInteger(rev) || rev < 0) throw new No(400, 'save', 'ข้อมูลเกมที่ส่งมาไม่ถูกต้อง'); const sid = typeof b.sid === 'string' && /^[\w-]{8,32}$/.test(b.sid) ? b.sid : null, n = Number.isSafeInteger(b.n) ? b.n : 0;
     return this.lock(w.id, async () => { const q = await this.read(w.id); if (!q || !this.find(q, w.t)) throw new No(401, 'token', 'ต้องเข้าสู่ระบบใหม่');
-      const mine = sid && q.sid === sid; if (mine && n && n <= q.n) return { rev: q.rev }; /* the traveller itself is the server's own business (hero.mjs): only the one that tries out the classes comes from the page */ saves.me = q.saves?.me || null; if (JSON.stringify(q.saves) !== JSON.stringify(saves)) { q.saves = saves; q.rev = Math.max(q.rev, rev) + 1; } q.at = q.seen = Date.now(); q.sid = sid; q.n = n; await this.write(w.id, q); return { rev: q.rev }; }); }
+      const mine = sid && q.sid === sid; if (mine && n && n <= q.n) return { rev: q.rev }; /* the traveller itself is the server's own business (hero.mjs): only the one that tries out the classes comes from the page */ saves.me = q.saves?.me || null; delete saves.cast; if (q.saves?.cast) saves.cast = q.saves.cast; if (JSON.stringify(q.saves) !== JSON.stringify(saves)) { q.saves = saves; q.rev = Math.max(q.rev, rev) + 1; } q.at = q.seen = Date.now(); q.sid = sid; q.n = n; await this.write(w.id, q); return { rev: q.rev }; }); }
   /** the version that is replaced goes into the first drawer; what lay there moves on if the next drawer's is old enough to make room. Each has a number of its own, by which the owner finds it again
    *  (admin.mjs): q.rev is what the pages compare, and that stands still while the server writes */
   keep(q) { const O = Array.isArray(q.old) ? q.old : [], L = []; q.kept = Math.max(q.kept || 0, ...O.map(o => +o?.rev || 0)) + 1; let x = { rev: q.kept, at: q.at, saves: q.saves }; for (let i = 0; i < AGES.length; i++) { const y = O[i]; if (!x) { if (y) L.push(y); continue; } if (!y) { L.push(x); x = null; } else if (x.at - y.at >= AGES[i]) { L.push(x); x = y; } else { L.push(y); x = null; } } q.old = L; }

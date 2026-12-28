@@ -1,6 +1,6 @@
 // The way in, when the game comes from its own server: a name and a password, so that a traveller is found again on every machine. Nobody
 // has to: without an account one plays as a guest, whom the server knows by this browser alone.
-import { served, account, join, login, logout, pass, pull, push, Online } from './online.js';
+import { served, account, join, login, logout, pass, pull, push, dismissed, Online } from './online.js';
 import { $, el, css, button, Win } from './ui.js';
 
 const LOOK = `#door{position:absolute;right:16px;top:14px;display:flex;align-items:center;gap:10px;max-width:max(330px,calc(100% - 440px));padding:6px 7px 6px 15px;border:1px solid var(--line);border-radius:25px;background:rgba(12,20,16,.66);font-size:15.5px;line-height:1.35}#door span{min-width:0;overflow-wrap:anywhere}#door b{font-weight:600;color:#ffe2a0}#door button{flex:none;min-height:38px;padding:0 15px;border:1px solid var(--line);border-radius:19px;background:rgba(251,243,223,.1);font-weight:500;white-space:nowrap}#door button.main{border-color:transparent;background:var(--gold);color:#1c241f}
@@ -15,13 +15,15 @@ export class Door {
     this.win = new Win('enter', 'บัญชีผู้เล่น', { tabs: [['in', 'เข้าสู่ระบบ'], ['new', 'สมัครบัญชีใหม่']], fill: w => this.form(w) }); this.secret = new Win('secret', 'เปลี่ยนรหัสผ่าน', { fill: w => this.change(w) });
     account.on(k => { if (k === 'moved') { /* another window logs in or out */ this.other = true; if (o.playing()) o.halt('อีกหน้าต่างหนึ่งเปลี่ยนบัญชีของเครื่องนี้แล้ว'); return; } if (this.other && (k === 'in' || k === 'out')) { this.other = false; if (this.live) this.fetch(true); return this.show(); } if (k === 'out' && !this.going && o.playing()) o.hint('ออกจากบัญชีแล้ว เข้าสู่ระบบใหม่ได้ที่หน้าแรก', 9); this.show(); }); this.show(); }
   /** the traveller is always the server's. The one that tries out the classes lives in this browser too: the one that was played last counts */
-  mix(local, r) { const a = local.lab, b = r.saves.lab; return { me: r.saves.me || null, lab: b && stamp(b) > stamp(a) ? b : a || null }; }
+  mix(local, r) { const a = local.lab, b = r.saves.lab; return { me: r.saves.me || null, seats: r.seats, lab: b && stamp(b) > stamp(a) ? b : a || null }; }
   /** before the world is there. It does not wait for ever */
-  async first(local) { if (!served) return local; const none = { me: null, lab: local.lab || null }; if (!account.known) return none; const r = await Promise.race([pull(), new Promise(f => setTimeout(() => f(null), 9000))]); if (r?.ok) return this.mix(local, r); this.blind = true; return none; }
+  async first(local) { if (!served) return local; const none = { me: null, seats: null, lab: local.lab || null }; if (!account.known) return none; const r = await Promise.race([pull(), new Promise(f => setTimeout(() => f(null), 9000))]); if (r?.ok) return this.mix(local, r); this.blind = true; return none; }
   /** the game can be played now */
   ready() { if (!served) return; this.live = true; if (this.blind) this.fetch(); }
   /** asks the server for the traveller once more. false = there is no line. other = it is somebody else's turn: who was here before is not his */
-  async fetch(other) { const r = account.known ? await pull() : { ok: true, saves: { me: null, lab: null } }; if (!r.ok) { if (other && !this.o.playing()) this.o.adopt({ me: null, lab: this.o.saves().lab }); this.o.hint(r.why, 7); return false; } this.blind = false; if (!this.o.playing()) this.o.adopt(this.mix(this.o.saves(), r)); return true; }
+  async fetch(other) { const r = account.known ? await pull() : { ok: true, saves: { me: null, lab: null }, seats: null }; if (!r.ok) { if (other && !this.o.playing()) this.o.adopt({ me: null, seats: null, lab: this.o.saves().lab }); this.o.hint(r.why, 7); return false; } this.blind = false; if (!this.o.playing()) this.o.adopt(this.mix(this.o.saves(), r)); return true; }
+  /** one of the four is let go. Resolves with why it did not work, or null */
+  async drop(slot, who) { const r = await dismissed(slot, who); if (!r.ok) { if (r.code === 'gone') await this.fetch(); return r.why || 'ลบไม่สำเร็จ ลองใหม่อีกครั้ง'; } await this.o.adopt(this.mix(this.o.saves(), r)); return null; }
   /** called whenever the game writes its save down */
   save() { if (served && account.name && this.o.saves().lab) push({ me: null, lab: this.o.saves().lab }); }
 
@@ -36,5 +38,5 @@ export class Door {
     const f = el('form'), bad = el('p', 'bad'), who = el('input'), see = el('label', 'see'), c = el('input'), go = el('button', 'main', 'เปลี่ยนรหัสผ่าน'), field = (word, k) => { const l = el('label', '', word), i = el('input'); i.type = 'password'; i.name = k; i.autocomplete = k; i.maxLength = 100; i.required = true; l.append(i); f.append(l); return i; }; who.type = 'text'; who.name = who.autocomplete = 'username'; who.value = account.name || ''; who.hidden = true; f.append(who); /* so that the browser's own list of passwords knows whose it is */
     const a = field('รหัสผ่านเดิม', 'current-password'), b = field('รหัสผ่านใหม่ 6 ตัวขึ้นไป', 'new-password'); c.type = 'checkbox'; c.onchange = () => a.type = b.type = c.checked ? 'text' : 'password'; see.append(c, 'แสดงรหัสผ่าน'); bad.setAttribute('role', 'alert'); f.append(see, bad, el('p', '', 'เครื่องอื่นที่เคยเข้าบัญชีนี้ไว้จะต้องเข้าใหม่ด้วยรหัสใหม่'), go); w.body.append(f);
     f.onsubmit = async e => { e.preventDefault(); if (go.disabled) return; go.disabled = true; bad.textContent = ''; const r = await pass(a.value, b.value); go.disabled = false; if (!r.ok) { bad.textContent = r.why || 'เปลี่ยนไม่สำเร็จ ลองใหม่อีกครั้ง'; if (!account.name) w.close(); return; } w.close(); this.o.hint('เปลี่ยนรหัสผ่านแล้ว จดไว้ให้ดีนะ', 6); }; }
-  async out() { if (this.going) return; this.going = true; this.show(); this.save(); await logout(); this.going = false; this.o.adopt({ me: null, lab: null }); this.show(); if (account.known) await this.fetch(true); /* whoever played here without an account is there again */ }
+  async out() { if (this.going) return; this.going = true; this.show(); this.save(); await logout(); this.going = false; this.o.adopt({ me: null, seats: null, lab: null }); this.show(); if (account.known) await this.fetch(true); /* whoever played here without an account is there again */ }
 }

@@ -7,6 +7,7 @@ import { el, css, button, Win, $ } from './ui.js';
 import { Social, SIZE, SHARE, BONUS } from './social.js';
 import { look as lookOf } from './items.js';
 import { paint, ready } from './look.js';
+import { hairOf } from './hair.js';
 import { title, isJob, isGod, toil } from './jobs.js';
 import { LANDS } from './lands.js';
 import { KINDS } from './beasts.js';
@@ -113,7 +114,7 @@ export class People {
   // ---- the bars at the edge
   face(q, cls = 'pl-face', S = 120) {
     const c = el('canvas', cls), g = c.getContext('2d'), k = S / 40; c.width = c.height = S; c.setAttribute('aria-hidden', 'true'); const s = stageOf(q.lv); if (s) c.style.setProperty('--rim', cssOf(s)); if (q.bot) { const n = q.cls.sheet, put = () => { const M = this.h.meta[n], t = this.h.tex[n]?.image; if (!M || !t) return; const [x, y, w, H, ox, oy] = M.cut.slice(M.anims.idle.start * 48, M.anims.idle.start * 48 + 6); g.imageSmoothingEnabled = false; g.drawImage(t, x, y, w, H, S / 2 - M.fw / 2 * k + ox * k, S * 1.4 - M.base * k + oy * k, w * k, H * k); }; if (n) this.h.need(n).then(put).catch(() => { }); return c; }
-    const l = q.look ? { ...q.look, arm: null } : { sex: q.sex, job: q.job, adv: q.adv, god: isGod(q), hat: null, mask: null, mouth: null, arm: null, plus: 0 }, draw = () => paint(g, l, 'idle', 0, 0, k, S / 2, S * (l.hat ? 1.45 : 1.38)); if (!draw()) ready(l).then(draw).catch(() => { }); return c; }
+    const l = q.look ? { ...q.look, arm: null } : { sex: q.sex, ...hairOf(q), job: q.job, adv: q.adv, god: isGod(q), hat: null, mask: null, mouth: null, arm: null, plus: 0 }, draw = () => paint(g, l, 'idle', 0, 0, k, S / 2, S * (l.hat ? 1.45 : 1.38)); if (!draw()) ready(l).then(draw).catch(() => { }); return c; }
   frames() {
     const S = this.soc, L = [...S.men.map(m => ({ id: m.id, m, name: m.name, lv: m.lv, job: m.job, adv: m.adv, sex: m.sex, look: m.look, h: m.h, off: !!m.off, note: m.off ? 'หลุดการเชื่อมต่อ' : m.land !== this.h.land.id ? landName(m.land) : '' })), ...this.bots.filter(q => q.here).map(q => ({ ...q, m: q, note: '' }))], sig = L.map(q => q.id + q.name + q.lv + (q.cls?.id || '') + JSON.stringify(q.look || 0)).join('|'); this.pty.classList.toggle('on', L.length > 0); this.pty.classList.toggle('solo', !S.men.length);
     if (sig !== this.sig) { this.sig = sig; this.pty.replaceChildren(...L.map(q => { const b = button('', () => this.open('party')), s = el('span', '', q.name.replace(' (จำลอง)', '')), n = el('small'), bar = el('div', 'pl-bar'); s.append(n); bar.append(el('i')); b.append(this.face(q, '', 60), s, bar); b.setAttribute('aria-label', `${q.name} เลเวล ${q.lv}`); return b; })); }

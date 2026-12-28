@@ -3,6 +3,7 @@
 import { ITEMS } from './items.js';
 import { JOBS, JOB, FIRST, SECOND, NEED, GIFT, ACTIVE, steps, ready, title } from './jobs.js';
 import { paint, ready as looks } from './look.js';
+import { hairOf } from './hair.js';
 import { attrSpent } from './attr.js';
 
 const $ = id => document.getElementById(id), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -15,7 +16,7 @@ export class Guild {
   get open() { return this.d.open; }
   toggle() { if (this.d.open) return this.d.close(); const T = this.o.T(); this.adv = !!T.job && (T.adv || ready(T, this.o.F.level)); if (T.job) this.pick = T.job; this.t = 0; this.d.showModal(); this.fill(); }
   /** you, as one of them */
-  look(j) { const T = this.o.T(), J = JOBS[j]; return { sex: T.sex, job: j, adv: this.adv, god: this.adv && T.job === j && T.god, hat: this.adv ? null : J.hat, mask: null, mouth: null, arm: J.arms[this.adv ? 4 : 0], plus: 0 }; }
+  look(j) { const T = this.o.T(), J = JOBS[j]; return { sex: T.sex, ...hairOf(T), job: j, adv: this.adv, god: this.adv && T.job === j && T.god, hat: this.adv ? null : J.hat, mask: null, mouth: null, arm: J.arms[this.adv ? 4 : 0], plus: 0 }; }
   fill() {
     const o = this.o, T = o.T(), lv = o.F.level, j = this.pick, J = JOBS[j], mine = T.job === j, free = o.free(), near = free || o.near(); $('jTitle').textContent = T.job && !free ? title(T) : 'เลือกอาชีพ'; $('jAdv').setAttribute('aria-pressed', this.adv); $('jAdv').textContent = this.adv ? `ดูตอนเลเวล ${FIRST}` : `ดูขั้นสูง เลเวล ${SECOND}`;
     for (const b of $('jCards').children) { const k = b.dataset.j; b.setAttribute('aria-pressed', k === j); b.lastChild.textContent = this.adv ? JOBS[k].up : JOBS[k].name; b.classList.toggle('now', T.job === k && !T.adv === !this.adv); }

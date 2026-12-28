@@ -10,6 +10,7 @@ import { WAYS, ARMORY, SUITS, SECOND, suits, armOf } from './ways.js';
 import { ITEMS, IDS, SLOTS, SLOT, base, grade, plus, split, join, item, gives, valid, graded, give, take, all, has, owns, mine, whose, ownArm, adds, fits, wornAt, wings, don, wayArm, wayFor, serves, godsOf, RELICS, legendOf, price, SEEN, FULL, RICH, maker, madeEl, bonus } from './wares.js';
 import { BEASTS, dropsOf, rollGrade, shares, LOWEST } from './bestiary.js';
 import { RARE } from './orders.js';
+import { hairOf } from './hair.js';
 import { DISHES, dishWords, mealGives } from './food.js';
 import { PETS, PET, TRAIT, YARD, STARS, CLOSE, BONDS, petGives, prune, powerOf } from './pets.js';
 import { keepEggs, dexGives, LAMP, LAMPS } from './eggs.js';
@@ -72,7 +73,7 @@ export const beaten = (t, kind) => { if (BEASTS[kind]) t.book[kind] = Math.min(9
 export const NAME = 14, VERSION = 10 /* 4 = levels to 120, friends. 5 = wings, the fashion house. 6 = companions are looked after and learn what makes them special. 7 = mini-bosses in the book and in the orders. 8 = the ways of the greater forms, their weapons, six buttons. 9 = soul crystals and ores. 10 = armour, shields, cloaks, shoes, trinkets, a store, a guild. The server takes no save of an older page over that of a newer one */;
 /** a name fit to be shown: no control characters, no runs of spaces, never empty */
 export const tidy = (s, or = 'นักเดินทาง') => [...String(s ?? '').slice(0, 400).normalize('NFC').replace(/[\p{Cc}\p{Cf}\p{Co}\p{Cn}\p{Cs}\p{DI}\u2800<>]/gu, '').replace(/(\p{M}{3})\p{M}+/gu, '$1').replace(/\s+/g, ' ').trim()].slice(0, NAME).join('').trim() || or;
-export const fresh = (name, sex) => ({ v: VERSION, id: null, name: tidy(name), sex: sex === 'f' ? 'f' : 'm', job: null, adv: false, sk: {}, keys: usualKeys(), st: plain(), gold: 0, bag: {}, hat: null, mask: null, mouth: null, arm: null, armor: null, shield: null, cape: null, shoes: null, ring: null, ring2: null, coat: null, tonic: {}, store: {}, guild: null, fair: null, pity: {}, quest: [0, 0], show: null, cook: 0, meal: null, pets: [], pet: -1, spared: 0, self: 1, miss: {}, nest: [], hatched: 0, dex: {}, eggs: 0, ride: 0, mount: -1, tales: {}, track: null, stall: null, book: {}, friends: [], asked: [] });
+export const fresh = (name, sex, hair, hue) => ({ v: VERSION, id: null, name: tidy(name), sex: sex === 'f' ? 'f' : 'm', ...hairOf({ hair, hue }), job: null, adv: false, sk: {}, keys: usualKeys(), st: plain(), gold: 0, bag: {}, hat: null, mask: null, mouth: null, arm: null, armor: null, shield: null, cape: null, shoes: null, ring: null, ring2: null, coat: null, tonic: {}, store: {}, guild: null, fair: null, pity: {}, quest: [0, 0], show: null, cook: 0, meal: null, pets: [], pet: -1, spared: 0, self: 1, miss: {}, nest: [], hatched: 0, dex: {}, eggs: 0, ride: 0, mount: -1, tales: {}, track: null, stall: null, book: {}, friends: [], asked: [] });
 /** puts on the best armour, shield and so on that this level may wear out of the bag */
 export function dressUp(t, lv) { for (const s of SLOTS.slice(4)) { const k = Object.keys(t.bag).filter(q => fits(q, s) && !why(t, q, lv) && !(s === 'ring2' && base(q) === base(t.ring))).sort((a, b) => item(a).lv - item(b).lv || price(a) - price(b)).pop(); if (k) t[s] = k; } }
 /** one who has everything already, only for trying out what comes later: level 10 before choosing a class, level 50, or 100 and 120 with
@@ -87,7 +88,7 @@ function older(q) { const v1 = !(q.v >= 2), was = id => v1 && id === 'wrap' ? 'w
 /** a traveller out of a save that may be old, cut short or edited; null if there is none in it. lv = its level.
  *  off = what it wore and may not wear any more */
 export function revive(q, lv = 1) {
-  if (!q || typeof q !== 'object' || !q.sex) return null; if (!(q.v >= 3)) q = older(q); const t = fresh(q.name, q.sex), T0 = q.v1;
+  if (!q || typeof q !== 'object' || !q.sex) return null; if (!(q.v >= 3)) q = older(q); const t = fresh(q.name, q.sex, q.hair, q.hue), T0 = q.v1;
   if (isJob(q.job) && lv >= FIRST) { t.job = q.job; t.adv = q.adv === true && lv >= 50; if (q.god === true && t.adv && lv >= TOP) t.god = true; } t.id = typeof q.id === 'string' && /^[a-z0-9]{8,24}$/.test(q.id) ? q.id : null;
   if (q.woke > 0 && q.woke <= Date.now()) t.woke = Math.floor(q.woke); /* when somebody called himself back to life */ t.gold = whole(q.gold, 0, RICH); const bag = obj(q.bag); for (const key of Object.keys(bag).slice(0, 2000)) if (valid(key)) { const n = whole(bag[key], 0, FULL); if (n) t.bag[key] = n; }
   for (const id of IDS) { const p = whole(q.pity?.[id], 0, 999); if (p) t.pity[id] = p; }
@@ -150,7 +151,7 @@ export function sheet(t, lv, all = false) { const s = stats(t); return Object.en
 /** what changes when a key is put on instead of what is worn there now (null = that place is empty): [{ name, from, to, up }, ...] */
 export function change(t, slot, key, lv) { const n = { ...t, [slot]: null }; if (key) { n[slot] = t[slot]; don(n, key); } const a = sheet(t, lv, true), b = sheet(n, lv, true); return a.map((r, i) => ({ k: r.k, name: r.name, from: r.text, to: b[i].text, up: b[i].v > r.v })).filter(r => r.from !== r.to); }
 /** what the others see: ids without grades, and how far the weapon is refined */
-export const look = t => { const q = { sex: t.sex, job: t.job, adv: t.adv, god: isGod(t), ...(t.show || clothes(t)) }; return ITEMS[q.wing]?.legend ? { ...q, way: wayFor(t) } : q; };
+export const look = t => { const q = { sex: t.sex, ...hairOf(t), job: t.job, adv: t.adv, god: isGod(t), ...(t.show || clothes(t)) }; return ITEMS[q.wing]?.legend ? { ...q, way: wayFor(t) } : q; };
 /** wings are named on their own: nothing of them is in the face */
 const clothes = t => { const f = s => item(t[s])?.wing ? null : base(t[s]); return { hat: base(t.hat), mask: f('mask'), mouth: f('mouth'), wing: base(wings(t)), cape: base(t.cape), shield: base(t.shield), arm: base(t.arm), plus: plus(t.arm) }; };
 /** the same with one more thing on it, only to see it: id = what, p = how far the weapon is refined */
