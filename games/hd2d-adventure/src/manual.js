@@ -489,7 +489,7 @@ const god = { id: 'god', name: 'ระดับ God', icon: 'godknightwing', lin
     c => c.T.god ? { tip: `คุณคือ${JOBS[c.T.job].god} แล้ว` } : { tip: `คุณเลเวล ${c.lv} เหลืออีก ${Math.max(0, TOP - c.lv)} เลเวล${c.T.adv ? '' : ' และต้องเลื่อนเป็นอาชีพขั้นสูงก่อน'}` },
   ] },
   { h: 'ได้อะไรบ้าง', b: [
-    `ชุดของระดับ God ประจำอาชีพ เปลี่ยนให้เอง และค่าพลังประจำระดับ HP +${pc(GOD.hearts / 5)} ดาเมจ +${pc(GOD.might)} SP +${GOD.sp} คริติคอลติดบ่อยขึ้น ${pc(GOD.crit)} คริติคอลแรงขึ้น ${pc(GOD.cdmg)} รับดาเมจ -${pc(GOD.def)}`,
+    `ชุดของระดับ God ประจำอาชีพ เปลี่ยนให้เอง ชื่อระดับขึ้นเป็นสีทองที่ป้ายชื่อ ผู้เล่นคนอื่นเห็นด้วย และค่าพลังประจำระดับ HP +${pc(GOD.hearts / 5)} ดาเมจ +${pc(GOD.might)} SP +${GOD.sp} คริติคอลติดบ่อยขึ้น ${pc(GOD.crit)} คริติคอลแรงขึ้น ${pc(GOD.cdmg)} รับดาเมจ -${pc(GOD.def)}`,
     c => ({ table: { head: ['อาชีพ', 'มงกุฎ', 'ปีก', 'อาวุธ'], rows: jobs(c).map(j => { const [h, a, w] = godsOf(j); return [JOBS[j].god, ITEMS[h].name, ITEMS[w].name, ITEMS[a].name]; }) } }),
     `มงกุฎกับปีกเป็นระดับ${GRADES[LAST].name} เป็นของประจำตัว ส่วนอาวุธได้ระดับ${GRADES[0].name} พลังโจมตี ${ITEMS.godblade.atk} มากกว่าอาวุธประจำสายชิ้นสุดท้ายที่มี ${STEP_ATK[5]}`,
     'อาวุธ God ช่วยท่าของทุกสายในอาชีพ จะเดินสายไหนก็ใช้ชิ้นเดียวกันได้',

@@ -82,7 +82,7 @@ export function buildTerrain(scene) {
     let mx = -1e9, mn = 1e9, steep = 0; for (let j = 0; j <= full; j += 2) for (let i = 0; i <= full; i += 2) { const k = (j0 + j) * NX + i0 + i; mx = Math.max(mx, world.height[k]); mn = Math.min(mn, world.height[k]); steep = Math.max(steep, world.rock[k]); }
     if (mx < -4.4) continue;
     const st = steep > 0.4 ? 1 : 2, m = full / st + 1, pos = new Float32Array(m * m * 3), nor = new Float32Array(m * m * 3), idx = [];
-    const h = (i, j) => world.height[clamp(j, 0, NZ - 1) * NX + clamp(i, 0, NX - 1)];
+    const gap = realm()?.hollow /* a bridge: one stands on it, but its arches are open */, h = (i, j) => gap?.(i * CELL + X0, j * CELL + Z0) ? -4.6 : world.height[clamp(j, 0, NZ - 1) * NX + clamp(i, 0, NX - 1)];
     for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) {
       const gi = i0 + i * st, gj = j0 + j * st, k = (j * m + i) * 3; pos[k] = gi * CELL + X0; pos[k + 1] = h(gi, gj); pos[k + 2] = gj * CELL + Z0;
       const nx = h(gi - 1, gj) - h(gi + 1, gj), nz = h(gi, gj - 1) - h(gi, gj + 1), l = Math.hypot(nx, 2 * CELL, nz); nor[k] = nx / l; nor[k + 1] = 2 * CELL / l; nor[k + 2] = nz / l;
@@ -172,7 +172,7 @@ varying vec3 vW; varying float vLevel; uniform sampler2D uFlow, uHeight;
 vec2 wave(vec2 p) { return texture2D(uNoise, p).ba - .5; }
 void main() {
   vec2 mu = MAPUV(vW.xz); bool inside = mu.x > 0. && mu.y > 0. && mu.x < 1. && mu.y < 1.;
-  float far = smoothstep(60., 160., vDepth), h = inside ? texture2D(uHeight, mu).r : -4.6, d = vLevel - h; if (d < -.02 || (vLevel > 1. && d > 1.95)) discard;
+  float far = smoothstep(60., 160., vDepth), h = inside ? texture2D(uHeight, mu).r : -4.6, d = vLevel - h; if ((d < -.02 && uLiq < 3.5 /* clouds are under the bridges, too */) || (vLevel > 1. && d > 1.95)) discard;
   vec3 f3 = texture2D(uFlow, mu).rgb; vec2 fl = inside ? (f3.rg - .50196) * 2. : vec2(0.); float foamy = inside ? f3.b : 0.;
   vec2 px = floor(vW.xz * 24.) / 24.;                        // pixel-grained surface
   fl = fl * 1.5 + vec2(.10, .06); float t0 = fract(uTime * .45), t1 = fract(uTime * .45 + .5), k = abs(t0 * 2. - 1.);

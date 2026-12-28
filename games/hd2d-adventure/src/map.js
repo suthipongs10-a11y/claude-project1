@@ -131,18 +131,18 @@ function landHeight(D, x, z) {
   warp(x, z); const sc = D.coast ? sdPoly(D.coast, wu, wv) : -99; if (sc > 7) return -4.6;
   const u = fbm(x * 0.06, z * 0.06, 2), big = u * 0.5 + fbm(x * 0.17 + 3, z * 0.17, 2) * 0.16; let h = D.base + u * D.roll + fbm(x * 0.2, z * 0.2, 2) * 0.12 + (D.dunes ? D.dunes(x, z) : 0), hold = 99;
   if (D.out) { const o = Math.max(bounds.x0 - x, x - bounds.x1, bounds.z0 - z, z - bounds.z1); if (o > 0) h = lerp(h, 1.2, smooth(0, 14, o)); }
-  for (const r of D.regions) { const s = sdPoly(r.poly, wu, wv); if (s > 6) { continue; } h = step(h, r.h + big * (r.flat ? 0.9 * (1 - r.flat) : 0.9) + (D.dunes && !r.flat ? D.dunes(x, z) * 0.35 : 0), s, edgeW(r.k, x, z)); if (!r.down) hold = Math.min(hold, s); else if (s < 0) hold = 99; }
+  for (const r of D.regions) { const q = r.bb; if (wu < q[0] - 6.1 || wv < q[1] - 6.1 || wu > q[2] + 6.1 || wv > q[3] + 6.1) continue; /* far away: s > 6 without counting */ const s = sdPoly(r.poly, wu, wv); if (s > 6) { continue; } h = step(h, r.h + big * (r.flat ? 0.9 * (1 - r.flat) : 0.9) + (D.dunes && !r.flat ? D.dunes(x, z) * 0.35 : 0), s, edgeW(r.k, x, z)); if (!r.down) hold = Math.min(hold, s); else if (s < 0) hold = 99; }
   for (const s of D.streams || []) { const sR = sdPoly(D.by[s.on].poly, wu, wv); if (sR < 1) { const q = sdStream(s, x, z); if (q < 2) h = Math.min(h, lerp(h, s.level - 1.15 - clamp(-q * 0.25, 0, 0.5), smooth(0.95, -0.95, q) * smooth(0.34, -0.34, sR))); } }
   for (const c of D.cuts || []) { const s = sdCut(c, x, z); if (s < 2.5) { const wide = c.hw ? 1.1 : 1.9, k = smooth(wide, -wide, s) * smooth(-0.34, 0.34, hold); let bed = -1.55 - clamp(-s * 0.22, 0, 0.6); for (const [fx, fz, r, up = -0.28] of c.fords || []) bed = lerp(bed, up + u * 0.2, smooth(r + 1.2, r - 1.2, Math.hypot(x - fx, z - fz) + noise(x * 0.6, z * 0.6) * 0.5)); if (k > 0) h = lerp(h, Math.min(h, bed), k); } }
   for (const [ix, iz, r, y] of D.ice || []) h = lerp(h, y, smooth(1.6, -0.6, Math.hypot(x - ix, z - iz) - r + noise(x * 0.25, z * 0.25) * 1.6));
   if (D.coast) { const w = coastW(x, z); h = lerp(-4.6, h, smooth(w, -w, sc)); } return h;
 }
 /** laid stone in the ruins, or the ice of a frozen lake */
-function landPave(D, x, z) { let k = 0; for (const [ix, iz, r] of D.ice || []) k = Math.max(k, smooth(0.5, -0.5, Math.hypot(x - ix, z - iz) - r + noise(x * 0.25, z * 0.25) * 1.6)); warp(x, z); for (const r of D.regions) if (r.pave) { const s = sdPoly(r.poly, wu, wv); if (s < 1) k = Math.max(k, smooth(-0.9, -2.0, s + noise(x * 0.3, z * 0.3) * 1.5) * smooth(-0.62, -0.34, noise(x * 0.11 + 9, z * 0.11) + noise(x * 0.5, z * 0.5) * 0.25)); } return k; }
+function landPave(D, x, z) { let k = 0; for (const [ix, iz, r] of D.ice || []) k = Math.max(k, smooth(0.5, -0.5, Math.hypot(x - ix, z - iz) - r + noise(x * 0.25, z * 0.25) * 1.6)); warp(x, z); if (D.laid) k = Math.max(k, D.laid(x, z)); for (const r of D.regions) if (r.pave && wu > r.bb[0] - 1 && wv > r.bb[1] - 1 && wu < r.bb[2] + 1 && wv < r.bb[3] + 1) { const s = sdPoly(r.poly, wu, wv); if (s < 1) k = Math.max(k, smooth(-0.9, -2.0, s + noise(x * 0.3, z * 0.3) * 1.5) * smooth(-0.62, -0.34, noise(x * 0.11 + 9, z * 0.11) + noise(x * 0.5, z * 0.5) * 0.25)); } return k; }
 
 export const world = {};
 let H = null; const fresh = () => { const n = NX * NZ; Object.assign(world, { height: new Float32Array(n), path: new Float32Array(n), rock: new Float32Array(n), water: new Float32Array(n), pave: new Float32Array(n), mapTex: new Uint8Array(n * 4), flowTex: new Uint8Array(n * 4), falls: [] }); H = world.height; };
-for (const id in REALMS) { const D = REALMS[id]; D.by = Object.fromEntries(D.regions.map(r => [r.k, r])); }
+for (const id in REALMS) { const D = REALMS[id]; D.by = Object.fromEntries(D.regions.map(r => [r.k, r])); for (const r of D.regions) { const x = r.poly.map(p => p[0]), z = r.poly.map(p => p[1]); r.bb = [Math.min(...x), Math.min(...z), Math.max(...x), Math.max(...z)]; } }
 /** everything that reads the land from here on reads this one */
 export function useLand(id, w) { cur = REALMS[id] || null; wx = NaN; const b = cur?.bounds || [X0, Z0, X1, Z1]; [bounds.x0, bounds.z0, bounds.x1, bounds.z1] = b; if (w) { Object.assign(world, w); H = world.height; } world.id = cur ? id : 'home'; world.edges = cur ? cur.edges ||= edgesOf(cur) : EDGES; }
 
