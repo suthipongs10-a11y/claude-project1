@@ -70,7 +70,7 @@ add({
   /** the coins that lay there */
   till: ({ t }) => collect(t),
   /** packs up. { all: false = the bag was too full, some of it stays, coins, n: how many lots there were } */
-  stallDown: ({ t }) => { const S = t.stall; if (!S) return null; const o = { coins: S.till, n: S.list.length }; return { ...o, all: closeStall(t) }; },
+  stallDown: ({ t }) => { const S = t.stall; if (!S) return null; const m = S.till, n = S.list.length, all = closeStall(t); return { coins: m - (t.stall?.till || 0), n, all }; },
 });
 /** does somebody who has to sit behind his goods do so */
 export const minds = w => { const S = w.t.stall; return !!S?.open && S.land === w.land && gap(w, S.at[0], S.at[1]) < SIT; };

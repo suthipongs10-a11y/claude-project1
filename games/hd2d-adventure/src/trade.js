@@ -57,9 +57,9 @@ export function serve(t, dt, gold = 0, rnd = Math.random) { const s = t.stall, o
 function earn(t, key, n, c, who = '') { const s = t.stall, e = { why: s.rug ? 'shopsold' : 'sold', who, lost: { [key]: n } }; if (s.rug) { mark(t); t.gold = Math.min(RICH, t.gold + c); tellOf(t, e); mark(t, e.why, who); } else { s.till = Math.min(RICH, s.till + c); tellOf(t, { ...e, gold: c }); } s.sold.unshift(who ? [key, n, c, who] : [key, n, c]); s.sold.length = Math.min(s.sold.length, 8); }
 /** what was sold while nobody was here: at half the pace, and for four hours at most */
 export const catchUp = (t, now, gold = 0, rnd = Math.random) => { const s = t.stall; if (!s) return []; if (s.rug) { s.when = now; return []; } const dt = Math.min(AWAY, Math.max(0, (now - s.when) / 1000)) / 2; s.when = now; return dt > 5 ? serve(t, dt, gold, rnd) : []; };
-export const collect = t => { const n = t.stall?.till || 0; if (n) { t.gold = Math.min(RICH, t.gold + n); t.stall.till = 0; mark(t, 'till'); } return n; };
-/** packs up: everything goes back into the bag and the coins into the purse. false = the bag is too full for some of it, and that stays */
-export function closeStall(t) { const s = t.stall; if (!s) return true; for (let i = s.list.length; i--;) recall(t, i); collect(t); if (s.list.length) return false; t.stall = null; return true; }
+export const collect = t => { const n = Math.max(0, Math.min(t.stall?.till || 0, RICH - t.gold)); /* what the purse cannot hold waits */ if (n) { t.gold += n; t.stall.till -= n; mark(t, 'till'); } return n; };
+/** packs up: everything goes back into the bag and the coins into the purse. false = the bag or the purse is too full for some of it, and that stays */
+export function closeStall(t) { const s = t.stall; if (!s) return true; for (let i = s.list.length; i--;) recall(t, i); collect(t); if (s.list.length || s.till) return false; t.stall = null; return true; }
 
 // ---- customers who are players. L = what is in the basket: [[key, how many, the price that was seen], ...]
 /** is that a basket: each thing once, whole numbers */

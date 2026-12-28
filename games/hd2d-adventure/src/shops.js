@@ -3,13 +3,14 @@
 // it (deal.mjs, shop). The lady who teaches how to keep a shop (tales.js, vendor) has one that works just the same, so that everybody can try it, alone too.
 import { SHOPS, goodsOf, ask, signOf, total, isBasket } from './trade.js';
 import { FOLK } from './places.js';
+import { heightAt } from './map.js';
 import { Booth, bake } from './booth.js';
 import { FULL, label, price, words, shade } from './items.js';
 import { itemCard } from './card.js';
 import { others } from './market.js';
 import { el, css, num, coins, pic, named, gradeName, button, stepper, Win } from './ui.js';
 
-const SIGHT = 34 /* m: so far away a sign can be read */, MOST = 12 /* signs at once, the nearest first */, STAND = 52, STANDS = 10 /* cloths and stalls of others that are drawn */, NEAR = 4.4 /* m from the goods to who looks at them */, SLOTS = 8 /* in the basket */, CSS = '#ffd08a', FRONT = 2.1;
+const SIGHT = 34 /* m: so far away a sign can be read */, MOST = 12 /* signs at once, the nearest first */, STAND = 52, STANDS = 10 /* cloths and stalls of others that are drawn */, MORE = 4 /* so many beyond that stay when they are there already: nothing comes and goes with every step */, NEAR = 4.4 /* m from the goods to who looks at them */, SLOTS = 8 /* in the basket */, CSS = '#ffd08a', FRONT = 2.1;
 const BAG = 'M5 8.500h14l1.200 12H3.800zM8.500 8.500V7a3.500 3.500 0 0 1 7 0v1.500';
 
 css('shops-css', `#signs{position:fixed;inset:0;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .3s}.play #signs{opacity:1}.play.lying #signs{opacity:.35}
@@ -65,8 +66,8 @@ export class Shops {
     if (this.to) { const q = this.list.find(q => q.id === this.to); if (!q || !h.P.hearts || !h.brain.lure) this.to = null; else if (this.gap(q) < 1.4) { h.brain.lure = null; this.to = null; this.open(q.id); } } }
   /** the cloths and the stalls of the others: one at a time comes up, so that nobody waits for a whole market */
   stand() {
-    const h = this.h, want = this.list.filter(q => !q.own && q.d < STAND).slice(0, STANDS); for (const [id, b] of this.booths) { const q = want.find(q => q.id === id); if (!q || q.at.join() !== b.at.join() || q.wood === b.rug) { this.booths.delete(id); if (!b.rug) this.stale = true; b.remove(); } else { b.stock(q.L.map(o => o[0])); if (q.wood && b.name !== q.n) b.call(q.n); } }
-    const q = want.find(q => !this.booths.has(q.id)); if (!q) return; if (q.wood) this.stale = true; const b = new Booth(h, { at: q.at, name: q.n, rug: !q.wood, clear: q.d < 2.6 }); b.stock(q.L.map(o => o[0])); this.booths.set(q.id, b); }
+    const h = this.h, all = this.list.filter(q => !q.own && q.d < STAND + 6).slice(0, STANDS + MORE), dirty = () => { this.stale = true; this.bakeT = 1.5; /* the light is worked out once they have settled */ }; for (const [id, b] of this.booths) { const q = all.find(q => q.id === id); if (!q || q.at.join() !== b.at.join() || q.wood === b.rug) { this.booths.delete(id); if (!b.rug) dirty(); b.remove(); } else { b.stock(q.L.map(o => o[0])); if (q.wood && b.name !== q.n) b.call(q.n); } }
+    const q = this.booths.size < STANDS + MORE && all.slice(0, STANDS).find(q => q.d < STAND && !this.booths.has(q.id)); if (!q) return; if (q.wood) dirty(); const b = new Booth(h, { at: q.at, name: q.n, rug: !q.wood, clear: q.d < 2.6 }); b.stock(q.L.map(o => o[0])); this.booths.set(q.id, b); }
   use() { const h = this.h; if (!h.T || this.w.shown) return null; let b = null; for (const q of this.list) if (!q.own && (!b || q.gap < b.gap)) { q.gap = this.gap(q); if (q.gap < NEAR - 0.8) b = !b || q.gap < b.gap ? q : b; } return b && { d: b.gap + 0.3, label: b.folk ? 'ดูแผงของ' + b.by : 'ดูร้านของ ' + b.by, sub: `${b.L.length} อย่าง`, css: CSS, go: () => this.open(b.id) }; }
 
   // ---- the signs. They are buttons over the picture and under everything else of the screen
@@ -75,7 +76,7 @@ export class Shops {
     for (const q of L) {
       let s = this.signs.get(q.id); if (!s) { const e = button('', () => this.click(q.id), q.own ? 'own' : ''), i = el('span'), b = el('b'); i.append(icon(), b); e.append(i); e.hidden = true; e.tabIndex = -1; this.e.append(e); this.signs.set(q.id, s = { e, b, n: null, w: 0, lift: 0, up: 0 }); }
       const far = q.d > 17, m = q.peer ? h.crowd.men.get(q.peer) : null, P = q.own ? h.P : m?.shown ? m.P : null, low = P ? P.sit : false; if (s.n !== q.n || s.far !== far) { s.n = q.n; s.far = far; s.b.textContent = q.n; s.e.classList.toggle('far', far); s.e.setAttribute('aria-label', q.own ? `ร้านของฉัน ${q.n}` : `ดูร้าน ${q.n} ของ ${q.by}`); s.w = 0; }
-      const name = q.peer ? (m?.q?.guild ? 0.75 : 0.42) : 0; /* the name, and the guild over it, stay to be read */ let p; if (q.wood) p = o.at(cam, q.at[0], (this.booths.get(q.id) || h.stall.booth)?.y + 3.45 || 0, q.at[1]); else { const up = (q.folk ? 2.15 : low || !P ? 1.62 : 2.05) + name; s.up = q.own || q.peer ? up + 0.2 : 0; const x = P ? P.x : q.at[0], z = P ? P.z : q.at[1]; p = o.at(cam, x, (P ? P.y : h.floor(x, z, 99)) + up, z); }
+      const name = q.peer ? (m?.q?.guild ? 0.75 : 0.42) : 0; /* the name, and the guild over it, stay to be read */ let p; if (q.wood) p = o.at(cam, q.at[0], heightAt(q.at[0], q.at[1]) + 3.45, q.at[1]); else { const up = (q.folk ? 2.15 : low || !P ? 1.62 : 2.05) + name; s.up = q.own || q.peer ? up + 0.2 : 0; const x = P ? P.x : q.at[0], z = P ? P.z : q.at[1]; p = o.at(cam, x, (P ? P.y : h.floor(x, z, 99)) + up, z); }
       if (!p || p[0] < -60 || p[0] > o.w + 60 || p[1] < 4 || p[1] > o.h + 50) { if (!s.e.hidden) s.e.hidden = true; continue; } if (s.e.hidden) { s.e.hidden = false; s.w = 0; s.lift = 0; s.new = true; } if (!s.w) { s.w = s.e.offsetWidth; s.h = s.e.offsetHeight + 7; }
       let y = p[1] - s.h, want = 0; for (let k = 0, hit = true; hit && k < 6; k++) { hit = false; /* out of the way of one it may come before another */ for (const r of put) if (Math.abs(p[0] - r[0]) < (s.w + r[2]) / 2 + 3 && y - want < r[1] + r[3] - 0.01 && y - want + s.h > r[1] + 0.01) { want = y - r[1] + s.h; hit = true; } } s.lift = s.new ? want : s.lift + (want - s.lift) * 0.2; s.new = false; y -= s.lift; put.push([p[0], y, s.w, s.h]); const x = Math.round(p[0] - s.w / 2), Y = Math.round(y); if (s.x !== x || s.y !== Y) { s.x = x; s.y = Y; s.e.style.transform = `translate(${x}px,${Y}px)`; } } }
   click(id) {

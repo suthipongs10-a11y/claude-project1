@@ -157,11 +157,11 @@ export class Catch {
   lose(G) {
     this.wait(false); const { T, F, hud, sound, vfx, overlay } = this.h, m = G.m, O = G.orb.pos, n = T.bag[lure(m.kind)] || 0, name = PETS[m.kind].lure, s = LOST[G.res.shakes]; G.ph = 'lost'; G.t = 0; G.open = 1; G.held = false; this.loose(G); if (this.gone(G)) return; m.x = O.x; m.z = O.z; m.birth = 0.45; m.flash = 0.16; if (!this.h.led) m.hp = Math.min(m.max, m.hp + m.max * 0.08); m.seen = 4; m.target = F; m.bored = 0; m.fury = 3; m.cool = 0.5; m.wait = 0.3; m.push(0, 3.4, 0, null); m.stun = 0.25;
     sound.pop(); sound.tone(700, 240, 0.16, 0.06, 'square'); vfx.star(O.x, O.y + 0.3, O.z, 0.6, G.au, 0.14, 0.8); vfx.burst(O.x, O.y + 0.3, O.z, G.au, 10, 4); overlay.text(m.x, m.y + m.tall * m.scale * 2 + 0.7, m.z, s, '#ffd9a0', 1.05);
-    hud.hint(`${(T.miss[m.kind] || 0) <= 5 ? 'ครั้งหน้าจะจับง่ายขึ้นอีกนิด' : 'ลองใหม่ได้เรื่อย ๆ'} ${n ? `เหลือ${name} ${n} ชิ้น` : `${name}หมดแล้ว ${PETS[m.kind].of}ทำตกเองเป็นบางครั้ง`}`, 6); }
+    hud.hint(`${(T.miss[m.kind] || 0) <= 5 ? 'ครั้งหน้าจะจับง่ายขึ้นอีกนิด' : 'ลองใหม่ได้เรื่อย ๆ'} ${n ? `เหลือ${name} ${n} ชิ้น` : `${name}หมดแล้ว ${PETS[m.kind].of}ทำตกเองแต่หายากมาก`}`, 6); }
   lost(G) { G.open = Math.min(3, 1 + Math.floor(G.t / 0.05)); G.orb.u.uSolve.value = clamp((G.t - 0.12) / 0.3); if (G.t > 0.45) this.end(); }
 
   /** weakened, close, and nothing to catch it with: once for every kind */
-  tip() { const { T, P, hud, arena, quest, touch } = this.h; if (!T || quest.lesson || !P.hearts) return; for (const m of arena.mobs) if (m.hp < m.max * 0.5 && !T.bag[lure(m.kind)] && this.fits(m, 6)) { const p = PETS[m.kind], k = 'no-' + m.kind; if (hud.seen.has(k)) continue; hud.hint(`${p.of}ให้ไข่กับเราได้ถ้ามี${p.lure} มันทำตกเองเป็นบางครั้ง ${touch() ? 'แตะสมุดผจญภัย' : 'กด L'} ดูสมุดมอนสเตอร์`, 7, k); return; } }
+  tip() { const { T, P, hud, arena, quest, touch } = this.h; if (!T || quest.lesson || !P.hearts) return; for (const m of arena.mobs) if (m.hp < m.max * 0.5 && !T.bag[lure(m.kind)] && this.fits(m, 6)) { const p = PETS[m.kind], k = 'no-' + m.kind; if (hud.seen.has(k)) continue; hud.hint(`${p.of}ให้ไข่กับเราได้ถ้ามี${p.lure} มันทำตกเองแต่หายากมาก ${touch() ? 'แตะสมุดผจญภัย' : 'กด L'} ดูสมุดมอนสเตอร์`, 7, k); return; } }
 
   /** the picture leans towards the creature, and in when it stands close. The lens follows the hero with a pull of 11 (camera.js):
    *  what is added here is just as much as that takes away again, so it arrives and goes without a jerk */
