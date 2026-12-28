@@ -7,6 +7,7 @@ import { heightAt } from './map.js';
 import { groundAt } from './player.js';
 import { AURA, T } from './vfx.js';
 import { NEAR } from './minis.js';
+import { FLIGHT } from './mobs.js';
 import { gift } from './mvp.js';
 import { clamp, TAU } from './util.js';
 
@@ -56,7 +57,7 @@ export class Wild {
     if (s < 32) { if (!L?.[s] || !m.meta) return; if (m.sk) m.drop(); const t = m.target?.P; let g = m.toTarget(); if (d.length > 3) { const dx = a - m.x, dz = b - m.z, l = Math.hypot(dx, dz) || 1; g = { dx: dx / l, dz: dz / l, d: l, dy: t ? t.y - m.y : 0, P: { x: a, z: b, y: t?.y ?? m.y, vx: c, vz: e, hearts: 1, state: 'ground' } }; } if (s !== 0 && g === null && !L[s].hp) return; m.begin(s, g, m.chill > 0 ? 0.45 : 1); m.h = q.h; return; }
     if (r.kind === 'slime') { if (s === 39 && !m.air) { m.a = 0; m.vx = a || 0; m.vz = b || 0; m.vy = 5.2; m.air = true; m.from = m.y; m.bite = true; } return; }
     if (r.kind === 'shade') { m.stopWarn(); if (s === 34) { m.st = 'fade'; m.w = 0; m.moved = false; m.arena.vfx.motes(m.x, m.y, m.z, 0.5, AURA.foe, 14, 2); } else if (s === 35) { m.moved = true; m.put(a, b); m.arena.vfx.beam(m.x, m.y, m.z, 0.6, 2.6, AURA.foe, 0.4); m.arena.vfx.motes(m.x, m.y, m.z, 0.5, AURA.foe, 12, 2); } else if (s === 32 || s === 33) { m.big = s === 33; m.st = 'wind'; m.w = 0; m.wd = m.big ? 0.85 : 0.55; m.cx = a; m.cz = b; m.warn(a, b, m.big ? 2.0 : 1.55, m.wd / (m.chill > 0 ? 0.45 : 1)); m.sprite.u.uSolve.value = 0; } return; }
-    if (r.kind !== 'golem') return; if (s === 36) { m.stopWarn(); m.st = 'wind'; m.w = 0; m.wd = clamp(c || 1.25, 0.5, 2); m.cx = a; m.cz = b; m.warn(a, b, 4.0, m.wd); } else if (s === 37) { m.stopWarn(); m.st = 'leap'; m.w = 0; m.lx = m.x; m.lz = m.z; m.ly = m.y; m.cx = a; m.cz = b; m.cy = groundAt(a, b, (m.target?.P.y ?? m.y) + 0.5).h; const y = m.y; m.y = m.cy; m.warn(a, b, 4.2, 1.15); m.y = y; } else if (s === 38) { m.stopWarn(); m.st = 'roar'; m.w = 0; m.called = false; m.roars = (m.roars || 0) + 1; } }
+    if (r.kind !== 'golem') return; if (s === 36) { m.stopWarn(); m.st = 'wind'; m.w = 0; m.wd = clamp(c || 1.25, 0.5, 2); m.cx = a; m.cz = b; m.warn(a, b, 4.0, m.wd); } else if (s === 37) { m.stopWarn(); m.st = 'leap'; m.w = 0; m.lx = m.x; m.lz = m.z; m.ly = m.y; m.cx = a; m.cz = b; m.cy = groundAt(a, b, (m.target?.P.y ?? m.y) + 0.5).h; const y = m.y; m.y = m.cy; m.warn(a, b, 4.2, FLIGHT); m.y = y; } else if (s === 38) { m.stopWarn(); m.st = 'roar'; m.w = 0; m.called = false; m.roars = (m.roars || 0) + 1; } }
   /** somebody else's blow threw it, or left something on it */
   wp(q) {
     const r = this.rows.get(q.i), m = r?.m; if (!m?.alive) return; const A = this.h.arena, o = q.p === this.me ? A.hero /* mine since that very blow */ : this.h.crowd.men.get(q.p)?.f || this.stub; m.seen = 4; if (r.mine) { if (q.v && !m.heavy) { m.push(q.v[0], q.v[1], q.v[2], o); m.thrown = o; } if (q.u > 0) { if (m.heavy) m.daze(Math.min(q.u, 4)); else if (q.u > 0.7 && m.sk) m.daze(q.u); else m.stun = Math.max(m.stun, q.u); } }

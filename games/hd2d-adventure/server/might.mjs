@@ -9,6 +9,7 @@ import { greatMight, SOON } from '../src/powers.js';
 import { steedOf, rideStats } from '../src/riding.js';
 import { kindOf, elementOf, against } from '../src/kinds.js';
 import { KINDS } from '../src/beasts.js';
+import { GREEN } from '../src/bout.js';
 
 /** what one cast does to ONE big foe that stands in all of it, in shares of the attack power: [first form, greater form (awake), seconds between two, seconds of the chain
  *  of plain blows]. The numbers stand in combat.js, classes.js, merchant.js and the arts; test: S/r28/t/might.mjs */
@@ -49,12 +50,12 @@ export function power(t, lv, n = 0, gifts = {}, shareOf = share) {
     const v = powerOf(p); if (v?.dmg) { ride[0] += v.dmg * sharp * atk; ride[1] += v.dmg * mean / v.wait * atk; } if (v?.first) once *= 1 + v.first * 0.5; const q = petStats(p, petGear(p)), hit = (14 + 4 * p.lv) * (1 + p.lv / 20) * q.power * zeal(p); let a = 0, b = 0;
     for (const i of [0, 1]) { const [, move, cd, dmg] = act(PETS[p.k].sk[i]), r = p.sk[i] || 0; if (r && HITS[move]) { const f = dmg * HITS[move] * petMight(r); a += f; b += f / (cd * (1 - q.quick) * 0.94); } } const g = GREAT[p.k], r = p.sk[FINAL] || 0; if (r) { const f = g.dmg * greatMight(r) * (g.move === 'reap' ? 2 : 1); a += f; b += f / (SOON * 0.94); } aid += hit * a * 1.8; more += hit * b * 1.16; }
   if (n) { const hit = (16 + 4 * lv) * 0.3 * 1.4 * n; aid += hit * 45 * 1.8; more += hit * 14 * 1.16; }
-  return { own: [once * atk, dps * atk], ride, aid: [aid, more], s, un: e.un || 0, with: lights(t, !!(gifts.faith || own.x23 && t.job === 'priest')), end: t.sk.x26 ? S.x26.cd * haste(t.sk.x26) * wait * 0.8 : 0 }; }
+  return { green: !t.job, own: [once * atk, dps * atk], ride, aid: [aid, more], s, un: e.un || 0, with: lights(t, !!(gifts.faith || own.x23 && t.job === 'priest')), end: t.sk.x26 ? S.x26.cd * haste(t.sk.x26) * wait * 0.8 : 0 }; }
 /** a skill of a companion, however the table writes it down */
 const act = q => Array.isArray(q) ? q : [q.name, q.act || q.move, q.cd, q.dmg];
 
 /** [at once, a second] against foes of this kind */
-export function limit(P, kind) { const K = KINDS[kind], { s } = P, f = Math.max(...P.with.map(a => against(a, kindOf(kind)))) * (1 - (K?.def || 0)), g = f * (K?.boss || K?.mini ? 1 + s.giant : 1) * (UNHOLY.has(kind) ? 1 + s.holy + P.un : 1) * (1 + (s['v_' + kindOf(kind).race] || 0)); return [0, 1].map(i => P.own[i] * g + (P.ride[i] * g + P.aid[i] * f) * MORE[i]); }
+export function limit(P, kind) { const K = KINDS[kind], { s } = P, f = Math.max(...P.with.map(a => against(a, kindOf(kind)))) * (1 - (K?.def || 0)) * (P.green && (K?.boss || K?.mini) ? GREEN.give : 1), g = f * (K?.boss || K?.mini ? 1 + s.giant : 1) * (UNHOLY.has(kind) ? 1 + s.holy + P.un : 1) * (1 + (s['v_' + kindOf(kind).race] || 0)); return [0, 1].map(i => P.own[i] * g + (P.ride[i] * g + P.aid[i] * f) * MORE[i]); }
 
 const LAST = 20000 /* ms: a shot, a wound or a tower of stone still has the strength of the moment it was made */, LOAN = 5000 /* what was only borrowed is given back sooner */;
 /** the strength of one traveller as time goes by: the best of the last twenty seconds counts */
@@ -62,7 +63,7 @@ export class Might {
   constructor() { this.L = []; this.at = -1e9; this.by = {}; }
   /** looked up again every few seconds, or when a blow seems too strong (again) */
   due(now, again) { return now - this.at >= (again ? 250 : 2500); }
-  look(t, lv, n, now, gifts, loan = 0) { this.at = now; const P = power(t, lv, n, gifts), sig = JSON.stringify([P.own, P.ride, P.aid, P.s, P.un, P.with, loan]), l = this.L.at(-1); if (l?.sig === sig) l.till = now; else { this.L.push({ P, sig, till: now, loan }); this.by = {}; } const L = this.L.filter((q, i, a) => i === a.length - 1 || i > a.length - 31 && now - q.till < (q.loan ? LOAN : LAST)); if (L.length < this.L.length) { this.L = L; this.by = {}; } }
+  look(t, lv, n, now, gifts, loan = 0) { this.at = now; const P = power(t, lv, n, gifts), sig = JSON.stringify([P.green, P.own, P.ride, P.aid, P.s, P.un, P.with, loan]), l = this.L.at(-1); if (l?.sig === sig) l.till = now; else { this.L.push({ P, sig, till: now, loan }); this.by = {}; } const L = this.L.filter((q, i, a) => i === a.length - 1 || i > a.length - 31 && now - q.till < (q.loan ? LOAN : LAST)); if (L.length < this.L.length) { this.L = L; this.by = {}; } }
   of(kind) { return this.by[kind] ||= this.L.map(q => limit(q.P, kind)).reduce((a, b) => [Math.max(a[0], b[0]), Math.max(a[1], b[1])], [0, 0]); }
   /** the borrowed level in it, and how soon the last stroke of all comes back */
   get loan() { return this.L.reduce((a, q) => Math.max(a, q.loan), 0); }

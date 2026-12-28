@@ -2,6 +2,7 @@
 // kept with the save, foes and place for every land by itself. The rules stand in orders.js, the brain that obeys in auto.js.
 import { WAYS, SIZES, SLOTS, usual, isUsual, clean, rule, holds, say, LAZY, RARE } from './orders.js';
 import { BEASTS } from './bestiary.js';
+import { WAKE } from './bout.js';
 import { KINDS } from './beasts.js';
 import { X0, Z0, CELL, heightAt, waterAt } from './map.js';
 import { features } from './props.js';
@@ -10,7 +11,7 @@ import { horns } from './hud.js';
 import { $, el, css, button, Win } from './ui.js';
 import { clamp, TAU } from './util.js';
 
-const NONE = { t: [], a: null }, name = k => BEASTS[k]?.name || KINDS[k].name, /** in a narrow tile these two must not be cut in the middle of a word: joined with U+2060 */ whole = s => s.replace('นิรันดร์', 'นิ\u2060รัน\u2060ดร์').replace('เดอร์', 'เด\u2060อร์'), cut = Intl.Segmenter && new Intl.Segmenter('th'), /** and these phrases not at all */ one = s => cut ? Array.from(cut.segment(s), g => g.segment).join('\u2060') : s, SLEEPS = 'โกเลมผู้พิทักษ์จะตื่นเมื่อจบภารกิจช่วงแรกและถึงเลเวล 4', SHOW = 5; // seconds the ring lies on the ground after the button was pressed
+const NONE = { t: [], a: null }, name = k => BEASTS[k]?.name || KINDS[k].name, /** in a narrow tile these two must not be cut in the middle of a word: joined with U+2060 */ whole = s => s.replace('นิรันดร์', 'นิ\u2060รัน\u2060ดร์').replace('เดอร์', 'เด\u2060อร์'), cut = Intl.Segmenter && new Intl.Segmenter('th'), /** and these phrases not at all */ one = s => cut ? Array.from(cut.segment(s), g => g.segment).join('\u2060') : s, SLEEPS = 'โกเลมผู้พิทักษ์จะตื่นเมื่อจบภารกิจช่วงแรกและถึงเลเวล ' + WAKE, SHOW = 5; // seconds the ring lies on the ground after the button was pressed
 const STYLE = `
 #duty h3{display:flex;align-items:baseline;gap:9px}#duty h3 small{font-size:14px;font-weight:400;color:rgba(251,243,223,.78)}
 .duty-foes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.duty-foes button{position:relative;display:grid;justify-items:center;align-content:start;gap:0;min-width:0;padding:3px 3px 6px;border:1.5px solid rgba(251,243,223,.24);border-radius:8px;background:rgba(251,243,223,.05);font-size:13.5px;font-weight:500;line-height:1.3;text-align:center}.duty-foes canvas{width:72px;height:56px;max-width:100%;image-rendering:pixelated}.duty-foes small{font-size:13px;font-weight:400;color:rgba(251,243,223,.8)}.duty-foes small.near{color:#ffc06a}.duty-foes small.far{color:#ff8a7e}

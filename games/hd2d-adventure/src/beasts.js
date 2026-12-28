@@ -8,12 +8,13 @@
 // animation it lands), act (seconds it goes on), loop (what it looks like then), rec (seconds to recover), armor (cannot be
 // interrupted by light blows), hp [..] (once each time health falls below), p (how fond it is of it), shy (no attack: a calm one may do it too).
 //   go(m, g) = it begins   hit(m, g) = it lands   run(m, dt, u, g) = it goes on; true = done early
-// g = the target: { x, z, dx, dz, d, dy, P }. All danger is shown as red circles first: m.tell(x, z, r, t, fn).
+// g = the target: { x, z, dx, dz, d, dy, P }. Danger is shown as red circles first: m.tell(x, z, r, t, fn); only the plain blows of the great ones (plain: whatever comes back within 2.4 s) are not.
 import { AURA } from './kinds.js';
 import { heightAt } from './map.js';
 import { toil } from './jobs.js';
 import { FAR } from './realms.js';
 import { WHO, kinds as small } from './minis.js';
+import { SWIFT, FORCE } from './bout.js';
 import { clamp, lerp, angDiff, TAU } from './util.js';
 
 const R = Math.random, { fire, frost, foe, heal, shadow, venom, earth, silk, wind } = AURA, dir = (m, g) => Math.atan2(g.P.x - m.x, g.P.z - m.z);
@@ -26,7 +27,7 @@ const around = (x, z, r, a = R() * TAU) => [x + Math.sin(a) * r, z + Math.cos(a)
 /** a blow on a circle d metres ahead */
 const blow = (d, r, t, au, o = {}) => ({ r: [0, d + r - 0.5], cd: 1.6, w: t, rec: 0.5, go: m => m.tell(...ahead(m, d), r, t / m.rate, p => m.burst(p, au || foe, o.big)), ...o });
 /** a run straight ahead; a wall stops it and leaves it dizzy */
-const charge = (len, v, o) => ({ act: len / v, loop: 'run', rec: 0.5, armor: true, go: m => m.lane(len, 1.0 + m.size * 0.5, o.w / m.rate), run: (m, dt) => { const s = m.slide(v, dt); m.touch(m.size + 0.45); m.dusty(dt, 26); if (s === 'wall') { const [x, z] = ahead(m, m.size); m.arena.vfx.crack(x, m.y, z, 1.6, earth, 0.9); m.arena.fx.dust(x, m.y, z, 14, 1.6); m.arena.sound.boom(0.6); m.daze(o.daze || 1.6); m.arena.quakeAt(m, 0.5); } return !!s; }, ...o });
+const charge = (len, v, o) => ({ act: len / v, loop: 'run', rec: 0.5, armor: true, go: m => m.lane(len, 1.0 + m.size * 0.5, o.w / m.rate), run: (m, dt) => { const s = m.slide(m.great ? v * m.rate : v, dt); m.touch(m.size + 0.45); m.dusty(dt, 26); if (s === 'wall') { const [x, z] = ahead(m, m.size); m.arena.vfx.crack(x, m.y, z, 1.6, earth, 0.9); m.arena.fx.dust(x, m.y, z, 14, 1.6); m.arena.sound.boom(0.6); m.daze(o.daze || 1.6); m.arena.quakeAt(m, 0.5); } return !!s; }, ...o });
 /** a jump onto the target; the circle shows where it comes down */
 const pounce = (T, up, r, o) => ({ act: T, rec: 0.45, armor: true, reach: 5, go: (m, g) => { let [x, z] = lead(g, 0.25); const d = Math.hypot(x - m.x, z - m.z), k = Math.min(1, (o.reach || 5) / (d || 1)); [x, z] = m.footing(m.x + (x - m.x) * k, m.z + (z - m.z) * k); m.aim(x, z); m.leapTo = [x, z]; m.tell(x, z, r, (o.w + T) / m.rate, p => { m.burst(p, o.au || foe, o.big); o.land?.(m, p); }); }, run: (m, dt, u) => { m.arcTo(u, up); }, end: m => m.touchDown(), ...o });
 /** n things flying apart, `fan` radians between them; all = the whole way round */
@@ -44,7 +45,7 @@ const burrow = (T, r, o) => ({ w: 0.55, act: T + 0.75, rec: 0.6, r: [3, 26], arm
 /** up on its wings, over the target, and down onto it: high = metres up, up = seconds up there, down = seconds of warning, r = the circle, v = how fast it follows */
 const swoop = (high, up, down, r, v, o) => ({ a: 'fly', loop: 'fly', act: up + down, at: 0.99, armor: true, hit: m => { m.free = true; m.y0 = m.y; m.spot = null; m.arena.sound.dash(); m.arena.fx.dust(m.x, m.y, m.z, 24, 2.4); },
   run: (m, dt, u, g) => { const t = u * (up + down); if (t < up) { m.lift = Math.min(high, m.lift + dt * 5); if (g) { const d = Math.hypot(g.P.x - m.x, g.P.z - m.z), q = Math.min(v, d / dt); m.h = dir(m, g); if (d > 0.1) { m.x += Math.sin(m.h) * q * dt; m.z += Math.cos(m.h) * q * dt; } } m.y0 += (Math.max(heightAt(m.x, m.z), 0.3) - m.y0) * Math.min(1, dt * 8); }
-    else { if (!m.spot) { const [x, z] = m.perch(g); m.spot = [m.x, m.z, x, z, m.y0, heightAt(x, z)]; m.tell(x, z, r, !m.mini ? down : (up + down - t - 0.02) / m.rate /* just before it is down: with the end of the move the circle would be gone, and nothing would happen */, p => { m.lift = 0; m.burst(p, m.au, true); o.slam?.(m, p); }); } const k = clamp((t - up) / down), q = m.spot; m.x = lerp(q[0], q[2], clamp(k * 2)); m.z = lerp(q[1], q[3], clamp(k * 2)); m.y0 = lerp(q[4], q[5], clamp(k * 2)); m.lift = high * (1 - clamp((k - 0.62) / 0.36) ** 2); } m.y = m.y0 + m.lift; },
+    else { if (!m.spot) { const [x, z] = m.perch(g); m.spot = [m.x, m.z, x, z, m.y0, heightAt(x, z)]; m.tell(x, z, r, (up + down - t - 0.02) / m.rate /* just before it is down: with the end of the move the circle would be gone, and nothing would happen */, p => { m.lift = 0; m.burst(p, m.au, true); o.slam?.(m, p); }); } const k = clamp((t - up) / down), q = m.spot; m.x = lerp(q[0], q[2], clamp(k * 2)); m.z = lerp(q[1], q[3], clamp(k * 2)); m.y0 = lerp(q[4], q[5], clamp(k * 2)); m.lift = high * (1 - clamp((k - 0.62) / 0.36) ** 2); } m.y = m.y0 + m.lift; },
   ...o, end: m => { m.lift = 0; m.free = false; m.y = heightAt(m.x, m.z); o.end?.(m); } });
 /** a wide gallop away from whoever comes too near, and round again towards the place where it lives. It hurts nobody */
 const flee = (T, v, o) => ({ a: 'run', loop: 'run', act: T, w: 0.22, at: 0.1, rec: 0.2, gap: 0.1, armor: true, shy: true, go: m => { m.nerve++; m.bend = R() < 0.5 ? 1 : -1; m.arena.sound.neigh?.(); },
@@ -134,7 +135,7 @@ export const KINDS = {
   drake: { name: 'มังกรเพลิงนิรันดร์', lv: 42, k: 500, boss: true, size: 1.5, tall: 1.4, scale: 1.3, v: 2.5, stride: 2.4, au: fire, skills: [
     { n: 'ฝนอุกกาบาต', a: 'roar', hp: [0.7, 0.4, 0.15], r: [0, 40], w: 0.9, act: 0.5, rec: 0.6, armor: true, hit: (m, g) => { m.arena.sound.roar(); m.arena.quakeAt(m, 0.9); for (let i = 0; i < 11; i++) m.later(0.1 + i * 0.17, () => { const T = m.toTarget(); T && m.rain(...(i % 3 ? around(T.P.x, T.P.z, 1.5 + R() * 4) : lead(T, 0.5)), 1.5, 1.0, fire); }); } },
     { n: 'ลมหายใจมังกร', a: 'breath', p: 2, r: [0.5, 8.5], cd: 4, w: 1.0, act: 0.95, rec: 0.5, go: m => { for (const [d, r, t] of [[2.9, 1.3, 0], [5.2, 1.9, 0.12], [8.2, 2.5, 0.26]]) m.tell(...ahead(m, d), r, (1.05 + t) / m.rate, p => { m.burst(p, fire); if (d > 5) cloud(m, p, r * 0.8, 2.4, fire, { dmg: true }); }); }, run: (m, dt) => m.breathe(dt, fire, 9, 0.9) },
-    { n: 'หางฟาด', a: 'roar', r: [0, 2.6], cd: 4.5, w: 0.75, act: 0.4, rec: 0.5, go: m => m.tell(m.x, m.z, 3.9, 0.85 / m.rate, p => { m.burst(p, foe, true); }), run: (m, dt) => { m.h += dt * TAU / 0.4; m.dusty(dt, 40, 1.8); } },
+    { n: 'หางฟาด', a: 'roar', plain: true, r: [0, 2.6], cd: 4.5, w: 0.75, act: 0.4, rec: 0.5, go: m => m.tell(m.x, m.z, 3.9, 0.85 / m.rate, p => { m.burst(p, foe, true); }), run: (m, dt) => { m.h += dt * TAU / 0.4; m.dusty(dt, 40, 1.8); } },
     { n: 'ทะยานดิ่งฟ้า', p: 3, r: [3, 26], cd: 11, w: 0.5, rec: 0.55, ...swoop(4.4, 1.65, 1.05, 3.6, 9, { slam: (m, p) => { m.arena.vfx.blast(p.x, p.y, p.z, 4, fire, 1.1); m.arena.quakeAt(m, 1.1); } }) }] },
 
   // ---- the moonlit graves, 43 to 52
@@ -170,7 +171,7 @@ export const STURDY = 1.5, HIDE = 1 - 1 / 1.5, CREW = { king: ['goblin', 1], tre
   MAD = new Set(['mammoth', 'drake', 'tiger', 'boneking', 'emperor', 'darkboar', 'bear', 'alpha', 'cerberus', 'dullahan', 'oni', 'centipede', 'headsman', 'minotaur']), FURY = 1.3;
 /** and everybody else in the wild: a quarter more life, a quarter more force in blows and skills, and a hide as if they had a quarter more life once again */
 export const TOUGH = 1.25, PELT = 1 - 1 / TOUGH;
-for (const k in KINDS) { const K = KINDS[k]; if (!K.boss && !K.mini) { K.k *= TOUGH; K.dmg = (K.dmg || 1) * TOUGH; K.def = PELT; continue; } K.k *= STURDY; K.dmg = (K.dmg || 1) * STURDY; K.def = HIDE; K.mad = MAD.has(k); const C = CREW[k]; if (!C || !K.skills) continue; const has = K.skills.map(s => s.a);
+for (const k in KINDS) { const K = KINDS[k]; if (!K.boss && !K.mini) { K.k *= TOUGH; K.dmg = (K.dmg || 1) * TOUGH; K.def = PELT; continue; } K.k *= STURDY; K.dmg = (K.dmg || 1) * STURDY * FORCE; if (K.v) K.v *= SWIFT; K.def = HIDE; /* a plain blow gives no sign on the ground, only the great moves do: one has to watch its hands */ K.skills?.forEach(s => { if (!s.hp && (s.plain ?? (s.cd || 0) <= 2.4)) s.plain = true; }); K.mad = MAD.has(k); const C = CREW[k]; if (!C || !K.skills) continue; const has = K.skills.map(s => s.a);
   /* last of all, so that the numbers of the others stay: pages tell each other a skill by its number */ K.skills = [...K.skills, { n: 'เรียกองครักษ์', a: ['roar', 'howl', 'summon', 'cast'].find(a => has.includes(a)) || has.find(Boolean), hp: K.boss ? [0.93, 0.45] : [0.93], ...summon(C[0], C[1], { au: K.au, w: 0.7, rec: 0.5 }) }]; }
 /** health of a kind at a level, and what it is worth */
 export const lifeOf = (k, lv) => k.k * (16 + 4 * lv);

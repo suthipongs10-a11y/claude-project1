@@ -21,3 +21,5 @@ export const aegis = (job, mine) => { const q = SHIELD[job]; return q ? { id: 'a
 export const arrives = (K, god, boon) => (god && K?.god ? 1 - BODY : 1) * (1 - (boon?.off || 0));
 /** such a foe drinks the life of whoever falls near him: so much of all he has, once a while for each. A crowd that runs in again and again only feeds him */
 export const FEED = { part: 0.001, r: 32, wait: 45 };
+/** and a heart of stars beats in him: as long as anybody fights him he gets back so much of all he has, each second. A handful of Gods hardly keeps up with that, a big crowd leaves it behind */
+export const HEART = 0.002;
