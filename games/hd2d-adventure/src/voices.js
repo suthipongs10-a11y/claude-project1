@@ -14,5 +14,8 @@ export const ARMS = {
   knight: ['sword', 'swordbig', 'cut', 'cutbig'], assassin: ['knife', 'sword', 'stab', 'cutbig'], archer: ['bow', 'bowbig', 'arrow', 'arrow'], mage: ['gust', 'gust', null, null], priest: ['swing', 'swingbig', null, null],
   merchant: ['swingbig', 'swordbig', 'blunt', 'cutbig'], traveller: ['swing', 'swingbig', 'punch', 'punchbig'] };
 
+/** who fights with a sword or a knife, whichever way he has learned */
+export const BLADES = new Set(['knight', 'assassin']);
+
 /** light: [a small blow of it, a great one] */
 export const LIGHTS = { fire: ['fire', 'bigfire'], frost: ['frost', 'bigfrost', 'tide', 'bigtide'], storm: ['storm', 'bigstorm'], wind: ['wind', 'bigwind'], holy: ['holy', 'bigholy'], heal: ['holy', 'bigholy'], gold: ['holy', 'bigblast'], shadow: ['shadow', 'bigshadow'], foe: ['shadow', 'bigblast'], venom: ['venom', 'bigvenom'], earth: ['earth', 'bigearth'], wood: ['earth', 'bigearth'], silk: ['wind', 'bigwind'] };

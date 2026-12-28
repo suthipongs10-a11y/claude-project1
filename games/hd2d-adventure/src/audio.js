@@ -2,7 +2,7 @@
 // where it cannot be had, most things have a plain sound that is made here. The music is in music.js. Three sliders: music, blows and voices, nature.
 import { clamp } from './util.js';
 import { CUTS, MARK } from './sounds.js';
-import { ARMS, LIGHTS, FAMILY, pitch } from './voices.js';
+import { ARMS, BLADES, LIGHTS, FAMILY, pitch } from './voices.js';
 import { Music } from './music.js';
 
 const KEEP = 'hd2d-sound', R = Math.random, HEAR = 24 /* metres: farther away it is silent */, MOST = 26 /* sounds at once */;
@@ -40,7 +40,8 @@ export class Sound {
   rest(k, t = 0.045) { const c = this.c; if (!c) return true; if (c.currentTime - (this.last[k] ?? -9) < t) return true; this.last[k] = c.currentTime; return false; }
 
   // ---- on foot
-  step(kind, run, wet) { const v = run ? 0.30 : 0.18, k = wet ? 'mud' : kind === 'wood' ? 'wood' : kind === 'stone' ? 'stone' : 'step'; if (this.play(k, wet ? v * 0.8 : v)) return; const r = 0.85 + R() * 0.3; if (wet) this.nz(1500 * r, 0.8, 0.13, 0.20); else if (kind === 'wood') this.nz(420 * r, 3, 0.08, 0.5); else if (kind === 'stone') this.nz(2100 * r, 1.2, 0.05, 0.20); else this.nz(780 * r, 0.9, 0.08, run ? 0.30 : 0.18); }
+  /** soft: one walks all day long, and it must not lie over the blows */
+  step(kind, run, wet) { const v = run ? 0.12 : 0.08, k = wet ? 'mud' : kind === 'wood' ? 'wood' : kind === 'stone' ? 'stone' : 'step'; if (this.play(k, wet ? v * 0.8 : v)) return; const r = 0.85 + R() * 0.3; if (wet) this.nz(1500 * r, 0.8, 0.13, 0.08); else if (kind === 'wood') this.nz(420 * r, 3, 0.08, 0.2); else if (kind === 'stone') this.nz(2100 * r, 1.2, 0.05, 0.08); else this.nz(780 * r, 0.9, 0.08, v); }
   jump() { if (!this.play('cloth', 0.3, { r: 1.3 })) this.nz(900, 0.6, 0.16, 0.16, 'bandpass', 1.4); }
   land(k) { if (!this.play('land', 0.3 + k * 0.5)) this.nz(240, 0.7, 0.16, 0.35 + k * 0.6, 'lowpass'); if (k > 0.3) this.play('thud', k * 0.5); }
   grab() { if (!this.play('cloth', 0.4)) this.nz(1300, 1, 0.07, 0.2); } climb(l) { if (!this.play(l ? 'wood' : 'step', l ? 0.3 : 0.2, { r: 1.2 })) this.nz(l ? 520 : 1700, l ? 3 : 1, 0.06, l ? 0.35 : 0.14); }
@@ -51,6 +52,8 @@ export class Sound {
 
   // ---- blows. Who strikes (this.f) decides whether it is a sword, a knife, a bow or a fist; without anybody it is the claw of a beast
   get arms() { return ARMS[this.f?.cls?.id] || ARMS.traveller; }
+  /** a sword or a knife is in his hand */
+  get blade() { return !!this.f && BLADES.has(this.f.cls?.id) && !this.f.bare; }
   /** the noise of a light: k 0 = small, 1 = great */
   light(k, v, au = this.f?.aura, o) { const L = LIGHTS[au?.id] || LIGHTS.gold, n = k && au?.id === 'fire' && R() < 0.4 ? 'bigblast' : L[k + (L.length > 2 && R() < 0.5 ? 2 : 0)]; return this.play(n, v, o); }
   slash(i = 0, v = 1) { if (this.rest('sl', 0.055)) return; const big = +i === 2; if (this.f && this.arms[0] !== 'bow' && this.f.cls?.id !== 'mage' ? this.play(this.arms[+big], v * (big ? 0.62 : 0.5)) : this.play(big ? 'swingbig' : 'swing', v * 0.5)) return; const r = [1, 1.18, 0.78][+i] || 1; this.nz(2600 * r, 0.9, 0.20, 0.30 * v, 'bandpass', 1.5); this.nz(6200 * r, 1.4, 0.10, 0.12 * v, 'highpass'); }
@@ -60,7 +63,13 @@ export class Sound {
   arrow() { if (this.rest('ar', 0.05)) return; if (!this.play('arrow', 0.45)) this.nz(900 + R() * 500, 2.2, 0.06, 0.18); }
   cast(i = 0) { if (this.rest('ca')) return; if (this.play('cast', 0.34, { r: [1.15, 1.3, 0.95][i] || 1.1 })) return; const f = [520, 620, 390][i] || 520; this.tone(f, f * 2.1, 0.16, 0.06, 'triangle'); this.nz(2200, 1.2, 0.2, 0.12, 'bandpass', 1.3); }
   /** it lands. k: 1 = hard; au = the light of a skill */
-  hit(k = 0.5, au) { if (this.rest('hi', 0.055)) return; const big = k >= 0.8, n = this.f ? this.arms[big ? 3 : 2] : 'punch'; if (n ? this.play(n, big ? 0.8 : 0.6) : this.light(0, big ? 0.62 : 0.46, au)) { if (big && !n) this.play('punchbig', 0.45); return; } this.nz(420, 0.9, 0.11 + k * 0.08, 0.30 + k * 0.30, 'lowpass', 1.2); this.nz(3400, 0.8, 0.06, 0.16 + k * 0.10); this.tone(210, 70, 0.12 + k * 0.06, 0.12 + k * 0.10, 'triangle'); }
+  hit(k = 0.5, au) { if (this.rest('hi', 0.055)) return; if (this.blade && this.cleave(k >= 0.8)) return; const big = k >= 0.8, n = this.f ? this.arms[big ? 3 : 2] : 'punch'; if (n ? this.play(n, big ? 0.8 : 0.6) : this.light(0, big ? 0.62 : 0.46, au)) { if (big && !n) this.play('punchbig', 0.45); return; } this.nz(420, 0.9, 0.11 + k * 0.08, 0.30 + k * 0.30, 'lowpass', 1.2); this.nz(3400, 0.8, 0.06, 0.16 + k * 0.10); this.tone(210, 70, 0.12 + k * 0.06, 0.12 + k * 0.10, 'triangle'); }
+  /** steel goes in: the cut itself, clear and in front, the weight of the body behind it, and with a hard one a second edge that tears */
+  cleave(big) { if (!this.play(this.arms[big ? 3 : 2], big ? 1.25 : 1.05)) return false; this.play(big ? 'punchbig' : 'punch', big ? 0.85 : 0.55, { r: big ? 0.68 : 0.78 }); if (big) this.play('cut', 0.6, { r: 0.82, wait: 0.025 }); this.nz(5200, 0.7, big ? 0.09 : 0.055, big ? 0.34 : 0.22, 'highpass', 1.6); return true; }
+  /** a blade strikes a critical blow: two small bells of glass, high above everything else. Only for sword and knife */
+  ping() { if (!this.blade || this.rest('pi', 0.09)) return; const f = 2093 * 2 ** ([0, 2, 4][Math.floor(R() * 3)] / 12); this.bell(f, 0.25, 0.5); this.bell(f * 1.4983, 0.31, 0.75, 0.065); this.play('clang', 0.16, { r: 1.35 }); }
+  /** glass: it begins at once, the high notes in it die first */
+  bell(f, v, dur, when = 0) { const c = this.c; if (!c || !this.on || this.f?.bot) return; const t = c.currentTime + when; for (const [k, a, l] of [[1, 1, 1], [2.01, 0.34, 0.6], [2.76, 0.2, 0.35], [4.1, 0.08, 0.16]]) { const o = c.createOscillator(), g = c.createGain(); if (f * k > c.sampleRate * 0.45) continue; o.frequency.value = f * k; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v * a, t + 0.002); g.gain.exponentialRampToValueAtTime(0.0006, t + dur * l); o.connect(g).connect(this.fx); o.start(t); o.stop(t + dur * l + 0.02); } }
   dash() { if (this.now('gust', 0.42, null, 0.08)) return; this.nz(1700, 0.7, 0.22, 0.22, 'bandpass', 1.7); }
   wave() { if (this.rest('wv', 0.09)) return; const id = this.f?.cls?.id; if (id === 'mage' || id === 'priest' ? this.light(0, 0.55) : this.play(id === 'knight' || id === 'assassin' ? 'swordbig' : 'gust', 0.55, { r: 0.85 })) return; this.tone(900, 260, 0.42, 0.06, 'sawtooth'); this.nz(1900, 1.2, 0.42, 0.16); }
   charge(t) { if (this.rest('cg', 0.09)) return; const id = this.f?.cls?.id; if (id === 'mage' || id === 'priest' ? this.play('cast', 0.34, { r: t > 0.5 ? 0.85 : 1.1 }) : id === 'knight' || id === 'assassin' ? this.play('draw', 0.34) : t > 0.45 && this.play('charge', 0.22)) return; this.tone(180, 760, t, 0.05, 'triangle'); this.tone(271, 1140, t, 0.03, 'sine', 0.02); }

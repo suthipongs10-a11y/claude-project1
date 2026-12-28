@@ -1,4 +1,4 @@
-// Critical hits: gold numbers that fall onto a red star. Painted once, point by point, into small sheets and only copied afterwards.
+// Critical hits: pale gold numbers that fall onto a star, golden in its heart and red at the rim. Painted once, point by point, into small sheets and only copied afterwards.
 const W = 10, H = 13, RIM = 2, M = RIM + 1, TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => v < a ? a : v > b ? b : v;
 const FACE = { // three points thick, so that there is room for light and shade inside
   0: '..######..|.########.|###....###|###....###|###....###|###....###|###....###|###....###|###....###|###....###|###....###|.########.|..######..',
@@ -13,7 +13,7 @@ const FACE = { // three points thick, so that there is room for light and shade 
   9: '..######..|.########.|###....###|###....###|###....###|###....###|.#########|..########|.......###|.......###|.....####.|.#######..|..#####...',
   ',': '..........|..........|..........|..........|..........|..........|..........|..........|..........|.###......|.###......|..##......|.##.......' };
 /** the gold from the top down, the lit upper edge, the shaded lower one, and what goes round it: dark, then red */
-const GOLD = ['#fffde0', '#fff08a', '#ffe23c', '#ffc81e', '#ffa30c'], LIT = '#ffffff', SHADE = '#d96a00', EDGE = ['#3c040c', '#a50d16'];
+const GOLD = ['#ffffff', '#fffbe0', '#fff3b0', '#ffe884', '#ffdc5c'], LIT = '#ffffff', SHADE = '#e08a10', EDGE = ['#4a0208', '#c00c18'];
 /** how long one stands there after the last blow joined in */
 export const LIFE = 0.95;
 const sheets = {}, cloth = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -25,12 +25,13 @@ function sign(ch) {
     let d = 9; for (let j = -RIM; j <= RIM; j++) for (let i = -RIM; i <= RIM; i++) if (at(x + i, y + j)) d = Math.min(d, Math.hypot(i, j)); if (d <= RIM + 0.3) dot(x, y, EDGE[d <= 1.5 ? 0 : 1]); }
   return sheets[ch] = { c, w: ch === ',' ? 6 : ch === '1' ? 10 : 11, in: ch === '1' ? 1 : 0, low: ch === ',' ? 2 : 0 /* the comma hangs below the line */ };
 }
-/** the star behind n signs: a wide red heart, and from there outwards orange and gold */
+/** the star behind n signs: a golden heart, and from there outwards orange and then red, clear at the rim. [from this far out, this colour] */
+const GLOW = [[0.93, '#5a0008'], [0.8, '#e00a18'], [0.68, '#f02a1a'], [0.56, '#ff5a1c'], [0.43, '#ff8a20'], [0.29, '#ffae2a'], [-1, '#ffd048']];
 function star(n) {
   const key = 'star' + n; if (sheets[key]) return sheets[key]; const rx = 17 + n * 6.6, ry = 23, w = Math.ceil(rx * 2 + 4), h = ry * 2 + 4, c = cloth(w, h), g = c.getContext('2d'), P = 12 + (n >> 1) * 2;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const dx = (x + 0.5 - w / 2) / rx, dy = (y + 0.5 - h / 2) / ry, a = Math.atan2(dy, dx) / TAU * P + 0.25, side = Math.abs(a - Math.floor(a) - 0.5) * 2, tip = 0.88 + 0.12 * Math.sin(Math.floor(a + 1000) * 12.9 + n), d = Math.hypot(dx, dy) / (tip * (1 - 0.4 * side)), m = Math.hypot(dx * 0.92, dy * 0.8); if (d > 1) continue;
-    g.fillStyle = d > 0.93 ? '#4a0610' : d > 0.86 ? '#ffe36a' : d > 0.76 ? '#ff8a1e' : m > 0.5 ? '#f0301c' : m > 0.34 ? '#d8141a' : '#b80a18'; g.fillRect(x, y, 1, 1); }
+    const dx = (x + 0.5 - w / 2) / rx, dy = (y + 0.5 - h / 2) / ry, a = Math.atan2(dy, dx) / TAU * P + 0.25, side = Math.abs(a - Math.floor(a) - 0.5) * 2, tip = 0.88 + 0.12 * Math.sin(Math.floor(a + 1000) * 12.9 + n), d = Math.hypot(dx, dy) / (tip * (1 - 0.4 * side)); if (d > 1) continue;
+    g.fillStyle = GLOW.find(q => d > q[0])[1]; g.fillRect(x, y, 1, 1); }
   return sheets[key] = c;
 }
 const long = L => L.reduce((n, S) => n + S.w, -1);
