@@ -29,6 +29,8 @@ export const KIND = {
   angler: K('shadow', 'fish'), shark: K('water', 'fish'), nautilus: K('water', 'fish'), kraken: K('water', 'fish'), tidelord: K('water', 'human'), seadrake: K('water', 'dragon'), leviathan: K('water', 'dragon'),
   legion: K('holy', 'human'), skyspear: K('holy', 'human'), skybow: K('holy', 'human'), seraph: K('holy', 'demon'), warden: K('holy', 'human'),
 };
+/** quick on their feet or wings: harder to hit (asks in bout.js) */
+export const NIMBLE = new Set(['wasp', 'steed', 'wolf', 'imp', 'ghost', 'bat', 'mare', 'monkey', 'tigerling', 'eel', 'moth', 'mantis', 'shark', 'bonehound', 'reaper', 'skyspear']);
 const NONE = K('plain', 'stone');
 export const kindOf = k => Object.hasOwn(KIND, k) ? KIND[k] : NONE;
 

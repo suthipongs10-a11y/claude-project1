@@ -44,6 +44,10 @@ export const manaOf = (lv, mind = 1, wit = 0) => (MANA.base + mind * lv) * (1 + 
 /** what comes back by itself in a second: fighting (0), standing still (1) */
 export const flowOf = (max, wit = 0, calm = 0) => (max * MANA.fight + wit * MANA.flow) * (calm ? MANA.rest / MANA.fight : 1);
 export const priceOf = sp => Math.round(sp * MANA.cost);
-/** far above one's own level most blows miss, as in Ragnarok: up to `free` levels everything lands, then so much less for every level more, and never less than `least`. The god of all bosses asks nobody for his level */
-export const REACH = { free: 5, step: 0.07, least: 0.08 };
-export const meets = (mine, his) => Math.max(REACH.least, Math.min(1, 1 - (his - mine - REACH.free) * REACH.step));
+/** HIT against FLEE, as in Ragnarok: hundred, and one per cent less for every point that is missing, but never less than `least`. A level is worth `level` points, a point of DEX one, three of LUK one, and a good weapon has some of its own
+ *  (stats() in items.js). `free` = so many levels above him a foe may be before anything goes past. Great foes are harder to hit, nimble ones too; the god of all bosses asks nobody for it, nor does the mild one for beginners */
+export const REACH = { base: 100, level: 7, free: 4, agi: 0.2 /* the higher a foe, the quicker: so much for each of its levels, as those who fight it have more DEX */, least: 0.05, great: 10, nimble: 15, plus: 2 /* for every plus of the weapon */, grade: 5 /* for every grade above the first */ };
+export const hitOf = (lv, more = 0) => Math.floor(REACH.base + REACH.level * lv + more);
+/** what one needs to land every blow on a creature. K = its entry in KINDS (beasts.js), quick = is it nimble (kinds.js) */
+export const asks = (K, lv, quick = false) => K?.god ? 0 : REACH.base + REACH.level * (lv - REACH.free) + Math.round(REACH.agi * lv) + ((K?.boss || K?.mini) && !K.mild ? REACH.great : quick ? REACH.nimble : 0);
+export const lands = (hit, need) => Math.max(REACH.least, Math.min(1, 1 + (hit - need) / 100));

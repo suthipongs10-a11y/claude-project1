@@ -65,6 +65,8 @@ export class Might {
   due(now, again) { return now - this.at >= (again ? 250 : 2500); }
   look(t, lv, n, now, gifts, loan = 0) { this.at = now; const P = power(t, lv, n, gifts), sig = JSON.stringify([P.green, P.own, P.ride, P.aid, P.s, P.un, P.with, loan]), l = this.L.at(-1); if (l?.sig === sig) l.till = now; else { this.L.push({ P, sig, till: now, loan }); this.by = {}; } const L = this.L.filter((q, i, a) => i === a.length - 1 || i > a.length - 31 && now - q.till < (q.loan ? LOAN : LAST)); if (L.length < this.L.length) { this.L = L; this.by = {}; } }
   of(kind) { return this.by[kind] ||= this.L.map(q => limit(q.P, kind)).reduce((a, b) => [Math.max(a[0], b[0]), Math.max(a[1], b[1])], [0, 0]); }
+  /** the best HIT he had of late, without his level */
+  get hit() { return this.L.reduce((a, q) => Math.max(a, q.P.s.hit), 0); }
   /** the borrowed level in it, and how soon the last stroke of all comes back */
   get loan() { return this.L.reduce((a, q) => Math.max(a, q.loan), 0); }
   get end() { return this.L.at(-1)?.P.end || 60; }

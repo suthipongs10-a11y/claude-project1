@@ -27,7 +27,7 @@ export const BODY = {
 };
 export const bodyOf = job => BODY[job || 'novice'] || BODY.novice;
 /** what one point gives, in the terms of stats() */
-const PER = { str: { cdmg: 0.003 }, agi: { haste: 0.002, flee: 0.0025, speed: 0.001 }, vit: { hearts: 0.05, def: 0.002, vigor: 0.015 }, int: { wit: 1 /* what it does for SP: manaOf and flowOf in bout.js */, heal: 0.005 }, dex: { cdr: 0.003 }, luk: { crit: 0.002, luck: 0.006, flee: 0.0005 } }, FORCE = 0.007, SIDE = 0.0015;
+const PER = { str: { cdmg: 0.003 }, agi: { haste: 0.002, flee: 0.0025, speed: 0.001 }, vit: { hearts: 0.05, def: 0.002, vigor: 0.015 }, int: { wit: 1 /* what it does for SP: manaOf and flowOf in bout.js */, heal: 0.005 }, dex: { cdr: 0.003, hit: 1 /* hitOf in bout.js */ }, luk: { crit: 0.002, luck: 0.006, flee: 0.0005, hit: 1 / 3 } }, FORCE = 0.007, SIDE = 0.0015;
 /** what n points of an attribute are worth for a class */
 export function worth(job, k, n) { const o = {}; for (const q in PER[k]) o[q] = PER[k][q] * n; if (o.flee) o.flee *= bodyOf(job).nimble; if (k === MAIN[job || 'novice']) o.might = FORCE * n; else if (k === 'str' || k === 'int' || k === 'dex') o.might = SIDE * n; return o; }
 

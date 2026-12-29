@@ -253,5 +253,5 @@ export class Director {
     if (!A.mobs.some(q => q.alive && q.great && q.target)) for (const q of A.mobs) if (q.alive && q.minion && !q.target && q.bored <= 0) { /* the helpers of a boss go when he gives up */ q.puff(); q.vanish(); }
     this.crown(); }
   /** the name and the life of the great one close by, at the top */
-  crown() { const H = this.arena.hero.P; let b = null, bd = 44; for (const m of [this.boss, ...this.lairs.map(l => l.m)]) if (m?.alive && (m === this.boss || m.target || m.seen > 0)) { const d = Math.hypot(H.x - m.x, H.z - m.z) + (m.target ? 0 : 20); if (d < bd) { bd = d; b = m; } } this.hud.boss(b); }
+  crown() { const H = this.arena.hero.P; let b = null, bd = 44; for (const m of [this.boss, ...this.lairs.map(l => l.m)]) if (m?.alive && (m === this.boss || m.target || m.seen > 0)) { const d = Math.hypot(H.x - m.x, H.z - m.z) + (m.target ? 0 : 20); if (d < bd) { bd = d; b = m; } } this.hud.boss(b, b ? this.arena.odds(b) : 1); }
 }

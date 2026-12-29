@@ -14,13 +14,13 @@ const at = slot => (o, was) => ({ slot, ...(was ? { was } : {}), ...o }), arm = 
  *  back as life, feast = SP for every foe that falls, exp = more experience, again = the chance of a second blow, r_ and v_ see kinds.js */
 export const SOULS = {
   // the cliffs of the stream
-  slime: arm({ atk: 5, crit: 0.02 }), boar: hat({ hearts: 0.4, st: { vit: 1 } }), wasp: arm({ atk: 3, haste: 0.03, v_plant: 0.06 }), crab: shield({ def: 0.02, st: { vit: 1 }, r_water: 0.08 }, 'hat'), goblin: ring({ luck: 0.1, gold: 0.05 }, 'mask'), shade: arm({ atk: 6, holy: 0.1 }),
+  slime: arm({ atk: 5, crit: 0.02 }), boar: hat({ hearts: 0.4, st: { vit: 1 } }), wasp: arm({ atk: 3, haste: 0.03, v_plant: 0.06 }), crab: shield({ def: 0.02, st: { vit: 1 }, r_water: 0.08 }, 'hat'), goblin: ring({ luck: 0.1, gold: 0.05, hit: 5 }, 'mask'), shade: arm({ atk: 6, holy: 0.1 }),
   king: armor({ hearts: 1, sp: 30, vigor: 0.3 }, 'hat'), golem: shield({ def: 0.06, hearts: 0.6, r_earth: 0.12 }, 'hat'), darkboar: arm({ atk: 10, cdmg: 0.08 }), roc: cape({ speed: 0.06, flee: 0.03, r_wind: 0.12 }, 'mouth'),
   // the wood
   shroom: mouth({ regen: 0.12, sp: 10 }), spider: cape({ flee: 0.02, st: { dex: 2 }, r_venom: 0.08 }, 'mask'), steed: shoes({ speed: 0.04, st: { agi: 2 } }, 'mouth'), stump: hat({ def: 0.025, vigor: 0.2 }),
   treant: armor({ hearts: 1.2, vigor: 0.6, regen: 0.2 }, 'hat'), bear: armor({ hearts: 0.9, def: 0.03 }, 'hat'), toad: mouth({ sp: 40, feast: 2 }),
   // the desert
-  scorpion: arm({ atk: 9, crit: 0.03, v_brute: 0.05 }), mummy: mask({ hearts: 0.4, holy: 0.08 }), cactus: shield({ def: 0.03, st: { vit: 2 }, r_venom: 0.1 }, 'hat'), elephant: armor({ hearts: 0.8 }, 'hat'),
+  scorpion: arm({ atk: 9, crit: 0.03, v_brute: 0.05 }), mummy: mask({ hearts: 0.4, holy: 0.08, hit: 10 }), cactus: shield({ def: 0.03, st: { vit: 2 }, r_venom: 0.1 }, 'hat'), elephant: armor({ hearts: 0.8 }, 'hat'),
   worm: arm({ atk: 18, giant: 0.12 }), antlion: arm({ atk: 13, crit: 0.05, v_insect: 0.1 }), lizard: shield({ def: 0.05, bulwark: 0.06, r_earth: 0.12 }, 'hat'),
   // the snow
   wolf: arm({ atk: 10, haste: 0.03 }), frost: cape({ sp: 25, cdr: 0.02, r_water: 0.12 }, 'mask'), yeti: armor({ hearts: 0.7, st: { str: 2 }, r_water: 0.08 }, 'hat'),
@@ -38,7 +38,7 @@ export const SOULS = {
   brood: mask({ crit: 0.03, st: { dex: 3 } }), moth: cape({ feast: 3, regen: 0.15, r_venom: 0.12 }, 'mouth'), mantis: arm({ atk: 21, haste: 0.04, v_insect: 0.08 }), beetle: shield({ def: 0.05, st: { vit: 3 }, r_venom: 0.12 }, 'hat'),
   arachne: mask({ crit: 0.08, cdr: 0.06, st: { dex: 5 } }), centipede: armor({ def: 0.06, hearts: 1.2, bulwark: 0.08 }, 'hat'), maneater: arm({ atk: 26, leech: 0.02 }),
   // the ossuary
-  bonehound: arm({ atk: 22, holy: 0.1 }), reaper: arm({ atk: 20, leech: 0.012, crit: 0.02 }), bonebow: ring({ cdmg: 0.12, st: { dex: 3 } }, 'mask'), dread: shield({ def: 0.05, might: 0.03, r_shadow: 0.12 }, 'hat'),
+  bonehound: arm({ atk: 22, holy: 0.1 }), reaper: arm({ atk: 20, leech: 0.012, crit: 0.02 }), bonebow: ring({ cdmg: 0.12, hit: 15, st: { dex: 3 } }, 'mask'), dread: shield({ def: 0.05, might: 0.03, r_shadow: 0.12 }, 'hat'),
   boneking: armor({ hearts: 2.4, might: 0.08, def: 0.06 }, 'hat'), wyrm: arm({ atk: 34, giant: 0.15, v_dragon: 0.12 }), headsman: arm({ atk: 28, cdmg: 0.3, v_human: 0.12 }),
   // the crimson sand
   cobra: arm({ atk: 25, crit: 0.05, v_human: 0.07 }), sphinx: hat({ exp: 0.06, st: { int: 4 } }, 'mask'), djinn: shoes({ sp: 45, might: 0.04 }, 'mouth'), anubis: hat({ hearts: 1.2, holy: 0.15 }),
@@ -50,7 +50,7 @@ export const SOULS = {
   monolith: armor({ hearts: 1, def: 0.04, bulwark: 0.04, r_earth: 0.1 }),
   // the five floors under the sea
   medusa: mouth({ regen: 0.15, sp: 20 }), puffer: armor({ hearts: 0.7, r_venom: 0.08 }), seahorse: shoes({ speed: 0.03, r_water: 0.08 }), eel: arm({ atk: 14, v_fish: 0.1 }), pirate: hat({ gold: 0.08, luck: 0.05, crit: 0.02 }), hermit: shield({ def: 0.04, gold: 0.06 }),
-  lobster: arm({ atk: 17, giant: 0.05 }), siren: mouth({ heal: 0.07, sp: 35, cdr: 0.02 }), triton: arm({ atk: 19, st: { str: 3 }, v_dragon: 0.06 }), angler: mask({ luck: 0.08, crit: 0.03 }), shark: arm({ atk: 21, leech: 0.01 }), nautilus: shield({ def: 0.05, r_water: 0.14 }),
+  lobster: arm({ atk: 17, giant: 0.05 }), siren: mouth({ heal: 0.07, sp: 35, cdr: 0.02 }), triton: arm({ atk: 19, st: { str: 3 }, v_dragon: 0.06 }), angler: mask({ luck: 0.08, crit: 0.03, hit: 12 }), shark: arm({ atk: 21, leech: 0.01 }), nautilus: shield({ def: 0.05, r_water: 0.14 }),
   kraken: ring({ might: 0.05, cdr: 0.05, sp: 40 }), tidelord: armor({ hearts: 1.2, def: 0.03, r_water: 0.1 }), seadrake: cape({ might: 0.03, flee: 0.02, r_water: 0.12 }), leviathan: arm({ atk: 40, might: 0.08, v_fish: 0.15 }),
 };
 export const SOUL = Object.keys(SOULS), soul = kind => 'soul' + kind, isSoul = kind => Object.prototype.hasOwnProperty.call(SOULS, kind);

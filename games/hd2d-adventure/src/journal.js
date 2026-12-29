@@ -9,7 +9,8 @@ import { armOf } from './ways.js';
 import { ITEMS, GRADES, JOBS, WAYS, item, ownArm, wayArm, godsOf, RELICS, mine, owns, stats, shade, graded, gemFacts, gemPlace } from './items.js';
 import { LAZY, RARE } from './orders.js';
 import { KINDS } from './beasts.js';
-import { ELEMENTS, RACES, kindOf, fears } from './kinds.js';
+import { ELEMENTS, RACES, kindOf, fears, NIMBLE } from './kinds.js';
+import { asks, lands } from './bout.js';
 import { STEPS } from './quest.js';
 import { reached } from './lessons.js';
 import { LANDS } from './lands.js';
@@ -53,6 +54,8 @@ export class Journal {
 
   /** its element and its people, and which elements hurt it most */
   made(kind) { const K = kindOf(kind), E = ELEMENTS[K.el], w = fears(K), e = el('span', 'el', `ธาตุ${E.name}`); e.style.setProperty('--c', E.css); const L = line('journal-tags', e, el('span', 'got', RACES[K.race])); for (const a of w) { const q = el('span', 'el', `แพ้ธาตุ${ELEMENTS[a].name}`); q.style.setProperty('--c', ELEMENTS[a].css); L.append(q); } return L; }
+  /** the HIT it takes to land every blow on it, and what it is now */
+  need(kind, lv) { const F = this.h.F, n = asks(KINDS[kind], lv, NIMBLE.has(kind)); if (!n) return null; const p = lands(F.hit, n); const e = el('span', p < 1 ? 'el' : 'got', p < 1 ? `ต้องมี HIT ${n} (ตอนนี้ตีโดน ${Math.round(p * 100)}%)` : `ต้องมี HIT ${n} ตีโดนทุกครั้ง`); if (p < 1) e.style.setProperty('--c', p < 0.5 ? '#ff9a8c' : '#ffc06a'); return line('journal-tags', e); }
   // ---- errands
   tales(w) {
     const h = this.h, T = h.T, lv = h.F.level, b = w.body, of = st => TALE.filter(k => stage(T, k, lv) === st), head = (name, note) => { const e = el('h3', '', name); if (note) e.append(el('small', '', note)); b.append(e); };
@@ -90,7 +93,7 @@ export class Journal {
   light() { const b = this.win.body; let on = null; for (const id in this.parts) if (!on || this.parts[id].s.offsetTop - this.chips.offsetHeight - 40 <= b.scrollTop) on = id; if (on === this.lit && this.chips.querySelector('[aria-pressed=true]')) return; this.lit = on; for (const c of this.chips.children) { const y = c.dataset.l === on; c.setAttribute('aria-pressed', y); if (y) this.chips.scrollLeft = c.offsetLeft - (this.chips.clientWidth - c.offsetWidth) / 2; } }
   beast(kind) {
     const h = this.h, T = h.T, B = BEASTS[kind], c = el('div', 'journal-beast' + (B.boss ? ' boss' : B.mini ? ' boss mini' : '')), v = el('canvas'), n = T.book[kind] || 0, who = line('journal-who', v, button('พาไปล่า', () => this.go(() => h.errands.hunt(kind, true)))), L = el('div', 'journal-drops'), d = B.lv - h.F.level; v.width = 72; v.height = 56; v.setAttribute('aria-hidden', 'true'); v.kind = kind; c.style.setProperty('--c', KINDS[kind].au?.css || '#fbf3df'); this.pics.push(v); this.eye.observe(v);
-    const right = line('', line('journal-name', el('b', '', B.name), el('em', danger(d), `เลเวล ${B.lv}`), B.boss ? el('u', '', 'บอส') : B.mini ? el('u', '', 'มินิบอส') : '', el('span', '', n ? `ปราบแล้ว ${num(n)} ตัว` : 'ยังไม่เคยปราบ')), this.made(kind), tame(kind) && line('journal-tags', el('span', '', 'จับได้ (ได้เป็นไข่)'), rides(kind) && el('span', 'ride', 'ขี่ได้'), T.dex[kind] && el('span', 'got', `เคยฟักแล้ว ดีที่สุด${GRADES[T.dex[kind] - 1].name}`)), L); for (const q of page(kind)) if (!ITEMS[q.id]?.lure) L.append(this.drops(kind, q));
+    const right = line('', line('journal-name', el('b', '', B.name), el('em', danger(d), `เลเวล ${B.lv}`), B.boss ? el('u', '', 'บอส') : B.mini ? el('u', '', 'มินิบอส') : '', el('span', '', n ? `ปราบแล้ว ${num(n)} ตัว` : 'ยังไม่เคยปราบ')), this.made(kind), this.need(kind, B.lv), tame(kind) && line('journal-tags', el('span', '', 'จับได้ (ได้เป็นไข่)'), rides(kind) && el('span', 'ride', 'ขี่ได้'), T.dex[kind] && el('span', 'got', `เคยฟักแล้ว ดีที่สุด${GRADES[T.dex[kind] - 1].name}`)), L); for (const q of page(kind)) if (!ITEMS[q.id]?.lure) L.append(this.drops(kind, q));
     if (tame(kind)) { const lure = 'l' + kind, p = B.drops.find(q => q[0] === lure)[1], e = el('span', '', PETS[kind].lure); if (T.bag[lure]) e.append(el('small', 'have', ` มีอยู่ ${num(T.bag[lure])}`)); right.append(line('journal-pet', pic(lure, 'sm'), e, el('b', '', pc(p)), el('small', '', `ใช้จับแล้วได้เป็นไข่ โอกาสจับได้ ${pc(chance(T, kind, B.lv, 1))} ถ้า HP เหลือน้อยเป็น ${pc(chance(T, kind, B.lv, 0.1))} ปล่อยตรงจังหวะพอดีจะสูงกว่านี้อีก และได้ไข่ระดับดีบ่อยขึ้น${rides(kind) ? ` ฟักแล้วขี่ได้ด้วยสกิลขี่ระดับ ${RIDES[kind].rank}` : ''}`)), line('journal-power', el('b', '', POWERS[kind].badge), el('span', '', `ฝึกแล้ว${POWERS[kind].line}`))); } c.append(who, right); return c; }
   /** one thing that falls: its picture, its name, how often, and for things to wear how often in which grade */
   drops(kind, q) {
