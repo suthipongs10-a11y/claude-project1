@@ -12,7 +12,7 @@ import { isSmith } from './craft.js';
 import { colliders, features } from './props.js';
 import { U } from './shading.js';
 import { heightAt, waterAt, inTown, REALMS, X0, Z0, SX, SZ } from './map.js';
-import { WARPS } from './places.js';
+import { gatesOf, WARPS } from './places.js';
 import { groundAt } from './player.js';
 import { Sprite } from './sprite.js';
 import { others } from './market.js';
@@ -133,7 +133,7 @@ export class Stall {
     const s = Math.sin(a), c = Math.cos(a), y = heightAt(x, z); for (const u of [-2.3, -1.1, 0, 1.1, 2.3]) for (const v of [-1.1, 0, 1.1, 2.4]) if (Math.abs(heightAt(x + c * u + s * v, z - s * u + c * v) - y) > 0.26) return 'พื้นไม่เรียบ';
     for (let i = 0; i < 12; i++) { const X = x + Math.sin(i / 12 * TAU) * 3, Z = z + Math.cos(i / 12 * TAU) * 3; if (waterAt(X, Z) > heightAt(X, Z)) return 'ใกล้น้ำเกินไป'; }
     for (const f of this.h.land.folk.list) { if (Math.hypot(f.x - x, f.z - z) < 3) return 'ใกล้ผู้คนเกินไป'; const L = f.route; if (L) for (let i = 0; i < L.length; i++) { const [p, q] = L[i], [m, n] = L[(i + 1) % L.length], dx = m - p, dz = n - q, t = clamp(((x - p) * dx + (z - q) * dz) / (dx * dx + dz * dz || 1)); if (Math.hypot(p + dx * t - x, q + dz * t - z) < 2.4) return 'มีคนเดินผ่านประจำ'; } }
-    for (const w of features.warps) if (Math.hypot(w.to[0] - x, w.to[1] - z) < 2.8) return 'ขวางหน้าคริสตัล';
+    for (const w of features.warps) if (Math.hypot(w.to[0] - x, w.to[1] - z) < 2.8) return 'ขวางหน้าคริสตัล'; for (const g of gatesOf(this.h.land.id)) if (Math.hypot(g.x - x, g.z - z) < 4) return 'ขวางหน้าน้ำวน';
     for (const q of colliders) { const dx = q.x - x, dz = q.z - z; if (Math.abs(dx) > q.r + 5 || Math.abs(dz) > q.r + 5 || q.top < y + 0.2 || q.base > y + 3) continue; if (q.top > y + 1.8 && q.r > 1.2) { const e = q.box ? Math.hypot(Math.max(0, Math.abs(dx * q.ux + dz * q.uz) - q.hx), Math.max(0, Math.abs(dx * q.uz - dz * q.ux) - q.hz)) : Math.hypot(dx, dz) - q.r; if (e < 3) return 'ใกล้กำแพงเกินไป'; } const r = (q.box ? Math.max(q.hx, q.hz) : q.r) + (q.tree ? 0.8 : 0), u = dx * c - dz * s, v = dx * s + dz * c; if (Math.abs(u) < 2.4 + r && v > -1.1 - r && v < 1.9 + r) return 'มีของขวางอยู่'; }
     return ''; }
   /** does nothing tall stand between it and the lens: a tree or a house would hide the counter */
