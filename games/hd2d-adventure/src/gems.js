@@ -20,7 +20,7 @@ export const nameStep = n => NAMES.filter(q => n >= q[0]).length;
 export const nameOf = step => { const q = NAMES[step - 1]; return q ? { name: q[1], css: q[2] } : null; };
 
 /** what the lady gives: [thing, how many at once, crystals]. What tames a creature is worth the more, the rarer it is */
-export const WARES = [['berry', 5, 2], ['honey', 5, 3], ['lamp', 1, 5], ['bronze', 1, 4], ['lunar', 1, 20], ['aegis', 1, 50], ['stellar', 1, 75], ['lslime', 1, 12], ['lboar', 1, 15], ['lcrab', 1, 20], ['lshroom', 1, 26], ['lsteed', 1, 34], ['lcactus', 1, 42], ['lelephant', 1, 48], ['lwolf', 1, 50], ['lfrost', 1, 54], ['lsalamander', 1, 62], ['limp', 1, 68], ['ldragon', 1, 80], ['lghost', 1, 84], ['lmare', 1, 90], ['coatfire', 1, 24], ['coatwater', 1, 24], ['coatwind', 1, 24], ['coatearth', 1, 24], ['coatholy', 1, 50], ['sunlamp', 1, 90]];
+export const WARES = [['berry', 5, 2], ['flask', 5, 3], ['lamp', 1, 5], ['bronze', 1, 4], ['lunar', 1, 20], ['aegis', 1, 50], ['stellar', 1, 75], ['lslime', 1, 12], ['lboar', 1, 15], ['lcrab', 1, 20], ['lshroom', 1, 26], ['lsteed', 1, 34], ['lcactus', 1, 42], ['lelephant', 1, 48], ['lwolf', 1, 50], ['lfrost', 1, 54], ['lsalamander', 1, 62], ['limp', 1, 68], ['ldragon', 1, 80], ['lghost', 1, 84], ['lmare', 1, 90], ['coatfire', 1, 24], ['coatwater', 1, 24], ['coatwind', 1, 24], ['coatearth', 1, 24], ['coatholy', 1, 50], ['sunlamp', 1, 90]];
 export const LADY = 'น้องแก้วใส';
 
 /** so long one stays; between it and the next of its lot it is quiet for as long as REST on average, and never twice as long */

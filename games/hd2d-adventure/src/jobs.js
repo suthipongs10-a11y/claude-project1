@@ -104,7 +104,8 @@ export const tree = t => (t.job ? JOBS[t.job] : NOVICE).skills;
 /** the rank of God: the greater form at the very last level. A traveller's own book says so (t.god, set once by godly() in items.js); of somebody else his card tells form and level */
 export const isGod = t => !!t?.job && !!t.adv && (t.god === true || t.lv >= TOP);
 /** what the rank gives by itself, on top of everything learned and worn */
-export const GOD = { hearts: 12, sp: 200, might: 0.6, crit: 0.05, cdmg: 0.3, def: 0.05 };
+export const WISE = new Set(['mage', 'priest']), RISE_SP = [15, 40], GOD_SP = [80, 200]; /* who lives from the mind gets the second one */
+export const GOD = { hearts: 12, might: 0.6, crit: 0.05, cdmg: 0.3, def: 0.05 };
 export const title = t => !t.job ? NOVICE.name : isGod(t) ? JOBS[t.job].god : t.adv ? JOBS[t.job].up : JOBS[t.job].name;
 export const nameOf = (t, n) => { const s = tree(t)[n]; return t.adv && s.up || s.name; };
 export const rank = (t, n) => t.sk[n] || 0;
@@ -153,7 +154,7 @@ export const steps = (t, lv) => { const T = JOBS[t.job].skills; return [{ say: `
 export const ready = (t, lv) => !!t.job && !t.adv && steps(t, lv).every(s => s.ok);
 
 /** what class, form and passive skills give, in the terms of stats() */
-export function perks(t) { const o = {}, add = (q, k = 1) => { for (const n in q) o[n] = (o[n] || 0) + q[n] * k; }; if (!t.job) return o; const J = JOBS[t.job]; add({ hearts: J.hearts, sp: J.sp || 0 }); if (t.adv) add({ hearts: 1.5, sp: 40, might: 0.15 }); if (t.adv && t.god) add(GOD); for (const n in J.skills) { const s = J.skills[n]; if (s.per && rank(t, n)) add(s.per, rank(t, n)); } return o; }
+export function perks(t) { const o = {}, add = (q, k = 1) => { for (const n in q) o[n] = (o[n] || 0) + q[n] * k; }; if (!t.job) return o; const J = JOBS[t.job]; add({ hearts: J.hearts, sp: J.sp || 0 }); const wise = +WISE.has(t.job); if (t.adv) add({ hearts: 1.5, sp: RISE_SP[wise], might: 0.15 }); if (t.adv && t.god) add({ ...GOD, sp: GOD_SP[wise] }); for (const n in J.skills) { const s = J.skills[n]; if (s.per && rank(t, n)) add(s.per, rank(t, n)); } return o; }
 export { isWay, wayNo, partNo };
 
 const pc = v => `${Math.round(v * 100)}%`, one = v => String(Math.round(v * 10) / 10);

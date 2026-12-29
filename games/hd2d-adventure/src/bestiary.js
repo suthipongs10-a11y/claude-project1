@@ -79,9 +79,12 @@ export const WORN = [0.01, 0.004], wornMost = lv => WORN[0] - (WORN[0] - WORN[1]
 /** the ores of the anvil from an ordinary foe: about one in two hundred, the better the rarer */
 export const ORED = { bronze: 0.006, lunar: 0.005, stellar: 0.004, aegis: 0.003 };
 for (const k in BEASTS) { const B = BEASTS[k], big = B.boss || B.mini, most = Math.floor(wornMost(B.lv) / shares(B.lv)[0] * 1e6) / 1e6; B.drops = B.drops.map(([q, p, sure, n]) => { const I = ITEMS[q]; if (I?.lure) return [q, lureRate(PETS[I.lure].lv) * 10, 0, n]; if (big) return [q, p, sure, n]; if (ORED[q]) return [q, ORED[q], 0, n]; return (I && !I.slot && !I.pslot) || p <= most ? [q, p, sure, n] : [q, most, sure && Math.ceil(3 / most), n]; }); if (PETS[k]) B.drops.push([lure(k), lureRate(PETS[k].lv)]); }
+/** what SP is made of: grapes from the weaker foes, blue herbs from the stronger ones, and empty bottles */
+export const SAP = { grape: 0.16, azure: 0.08, flask: 0.1 };
+for (const k in BEASTS) { const { lv, boss, mini, drops } = BEASTS[k]; if (boss || mini) { if (lv >= 25) drops.push(['azure', 1, 0, boss ? 6 : 3]); else drops.push(['grape', 1, 0, boss ? 6 : 4]); continue; } if (lv < 60) drops.push(['grape', lv < 40 ? SAP.grape : SAP.grape / 2]); if (lv >= 25) drops.push(['azure', lv < 60 ? SAP.azure : SAP.azure * 1.5]); drops.push(['flask', SAP.flask]); }
 /** and every one of them its own soul crystal, all but never */
 for (const k in BEASTS) { const { lv, name, boss, mini } = BEASTS[k], id = soul(k); BEASTS[k].drops.push([id, SOUL_RATE]); Object.assign(ITEMS[id], { name: 'ผลึกวิญญาณ' + name, tag: name, great: boss ? 2 : mini ? 1 : 0, from: `${name} เลเวล ${lv} โอกาส ${+(SOUL_RATE * 100).toFixed(3)}% ต่อตัว`, worth: Math.round((20000 + lv * 1200) * (boss ? 5 : mini ? 3 : 1)) }); }
-export const BEAST = Object.keys(BEASTS), REST = [['ore', 0.28], ['berry', 0.12], ['honey', 0.08]].map(lean), LAIR = [['ore', 1, 0, 8], ['honey', 1, 0, 2], ['core', 1]].map(lean);
+export const BEAST = Object.keys(BEASTS), REST = [['ore', 0.28], ['berry', 0.12], ['grape', 0.3], ['flask', 0.2]].map(lean), LAIR = [['ore', 1, 0, 8], ['honey', 1, 0, 2], ['core', 1]].map(lean);
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 export const dropsOf = (kind, boss) => own(BEASTS, kind) ? BEASTS[kind].drops : boss ? LAIR : REST;
 

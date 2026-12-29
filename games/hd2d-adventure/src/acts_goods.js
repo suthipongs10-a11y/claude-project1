@@ -4,7 +4,7 @@ import { ITEMS, FULL, RICH, base, spare, stats } from './items.js';
 import { SHOPS, STORE, buy, sell, stash, fetchBack, canStall, openStall, offer, recall, want, unwant, aside, serve, catchUp, collect, closeStall, signed, fromShop, isBasket, SIT, visitor, judge, fitOffer, covers, fitsIn, swap } from './trade.js';
 import { SMELT, smelt } from './refine.js';
 import { MADE, isSmith, make, choices } from './craft.js';
-import { DISHES, DISH, cook, cookLv, twice } from './food.js';
+import { DISHES, DISH, cook, cookLv, twice, BREWS, brew } from './food.js';
 import { tree } from './jobs.js';
 import { vals } from './ways.js';
 import { TALE, stage, taleStep } from './tales.js';
@@ -49,6 +49,10 @@ add({
   cook: (w, id, n = 1, care = EASY) => { const { t } = w; if (!own(DISHES, id) || !int(n, 1, FULL) || typeof care !== 'number' || !(care >= 0 && care <= 1) || !hearths(w.land).some(h => gap(w, h[0], h[1]) <= h[2] + LATE)) return null; if (n > 1 || (care > EASY && !minded(w))) care = EASY;
     const was = cookLv(t), x0 = t.cook, luck = twice(t, care); let got = 0, pots = 0; for (; pots < n; pots++) { const k = cook(t, id, care, w.rnd); if (!k) break; got += k; } if (!got) return null; for (let i = 0; i < pots; i++) w.tell({ do: 'cook', id }); const lv = cookLv(t); return { id, n: got, pots, care, luck, xp: t.cook - x0, was, up: lv > was ? lv : 0 }; },
 }, ['cook']);
+add({
+  /** n bottles of SP at a stove. true = done */
+  brew: (w, id, n = 1) => own(BREWS, id) && int(n, 1, FULL) && hearths(w.land).some(h => gap(w, h[0], h[1]) <= h[2] + LATE) && brew(w.t, id, n),
+});
 /** what a new level in the kitchen opens */
 export const opens = (lv, was = lv - 1) => DISH.filter(k => DISHES[k].lv > was && DISHES[k].lv <= lv);
 

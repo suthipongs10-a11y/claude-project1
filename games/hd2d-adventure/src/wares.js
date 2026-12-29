@@ -133,6 +133,12 @@ export const ITEMS = {
   jelly: { name: 'เมือกสไลม์', from: 'สไลม์', stuff: true },
   berry: { name: 'ผลไม้ป่า', from: 'สไลม์ หมูป่า และก๊อบลิน', eat: { hearts: 2 } },
   honey: { name: 'น้ำผึ้งป่า', from: 'ต่อเหล็กไน', eat: { sp: 45 } },
+  // SP: raw from ordinary foes, and more of it out of a bottle that one has brewed (BREWS in food.js). No shop sells it. brew: 1 = goes into a bottle, 2 = came out of the pot
+  grape: { name: 'องุ่นป่า', from: 'มอนสเตอร์ทั่วไปเลเวลต่ำกว่า 60', worth: 10, eat: { sp: 20 }, brew: 1 },
+  azure: { name: 'สมุนไพรสีคราม', from: 'มอนสเตอร์ทั่วไปเลเวล 25 ขึ้นไป', worth: 24, eat: { sp: 45 }, brew: 1 },
+  flask: { ...raw('ขวดเปล่า', 14, 'มอนสเตอร์ทั่วไป ป้าขายผัก และพ่อค้าคาราวาน'), brew: 1 },
+  vial: { name: 'ยา SP ขวดเล็ก', from: 'ปรุงเองที่เตาหรือกองไฟ', worth: 80, eat: { sp: 90 }, brew: 2 },
+  elixir: { name: 'ยา SP ขวดใหญ่', from: 'ปรุงเองที่เตาหรือกองไฟ', worth: 210, eat: { sp: 160 }, brew: 2 },
   tusk: { name: 'เขี้ยวหมูป่า', from: 'หมูป่าเขี้ยวตัน', stuff: true },
   claw: { name: 'ก้ามปูหิน', from: 'ปูหินชายฝั่ง', stuff: true },
   shard: { name: 'เศษเกราะเงา', from: 'อัศวินเงา', stuff: true },
@@ -299,7 +305,7 @@ export const item = key => ITEMS[split(key)[0]];
 /** of the shop for diamonds, and new with it */
 const fresh = i => !!ITEMS[i].cash && i !== 'aurorawing';
 /** what came later stands at the end of assets/wear/icons.png, all others in the order of ITEMS */
-export const LATE = ['fang', 'tyrant', 'weaver', 'sirocco', 'talon', 'stinger', 'lotus', 'seraph', 'silken', 'requiem', 'paw', 'colossus', 'stripes', 'regal', 'eyes', 'veil', ...IDS.filter(i => ITEMS[i].wing && !ITEMS[i].legend && !ITEMS[i].god && !fresh(i)), ...IDS.filter(i => ITEMS[i].fashion && !fresh(i)), ...IDS.filter(i => ITEMS[i].way), ...IDS.filter(i => ITEMS[i].legend)], NEW = [...IDS.filter(i => ITEMS[i].ore || ITEMS[i].boost || ITEMS[i].soul), ...IDS.filter(i => ITEMS[i].gear && !ITEMS[i].god), ...IDS.filter(i => ITEMS[i].god), ...IDS.filter(fresh), ...IDS.filter(i => ITEMS[i].pro)], ICONS = [...IDS.filter(i => !LATE.includes(i) && !NEW.includes(i)), ...LATE];
+export const LATE = ['fang', 'tyrant', 'weaver', 'sirocco', 'talon', 'stinger', 'lotus', 'seraph', 'silken', 'requiem', 'paw', 'colossus', 'stripes', 'regal', 'eyes', 'veil', ...IDS.filter(i => ITEMS[i].wing && !ITEMS[i].legend && !ITEMS[i].god && !fresh(i)), ...IDS.filter(i => ITEMS[i].fashion && !fresh(i)), ...IDS.filter(i => ITEMS[i].way), ...IDS.filter(i => ITEMS[i].legend)], NEW = [...IDS.filter(i => ITEMS[i].ore || ITEMS[i].boost || ITEMS[i].soul), ...IDS.filter(i => ITEMS[i].gear && !ITEMS[i].god), ...IDS.filter(i => ITEMS[i].god), ...IDS.filter(fresh), ...IDS.filter(i => ITEMS[i].pro), ...IDS.filter(i => ITEMS[i].brew)], ICONS = [...IDS.filter(i => !LATE.includes(i) && !NEW.includes(i)), ...LATE];
 /** its place in assets/wear/icons.png, or, for whatever is in NEW (fresh), in assets/wear/souls.png */
 export const recent = key => NEW.includes(split(key)[0]), icon = key => (recent(key) ? NEW : ICONS).indexOf(split(key)[0]);
 export const label = key => { const [id, , p, S] = split(key); return id ? ITEMS[id].name + (p ? ` +${p}` : '') + (S.length ? ` ผลึก${S.length > 1 ? ' ' + S.length : ''}` : '') : ''; };

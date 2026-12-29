@@ -8,7 +8,7 @@ import { groundAt } from './player.js';
 import { AURA, T } from './vfx.js';
 import { NEAR } from './minis.js';
 import { FLIGHT } from './mobs.js';
-import { MUD } from './bout.js';
+import { MUD, MANA } from './bout.js';
 import { gift } from './mvp.js';
 import { clamp, TAU } from './util.js';
 
@@ -74,7 +74,7 @@ export class Wild {
   wx(q) {
     const r = this.rows.get(q.i), K = KINDS[q.k]; if (!K) return; this.rows.delete(q.i); for (const [, b] of this.blows) b.delete(q.i); this.heap.delete(q.i); const h = this.h, A = h.arena, m = r?.m && r.m.row === r ? r.m : null, mine = q.p === this.me, great = !!(K.boss || K.mini), L = (q.r || []).map(e => ({ ...e, id: String(e.id), me: e.peer === this.me && !e.bot })), part = mine || L.some(e => e.peer === this.me);
     if (q.back !== undefined) this.next[q.k] = Date.now() + q.back; const c = typeof r?.home === 'number' ? h.director.camps[r.home] : null; if (c) c.t = K.rare || 17; this.falls.set(q.i, this.now); if (this.falls.size > 60) this.falls.delete(this.falls.keys().next().value);
-    const y = m ? m.y : heightAt(q.x, q.z), near = Math.hypot(h.P.x - q.x, h.P.z - q.z) < 40, f = mine ? m?.felledBy || A.hero : h.crowd.men.get(q.p)?.f || this.stub; if (part) { A.kills++; if (mine) { f.charge?.(7); f.refund?.(5 + (f.gear?.feast || 0)); } }
+    const y = m ? m.y : heightAt(q.x, q.z), near = Math.hypot(h.P.x - q.x, h.P.z - q.z) < 40, f = mine ? m?.felledBy || A.hero : h.crowd.men.get(q.p)?.f || this.stub; if (part) { A.kills++; if (mine) { f.charge?.(7); f.refund?.((f.thrifty ? MANA.kill : 5) + (f.gear?.feast || 0)); } }
     if (m) { m.fallT = 0; m.felledBy = null; m.die(); if (near) { const V = h.vfx; V.motes(m.x, m.y, m.z, 0.6, AURA.foe, 16, 2.6); V.burst(m.x, y + 0.5, m.z, f.aura || AURA.foe, 16, 5); if (f.soft !== undefined) A.soundOf(f).pop(); } }
     if (!great) return; const l = h.director.lairs.find(l => l.kind === q.k); if (l) l.goal = null; if (part) { if (K.mini) { h.hud.banner(`ล้ม${K.name}ได้แล้ว`, '#ffb45a', 2.4); h.sound.chest(); A.slow = 0.4; } else { h.hud.banner(`ปราบ${K.name}สำเร็จ`, AURA.gold.css, 2.8); h.sound.win(); A.slow = 0.7; } } if (L.length && near) h.mvp?.over({ kind: q.k, name: K.name, boss: !!K.boss, mini: !!K.mini, great: true, x: q.x, y, z: q.z }, L); }
   /** gone without a fall */

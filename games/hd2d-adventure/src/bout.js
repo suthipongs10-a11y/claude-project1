@@ -35,3 +35,15 @@ export const slip = (flee, foes, hard) => flee * Math.max(0, 1 - 0.1 * Math.max(
 export const OPEN = { k: 0.3, t: 2.5, wait: 0.9 };
 /** the level somebody must have before the golem wakes near him */
 export const WAKE = 10;
+/** SP of a traveller: he has to house-keep with it, as in Ragnarok. base + lv for every level = the bar (without gear), cost = how much dearer every skill is than its table says; and what comes back by itself, in
+ *  shares of the whole bar a second: in a fight, after `calm` s without a skill or a blow of his, and so many times that for whoever sits. hit = what a plain blow that lands earns, kill = what a fall earns.
+ *  Everything else comes out of fruit, herbs and bottles (brew.js). Made-up companions and whoever only tries the classes out have no bag: for them it stays as it was */
+export const MANA = { base: 40, wit: 0.01 /* of the pool for a point of INT */, flow: 0.015 /* SP a second for a point of INT, and as much more at rest as everything else */, cost: 1.35, fight: 0.004, rest: 0.01, calm: 4, sit: 3, hit: 0.5, kill: 2, sip: 6 /* s from one thing that gives SP to the next */ };
+/** the pool, as in Ragnarok: so much for a level, by the class (`mind`, BODY in attr.js), INT makes all of that larger, and what is worn comes on top */
+export const manaOf = (lv, mind = 1, wit = 0) => (MANA.base + mind * lv) * (1 + MANA.wit * wit);
+/** what comes back by itself in a second: fighting (0), standing still (1) */
+export const flowOf = (max, wit = 0, calm = 0) => (max * MANA.fight + wit * MANA.flow) * (calm ? MANA.rest / MANA.fight : 1);
+export const priceOf = sp => Math.round(sp * MANA.cost);
+/** far above one's own level most blows miss, as in Ragnarok: up to `free` levels everything lands, then so much less for every level more, and never less than `least`. The god of all bosses asks nobody for his level */
+export const REACH = { free: 5, step: 0.07, least: 0.08 };
+export const meets = (mine, his) => Math.max(REACH.least, Math.min(1, 1 - (his - mine - REACH.free) * REACH.step));

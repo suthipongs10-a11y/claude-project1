@@ -7,6 +7,7 @@ import { traveller } from './traveller.js';
 import { merchant } from './merchant.js';
 import { JOBS, isGod } from './jobs.js';
 import { vals } from './ways.js';
+import { priceOf } from './bout.js';
 import { waysOf } from './arts.js';
 import { R, rr, fwd, floor, spot, muzzle, toward, foes, any, trail } from './arts_kit.js';
 import { clamp, TAU } from './util.js';
@@ -119,4 +120,4 @@ export const CLASSES = {
   traveller, merchant,
 };
 /** the class of a traveller: the same kit, but it wears its own things, and in its greater form the skills have greater names */
-const made = {}; export const guise = t => { if (!t?.job) return CLASSES.traveller; const c = CLASSES[t.job], J = JOBS[t.job]; return made[t.job + (isGod(t) ? 3 : t.adv ? 2 : 1)] ||= (W => ({ ...c, own: true, adv: !!t.adv, sheet: null, name: isGod(t) ? J.god : t.adv ? J.up : c.name, arts: W?.arts, icons: { ...c.icons, ...W?.icons }, skills: { ...Object.fromEntries(Object.entries(c.skills).map(([k, s]) => [k, t.adv && J.skills[k]?.up ? { ...s, name: J.skills[k].up } : s])), ...W?.skills } }))(t.adv ? waysOf(t.job) : null); };
+const made = {}; const dearer = L => Object.fromEntries(Object.entries(L).map(([k, s]) => [k, s.sp ? { ...s, sp: priceOf(s.sp) } : s])); /* a traveller pays more SP for each skill (bout.js) */ export const guise = t => { if (!t?.job) return CLASSES.traveller; const c = CLASSES[t.job], J = JOBS[t.job]; return made[t.job + (isGod(t) ? 3 : t.adv ? 2 : 1)] ||= (W => ({ ...c, own: true, adv: !!t.adv, sheet: null, name: isGod(t) ? J.god : t.adv ? J.up : c.name, arts: W?.arts, icons: { ...c.icons, ...W?.icons }, skills: dearer({ ...Object.fromEntries(Object.entries(c.skills).map(([k, s]) => [k, t.adv && J.skills[k]?.up ? { ...s, name: J.skills[k].up } : s])), ...W?.skills }) }))(t.adv ? waysOf(t.job) : null); };

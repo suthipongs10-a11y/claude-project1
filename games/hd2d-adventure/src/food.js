@@ -10,7 +10,7 @@ const dish = (name, lv, worth, need, eat, buff, secs, say, cls) => ({ name, lv, 
  *  stats(): might strength, def toughness, speed on foot, haste of blows, crit, sp, regen, heal, luck; secs = how long it lasts */
 export const DISHES = {
   skewer: dish('เนื้อย่างเสียบไม้', 1, 34, { meat: 2, herb: 1 }, { hearts: 2.5 }, { might: 0.06 }, 240, 'กลิ่นควันหอม ๆ กินแล้วมีแรงฟาด'),
-  soup: dish('ซุปเห็ดหอม', 1, 32, { fungus: 2, herb: 1 }, { hearts: 1.5, sp: 30 }, { def: 0.06 }, 240, 'อุ่นท้อง ร่างกายทนทานขึ้น'),
+  soup: dish('ซุปเห็ดหอม', 1, 32, { fungus: 2, herb: 1 }, { hearts: 2 }, { def: 0.06 }, 240, 'อุ่นท้อง ร่างกายทนทานขึ้น'),
   pancake: dish('แพนเค้กน้ำผึ้ง', 1, 40, { flour: 1, egg: 1, honey: 1 }, { sp: 60 }, { regen: 0.5 }, 240, 'หวานนุ่ม สมองแล่น SP ฟื้นเร็ว'),
   crabrice: dish('ข้าวผัดปู', 2, 58, { claw: 2, flour: 1, egg: 1 }, { hearts: 3 }, { speed: 0.12 }, 300, 'อิ่มแล้วเท้าเบา วิ่งเร็วขึ้น'),
   curry: dish('แกงเผ็ดพริกไฟ', 3, 86, { meat: 2, chili: 2, spice: 1 }, { hearts: 3 }, { might: 0.12 }, 300, 'เผ็ดจนอยากหาอะไรฟัน'),
@@ -24,6 +24,14 @@ export const DISHES = {
   feast: dish('สำรับมหาฉลอง', 5, 420, { meat: 3, fungus: 2, chili: 2, flake: 2, egg: 2, spice: 2 }, { hearts: 9, sp: 200 }, { might: 0.12, def: 0.1, speed: 0.1, haste: 0.06, luck: 0.2 }, 600, 'ทุกอย่างที่อร่อยอยู่ในจานเดียว'),
 };
 export const DISH = Object.keys(DISHES), MENU = 5;
+/** Bottles of SP: anybody can brew them at a stove or a camp fire without having learned anything. No shop sells them; what goes in falls from ordinary foes */
+export const BREWS = { vial: { need: { grape: 3, flask: 1 }, gold: 30 }, elixir: { need: { azure: 2, flask: 1 }, gold: 120 } }, BREW = Object.keys(BREWS);
+/** how many bottles the bag and the purse are enough for */
+export const brews = (t, id) => Math.min(Math.floor(t.gold / BREWS[id].gold), ...Object.entries(BREWS[id].need).map(([k, n]) => Math.floor((t.bag[k] || 0) / n)));
+/** why it cannot be brewed, in words; '' = it can */
+export const whyBrew = (t, id) => Object.entries(BREWS[id].need).some(([k, n]) => (t.bag[k] || 0) < n) ? 'ของยังไม่ครบ' : t.gold < BREWS[id].gold ? 'เหรียญไม่พอ' : '';
+/** brews n bottles. true = done */
+export function brew(t, id, n = 1) { if (!Object.hasOwn(BREWS, id) || !(n >= 1) || brews(t, id) < n || (t.bag[id] || 0) + n > 999) return false; for (const [k, m] of Object.entries(BREWS[id].need)) if (!(t.bag[k] -= m * n)) delete t.bag[k]; t.gold -= BREWS[id].gold * n; t.bag[id] = (t.bag[id] || 0) + n; mark(t, 'brew'); return true; }
 const XP = [0, 0, 4, 12, 28, 55];   // how much has to be cooked for a level
 /** 0 = has not learned to cook */
 export const cookLv = t => { const n = (t.cook || 0) - 1; if (n < 0) return 0; let l = 1; while (l < MENU && n >= XP[l + 1]) l++; return l; };

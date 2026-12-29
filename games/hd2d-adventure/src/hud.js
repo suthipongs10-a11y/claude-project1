@@ -42,7 +42,7 @@ export class Hud {
     this.icons ||= { atk: $('bAtk').querySelector('svg').innerHTML }; put($('bAtk'), c.icons?.atk || this.icons.atk, c.atk); BUTTONS.forEach(([id], i) => { const n = L[i], K = n && c.skills[n], b = $(id); b.classList.toggle('void', !K); b.classList.toggle('gauge', n === 'ult'); if (!K) { b.classList.remove('cool', 'dry', 'lock', 'full'); b.style.setProperty('--cd', 0); return put(b, '', `ช่องสกิลที่ ${i + 1} ว่าง`); } put(b, c.icons[n], (n === 'ult' ? 'ท่าไม้ตาย ' : '') + K.name + (K.sp ? ` ใช้ ${K.sp} SP` : ''), K.sp || ''); });
     $('who').style.setProperty('--row', c.face); $('who').setAttribute('aria-label', `เปลี่ยนอาชีพ ตอนนี้เป็น${c.name}`); this.memo = {}; }
   /** a skill was pressed without the SP for it: the bar and the button shake */
-  dry(n) { for (const e of [$('sp'), $(BUTTONS[this.keys.indexOf(n)]?.[0] || 'sp')]) { e.classList.remove('no'); void e.offsetWidth; e.classList.add('no'); } this.hint('SP ไม่พอ โจมตีธรรมดาเพื่อเติม SP', 2.6, 'sp'); }
+  dry(n) { for (const e of [$('sp'), $(BUTTONS[this.keys.indexOf(n)]?.[0] || 'sp')]) { e.classList.remove('no'); void e.offsetWidth; e.classList.add('no'); } this.hint('SP ไม่พอ ดื่มยา SP หรือนั่งพัก', 2.6, 'sp'); }
   /** the crystals he has to spend; purse() is told by main.js */
   count() { const n = this.purse?.() ?? 0, t = n.toLocaleString('en'); if (this.gemN !== t) $('gemN').textContent = this.gemN = t; const s = `คริสตัล ในแดนนี้ตอนนี้มีอยู่ ${this.gems.up} เม็ด`; if (this.gemT !== s) $('gemN').title = this.gemT = s; }
   /** what is called out in the middle of the screen; while the letters of the MVP stand there it waits for its turn */

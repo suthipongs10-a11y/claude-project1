@@ -71,7 +71,7 @@ add({
   trade: (w, i, n = 1) => { const { t } = w, q = int(i, 0, WARES.length - 1) && WARES[i]; if (!q || !int(n, 1, 99) || canSwap(t, q) < n || !w.near(LADY, TALK)) return null; t.gem.n -= q[2] * n; const sent = pocket(t, q[0], q[1] * n); mark(t, 'gem'); return { sent }; },
   self: w => { const { t } = w, now = w.now(); if (t.job !== 'priest' || !t.arm || !(rank(t, 'x12') > 0) || now < (t.woke || 0) + SELF * 1000 - (w.server ? 5000 : 0) /* two clocks */) return false; t.woke = now; return true; },
   /** strength on loan, to look at a land one is too weak for (game.lent says what that costs) */
-  lend: (w, on) => { if (typeof on !== 'boolean') return false; if (w.hero) w.hero.lend = on; return true; },
+  lend: (w, on) => { if (typeof on !== 'boolean' || (on && !w.t.kit)) return false; /* only for trying the classes out */ if (w.hero) w.hero.lend = on; return true; },
   /** the auto mode was switched on or off: what falls from the foes it beats, falls less often (orders.js, ease) */
   auto: (w, on) => { if (typeof on !== 'boolean') return false; if (w.hero) w.hero.auto = on; return true; },
 });

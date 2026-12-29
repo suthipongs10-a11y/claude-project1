@@ -1,9 +1,9 @@
 // Cooking: the stoves (every camp fire, and a corner beside the vegetable stall in town), the window with the recipes, the short game
 // over the fire, and what a meal looks like while it works. What a dish takes and gives is in food.js.
 import * as THREE from 'three';
-import { DISHES, DISH, MENU, cookLv, cookNext, portions, whyCook, twice, fits, mealGives, dishWords } from './food.js';
+import { DISHES, DISH, MENU, cookLv, cookNext, portions, whyCook, twice, fits, mealGives, dishWords, BREWS, BREW, brews, whyBrew } from './food.js';
 import { EASY, opens } from './acts_goods.js';
-import { item, icon, label } from './wares.js';
+import { ITEMS, item, icon, label } from './wares.js';
 import { JOBS } from './jobs.js';
 import { COATS, ELEMENTS } from './kinds.js';
 import { stage, taleStep } from './tales.js';
@@ -11,9 +11,11 @@ import { Builder, SOLID, mat, colliders } from './props.js';
 import { withShadow } from './shading.js';
 import { indexColliders } from './player.js';
 import { AURA } from './vfx.js';
-import { Win, el, css, pic, button, stepper } from './ui.js';
+import { Win, el, css, pic, button, stepper, coins, num } from './ui.js';
 import { clamp, lerp, rng, TAU, FONT } from './util.js';
 
+/** what gives SP and can be had by hand: the bottles first, what they are made of last */
+const BOTTLES = ['elixir', 'vial'], SIPS = [...BOTTLES, 'honey', 'azure', 'grape'], LOW = 0.35;
 const SPOT = { x: -123.4, z: -46.35, a: 0.2 }, REACH = 3, AUNT = 'ป้าขายผัก', R = Math.random;
 const pc = v => `${Math.round(v * 1000) / 10}%`, clock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 /** short words for the strip under the level */
@@ -71,6 +73,7 @@ class Counter {
 
 css('kitchen-css', `
 #kitchen{height:min(720px,calc(100dvh - 20px))}#kitchen:focus{outline:none}.kc-top{display:flex;align-items:center;gap:6px 14px;margin-bottom:9px;font-size:15px}.kc-top b{font-size:17px;font-weight:600;white-space:nowrap}.kc-top .bar{flex:1 1 90px;max-width:210px}.kc-top span{white-space:nowrap}
+.kc-tabs{display:flex;gap:6px;margin-bottom:9px}.kc-tabs button{flex:1 1 0;min-height:40px;border:1.5px solid rgba(251,243,223,.26);border-radius:9px;background:rgba(251,243,223,.05);font-size:16px;font-weight:500}.kc-tabs [aria-pressed=true]{border-color:var(--gold);background:rgba(125,226,205,.2);font-weight:600}.kc-note{margin:10px 2px 0;font-size:14.5px;line-height:1.5}.kc-need .bad b{color:#ffb0a2}
 .kc-list{display:grid;grid-template-columns:1fr 1fr;gap:8px}.kc-card{display:grid;grid-template-columns:60px minmax(0,1fr);gap:2px 11px;align-content:start;padding:8px 10px 9px;border:1.5px solid rgba(251,243,223,.22);border-radius:9px;background:rgba(251,243,223,.04);text-align:left;font-size:14.5px;line-height:1.42}.kc-card:hover{border-color:var(--line)}.kc-card[aria-pressed=true]{border-color:var(--gold);background:rgba(125,226,205,.17)}
 .kc-card>div{min-width:0}.kc-card .ic.lg{margin-top:2px}.kc-card b{font-size:16.5px;font-weight:600;line-height:1.35}.kc-card span{display:block}.kc-card small{font-size:14px;color:rgba(251,243,223,.76)}.kc-card b small{margin-left:7px;font-weight:500;white-space:nowrap}.kc-card .for{color:#d3fbee}.kc-card .for.no{color:rgba(251,243,223,.72)}.kc-card .up{color:#bfe6ff}.kc-card.far .ic{filter:grayscale(1) brightness(.6);opacity:.7}
 .kc-need{display:flex!important;flex-wrap:wrap;grid-column:1/-1;gap:2px 11px;margin-top:3px;font-size:14px}.kc-need i,.kc-from .ic{--s:30px}.kc-need span{display:inline-flex;align-items:center;gap:3px;font-variant-numeric:tabular-nums;color:#b9f2c6}.kc-need .bad{color:#ffb0a2}
@@ -121,7 +124,7 @@ export class Kitchen {
     this.walls = [{ x: fx, z: fz, r: 0.80, base: y - 1, top: y + 1.1 }, { x: bx, z: bz, r: 0.42, base: y - 1, top: y + 0.72 }, { x: sx, z: sz, ux: c, uz: -s, hx: 0.62, hz: 0.3, r: 0.69, base: y - 1, top: y + 0.6, box: true }]; colliders.push(...this.walls); indexColliders(); this.lamp = h.vfx.light(fx, y + 0.75, fz, 4.6, [2.6, 1.05, 0.24], 0.3, 1e9); }
   leave() { const h = this.h; this.run = null; this.win.close(); if (!this.home) return; h.scene.remove(this.mesh); h.pipe.dynScene.remove(this.shade); for (const w of this.walls) { const i = colliders.indexOf(w); if (i >= 0) colliders.splice(i, 1); } indexColliders(); this.lamp.life = 0; this.home = this.lamp = this.walls = null; }
   /** the server has changed something */
-  synced(C) { if (this.win.shown && this.view === 'list' && !this.waits && C.has('bag')) this.win.fill(); }
+  synced(C) { if (this.win.shown && (this.view === 'list' || this.view === 'brew') && !this.waits && C.has('bag')) this.win.fill(); }
   /** where one can cook in this land */
   get stoves() { const L = (this.h.land?.folk?.fires || []).filter(q => q.kind === 'fire'); return this.home ? [this.home, ...L] : L; }
   /** the stove in town, for whoever has to point there; null in the other lands */
@@ -131,13 +134,18 @@ export class Kitchen {
     const h = this.h, T = h.T, q = this.home; this.strip(); if (!T) return; const P = h.P; if (q && Math.hypot(P.x - q.x, P.z - q.z) < 28) { // small flames under the pot, now and then a spark, and steam from the soup
       if (R() < dt * 27) h.vfx.spark(q.x + (R() - 0.5) * 0.4, q.y + R() * 0.08, q.z + (R() - 0.5) * 0.26, (R() - 0.5) * 0.2, 0.55 + R() * 0.5, (R() - 0.5) * 0.2, R() < 0.35 ? AURA.fire.hot : AURA.fire.c, 0.04 + R() * 0.04, 0.3 + R() * 0.25, { drag: 0.7 }); if (R() < dt * 0.6) h.fx.add({ x: q.x + 0.2, y: q.y + 0.5, z: q.z + 0.3, vx: (R() - 0.5) * 0.6, vy: 1.5, vz: 0.3, g: 0.6, drag: 0.5, life: 0.8, s0: 0.035, s1: 0.01, c: [3.2, 1.3, 0.3] });
       if (R() < dt * 3.2) h.fx.add({ x: q.x + (R() - 0.5) * 0.3, y: q.y + 0.92, z: q.z, vx: 0.12, vy: 0.55, g: -0.12, drag: 0.5, life: 1.7, s0: 0.05, s1: 0.2, c: [1.25, 1.22, 1.15], a: 0.3 }); }
-    this.low(T, dt); if (!this.win.shown) return; if (this.view === 'play' && this.run) this.tick(this.run, dt); else if (this.view === 'plate' && this.done) { this.done.t += dt; this.pan.plate(this.done, dt); } }
+    this.auto(T); this.low(T, dt); if (!this.win.shown) return; if (this.view === 'play' && this.run) this.tick(this.run, dt); else if (this.view === 'plate' && this.done) { this.done.t += dt; this.pan.plate(this.done, dt); } }
   draw(o, cam) { const q = this.home, P = this.h.P; if (!q) return; const a = clamp((9 - Math.hypot(P.x - q.x, P.z - q.z)) / 2); if (a <= 0) return; const p = o.at(cam, q.x, q.y + 1.95, q.z); if (!p) return; const c = o.g; o.dirty = true; c.globalAlpha = a; c.font = `600 ${Math.round(15 * o.u)}px ${FONT}`; c.lineWidth = 3; c.strokeStyle = 'rgba(8,14,11,.8)'; c.fillStyle = '#ffcf9a'; c.strokeText('เตาทำอาหาร', p[0], p[1]); c.fillText('เตาทำอาหาร', p[0], p[1]); c.globalAlpha = 1; }
 
   // ---- what can be done here
   use() {
-    const h = this.h, T = h.T; if (!T || this.win.shown) return null; const n = this.near(), L = []; if (n) L.push(T.cook ? { d: n.d, label: 'ทำอาหาร', css: '#ffb45e', go: () => this.open() } : { d: n.d, label: 'เตาไฟ', sub: 'เรียนกับป้าขายผักก่อน', css: '#ffb45e', go: () => h.hud.hint(this.lesson(), 7) });
-    if (h.P.hearts > 0 && h.P.hearts < h.P.max * 0.45) { const id = this.snack(T); if (id) L.push({ d: 9, food: id, label: 'กิน' + label(id), sub: `มี ${T.bag[id]}`, css: '#7dffa8', go: () => this.bite(id) }); } return L.length ? L : null; }
+    const h = this.h, T = h.T; if (!T || this.win.shown) return null; const n = this.near(), L = []; if (n) L.push({ d: n.d, label: T.cook ? 'ทำอาหาร' : 'ปรุงยา SP', sub: T.cook ? 'และปรุงยา SP' : 'ใช้ของที่ล่ามา', css: '#ffb45e', go: () => this.open(T.cook ? 'list' : 'brew') });
+    if (h.P.hearts > 0 && h.P.hearts < h.P.max * 0.45) { const id = this.snack(T); if (id) L.push({ d: 9, food: id, label: 'กิน' + label(id), sub: `มี ${T.bag[id]}`, css: '#7dffa8', go: () => this.bite(id) }); }
+    if (h.P.hearts > 0 && h.F.sp < h.F.spMax * 0.5 && !(h.F.sipped > 0)) { const id = this.drink(T); if (id) L.push({ d: 9.5, sip: id, label: (BOTTLES.includes(id) ? 'ดื่ม' : 'กิน') + label(id), sub: `มี ${T.bag[id]}`, css: '#8fd0ff', go: () => this.bite(id) }); } return L.length ? L : null; }
+  /** which one to take: of the bottles the one that does not run over, else what is at hand */
+  drink(T, only) { const F = this.h.F, gap = F.spMax - F.sp, have = SIPS.filter(k => T.bag[k] && (!only || BOTTLES.includes(k))); return have.find(k => ITEMS[k].eat.sp <= gap) || have.at(-1) || null; }
+  /** the auto mode, when it was told to: only in a fight, and only what was brewed */
+  auto(T) { const h = this.h, { F, P } = h; if (!h.auto || !h.duty?.o.sip || !P.hearts || F.sipped > 0 || F.calm > 4 || F.sp > F.spMax * LOW) return; const id = this.drink(T, true); if (id) this.bite(id); }
   /** where one learns it, said for where you stand and how far you are */
   lesson() { const h = this.h, T = h.T, s = stage(T, 'kitchen', h.F.level), at = h.land.id === 'home' ? 'ที่แผงผักข้างลานน้ำพุ' : 'ที่ลานน้ำพุเมืองธารศิลา แดนผาสายน้ำ'; return s === 'far' ? `${AUNT}สอนทำอาหารให้ฟรี ถึงเลเวล 3 แล้วไปหาป้า${at}` : s === 'on' ? `อีกนิดเดียว ทำเควสของ${AUNT}ต่อ: ${taleStep(T, 'kitchen').say}` : `ไปคุยกับ${AUNT}${at} ป้าจะสอนทำอาหารให้`; }
   /** what to eat when it hurts: a berry while a meal is at work, else the best meal for this class. A weaker one never takes its place */
@@ -145,7 +153,7 @@ export class Kitchen {
   bite(id) { const h = this.h; if (!h.T?.bag[id]) return false; const ok = item(id).dish ? h.eat(id) : h.bag.o.act('eat', id); if (ok) { this.strip(); h.note(); } return ok; }
   /** a word when life or SP run low and there is food in the bag. Auto is left alone */
   low(T, dt) { const h = this.h, { P, F } = h; if ((this.lowT -= dt) > 0 || !P.hearts || P.wary || h.hud.hintT > 0 || this.win.shown) return; const i = P.hearts < P.max * 0.35 ? h.uses.now.findIndex(q => q.food) : -1; if (i >= 0) { h.hud.hint(`HP เหลือน้อย ${h.key('TYH'[i], 'แตะปุ่มด้านล่างเพื่อ')} กิน${label(h.uses.now[i].food)}`, 5); this.lowT = 180; return; }
-    if (F.sp > F.spMax * 0.35) return; const m = T.meal?.[0], k = T.bag.honey ? 'honey' : DISH.filter(k => T.bag[k] && DISHES[k].eat.sp && (!m || force(T, k) >= force(T, m))).sort((a, b) => DISHES[b].eat.sp - DISHES[a].eat.sp)[0]; if (k) { h.hud.hint(`SP เหลือน้อย ${h.key('B', 'แตะรูปกระเป๋า')} แล้วกิน${label(k)}`, 5); this.lowT = 180; } }
+    if (F.sp > F.spMax * LOW) return; const j = h.uses.now.findIndex(q => q.sip); if (j >= 0) { h.hud.hint(`SP เหลือน้อย ${h.key('TYH'[j], 'แตะปุ่มด้านล่างเพื่อ')} ${h.uses.now[j].label}`, 5); this.lowT = 180; return; } if (SIPS.some(k => T.bag[k])) return; if (h.T.job) { h.hud.hint('SP เหลือน้อย นั่งพัก หรือปรุงยา SP จากองุ่นกับสมุนไพรที่เตา', 5); this.lowT = 600; } }
   /** the strip under the level: what is at work and how long it still is */
   strip() { const T = this.h.T, c = T?.coat, m = T?.meal || c, s = m ? Math.max(0, Math.ceil(m[1])) : -1, k = m ? `${m[0]}/${s}/${T.job}/${c && c !== m ? c[0] + Math.ceil(c[1]) : ''}` : ''; if (k === this.told) return; this.told = k; const p = this.pill; p.hidden = !m; if (!m) { this.dish = ''; return; } this.pillN.textContent = clock(s); p.classList.toggle('end', s <= 15); this.oilN.textContent = c && c !== m ? clock(Math.ceil(c[1])) : ''; const d = m[0] + T.job + (c ? c[0] : ''); if (d !== this.dish) { this.dish = d; this.pillT.replaceChildren(...(m === c ? [`อาวุธธาตุ${ELEMENTS[COATS[c[0]]].name}`] : strength(mealGives(T))).map(s => el('i', '', s))); p.replaceChildren(pic(m[0], 'sm'), this.pillT, this.pillN, ...(c && c !== m ? [pic(c[0], 'sm'), this.oilN] : [])); p.title = m === c ? label(m[0]) : `${label(m[0])} ${dishWords(T, m[0])[1]}`; } }
 
@@ -154,15 +162,28 @@ export class Kitchen {
   /** the hero stays at the stove as long as the window is open */
   get grab() { return this.win.shown; }
   press(a) { if (this.view === 'play' && ['use0', 'atk', 'jump'].includes(a)) this.hit(); }
-  open() { const h = this.h, T = h.T; if (!T || !h.playing || h.busy) return; h.alone('kitchen'); this.view = 'list'; this.many = 0; const L = this.menu(T); if (!this.sel || whyCook(T, this.sel)) this.sel = L[0]; this.win.show(); (this.win.foot.querySelector('.main:not(:disabled)') || this.win.d).focus({ preventScroll: true }); }
+  open(view = 'list') { const h = this.h, T = h.T; if (!T || !h.playing || h.busy) return; h.alone('kitchen'); this.view = view; this.many = 0; const L = this.menu(T); if (!this.sel || whyCook(T, this.sel)) this.sel = L[0]; this.win.show(); (this.win.foot.querySelector('.main:not(:disabled)') || this.win.d).focus({ preventScroll: true }); }
   /** first what can be cooked now, then what lacks something, then what is still too hard */
   menu(T) { const r = id => { const w = whyCook(T, id); return !w ? 0 : cookLv(T) >= DISHES[id].lv ? 1 : 2; }, own = id => DISHES[id].cls === T.job && T.job ? 0 : DISHES[id].cls ? 2 : 1, lacks = id => r(id) === 1 ? Object.entries(DISHES[id].need).reduce((s, [k, n]) => s + Math.max(0, n - (T.bag[k] || 0)), 0) : 0; return DISH.slice().sort((a, b) => r(a) - r(b) || lacks(a) - lacks(b) || (r(a) === 2 ? DISHES[a].lv - DISHES[b].lv : DISHES[b].lv - DISHES[a].lv) || own(a) - own(b)); }
   level(T) { const lv = cookLv(T), n = cookNext(T), b = el('div', 'bar'), i = el('i'); i.style.width = (n ? n[0] / n[1] * 100 : lv ? 100 : 0) + '%'; b.append(i); return [b, el('span', 'dim', n ? `${n[0]}/${n[1]}` : lv ? 'ระดับสูงสุดแล้ว' : 'ยังไม่ได้เรียน')]; }
   list(w) {
-    const h = this.h, T = h.T; if (!T) return; const lv = cookLv(T), top = el('div', 'kc-top'), box = el('div', 'kc-list'); top.append(el('b', '', lv ? `ทำอาหารระดับ ${lv}` : 'ทำอาหาร'), ...this.level(T)); if (lv) top.append(el('span', 'dim', `คุมไฟดี มีโอกาส ${Math.round(twice(T, 1) * 100)}% ได้สองจาน`));
+    const h = this.h, T = h.T; if (!T) return; const lv = cookLv(T), top = el('div', 'kc-top'), box = el('div', 'kc-list'); w.body.append(this.leaves()); top.append(el('b', '', lv ? `ทำอาหารระดับ ${lv}` : 'ทำอาหาร'), ...this.level(T)); if (lv) top.append(el('span', 'dim', `คุมไฟดี มีโอกาส ${Math.round(twice(T, 1) * 100)}% ได้สองจาน`));
     for (const id of this.menu(T)) { const d = DISHES[id], b = el('button', 'kc-card' + (lv < d.lv ? ' far' : '')), t = el('div'), n = el('b', '', d.name), [, does] = dishWords(T, id), need = el('span', 'kc-need'); b.type = 'button'; b.dataset.d = id; b.setAttribute('aria-pressed', id === this.sel); n.append(el('small', '', lv < d.lv ? `ต้องระดับ ${d.lv}` : `ระดับ ${d.lv}`)); if (T.bag[id]) n.append(el('small', '', `มี ${T.bag[id]} จาน`)); t.append(n, el('span', '', back(T, id)), el('span', 'up', does)); if (d.cls) t.append(el('span', 'for' + (T.job === d.cls ? '' : ' no'), T.job === d.cls ? `เหมาะกับ${JOBS[d.cls].name} คุณได้ผลเต็มที่` : `เหมาะกับ${JOBS[d.cls].name} อาชีพอื่นได้ครึ่งเดียว`));
       for (const [k, m] of Object.entries(d.need)) { const o = T.bag[k] || 0, s = el('span', o < m ? 'bad' : ''); s.append(pic(k, 'sm'), `${Math.min(o, 99)}/${m}`); s.title = label(k); need.append(s); } b.append(pic(id, 'lg'), t, need); b.setAttribute('aria-label', `${d.name} ${back(T, id)} ${does} ${whyCook(T, id) || 'ทำได้เลย'}`); b.onclick = e => { this.sel = id; this.many = 0; w.fill(); if (!e.detail) w.body.querySelector(`[data-d=${id}]`)?.focus({ preventScroll: true }); }; box.append(b); }
     w.body.append(top, box); this.foot(w, T); }
+  /** the two leaves of the window */
+  leaves() { const e = el('div', 'kc-tabs'); for (const [k, t] of [['list', 'ทำอาหาร'], ['brew', 'ปรุงยา SP']]) { const b = button(t, () => { this.view = k; this.many = 0; this.said = ''; this.win.body.scrollTop = 0; this.win.fill(); }); b.setAttribute('aria-pressed', this.view === k); b.dataset.v = k; e.append(b); } return e; }
+  /** bottles of SP: everybody can do it, and it always comes out well */
+  brew(w) {
+    const h = this.h, T = h.T; if (!T) return; const box = el('div', 'kc-list'); if (!BREWS[this.pot]) this.pot = BREW.slice().reverse().find(k => brews(T, k) > 0) || BREW[0];
+    for (const id of BREW) { const B = BREWS[id], b = el('button', 'kc-card'), t = el('div'), n = el('b', '', label(id)), need = el('span', 'kc-need'); b.type = 'button'; b.dataset.d = id; b.setAttribute('aria-pressed', id === this.pot); if (T.bag[id]) n.append(el('small', '', `มี ${T.bag[id]} ขวด`)); t.append(n, el('span', 'up', `ฟื้น SP ${ITEMS[id].eat.sp} ทันที`)); for (const [k, m] of Object.entries(B.need)) { const o = T.bag[k] || 0, s = el('span', o < m ? 'bad' : ''); s.append(pic(k, 'sm'), `${Math.min(o, 999)}/${m}`); s.title = label(k); need.append(s); } const c = coins(B.gold); if (T.gold < B.gold) c.classList.add('bad'); need.append(c); b.append(pic(id, 'lg'), t, need); b.setAttribute('aria-label', `${label(id)} ฟื้น SP ${ITEMS[id].eat.sp} ${whyBrew(T, id) || 'ปรุงได้เลย'}`); b.onclick = e => { this.pot = id; this.many = 0; this.said = ''; w.fill(); if (!e.detail) w.body.querySelector(`[data-d=${id}]`)?.focus({ preventScroll: true }); }; box.append(b); }
+    w.body.append(this.leaves(), box, el('p', 'dim kc-note', `กินสดก็ฟื้น SP ได้ ${label('grape')} ${ITEMS.grape.eat.sp} ${label('azure')} ${ITEMS.azure.eat.sp} แต่ปรุงเป็นขวดแล้วได้มากกว่า ยา SP ไม่มีขายในร้านของเมือง`));
+    const id = this.pot, B = BREWS[id], why = whyBrew(T, id), n = brews(T, id), at = this.near(REACH + 0.6), foot = el('div', 'kc-foot'), t = el('div', 'fill'), H = el('h3', '', label(id)), act = el('div', 'acts'), lack = el('div', 'kc-lack'); H.append(el('small', '', !at ? '' : why || `ปรุงได้ ${num(n)} ขวด`)); t.append(H); if (this.said) t.append(el('p', 'good', this.said));
+    for (const [k, m] of Object.entries(B.need)) { const o = T.bag[k] || 0; if (o >= m) continue; const r = el('div', 'kc-from'), s = el('span'); s.append(el('b', '', `ขาด${label(k)} ${m - o}`), ` ได้จาก${item(k).from}`); r.append(pic(k, 'sm'), s); lack.append(r); } if (lack.firstChild) t.append(lack);
+    if (!at) { const q = this.stoves[0]; t.append(el('p', '', q ? 'ต้องยืนข้างเตาหรือกองไฟจึงจะปรุงได้' : 'ปรุงได้ที่กองไฟของทุกดินแดน')); if (q) act.append(button('เดินไปที่เตา', () => { w.close(); h.walk({ x: q.x, z: q.z, y: q.y, near: 2.1 }); }, 'main')); }
+    else { this.many = Math.max(1, Math.min(this.many || n, n)); const go = button('', () => this.bottle(id, this.many), 'main', !!why), say = () => { go.textContent = `ปรุง ${num(this.many)} ขวด`; cost.replaceChildren(coins(B.gold * this.many)); }, cost = el('span'), all = el('span', 'kc-all'); say(); all.append(stepper(() => this.many, v => { this.many = v; say(); }, () => Math.max(1, n)), go, cost); act.append(all); }
+    foot.append(t); if (act.childNodes.length) foot.append(act); w.foot.append(foot); }
+  bottle(id, n) { const h = this.h; if (!this.near(REACH + 0.6) || !h.act('brew', id, n)) return this.win.fill(); h.note(); h.sound.orb(); h.sound.drink(); this.said = `ได้${label(id)} ${num(n)} ขวด`; this.many = 0; this.win.fill(); }
   foot(w, T) { const h = this.h, id = this.sel, d = DISHES[id], why = whyCook(T, id), at = this.near(REACH + 0.6), n = portions(T, id), box = el('div', 'kc-foot'), t = el('div', 'fill'), H = el('h3', '', d.name), act = el('div', 'acts'); H.append(el('small', '', why && cookLv(T) < d.lv ? why : !at ? '' : why || `ทำได้ ${n} จาน`)); t.append(H, el('p', 'dim', d.say));
     const lack = el('div', 'kc-lack'); if (T.cook) for (const [k, m] of Object.entries(d.need)) { const o = T.bag[k] || 0; if (o >= m) continue; const r = el('div', 'kc-from'), s = el('span'); s.append(el('b', '', `ขาด${label(k)} ${m - o}`), ` ได้จาก${item(k).from}`); r.append(pic(k, 'sm'), s); lack.append(r); } if (lack.firstChild) t.append(lack);
     if (!T.cook) { t.append(el('p', '', this.lesson())); } else if (!at) { const q = this.stoves[0]; t.append(el('p', '', q ? 'ต้องยืนข้างเตาหรือกองไฟจึงจะทำได้' : 'ทำได้ที่กองไฟของทุกดินแดน')); if (q) act.append(button('เดินไปที่เตา', () => { w.close(); h.walk({ x: q.x, z: q.z, y: q.y, near: 2.1 }); }, 'main')); }
@@ -193,5 +214,5 @@ export class Kitchen {
     const eat = button(r.ate ? `กินอีก (มี ${have})` : have > 1 ? `กินเลย (มี ${have})` : 'กินเลย', soon(() => { if (!this.bite(id)) return; r.ate = true; r.eaten = Math.min(r.n, r.eaten + 1); w.fill(); w.foot.querySelector('button:not(:disabled)')?.focus({ preventScroll: true }); }), r.ate ? '' : 'main', !have), more = button('ทำอีก', soon(() => this.start(id)), r.ate ? 'main' : '', !!why);
     act.append(...(r.ate ? [more, eat] : [eat, more]), button('ดูเมนูอื่น', soon(() => { this.view = 'list'; if (whyCook(T, this.sel)) this.sel = this.menu(T)[0]; w.fill(); w.body.scrollTop = 0; }))); w.foot.append(act); }
   /** closed. What was already being cooked is taken off the fire as it is */
-  shut() { const q = this.run; this.run = null; this.view = 'list'; if (q?.got.length && q.T === this.h.T && this.h.playing) this.make(q.id, 1, q.got.reduce((a, b) => a + b) / 3); }
+  shut() { const q = this.run; this.run = null; this.said = ''; this.view = 'list'; if (q?.got.length && q.T === this.h.T && this.h.playing) this.make(q.id, 1, q.got.reduce((a, b) => a + b) / 3); }
 }
