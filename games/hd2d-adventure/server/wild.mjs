@@ -68,7 +68,7 @@ import { FEED } from '../src/god.js';
 import { lift } from '../src/tonic.js';
 import { tutor } from '../src/welcome.js';
 import { NIMBLE } from '../src/kinds.js';
-import { SWIFT, WAKE, hitOf, asks, lands } from '../src/bout.js';
+import { SWIFT, WAKE, hitOf, sure } from '../src/bout.js';
 import { Might } from './might.mjs';
 import { frame } from './ws.mjs';
 
@@ -271,7 +271,7 @@ export class Wild {
    *  is no new start. A skill that sweeps over many takes the same from each: of one word (W) only the foe that got the most counts there; sum = every bit counts. Where nothing was heard for a while, the line stood
    *  still: what comes then all together was dealt meanwhile */
   pay(f, s, d, now, W, sum) {
-    let M = this.limit(s, f.kind, now); const flow = M[1] / M[0] / 1000 * Math.min(1, 0.06 + 2 * lands(hitOf(Math.max(s.h.lv, this.lent(s.h)), s.might.hit), asks(f.K, f.lv, NIMBLE.has(f.kind)))) /* HIT against FLEE: what goes past does nothing. Twice of it and a little: luck may be with him */, w = s.h.p?.line?.wire, b = s.purse ||= { v: CROWD[0], t: now, did: 0 }, P = f.pay ||= new Map(); let q = P.get(s);
+    let M = this.limit(s, f.kind, now); const lv = Math.max(s.h.lv, this.lent(s.h)), flow = M[1] / M[0] / 1000 * Math.min(1, 0.06 + 2 * sure(hitOf(lv, s.might.hit), lv, f.K, f.lv, NIMBLE.has(f.kind))) /* HIT against FLEE: what goes past does nothing. Twice of it and a little: luck may be with him */, w = s.h.p?.line?.wire, b = s.purse ||= { v: CROWD[0], t: now, did: 0 }, P = f.pay ||= new Map(); let q = P.get(s);
     /* silence alone earns nothing: he must have been at it before, in earnest: at this one, or if it is no great one at any */ const held = now - (w?.gapT || 0) < 2500 ? Math.min(HELD, w.gap) * flow : 0, told = p => held && p && now - p.t < w.gap + 4000 ? Math.min(held, 30 * p.did) : 0, lateB = told(b), late = f.great ? told(q) : Math.max(told(q), lateB); if (!q) P.set(s, q = { v: 1 + late, t: now, did: 0 });
     if (b.W !== W) { b.W = W; b.top = 0; b.on = new Map(); b.v = Math.min(CROWD[0] + lateB * CROWD[1], b.v + (now - b.t) * flow * CROWD[1]); b.did *= Math.exp((b.t - now) / 6000); b.t = now; } q.did *= Math.exp((q.t - now) / 6000); q.v = Math.min(1 + late, q.v + (now - q.t) * flow); q.t = now;
     const was = sum ? b.top : b.on.get(f) || 0, room = Math.max(0, Math.min(q.v, b.v + b.top - was)); let c = d / M[0]; if (c > room && !sum) { /* perhaps he has just put on something better */ M = this.limit(s, f.kind, now, true); c = d / M[0]; }

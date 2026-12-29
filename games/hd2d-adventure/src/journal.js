@@ -10,7 +10,8 @@ import { ITEMS, GRADES, JOBS, WAYS, item, ownArm, wayArm, godsOf, RELICS, mine, 
 import { LAZY, RARE } from './orders.js';
 import { KINDS } from './beasts.js';
 import { ELEMENTS, RACES, kindOf, fears, NIMBLE } from './kinds.js';
-import { asks, lands } from './bout.js';
+import { asks, sure } from './bout.js';
+import { wildOf } from './places.js';
 import { STEPS } from './quest.js';
 import { reached } from './lessons.js';
 import { LANDS } from './lands.js';
@@ -20,6 +21,8 @@ import { Almanac } from './almanac.js';
 
 /** 0.0825 -> 8.3%, 0.45 -> 45%, 0.0004 -> 0.04%, 0.00002 -> 0.002% */
 export const pc = p => { const v = p * 100; return `${+v.toFixed(v >= 9.95 ? 0 : v >= 0.1 ? 1 : v >= 0.01 ? 2 : 3)}%`; };
+/** some live on a deeper floor as well, at a higher level: the highest of each */
+const HIGH = {}; for (const l of LANDS) for (const [k, , , , lv] of wildOf(l.id).camps) if (lv) HIGH[k] = Math.max(HIGH[k] || 0, lv);
 const KINDRED = LANDS.map(l => [l, BEAST.filter(k => BEASTS[k].land === l.id).sort((a, b) => BEASTS[a].lv - BEASTS[b].lv)]).filter(q => q[1].length);
 /** the colour of a level, as over the heads of the creatures */
 const danger = d => d > 8 ? 'far' : d > 3 ? 'near' : '';
@@ -55,7 +58,8 @@ export class Journal {
   /** its element and its people, and which elements hurt it most */
   made(kind) { const K = kindOf(kind), E = ELEMENTS[K.el], w = fears(K), e = el('span', 'el', `ธาตุ${E.name}`); e.style.setProperty('--c', E.css); const L = line('journal-tags', e, el('span', 'got', RACES[K.race])); for (const a of w) { const q = el('span', 'el', `แพ้ธาตุ${ELEMENTS[a].name}`); q.style.setProperty('--c', ELEMENTS[a].css); L.append(q); } return L; }
   /** the HIT it takes to land every blow on it, and what it is now */
-  need(kind, lv) { const F = this.h.F, n = asks(KINDS[kind], lv, NIMBLE.has(kind)); if (!n) return null; const p = lands(F.hit, n); const e = el('span', p < 1 ? 'el' : 'got', p < 1 ? `ต้องมี HIT ${n} (ตอนนี้ตีโดน ${Math.round(p * 100)}%)` : `ต้องมี HIT ${n} ตีโดนทุกครั้ง`); if (p < 1) e.style.setProperty('--c', p < 0.5 ? '#ff9a8c' : '#ffc06a'); return line('journal-tags', e); }
+  need(kind, lv) { const F = this.h.F, K = KINDS[kind], q = NIMBLE.has(kind), n = asks(K, lv, q), up = HIGH[kind] > lv ? HIGH[kind] : lv; if (!n) return null; const p = sure(F.hit, F.lv, K, lv, q), all = sure(F.hit, F.lv, K, up, q) === 1, more = up > lv ? ` ตัวเลเวล ${up} ต้องมี ${asks(K, up, q)}` : '';
+    const e = el('span', p < 1 ? 'el' : 'got', `ต้องมี HIT ${n}${p < 1 ? ` (ตอนนี้ตีโดน ${Math.round(p * 100)}%)` : all ? ' ตีโดนทุกครั้ง' : ''}${all ? '' : more}`); if (p < 1) e.style.setProperty('--c', p < 0.5 ? '#ff9a8c' : '#ffc06a'); return line('journal-tags', e); }
   // ---- errands
   tales(w) {
     const h = this.h, T = h.T, lv = h.F.level, b = w.body, of = st => TALE.filter(k => stage(T, k, lv) === st), head = (name, note) => { const e = el('h3', '', name); if (note) e.append(el('small', '', note)); b.append(e); };

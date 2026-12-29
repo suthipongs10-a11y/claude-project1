@@ -46,8 +46,11 @@ export const flowOf = (max, wit = 0, calm = 0) => (max * MANA.fight + wit * MANA
 export const priceOf = sp => Math.round(sp * MANA.cost);
 /** HIT against FLEE, as in Ragnarok: hundred, and one per cent less for every point that is missing, but never less than `least`. A level is worth `level` points, a point of DEX one, three of LUK one, and a good weapon has some of its own
  *  (stats() in items.js). `free` = so many levels above him a foe may be before anything goes past. Great foes are harder to hit, nimble ones too; the god of all bosses asks nobody for it, nor does the mild one for beginners */
-export const REACH = { base: 100, level: 7, free: 4, agi: 0.2 /* the higher a foe, the quicker: so much for each of its levels, as those who fight it have more DEX */, least: 0.05, great: 10, nimble: 15, plus: 2 /* for every plus of the weapon */, grade: 5 /* for every grade above the first */ };
+export const REACH = { base: 100, level: 7, free: 4, agi: 0.2 /* the higher a foe, the quicker: so much for each of its levels, as those who fight it have more DEX */, least: 0.05, great: 10, nimble: 15, plus: 2 /* for every plus of the weapon */, grade: 5 /* for every grade above the first */,
+  far: [12, 25] /* so many levels above him no gear makes up for it any more: from the first on ever fewer can land at all, at the second only `least` */ };
 export const hitOf = (lv, more = 0) => Math.floor(REACH.base + REACH.level * lv + more);
 /** what one needs to land every blow on a creature. K = its entry in KINDS (beasts.js), quick = is it nimble (kinds.js) */
-export const asks = (K, lv, quick = false) => K?.god ? 0 : REACH.base + REACH.level * (lv - REACH.free) + Math.round(REACH.agi * lv) + ((K?.boss || K?.mini) && !K.mild ? REACH.great : quick ? REACH.nimble : 0);
-export const lands = (hit, need) => Math.max(REACH.least, Math.min(1, 1 + (hit - need) / 100));
+export const asks = (K, lv, quick = false) => K?.god ? 0 : REACH.base + REACH.level * (lv - REACH.free) + Math.min(REACH.level * REACH.free /* at his own level nobody misses, whatever he has on */, Math.round(REACH.agi * lv) + ((K?.boss || K?.mini) && !K.mild ? REACH.great : quick ? REACH.nimble : 0));
+export const lands = (hit, need, gap = 0) => Math.max(REACH.least, Math.min(1, 1 + (hit - need) / 100, 1 - (1 - REACH.least) * (gap - REACH.far[0]) / (REACH.far[1] - REACH.far[0])));
+/** the share of his blows that land: one of level `lv` with that much HIT, on a creature of level `up` */
+export const sure = (hit, lv, K, up, quick = false) => { const need = asks(K, up, quick); return need ? lands(hit, need, up - lv) : 1; };
