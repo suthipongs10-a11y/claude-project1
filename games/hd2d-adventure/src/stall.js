@@ -11,7 +11,7 @@ import { FIRST } from './jobs.js';
 import { isSmith } from './craft.js';
 import { colliders, features } from './props.js';
 import { U } from './shading.js';
-import { heightAt, waterAt, inTown, REALMS, X0, Z0, SX } from './map.js';
+import { heightAt, waterAt, inTown, REALMS, X0, Z0, SX, SZ } from './map.js';
 import { WARPS } from './places.js';
 import { groundAt } from './player.js';
 import { Sprite } from './sprite.js';
@@ -167,7 +167,7 @@ export class Stall {
 
   // ---- the travellers who come to look
   /** a way on foot that a stranger would take, as few straight lines as will do; null = there is none */
-  way(x0, z0, x1, z1) { const N = this.h.land.nav, p = N.path(x0, z0, x1, z1); if (!p.whole || p.length < 3 || p.cost > 30 || p.some((c, i) => N.f[c] === 2 || (i && Math.abs(N.h[c] - N.h[p[i - 1]]) > 0.8))) return null; const q = p.map(c => [c % SX + X0 + 0.5, Math.floor(c / SX) + Z0 + 0.5]), out = []; q[0] = [x0, z0]; for (let i = 0; i < q.length - 1;) { let j = q.length - 1; while (j > i + 1 && !N.clear(...q[i], ...q[j])) j--; out.push(q[i = j]); } out[out.length - 1] = [x1, z1]; return out; }
+  way(x0, z0, x1, z1) { const N = this.h.land.nav, p = N.path(x0, z0, x1, z1); if (!p.whole || p.length < 3 || p.cost > 30 || p.some((c, i) => N.f[c] === 2 || (i && Math.abs(N.h[c] - N.h[p[i - 1]]) > 0.8))) return null; const q = p.map(c => [c % SX + X0 + 0.5, Math.floor(c % (SX * SZ) /* the cells of a bridge come after those of the ground */ / SX) + Z0 + 0.5]), out = []; q[0] = [x0, z0]; for (let i = 0; i < q.length - 1;) { let j = q.length - 1; while (j > i + 1 && !N.clear(...q[i], ...q[j])) j--; out.push(q[i = j]); } out[out.length - 1] = [x1, z1]; return out; }
   invite() {
     const h = this.h, S = h.T.stall, [x, z, a] = S.at, u = this.guests.some(q => q.u < 0) ? 0.5 + R() * 0.5 : -1 + R() * 1.6, [X, , Z] = this.to(u, 2.15), i = Math.min(S.list.length - 1, Math.floor(R() * S.list.length)); for (let k = 0; k < 6; k++) { const b = a + (R() - 0.5) * 3, d = 9 + R() * 4, x0 = x + Math.sin(b) * d, z0 = z + Math.cos(b) * d, w = this.way(x0, z0, X, Z); if (!w) continue;
       const sheet = pick(SHEETS), q = { do: 'come', x: x0, z: z0, y: heightAt(x0, z0), h: Math.atan2(w[0][0] - x0, w[0][1] - z0), way: w, back: [[x0, z0], ...w.slice(0, -1)].reverse(), leg: 0, step: 0, t: 0, in: 0, u, v: 1.9 + R() * 0.5, key: S.list[i][0], s: null, words: '', wt: 0 }; this.guests.push(q); h.need(sheet).then(() => { if (!this.guests.includes(q)) return; q.s = new Sprite(h.tex[sheet], h.meta[sheet], h.scene, h.pipe.dynScene); if (sheet === 'hero') q.s.dress(pick(DRESS)); q.s.aura(pick([AURA.frost, AURA.wind, AURA.holy, AURA.fire]), 0); q.s.u.uSolve.value = 1; }).catch(() => { q.in = -1; }); return true; } return false; }

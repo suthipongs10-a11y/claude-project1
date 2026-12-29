@@ -11,10 +11,13 @@ export const near = (x, z) => grid.get(gk(x, z)) || [];
 const boxLocal = (c, x, z) => { const dx = x - c.x, dz = z - c.z; return [dx * c.ux + dz * c.uz, -dx * c.uz + dz * c.ux]; };
 const topOf = (c, d) => c.dome && !c.flat ? c.cy + c.sy * Math.sqrt(Math.max(0, 1 - (d / c.r) ** 2)) : c.top;
 
+/** the land, or the bridge over it for whoever is up there: feet at the height y. Foes stand on it, too (mobs.js) */
+export function deckAt(x, z, y) {
+  const g = heightAt(x, z), b = features.bridge; if (!b) return g; const dx = x - b.ax, dz = z - b.az, l = dx * b.ux + dz * b.uz; if (l <= -0.1 || l >= b.L + 0.1 || Math.abs(-dx * b.uz + dz * b.ux) >= b.w + 0.1) return g;
+  const h = b.y(clamp(l / b.L)) + 0.05; return y > h - STEP - 0.15 && h > g ? h : g; }
 /** highest walkable surface under a point that the feet could reach */
 export function groundAt(x, z, y) {
-  let g = heightAt(x, z), kind = 'land';
-  const b = features.bridge; if (b) { const dx = x - b.ax, dz = z - b.az, l = dx * b.ux + dz * b.uz, s = Math.abs(-dx * b.uz + dz * b.ux); if (l > -0.1 && l < b.L + 0.1 && s < b.w + 0.1) { const h = b.y(clamp(l / b.L)) + 0.05; if (y > h - STEP - 0.15 && h > g) { g = h; kind = 'wood'; } } }
+  let g = deckAt(x, z, y), kind = features.bridge && g > heightAt(x, z) ? 'wood' : 'land';
   for (const c of near(x, z)) { if (c.thin || c.tree) continue; if (c.box) { const [u, v] = boxLocal(c, x, z); if (Math.abs(u) < c.hx + 0.1 && Math.abs(v) < c.hz + 0.1 && y >= c.top - 0.32 && c.top > g) { g = c.top; kind = 'stone'; } } else { const d = Math.hypot(x - c.x, z - c.z); if (d < c.r) { const t = topOf(c, d); if (y >= t - 0.42 && t > g) { g = t; kind = 'stone'; } } } }
   return { h: g, kind };
 }
