@@ -11,7 +11,7 @@ export const LIKES = {
   slime: ['berry', 'honey', 'pancake'], boar: ['berry', 'fungus', 'soup'], crab: ['egg', 'herb', 'crabrice'], shroom: ['herb', 'honey', 'tea'], cactus: ['spice', 'herb', 'curry'], wolf: ['meat', 'egg', 'skewer'], frost: ['flake', 'honey', 'sorbet'],
   salamander: ['chili', 'meat', 'curry'], imp: ['chili', 'honey', 'bento'], ghost: ['flake', 'berry', 'congee'], steed: ['herb', 'berry', 'bun'], elephant: ['berry', 'flour', 'pancake'], dragon: ['meat', 'chili', 'steak'], mare: ['flake', 'herb', 'sorbet'],
 };
-export const RAW = Object.keys(ITEMS).filter(id => ITEMS[id].raw || (ITEMS[id].eat && !ITEMS[id].dish)), FOOD = [...RAW, ...Object.keys(DISHES)];
+export const RAW = Object.keys(ITEMS).filter(id => ITEMS[id].raw || (ITEMS[id].eat && !ITEMS[id].dish && !ITEMS[id].cure && ITEMS[id].brew !== 2 /* bottles are for people */)), FOOD = [...RAW, ...Object.keys(DISHES)];
 export const edible = id => FOOD.includes(id), likes = (p, id) => LIKES[p.k].includes(id);
 /** what a meal does: { fill, bond, like } */
 export const mealOf = (p, id) => { const d = !!DISHES[id], like = likes(p, id); return { fill: d ? 45 : 20, bond: d ? (like ? 25 : 15) : like ? 10 : 6, like }; };

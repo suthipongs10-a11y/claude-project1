@@ -1,6 +1,7 @@
 // Hero controller: walk, run, jump, climb any cliff, ladders, mantle, fall, swim.
 import { heightAt, gradAt, waterAt, flowAt, sample, world, bounds, realm } from './map.js';
 import { colliders, features } from './props.js';
+import { REPAIR } from './bout.js';
 import { clamp, lerp, damp, smooth, angDiff, TAU } from './util.js';
 
 const LIMP = { x: 0, y: 0, run: false, jumpPressed: false, jumpHeld: false, dropPressed: false };   // what somebody who lies there can do
@@ -46,7 +47,7 @@ export class Player {
     const mag = Math.min(1, Math.hypot(inp.x, inp.y)), sy = Math.sin(yaw), cy = Math.cos(yaw), mx = inp.x * cy - inp.y * sy, mz = -inp.x * sy - inp.y * cy;
     if (inp.jumpPressed) this.buffer = 0.13; if (inp.dropPressed) this.drop = true;
     const n = Math.max(1, Math.ceil(dt / (1 / 90))), h = dt / n; for (let i = 0; i < n; i++) this.tick(h, mx, mz, mag, inp); this.drop = false; this.posture(dt);
-    if (this.fray > 0 && !this.classic) { this.fray -= dt; this.regen = Math.min(this.regen, 0); } else if (this.hearts && this.hearts < this.max) { this.regen += dt * (1 + (this.vigor || 0)) * (this.sit ? 2.5 * (1 + this.ease) : 1 + this.ease / 3); if (this.regen > (this.classic ? 14 : 3.5)) { this.regen = 0; this.heal(this.classic ? 1 : 0.25); } }
+    if (this.fray > 0 && !this.classic) { this.fray -= dt; this.regen = Math.min(this.regen, 0); } else if (this.hearts && this.hearts < this.max) { this.regen += dt * (1 + (this.vigor || 0)) * (this.sit ? 2.5 * (1 + this.ease) : 1 + this.ease / 3); if (this.regen > (this.classic ? 14 : 3.5)) { this.regen = 0; this.heal(this.classic ? 1 : this.max * REPAIR); } }
   }
   tick(dt, mx, mz, mag, inp) {
     this.t += dt; this.buffer -= dt; this.regrab -= dt; this.landT -= dt; this.stun -= dt; this.safe -= dt; this.mire -= dt; this.springT -= dt; const L0 = this.lunge; if (L0.t > 0 && (L0.t -= dt) <= 0) { const v = Math.hypot(this.vx, this.vz), k = L0.dash ? RUN * (this.ride ? this.fast : 1) : 0.8; if (v > k) { this.vx *= k / v; this.vz *= k / v; } } if (this.hold > 0) { this.hold -= dt; mx = mz = mag = 0; if (this.buffer > 0) this.buffer += dt * 0.6; } if (this.stun > 0) { mx = mz = mag = 0; this.buffer = 0; }

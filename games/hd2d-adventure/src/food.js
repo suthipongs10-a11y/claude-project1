@@ -25,7 +25,7 @@ export const DISHES = {
 };
 export const DISH = Object.keys(DISHES), MENU = 5;
 /** Bottles of SP: anybody can brew them at a stove or a camp fire without having learned anything. No shop sells them; what goes in falls from ordinary foes */
-export const BREWS = { vial: { need: { grape: 3, flask: 1 }, gold: 30 }, elixir: { need: { azure: 2, flask: 1 }, gold: 120 } }, BREW = Object.keys(BREWS);
+export const BREWS = { vial: { need: { grape: 3, flask: 1 }, gold: 30 }, elixir: { need: { azure: 2, flask: 1 }, gold: 120 }, draught: { need: { azure: 3, honey: 2, flask: 1 }, gold: 260 } }, BREW = Object.keys(BREWS);
 /** how many bottles the bag and the purse are enough for */
 export const brews = (t, id) => Math.min(Math.floor(t.gold / BREWS[id].gold), ...Object.entries(BREWS[id].need).map(([k, n]) => Math.floor((t.bag[k] || 0) / n)));
 /** why it cannot be brewed, in words; '' = it can */

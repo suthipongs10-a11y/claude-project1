@@ -103,7 +103,7 @@ export const WAYS = {
     w('bless', 'สายพรศักดิ์สิทธิ์', 'คทาพร', ['int', 'vit'], 'ชุบชีวิต บัฟ ป้องกัน ทั้งตัวเองและปาร์ตี้', 's2', 'นักบุญแห่งรุ่งอรุณ', '#ffe08a', [
       deep('ชำนาญการรักษา', 'ฟื้น HP ได้มากขึ้น และท่าของสายพรแรงขึ้น', { deep: 0.015, per: { heal: 0.03 }, held: { heal: 0.01 } }),
       k('ชุบชีวิต', 'ปลุกเพื่อนที่ล้มให้ลุกขึ้น ถ้าไม่มีใครล้มจะฟื้น HP ให้คนที่เจ็บที่สุด ล้มเองก็ปลุกตัวเองได้ทุก 5 นาที', { heal: 5, cd: 9, sp: 45, grow: { share: [0.2, 0.65] }, tell: v => `ลุกพร้อม HP ${pc(v.share)}` }),
-      k('พรพละกำลัง', 'ตัวเองและปาร์ตี้ตีแรงขึ้น', { cd: 30, sp: 48, grow: { might: [0.10, 0.20], t: [60, 60] }, tell: v => `ปาร์ตี้ตีแรงขึ้น ${pc(v.might)} นาน ${v.t} วินาที` }),
+      k('พรพละกำลัง', 'ตัวเองและปาร์ตี้ตีแรงขึ้น และ SP ฟื้นเร็วขึ้น', { cd: 30, sp: 48, grow: { might: [0.10, 0.20], regen: [0.5, 1], t: [60, 60] }, tell: v => `ปาร์ตี้ตีแรงขึ้น ${pc(v.might)} SP ฟื้นเร็วขึ้น ${pc(v.regen)} นาน ${v.t} วินาที` }),
       k('พรคุ้มภัย', 'ปาร์ตี้รับดาเมจน้อยลงและไม่เสียหลัก แสงผลักศัตรูรอบตัว', { hit: 3, cd: 32, sp: 48, grow: { def: [0.10, 0.20], t: [30, 30] }, tell: v => `ปาร์ตี้รับดาเมจ -${pc(v.def)} นาน ${v.t} วินาที` }),
       k('วิหารแสง', 'วงแสง 10 วินาที ใครอยู่ข้างในฟื้น HP ตลอด ศัตรูที่เข้ามาโดนแสงเผา', { hit: 0.85, times: 10, heal: 7, cd: 26, sp: 70 }),
       k('ปาฏิหาริย์รุ่งอรุณ', 'ชุบทั้งปาร์ตี้พร้อมกัน HP เต็ม และไม่โดนดาเมจชั่วขณะ', { hit: 16, heal: 25, cd: 100, sp: 120, grow: { t: [2.5, 4] }, tell: v => `ไม่โดนดาเมจ ${v.t} วินาที` }),
@@ -178,7 +178,7 @@ const ELEMENT = { fire: 1, frost: 2, wind: 3, storm: 3, earth: 4, shadow: 5 };
 export const suits = I => !I || I.slot !== 'arm' ? 0 : I.way || (I.cls === 'mage' && ELEMENT[I.aura]) || 0;
 
 // ---- what blessings do that come from somebody else, too: only the name and the rank travel, the numbers are looked up here
-export const BLESS = { tide: ['mage', 'x23', ['regen', 'cdr']], shout: ['knight', 'x23', ['def']], power: ['priest', 'x13', ['might']], ward: ['priest', 'x14', ['def']], faith: ['priest', 'x23', ['might']], edge: ['merchant', 'x12', ['might']],
+export const BLESS = { tide: ['mage', 'x23', ['regen', 'cdr']], shout: ['knight', 'x23', ['def']], power: ['priest', 'x13', ['might', 'regen']], ward: ['priest', 'x14', ['def']], faith: ['priest', 'x23', ['might']], edge: ['merchant', 'x12', ['might']],
   /* the two great ones: the last bit of life cannot be taken, and nothing hurts at all */ vow: ['knight', 'x26', []], miracle: ['priest', 'x16', []] };
 /** { t, per, name, css, id } for a blessing at a rank, or null */
 export function blessing(id, r) { const q = Object.prototype.hasOwnProperty.call(BLESS, id) && BLESS[id]; if (!q) return null; const [job, n, L] = q, W = wayOf(job, n), S = SHAPE[partNo(n) - 1], s = W.sk[partNo(n) - 1], v = vals({ ...s, max: S.max }, Math.max(1, Math.min(S.max, Math.floor(r) || 1))); return { id, name: s.name, css: W.css, t: v.t, per: Object.fromEntries(L.map(k => [k, v[k]])), ...(id === 'ward' ? { firm: true } : {}), ...(id === 'faith' ? { au: 'holy' } : {}), ...(id === 'vow' ? { vow: true } : {}) }; }

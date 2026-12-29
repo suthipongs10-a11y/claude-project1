@@ -5,6 +5,8 @@ import { DISHES, DISH, MENU, cookLv, cookNext, portions, whyCook, twice, fits, m
 import { EASY, opens } from './acts_goods.js';
 import { ITEMS, item, icon, label } from './wares.js';
 import { JOBS } from './jobs.js';
+import { doseOf } from './bout.js';
+import { eatWords, stats } from './items.js';
 import { COATS, ELEMENTS } from './kinds.js';
 import { stage, taleStep } from './tales.js';
 import { Builder, SOLID, mat, colliders } from './props.js';
@@ -15,7 +17,9 @@ import { Win, el, css, pic, button, stepper, coins, num } from './ui.js';
 import { clamp, lerp, rng, TAU, FONT } from './util.js';
 
 /** what gives SP and can be had by hand: the bottles first, what they are made of last */
-const BOTTLES = ['elixir', 'vial'], SIPS = [...BOTTLES, 'honey', 'azure', 'grape'], LOW = 0.35;
+const BOTTLES = ['draught', 'elixir', 'vial'], SIPS = [...BOTTLES, 'nectar', 'honey', 'azure', 'grape'], LOW = 0.35;
+/** what heals and can be had in a shop, the strongest first */
+const CURES = ['curebloom', 'cureroot', 'cureleaf', 'berry'];
 const SPOT = { x: -123.4, z: -46.35, a: 0.2 }, REACH = 3, AUNT = 'ป้าขายผัก', R = Math.random;
 const pc = v => `${Math.round(v * 1000) / 10}%`, clock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 /** short words for the strip under the level */
@@ -140,17 +144,17 @@ export class Kitchen {
   // ---- what can be done here
   use() {
     const h = this.h, T = h.T; if (!T || this.win.shown) return null; const n = this.near(), L = []; if (n) L.push({ d: n.d, label: T.cook ? 'ทำอาหาร' : 'ปรุงยา SP', sub: T.cook ? 'และปรุงยา SP' : 'ใช้ของที่ล่ามา', css: '#ffb45e', go: () => this.open(T.cook ? 'list' : 'brew') });
-    if (h.P.hearts > 0 && h.P.hearts < h.P.max * 0.45) { const id = this.snack(T); if (id) L.push({ d: 9, food: id, label: 'กิน' + label(id), sub: `มี ${T.bag[id]}`, css: '#7dffa8', go: () => this.bite(id) }); }
+    if (h.P.hearts > 0 && h.P.hearts < h.P.max * 0.55) { const id = this.snack(T); if (id) L.push({ d: 9, food: id, label: 'กิน' + label(id), sub: `มี ${T.bag[id]}`, css: '#7dffa8', go: () => this.bite(id) }); }
     if (h.P.hearts > 0 && h.F.sp < h.F.spMax * 0.5 && !(h.F.sipped > 0)) { const id = this.drink(T); if (id) L.push({ d: 9.5, sip: id, label: (BOTTLES.includes(id) ? 'ดื่ม' : 'กิน') + label(id), sub: `มี ${T.bag[id]}`, css: '#8fd0ff', go: () => this.bite(id) }); } return L.length ? L : null; }
   /** which one to take: of the bottles the one that does not run over, else what is at hand */
-  drink(T, only) { const F = this.h.F, gap = F.spMax - F.sp, have = SIPS.filter(k => T.bag[k] && (!only || BOTTLES.includes(k))); return have.find(k => ITEMS[k].eat.sp <= gap) || have.at(-1) || null; }
+  drink(T, only) { const F = this.h.F, gap = F.spMax - F.sp, have = SIPS.filter(k => T.bag[k] && (ITEMS[k].eat.lv || 0) <= F.level && !(ITEMS[k].eat.hp && F.gulped > 0) && (!only || BOTTLES.includes(k))); return have.find(k => doseOf(ITEMS[k].eat, 0, 0, F.gear).sp <= gap) || have.at(-1) || null; }
   /** the auto mode, when it was told to: only in a fight, and only what was brewed */
   auto(T) { const h = this.h, { F, P } = h; if (!h.auto || !h.duty?.o.sip || !P.hearts || F.sipped > 0 || F.calm > 4 || F.sp > F.spMax * LOW) return; const id = this.drink(T, true); if (id) this.bite(id); }
   /** where one learns it, said for where you stand and how far you are */
   lesson() { const h = this.h, T = h.T, s = stage(T, 'kitchen', h.F.level), at = h.land.id === 'home' ? 'ที่แผงผักข้างลานน้ำพุ' : 'ที่ลานน้ำพุเมืองธารศิลา แดนผาสายน้ำ'; return s === 'far' ? `${AUNT}สอนทำอาหารให้ฟรี ถึงเลเวล 3 แล้วไปหาป้า${at}` : s === 'on' ? `อีกนิดเดียว ทำเควสของ${AUNT}ต่อ: ${taleStep(T, 'kitchen').say}` : `ไปคุยกับ${AUNT}${at} ป้าจะสอนทำอาหารให้`; }
-  /** what to eat when it hurts: a berry while a meal is at work, else the best meal for this class. A weaker one never takes its place */
-  snack(T) { const m = T.meal?.[0], now = m ? force(T, m) : 0, L = DISH.filter(k => T.bag[k] && DISHES[k].eat.hearts && (!m || k === m || force(T, k) >= now)); if (T.bag.berry && (m || !L.length)) return 'berry'; const own = k => DISHES[k].cls && DISHES[k].cls === T.job ? 1 : 0; return L.sort((a, b) => own(b) - own(a) || force(T, b) - force(T, a))[0] || null; }
-  bite(id) { const h = this.h; if (!h.T?.bag[id]) return false; const ok = item(id).dish ? h.eat(id) : h.bag.o.act('eat', id); if (ok) { this.strip(); h.note(); } return ok; }
+  /** what to eat when it hurts: what heals and does not run over while a meal is at work, else the best meal for this class. A weaker one never takes its place */
+  snack(T) { const m = T.meal?.[0], now = m ? force(T, m) : 0, L = DISH.filter(k => T.bag[k] && DISHES[k].eat.hearts && (!m || k === m || force(T, k) >= now)); const { P, F } = this.h, gap = (P.max - P.hearts) * F.unit, C = CURES.filter(k => T.bag[k] && (ITEMS[k].eat.lv || 0) <= F.level); if (C.length && (m || !L.length)) return C.find(k => doseOf(ITEMS[k].eat, 0, 0, F.gear).hp <= gap) || C.at(-1); const own = k => DISHES[k].cls && DISHES[k].cls === T.job ? 1 : 0; return L.sort((a, b) => own(b) - own(a) || force(T, b) - force(T, a))[0] || null; }
+  bite(id) { const h = this.h; if (!h.T?.bag[id]) return false; const ok = item(id).dish ? h.eat(id) : h.bag.o.act('eat', id); if (typeof ok === 'string') { if (ok) h.hud.hint(ok, 2); return false; } if (ok) { this.strip(); h.note(); } return ok; }
   /** a word when life or SP run low and there is food in the bag. Auto is left alone */
   low(T, dt) { const h = this.h, { P, F } = h; if ((this.lowT -= dt) > 0 || !P.hearts || P.wary || h.hud.hintT > 0 || this.win.shown) return; const i = P.hearts < P.max * 0.35 ? h.uses.now.findIndex(q => q.food) : -1; if (i >= 0) { h.hud.hint(`HP เหลือน้อย ${h.key('TYH'[i], 'แตะปุ่มด้านล่างเพื่อ')} กิน${label(h.uses.now[i].food)}`, 5); this.lowT = 180; return; }
     if (F.sp > F.spMax * LOW) return; const j = h.uses.now.findIndex(q => q.sip); if (j >= 0) { h.hud.hint(`SP เหลือน้อย ${h.key('TYH'[j], 'แตะปุ่มด้านล่างเพื่อ')} ${h.uses.now[j].label}`, 5); this.lowT = 180; return; } if (SIPS.some(k => T.bag[k])) return; if (h.T.job) { h.hud.hint('SP เหลือน้อย นั่งพัก หรือปรุงยา SP จากองุ่นกับสมุนไพรที่เตา', 5); this.lowT = 600; } }
@@ -176,8 +180,8 @@ export class Kitchen {
   /** bottles of SP: everybody can do it, and it always comes out well */
   brew(w) {
     const h = this.h, T = h.T; if (!T) return; const box = el('div', 'kc-list'); if (!BREWS[this.pot]) this.pot = BREW.slice().reverse().find(k => brews(T, k) > 0) || BREW[0];
-    for (const id of BREW) { const B = BREWS[id], b = el('button', 'kc-card'), t = el('div'), n = el('b', '', label(id)), need = el('span', 'kc-need'); b.type = 'button'; b.dataset.d = id; b.setAttribute('aria-pressed', id === this.pot); if (T.bag[id]) n.append(el('small', '', `มี ${T.bag[id]} ขวด`)); t.append(n, el('span', 'up', `ฟื้น SP ${ITEMS[id].eat.sp} ทันที`)); for (const [k, m] of Object.entries(B.need)) { const o = T.bag[k] || 0, s = el('span', o < m ? 'bad' : ''); s.append(pic(k, 'sm'), `${Math.min(o, 999)}/${m}`); s.title = label(k); need.append(s); } const c = coins(B.gold); if (T.gold < B.gold) c.classList.add('bad'); need.append(c); b.append(pic(id, 'lg'), t, need); b.setAttribute('aria-label', `${label(id)} ฟื้น SP ${ITEMS[id].eat.sp} ${whyBrew(T, id) || 'ปรุงได้เลย'}`); b.onclick = e => { this.pot = id; this.many = 0; this.said = ''; w.fill(); if (!e.detail) w.body.querySelector(`[data-d=${id}]`)?.focus({ preventScroll: true }); }; box.append(b); }
-    w.body.append(this.leaves(), box, el('p', 'dim kc-note', `กินสดก็ฟื้น SP ได้ ${label('grape')} ${ITEMS.grape.eat.sp} ${label('azure')} ${ITEMS.azure.eat.sp} แต่ปรุงเป็นขวดแล้วได้มากกว่า ยา SP ไม่มีขายในร้านของเมือง`));
+    for (const id of BREW) { const B = BREWS[id], b = el('button', 'kc-card'), t = el('div'), n = el('b', '', label(id)), need = el('span', 'kc-need'); b.type = 'button'; b.dataset.d = id; b.setAttribute('aria-pressed', id === this.pot); if (T.bag[id]) n.append(el('small', '', `มี ${T.bag[id]} ขวด`)); t.append(n, el('span', 'up', `${eatWords(id, T)} ทันที`)); for (const [k, m] of Object.entries(B.need)) { const o = T.bag[k] || 0, s = el('span', o < m ? 'bad' : ''); s.append(pic(k, 'sm'), `${Math.min(o, 999)}/${m}`); s.title = label(k); need.append(s); } const c = coins(B.gold); if (T.gold < B.gold) c.classList.add('bad'); need.append(c); b.append(pic(id, 'lg'), t, need); b.setAttribute('aria-label', `${label(id)} ${eatWords(id, T)} ${whyBrew(T, id) || 'ปรุงได้เลย'}`); b.onclick = e => { this.pot = id; this.many = 0; this.said = ''; w.fill(); if (!e.detail) w.body.querySelector(`[data-d=${id}]`)?.focus({ preventScroll: true }); }; box.append(b); }
+    w.body.append(this.leaves(), box, el('p', 'dim kc-note', `กินสดก็ฟื้น SP ได้ ${['grape', 'azure'].map(k => `${label(k)} ${doseOf(ITEMS[k].eat, 0, 0, stats(T)).sp}`).join(' ')} แต่ปรุงเป็นขวดแล้วได้มากกว่า ยา SP ไม่มีขายในร้านของเมือง`));
     const id = this.pot, B = BREWS[id], why = whyBrew(T, id), n = brews(T, id), at = this.near(REACH + 0.6), foot = el('div', 'kc-foot'), t = el('div', 'fill'), H = el('h3', '', label(id)), act = el('div', 'acts'), lack = el('div', 'kc-lack'); H.append(el('small', '', !at ? '' : why || `ปรุงได้ ${num(n)} ขวด`)); t.append(H); if (this.said) t.append(el('p', 'good', this.said));
     for (const [k, m] of Object.entries(B.need)) { const o = T.bag[k] || 0; if (o >= m) continue; const r = el('div', 'kc-from'), s = el('span'); s.append(el('b', '', `ขาด${label(k)} ${m - o}`), ` ได้จาก${item(k).from}`); r.append(pic(k, 'sm'), s); lack.append(r); } if (lack.firstChild) t.append(lack);
     if (!at) { const q = this.stoves[0]; t.append(el('p', '', q ? 'ต้องยืนข้างเตาหรือกองไฟจึงจะปรุงได้' : 'ปรุงได้ที่กองไฟของทุกดินแดน')); if (q) act.append(button('เดินไปที่เตา', () => { w.close(); h.walk({ x: q.x, z: q.z, y: q.y, near: 2.1 }); }, 'main')); }

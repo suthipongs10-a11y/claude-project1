@@ -44,7 +44,7 @@ export const SMITH = 'ช่างตีเหล็ก';
 add({
   /** on or off. on is said as well, so that the same word heard twice does no harm */
   wear: ({ t, lv }, k, on) => { if (!holds(t, k) || typeof on !== 'boolean' || !item(k)?.slot) return false; return !!wornAt(t, k) === on ? true : wear(t, k, lv); },
-  eat: ({ t }, id) => own(ITEMS, id) && ITEMS[id].eat && holds(t, id) ? eat(t, id) : null,
+  eat: ({ t, lv }, id) => own(ITEMS, id) && ITEMS[id].eat && !(ITEMS[id].eat.lv > lv) && holds(t, id) ? eat(t, id) : null,
   dine: (w, id) => { const r = own(DISHES, id) && holds(w.t, id) ? dine(w.t, id) : null; if (r) w.tell({ do: 'eat', id }); return r; },
   coat: ({ t }, id) => !own(ITEMS, id) || !ITEMS[id].coat ? false : !t.arm ? 'ต้องถืออาวุธก่อน' : holds(t, id) && coat(t, id),
   tonic: ({ t }, id) => own(ITEMS, id) && ITEMS[id].tonic && holds(t, id) ? tonic(t, id) : false,

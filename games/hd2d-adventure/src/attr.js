@@ -18,16 +18,16 @@ export const mainOf = t => MAIN[t.job || 'novice'];
  *  and learns against blows it can use, wall = no more than so much of it ever, flee = quick feet from the start, nimble = what a point of AGI is worth for them, slip = no more than so much of it ever, force = what its blows are worth, mind = SP for a level */
 export const BODY = {
   novice: { hp: 1, def: 1, wall: 0.5, flee: 0, nimble: 1, slip: 0.35, force: 1, mind: 0.8 },
-  knight: { hp: 1.3, def: 1.1, wall: 0.68, flee: 0, nimble: 0.8, slip: 0.25, force: 1, mind: 0.9 },
-  merchant: { hp: 1.05, def: 1, wall: 0.56, flee: 0, nimble: 1, slip: 0.3, force: 1.1, mind: 1.1 },
-  priest: { hp: 0.95, def: 0.9, wall: 0.5, flee: 0, nimble: 0.8, slip: 0.25, force: 1.1, mind: 2 },
-  assassin: { hp: 0.8, def: 0.65, wall: 0.4, flee: 0.12, nimble: 1.6, slip: 0.55, force: 1, mind: 1.1 },
-  archer: { hp: 0.75, def: 0.65, wall: 0.4, flee: 0.08, nimble: 1.5, slip: 0.5, force: 1.12, mind: 1.1 },
-  mage: { hp: 0.7, def: 0.55, wall: 0.35, flee: 0, nimble: 0.3, slip: 0.1, force: 1.08, mind: 2.3 },
+  knight: { hp: 1.3, def: 1.1, wall: 0.68, flee: 0, nimble: 0.8, slip: 0.25, force: 1, mind: 0.9 /* these in the proportions of Ragnarok: knight 3, hunter, assassin and smith 4, priest 8, wizard 9 */ },
+  merchant: { hp: 1.05, def: 1, wall: 0.56, flee: 0, nimble: 1, slip: 0.3, force: 1.1, mind: 1.2 },
+  priest: { hp: 0.95, def: 0.9, wall: 0.5, flee: 0, nimble: 0.8, slip: 0.25, force: 1.1, mind: 2.4 },
+  assassin: { hp: 0.8, def: 0.65, wall: 0.4, flee: 0.12, nimble: 1.6, slip: 0.55, force: 1, mind: 1.2 },
+  archer: { hp: 0.75, def: 0.65, wall: 0.4, flee: 0.08, nimble: 1.5, slip: 0.5, force: 1.12, mind: 1.2 },
+  mage: { hp: 0.7, def: 0.55, wall: 0.35, flee: 0, nimble: 0.3, slip: 0.1, force: 1.08, mind: 2.7 },
 };
 export const bodyOf = job => BODY[job || 'novice'] || BODY.novice;
 /** what one point gives, in the terms of stats() */
-const PER = { str: { cdmg: 0.003 }, agi: { haste: 0.002, flee: 0.0025, speed: 0.001 }, vit: { hearts: 0.05, def: 0.002, vigor: 0.015 }, int: { wit: 1 /* what it does for SP: manaOf and flowOf in bout.js */, heal: 0.005 }, dex: { cdr: 0.003, hit: 1 /* hitOf in bout.js */ }, luk: { crit: 0.002, luck: 0.006, flee: 0.0005, hit: 1 / 3 } }, FORCE = 0.007, SIDE = 0.0015;
+const PER = { str: { cdmg: 0.003 }, agi: { haste: 0.002, flee: 0.0025, speed: 0.001 }, vit: { hearts: 0.05, def: 0.002, vigor: 0.015, dose: 0.01 /* what heals does more for him: doseOf in bout.js */ }, int: { wit: 1 /* what it does for SP: manaOf and flowOf in bout.js */, heal: 0.005 }, dex: { cdr: 0.003, hit: 1 /* hitOf in bout.js */ }, luk: { crit: 0.002, luck: 0.006, grace: 0.001 /* a blow goes past by sheer luck: smash in combat.js */, hit: 1 / 3 } }, FORCE = 0.007, SIDE = 0.0015;
 /** what n points of an attribute are worth for a class */
 export function worth(job, k, n) { const o = {}; for (const q in PER[k]) o[q] = PER[k][q] * n; if (o.flee) o.flee *= bodyOf(job).nimble; if (k === MAIN[job || 'novice']) o.might = FORCE * n; else if (k === 'str' || k === 'int' || k === 'dex') o.might = SIDE * n; return o; }
 
