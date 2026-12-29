@@ -4,7 +4,8 @@ set in gold, those of mini-bosses in silver.
 usage: bake_souls.py <dir> [souls.png]     in <dir>: <kind>.png = the first picture of each creature standing, seen from the front, css.json = { kind: '#colour' or '' },
                                            rank.json = { kind: 0 | 1 mini-boss | 2 boss } (all from the running game: reel() of src/errand.js, KINDS, BEASTS)
        bake_souls.py --add <kind[=#colour[=rank]],..> [souls.png]     only these crystals, each put in at its place, or in place of an older one; no other picture changes. For kinds that
-                                           stand at the end of SOULS. zenith is drawn here, everybody else comes out of assets/<kind>.png, without a colour in his liveliest one"""
+                                           stand at the end of SOULS. zenith is drawn here, everybody else comes out of assets/<kind>.png, without a colour in his liveliest one
+                                           NEW=4 in the environment: src/ already knows 4 more things to wear whose pictures come after this (pack_icons.py --gear)"""
 import sys, os, re, json, colorsys
 from PIL import Image, ImageDraw
 HERE = os.path.dirname(os.path.abspath(__file__)); D = sys.argv[1] if len(sys.argv) > 1 else sys.exit(__doc__); MORE = [(q.split('=') + ['', '0'])[:3] for q in sys.argv.pop(2).split(',')] if D == '--add' else []; ADD = {k: c for k, c, _ in MORE}; OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, '..', 'assets', 'wear', 'souls.png')
@@ -84,7 +85,7 @@ WW...wwccww...WW
     for x, y in ((4, 22), (24, 22), (14, 27)): d.rectangle((x, y, x + 1, y + 1), fill=(255, 250, 226, 255))
     return im
 if ADD: # the strip: 6 ores and boosts, the crystals, and whatever else stands in NEW. How many crystals it has already follows from its length
-    import subprocess; rest = int(subprocess.check_output(['node', '--input-type=module', '-e', "import { ITEMS, recent, icon } from './wares.js'; console.log(Math.max(...Object.keys(ITEMS).filter(recent).map(icon)) + 1)"], cwd=os.path.join(HERE, '..', 'src'))) - len(KINDS)
+    import subprocess; rest = int(subprocess.check_output(['node', '--input-type=module', '-e', "import { ITEMS, recent, icon } from './wares.js'; console.log(Math.max(...Object.keys(ITEMS).filter(recent).map(icon)) + 1)"], cwd=os.path.join(HERE, '..', 'src'))) - len(KINDS) - int(os.environ.get('NEW', 0))
     old = Image.open(OUT).convert('RGBA'); n = old.width // 30; had = n - rest; L = [old.crop((i * 30, 0, i * 30 + 30, 30)) for i in range(n)]
     for i, k in sorted((KINDS.index(k), k) for k in ADD): assert i <= had, k + ' would leave a hole'; L[6 + i:6 + i + (i < had)] = [godgem() if k == 'zenith' else gem(k)]; had += i == had
     new = Image.new('RGBA', (len(L) * 30, 30)); [new.paste(t, (i * 30, 0)) for i, t in enumerate(L)]; new.save(OUT, optimize=True); print(OUT, new.size); sys.exit()
