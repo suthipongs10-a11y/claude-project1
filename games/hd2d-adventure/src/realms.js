@@ -144,4 +144,4 @@ const place = D => {
 for (const D of Object.values(REALMS)) place(D);
 /** what a pack (realms.js) needs to write down its shape */
 const kit = { pts, road, box, near, S, curve, noise, fbm, smooth, like: id => REALMS[id] };
-for (const p of FAR) { const D = REALMS[p.id] = { ...p.realm(kit), id: p.id, name: p.name, lv: p.lv, css: p.css, note: p.note, dust: p.dust, stone: p.stone, ...(p.floor ? { floor: p.floor } : {}) }; if (D.warps[0].x === undefined) place(D); /* some packs have done it themselves */ }
+for (const p of FAR) { const D = REALMS[p.id] = { ...p.realm(kit), id: p.id, name: p.name, lv: p.lv, css: p.css, note: p.note, dust: typeof p.dust === 'string' ? [1, 3, 5].map(i => parseInt(p.dust.slice(i, i + 2), 16) / 255) : p.dust, stone: p.stone, ...(p.floor ? { floor: p.floor } : {}) }; if (D.warps[0].x === undefined) place(D); /* some packs have done it themselves */ }

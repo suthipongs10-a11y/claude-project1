@@ -64,7 +64,7 @@ FULL = [n * 30 for n in (ALL, ALL + LATE, ALL + LATE + 40, ALL + LATE + 40 + 75 
 icons = lambda i: arg[i] if len(arg) > i else os.path.join(W, 'icons.png')
 SOUL = 6 + len(re.findall(r'\w+: (?:arm|hat|mask|mouth|armor|shield|cape|shoes|ring)\(\{', open(os.path.join(W, '../../src/souls.js')).read()))   # in souls.png: ores and boosts, then the crystals
 sharp = lambda g: (g.putdata([(r, a, b, 255 if o > 127 else 0) for r, a, b, o in g.getdata()]), g)[1]
-CASH = 16
+CASH = 16 + 4   # with the four of the welcome set, which stand at the very end
 if arg[0] == '--cash':
     to = arg[4] if len(arg) > 4 else os.path.join(W, 'souls.png'); old = Image.open(to).convert('RGBA'); h, w, q = (sharp(image(f)) for f in arg[1:4]); assert h.width >= 180 and w.width >= 480 and q.width == 180, (h.size, w.size, q.size)
     n = len(re.findall(r"^  (?!god)\w+: (?:armor|shield|cape|shoes|ring)\(", open(os.path.join(W, '../../src/gear.js')).read(), re.M)) + len(re.findall(r'\bcoat\w+:', open(os.path.join(W, '../../src/kinds.js')).read())); KEEP = SOUL + n + 22; assert old.width // 30 in (KEEP, KEEP + CASH), (old.size, KEEP)

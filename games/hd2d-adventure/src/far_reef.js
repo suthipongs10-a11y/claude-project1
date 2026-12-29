@@ -5,7 +5,7 @@ import { HERE, stand, inside, spot, ink, dice, seaBoard, scatter, hedge, clothe,
 /** the blue hole (pack coordinates), the way down */
 const HOLE = [43, -40.5];
 export default {
-  id: 'reef', name: 'ใต้ทะเลชั้น 1 แนวปะการัง', lv: [40, 51], css: '#ff9fb0', note: 'สวนปะการังใต้แสงตะวัน แมงกะพรุน ปักเป้า และม้าน้ำเกราะปะการัง', floor: 1, dust: '#c9b48c', stone: '#e8dcc0',
+  id: 'reef', name: 'ใต้ทะเลชั้น 1 แนวปะการัง', lv: [40, 51], css: '#ff9fb0', note: 'สวนปะการังใต้แสงตะวัน แมงกะพรุน ปักเป้า และม้าน้ำเกราะปะการัง', floor: 1, dust: '#a8d0c8', stone: '#e8dcc0',
   who: SEA.reef, kinds: foes.reef,
   realm: k => { const { pts, road, near, noise, S } = k;
     // the land bends every edge a little; bending the corners the same way beforehand puts them where they are written
@@ -45,10 +45,10 @@ export default {
         { id: 'fans', name: 'ลานพัดทะเล', note: 'ฝูงม้าน้ำเกราะปะการังเลเวล 48', css: '#e6b8ff', at: (x, z) => Math.abs(x - S) < 19 }, { id: 'all', name: 'ยอดแนวปะการัง', note: 'สวนปะการังใต้แสงตะวัน แมงกะพรุน ปักเป้า และม้าน้ำเกราะปะการัง', css: '#ff9fb0', at: () => true }],
       labels: [['ค่ายฟองอากาศ', 0, 48], ['สวนดอกไม้ทะเล', -44, 28], ['ทุ่งหญ้าทะเล', 45, 28], ['ลานแสงตะวัน', 0, 4], ['ระเบียงหอยมือเสือ', -42, -11], ['ระเบียงปะการังโต๊ะ', 46, -12], ['ลานพัดทะเล', -1, -44], ['หลุมสีน้ำเงิน', 43, -47], ['ยอดแนวปะการัง', -48, -44]],
       mobs: [['medusa', -37, 27, 4], ['medusa', 38, 27, 4], ['medusa', 55, 12, 3], ['puffer', -54, 13, 4], ['puffer', 0, 0, 4], ['puffer', 49, -12, 3], ['seahorse', -40, -11, 3], ['seahorse', -2, -40, 3], ['seahorse', 57, -33, 3], ['puffer', -50, -38, 3]], chest: [-60, -46], gems: [] }; },
-  theme: { day: { uSunCol: [2.5, 2.4, 1.95], uSky: [0.12, 0.48, 0.78], uBounce: [0.18, 0.34, 0.40], uFog: [0.02, 0.36, 0.56] }, night: { uSunCol: [0.34, 0.66, 1.10], uSky: [0.07, 0.19, 0.36], uBounce: [0.05, 0.10, 0.17], uFog: [0.02, 0.11, 0.22] }, uZenith: [0.08, 0.46, 0.62], uCloudC: [0.08, 0.48, 0.62], uFogK: 2.6, uSea: 1, grass: 0, uLiq: 2,
-    uCover: [0.390, 0.292, 0.172, 1], uCoverK: 0.14, uDirtT: [1.30, 1.06, 0.98], uRockT: [1.15, 0.82, 0.92], uRipple: 0.8, uBlade0: [0.020, 0.090, 0.060], uBlade1: [0.060, 0.240, 0.120], uBlade2: [0.260, 0.520, 0.200],
+  theme: { day: { uSunCol: [2.25, 2.45, 2.2], uSky: [0.12, 0.48, 0.78], uBounce: [0.18, 0.34, 0.40], uFog: [0.02, 0.36, 0.56] }, night: { uSunCol: [0.34, 0.66, 1.10], uSky: [0.07, 0.19, 0.36], uBounce: [0.05, 0.10, 0.17], uFog: [0.02, 0.11, 0.22] }, uZenith: [0.08, 0.46, 0.62], uCloudC: [0.08, 0.48, 0.62], uFogK: 2.6, uSea: 1, grass: 0, uLiq: 2,
+    uCover: [0.165, 0.280, 0.282, 1], uCoverK: 0.14, uDirtT: [0.98, 1.10, 1.22], uRockT: [1.15, 0.82, 0.92], uRipple: 0.8, uBlade0: [0.020, 0.090, 0.060], uBlade1: [0.060, 0.240, 0.120], uBlade2: [0.260, 0.520, 0.200],
     motes: { v: [0.05, -0.5, 0.04], c: [1.2, 1.7, 1.7, 0.35], s: 0.018, n: 1.2, leaf: null, glow: [0.2, 0.5, 0.6], em: 0.2 }, birds: 0, root: -3,
-    map: { land: [178, 204, 176], path: [44, 20, -14], rock: [214, 112, 128], tree: ['#e8708c', '#8a6ad8'], pave: [230, 220, 200], back: '#2a93a8' } },
+    map: { land: [150, 206, 202], path: [40, 28, 8], rock: [214, 112, 128], tree: ['#e8708c', '#8a6ad8'], pave: [230, 220, 200], back: '#2a93a8' } },
   grow: () => ({ model: {}, big: [[['none'], [], () => 0, 9, 0.1, [1, 1]]], small: [[['none'], [], 0, [1, 1], 0]] }) /* everything that grows here sways or glows, so it is laid by the scene */,
   ladders: [], folk: [{ x: 2.6, z: 36.6, h: 0.2, name: 'ผู้พิทักษ์ฟองอากาศ', sheet: 'folk', who: 'elder', say: 'ฟองอากาศของหอยยักษ์จะห่อตัวเจ้าไปทุกที่ หายใจได้ตามสบาย เดินลงไปลึกแค่ไหนก็ไม่ต้องกลัวจม' },
     { x: -5.4, z: 41.8, h: 0, name: 'มุกดา นักดำมุก', sheet: 'folk', who: 'girl', say: 'แมงกะพรุนแก้วดูใสน่ารัก แต่อย่าไปยืนใต้ร่มของมันนานนะ หนวดมันแสบมาก' },
