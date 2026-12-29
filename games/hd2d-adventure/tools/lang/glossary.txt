@@ -1,0 +1,321 @@
+# classes
+นักเดินทาง|Traveler|旅行者|the class everybody starts with, and the default name of a character
+นักดาบ|Swordsman|剑士|
+นักเวทย์|Mage|法师|
+นักธนู|Archer|弓箭手|
+นักบวช|Priest|牧师|
+นักฆ่า|Assassin|刺客|
+พ่อค้า|Merchant|商人|
+จอมอัศวิน|Grand Knight|大骑士|
+มหาจอมเวท|Archmage|大魔导师|
+จ้าวธนูวายุ|Gale Ranger|疾风游侠|
+นักบุญแห่งแสง|Saint of Light|圣光使者|
+จ้าวเงา|Shadow Lord|暗影之主|
+แบล็กสมิธ|Blacksmith|铁匠大师|the class above Merchant
+เทพสงคราม|God of War|战神|
+เทพมหาเวท|God of Magic|魔法之神|
+เทพศรนภา|God of the Sky Bow|天弓之神|
+เทพแห่งแสง|God of Light|光明之神|
+เทพรัตติกาล|God of Night|暗夜之神|
+เทพค้อนสวรรค์|God of the Heavenly Hammer|天锤之神|
+ครูนักดาบ|Swordsman Trainer|剑士导师|
+ครูนักเวทย์|Mage Trainer|法师导师|
+ครูนักธนู|Archer Trainer|弓箭手导师|
+ครูนักบวช|Priest Trainer|牧师导师|
+ครูนักฆ่า|Assassin Trainer|刺客导师|
+ครูพ่อค้า|Merchant Trainer|商人导师|
+# paths
+สายดาบใหญ่|Greatsword Path|巨剑系|
+สายดาบกับโล่|Sword & Shield Path|剑盾系|
+สายไฟ|Fire Path|火系|
+สายน้ำ|Water Path|水系|
+สายลม|Wind Path|风系|
+สายดิน|Earth Path|土系|
+สายวิญญาณ|Spirit Path|灵魂系|
+สายธนูยาว|Longbow Path|长弓系|
+สายหน้าไม้กับดัก|Crossbow & Trap Path|弩与陷阱系|
+สายพรศักดิ์สิทธิ์|Holy Blessing Path|圣佑系|
+สายแสงพิพากษา|Judgment Light Path|审判之光系|
+สายมีดคู่|Dual Dagger Path|双匕首系|
+สายการ์ต้า|Katar Path|拳刃系|
+สายช่างศาสตรา|Weaponsmith Path|武器匠系|
+สายค้อนศึก|War Hammer Path|战锤系|
+# elements, races
+กลาง|Neutral|无|the element that is none. In Chinese sentences 无属性. Elsewhere กลาง is just "middle"
+ไฟ|Fire|火|
+น้ำ|Water|水|
+ลม|Wind|风|
+ดิน|Earth|土|
+พิษ|Poison|毒|
+แสง|Holy|圣|the element. Elsewhere แสง is just light
+เงา|Shadow|暗|the element. Elsewhere เงา is just shadow
+สัตว์|Beast|野兽|a race of monsters, only in this sense
+แมลง|Insect|昆虫|a race of monsters
+พืช|Plant|植物|a race of monsters
+สัตว์น้ำ|Aquatic|水生|a race of monsters
+กึ่งมนุษย์|Humanoid|人形|a race of monsters
+ผีดิบ|Undead|不死|
+ปีศาจ|Demon|恶魔|
+มังกร|Dragon|龙|
+ไร้รูป|Formless|无形|a race of monsters: stone and living objects
+# grades
+ธรรมดา|Common|普通|the lowest quality of an item. Elsewhere just "ordinary"
+ดี|Fine|优良|the second quality of an item. Elsewhere just "good"
+หายาก|Rare|稀有|
+มหากาพย์|Epic|史诗|
+ตำนาน|Legendary|传说|
+# stats
+พละกำลัง|Strength|力量|
+ความคล่องแคล่ว|Agility|敏捷|
+ความอึด|Vitality|体质|
+สติปัญญา|Intelligence|智力|
+ความแม่นยำ|Dexterity|灵巧|
+โชค|Luck|幸运|
+# maps
+แดนผาสายน้ำ|River Cliffs|流水崖|
+ป่าเห็ดพันปี|Millennium Mushroom Forest|千年蘑菇林|
+ทะเลทรายสุริยัน|Sun Desert|烈日沙漠|
+ยอดเขาหิมะนิรันดร์|Everlasting Snow Peak|永恒雪峰|
+หุบเขาไฟอเวจี|Inferno Valley|炼狱火谷|
+สุสานจันทร์ดับ|Moonless Graveyard|无月墓地|
+ป่าไผ่พยัคฆ์|Tiger Bamboo Forest|猛虎竹林|
+หุบเหวใยราตรี|Nightweb Ravine|夜网深谷|
+นครอัฐิ|City of Bones|骸骨之城|
+ทะเลทรายโลหิต|Crimson Desert|血色沙漠|
+สรวงสวรรค์ล่มสลาย|Fallen Heaven|陨落天界|
+ดันเจี้ยนใต้ทะเล|Undersea Dungeon|海底迷宫|
+ใต้ทะเลชั้น 1 แนวปะการัง|Undersea F1: Coral Reef|海底1层·珊瑚礁|
+ใต้ทะเลชั้น 2 สุสานเรือจม|Undersea F2: Shipwreck Graveyard|海底2层·沉船墓场|
+ใต้ทะเลชั้น 3 นครบาดาล|Undersea F3: Sunken City|海底3层·沉没之城|
+ใต้ทะเลชั้น 4 เหวไร้แสง|Undersea F4: Lightless Trench|海底4层·无光海沟|
+ใต้ทะเลชั้น 5 บัลลังก์สมุทร|Undersea F5: Throne of the Ocean|海底5层·沧海王座|
+เมืองธารศิลา|Stonebrook Town|石溪镇|
+# monsters
+สไลม์|Slime|史莱姆|
+สไลม์ส้ม|Orange Slime|橙色史莱姆|
+สไลม์ม่วง|Purple Slime|紫色史莱姆|
+หมูป่าเขี้ยวตัน|Tusked Boar|獠牙野猪|
+ต่อเหล็กไน|Stinger Wasp|毒刺胡蜂|
+ปูหินชายฝั่ง|Rock Crab|岩石蟹|
+ก๊อบลินปล้น|Goblin Raider|哥布林强盗|
+อัศวินเงา|Shadow Knight|暗影骑士|
+ราชาสไลม์|King Slime|史莱姆王|
+โกเลมผู้พิทักษ์|Guardian Golem|守护魔像|
+โกเลมบรรพกาล|Primeval Golem|太古魔像|
+เห็ดพิษเดินดิน|Walking Toadstool|行走毒菇|
+แมงมุมใยมรณะ|Deathweb Spider|死网蜘蛛|
+ม้านิลมังกร|Black Dragon Steed|黑龙驹|
+ตอไม้เฝ้าป่า|Forest Stump|守林树桩|
+ผู้เฒ่าแห่งพงไพร|Elder of the Woods|森林长老|
+แมงป่องทราย|Sand Scorpion|沙漠蝎|
+มัมมี่ผ้าพัน|Bandaged Mummy|绷带木乃伊|
+กระบองเพชรคลั่ง|Raging Cactus|狂暴仙人掌|
+ช้างศึกทะเลทราย|Desert War Elephant|沙漠战象|
+ราชันหนอนทราย|Sandworm King|沙虫之王|
+หมาป่าหิมะ|Snow Wolf|雪狼|
+ภูตเหมันต์|Frost Spirit|霜之精灵|
+เยติ|Yeti|雪怪|
+แมมมอธศึก|War Mammoth|战争猛犸|
+ซาลาแมนเดอร์|Salamander|火蜥蜴|
+ภูตเพลิง|Fire Imp|火焰小鬼|
+เต่าภูเขาไฟ|Volcano Turtle|火山龟|
+มังกรปีกเพลิง|Flamewing Dragon|炎翼龙|
+มังกรเพลิงนิรันดร์|Eternal Flame Dragon|永恒炎龙|
+โครงกระดูกนักรบ|Skeleton Warrior|骷髅战士|
+วิญญาณโหยหวน|Wailing Ghost|哀嚎幽魂|
+ค้างคาวโลหิต|Blood Bat|嗜血蝙蝠|
+อาชาวิญญาณ|Spirit Steed|幽灵马|
+นักเวทเงา|Shadow Warlock|暗影术士|
+ราชาลิชผู้ไร้กาล|Timeless Lich King|永恒巫妖王|
+วานรจอมป่วน|Trickster Monkey|捣蛋猴|
+แพนด้าจอมพลัง|Mighty Panda|大力熊猫|
+กระเรียนวายุ|Wind Crane|疾风鹤|
+พยัคฆ์ลายเมฆ|Clouded Tiger|云纹虎|
+พยัคฆ์อัสนีเก้าฟ้า|Nine-Heavens Thunder Tiger|九天雷虎|
+แมงมุมผลึกราตรี|Night Crystal Spider|夜晶蜘蛛|
+ผีเสื้อฝุ่นพิษ|Poison Dust Moth|毒粉蛾|
+ตั๊กแตนเคียวมรณะ|Death Scythe Mantis|死镰螳螂|
+ด้วงเขาเหล็ก|Ironhorn Beetle|铁角甲虫|
+ราชินีแมงมุมพันตา|Thousand-Eyed Spider Queen|千眼蛛后|
+สุนัขล่าวิญญาณ|Soul Hound|猎魂犬|
+ยมทูตเคียวเงา|Shadow Reaper|影镰死神|
+พลธนูอัฐิ|Bone Archer|骸骨弓手|
+อัศวินมรณะ|Death Knight|死亡骑士|
+ราชากระดูกอมตะ|Undying Bone King|不死骨王|
+งูเห่าทองคำ|Golden Cobra|黄金眼镜蛇|
+สฟิงซ์ศิลา|Stone Sphinx|岩石斯芬克斯|
+จินนี่ทมิฬ|Dark Djinn|暗黑灯神|
+องครักษ์อนูบิส|Anubis Guard|阿努比斯卫士|
+จักรพรรดิแมงป่องโลหิต|Blood Scorpion Emperor|血蝎大帝|
+เซนิธ|Zenith|泽尼斯|
+เซนิธ เทพผู้ล้างสวรรค์|Zenith, Purger of Heaven|灭天之神·泽尼斯|
+ทหารราบสวรรค์|Heavenly Legionnaire|天界步兵|
+พลหอกเวหา|Sky Lancer|天空枪兵|
+พลธนูแสง|Light Archer|光之弓手|
+เสราฟผู้พิพากษา|Seraph Judge|审判炽天使|
+ขุนพลผู้พิทักษ์บัลลังก์|Throne Warden|王座守将|
+แมงกะพรุนแก้ว|Glass Jellyfish|琉璃水母|
+ปักเป้าหนามพอง|Spiny Puffer|尖刺河豚|
+ม้าน้ำเกราะปะการัง|Coral-Armored Seahorse|珊瑚甲海马|
+ปลาไหลอัสนี|Thunder Eel|雷电鳗|
+โจรสลัดจมสมุทร|Drowned Pirate|溺亡海盗|
+ปูเสฉวนหีบสมบัติ|Treasure Hermit Crab|宝箱寄居蟹|
+กุ้งมังกรก้ามศึก|War-Claw Lobster|战钳龙虾|
+ไซเรนเสียงมายา|Illusory Siren|幻音塞壬|
+ทหารไทรทัน|Triton Soldier|特里同士兵|
+ปลาตะเกียงอเวจี|Abyssal Angler|深渊灯笼鱼|
+ฉลามเกราะเหล็ก|Ironclad Shark|铁甲鲨|
+หอยงวงช้างบรรพกาล|Ancient Nautilus|远古鹦鹉螺|
+องครักษ์สมุทร|Ocean Guard|海洋卫士|
+มังกรทะเลลึก|Deep Sea Drake|深海龙|
+เลเวียธาน จ้าวสมุทร|Leviathan, Lord of the Sea|海之主·利维坦|
+หมูป่าทมิฬ|Dark Boar|暗黑野猪|
+นกยักษ์ผาลม|Windcliff Roc|风崖巨鸟|
+หมีเฒ่าเกราะไม้|Old Barkhide Bear|木甲老熊|
+พญาคางคกหนองพิษ|Venom Bog Toad|毒沼蟾王|
+แมลงช้างหลุมทราย|Sandpit Antlion|沙坑蚁狮|
+กิ้งก่าเกราะศิลา|Stoneplate Lizard|石甲蜥|
+จ่าฝูงเขี้ยวเหมันต์|Frostfang Alpha|霜牙狼首|
+วอลรัสงาแก้ว|Glass-Tusk Walrus|晶牙海象|
+สุนัขสามหัวเฝ้าลาวา|Lava Cerberus|熔岩三头犬|
+ยักษ์หินหลอมเหลว|Molten Titan|熔岩巨人|
+หงส์เพลิงอมตะ|Immortal Phoenix|不死凤凰|
+หุ่นไล่กาหัวฟักทอง|Pumpkin Scarecrow|南瓜稻草人|
+การ์กอยล์หอระฆัง|Belfry Gargoyle|钟楼石像鬼|
+อัศวินไร้หัว|Headless Knight|无头骑士|
+ยักษ์เขาแดงกระบองหนาม|Red-Horned Oni|红角巨鬼|
+จิ้งจอกเก้าหาง|Nine-Tailed Fox|九尾狐|
+มังกรเมฆาสายฝน|Cloud and Rain Dragon|云雨龙|
+ตะขาบยักษ์เกราะดำ|Black-Armored Centipede|黑甲巨蜈蚣|
+บุปผากลืนวิญญาณ|Soul-Eating Blossom|噬魂花|
+มังกรอัฐิ|Bone Dragon|骸骨龙|
+เพชฌฆาตหน้ากากเหล็ก|Iron-Masked Executioner|铁面刽子手|
+มิโนทอร์เขาทองคำ|Goldhorn Minotaur|金角牛头人|
+เทพจระเข้ทมิฬ|Dark Crocodile God|暗黑鳄神|
+คราเคนแห่งเหวลึก|Kraken of the Deep|深渊克拉肯|
+เทวทูตปีกดำ|Black-Winged Fallen Angel|黑翼堕天使|
+# people
+ทหารยาม|Guard|卫兵|
+ช่างตีเหล็ก|Town Smith|铁匠|the man in town who refines weapons
+ช่างเสื้อแพรพลอย|Tailor Praeploy|裁缝佩洛伊|
+ห้องเสื้อแพรพลอย|Praeploy's Boutique|佩洛伊服装店|
+เจ๊ทองใบ|Auntie Thongbai|通拜大姐|
+น้องแก้วใส|Little Kaewsai|小晶晶|
+น้องใบบัว|Little Lotus|小莲|
+ลุงชื่น|Uncle Chuen|春叔|
+ป้าขายผัก|Vegetable Auntie|卖菜大婶|
+แม่ค้าผลไม้|Fruit Seller|水果贩|
+พรานป่า|Hunter|猎人|
+ปราชญ์นักเดินทาง|Wandering Sage|云游贤者|
+หมอยาสมุนไพร|Herbalist|草药师|
+ผู้ดูแลคลัง|Storage Keeper|仓库管理员|
+เสมียนตลาดกลาง|Market Clerk|集市文员|
+นายทะเบียนกิลด์|Guild Registrar|公会登记官|
+# items
+เมือกสไลม์|Slime Jelly|史莱姆黏液|
+ผลไม้ป่า|Wild Berry|野果|
+น้ำผึ้งป่า|Wild Honey|野蜂蜜|
+เขี้ยวหมูป่า|Boar Tusk|野猪獠牙|
+ก้ามปูหิน|Rock Crab Claw|岩蟹钳|
+เศษเกราะเงา|Shadow Armor Shard|暗影护甲碎片|
+แร่ไฟ|Fire Ore|火矿石|
+เนื้อสด|Raw Meat|鲜肉|
+เห็ดหอม|Shiitake|香菇|
+สมุนไพรป่า|Wild Herb|野生草药|
+พริกไฟ|Fire Chili|火辣椒|
+เกล็ดน้ำแข็ง|Ice Flake|冰晶片|
+แป้งข้าว|Rice Flour|米粉|
+ไข่ไก่|Chicken Egg|鸡蛋|
+เครื่องเทศ|Spices|香料|
+แก่นธาตุ|Element Core|元素核心|
+แร่สัมฤทธิ์|Bronze Ore|青铜矿|
+แร่จันทรา|Moon Ore|月之矿|
+แร่ดารา|Star Ore|星辰矿|
+แร่เกราะแก้ว|Crystal Armor Ore|晶甲矿|
+แร่มังกร|Dragon Ore|龙之矿|
+แร่เทวะ|Divine Ore|神圣矿|
+ตะเกียงฟักไข่|Hatching Lamp|孵蛋灯|
+ตะเกียงสุริยา|Sun Lamp|太阳灯|
+# weapons and gear
+ดาบ|Sword|剑|
+ดาบใหญ่สองมือ|Two-Handed Greatsword|双手巨剑|
+ไม้เท้า|Staff|法杖|
+ธนู|Bow|弓|
+ธนูยาว|Longbow|长弓|
+หน้าไม้|Crossbow|弩|
+คทา|Mace|权杖|
+มีดคู่|Dual Daggers|双匕首|
+การ์ต้า|Katar|拳刃|
+ค้อน|Hammer|锤|
+ค้อนศึกสองมือ|Two-Handed War Hammer|双手战锤|
+อาวุธ|Weapon|武器|
+เกราะ|Armor|护甲|
+โล่|Shield|盾牌|what is carried on the arm. A magic barrier called โล่ is Barrier / 护盾
+ผ้าคลุม|Cape|披风|
+รองเท้า|Shoes|鞋子|
+เครื่องประดับ|Accessory|饰品|
+หมวก|Hat|帽子|
+หน้ากาก|Mask|面具|
+ปีก|Wings|翅膀|
+# systems
+เลเวล|Level|等级|with a number: Lv. 10 / 10级
+เหรียญ|Gold|金币|
+เพชร|Diamonds|钻石|
+คริสตัล|Crystals|水晶|
+คริสตัลวาร์ป|Warp Crystal|传送水晶|
+ผลึกวิญญาณ|Soul Crystal|魂晶|
+ตีบวก|Refine|精炼|
+ระดับ|Grade|品质|only the quality of an item (Common to Legendary). With a number, as for cooking, it is Lv. / 级. ระดับ God is the rank of God / 神级
+ออโต้|Auto|自动|
+คลังเก็บของ|Storage|仓库|
+กระเป๋า|Bag|背包|
+ตลาดกลาง|Central Market|中央集市|
+ร้านเพชร|Diamond Shop|钻石商店|
+กิลด์|Guild|公会|
+ปาร์ตี้|Party|队伍|
+คู่หู|Companion|伙伴|the pet that walks with the player
+สัตว์ขี่|Mount|坐骑|
+บอส|Boss|首领|
+มินิบอส|Mini Boss|小首领|
+องครักษ์|Boss Guards|护卫|the helpers around a boss
+คลั่ง|Enraged|狂暴|
+ดาเมจ|Damage|伤害|
+คริติคอล|Critical|暴击|
+สกิล|Skill|技能|
+แต้มสกิล|Skill Points|技能点|
+แต้มสเตตัส|Stat Points|属性点|
+สเตตัส|Stats|属性|
+อาชีพ|Class|职业|
+เควส|Quest|任务|
+เควสพิเศษ|Special Quest|特殊任务|
+ภารกิจ|Mission|目标|the small goals of the main line
+สมุดผจญภัย|Adventure Book|冒险手册|
+แมพ|Map|地图|
+แผนที่|Map|地图|
+น้ำวน|Whirlpool|漩涡|
+ฉายา|Title|称号|
+ค่ายพัก|Camp|营地|
+แลกของ|Trade|交易|
+ตั้งร้าน|Open a Shop|摆摊|
+พุ่งหลบ|Dodge Dash|闪避冲刺|
+มึน|Stun|眩晕|
+พลังโจมตี|Attack|攻击力|
+พลังป้องกัน|Defense|防御力|
+นักเดินทางมืออาชีพ|Pro Traveler|资深旅行者|
+ผูกบัญชี|Account-bound|账号绑定|
+# more
+สัตว์เลี้ยง|Pet|宠物|
+ขี่|Ride|骑乘|
+ตีธรรมดา|Normal Attack|普通攻击|
+โจมตีธรรมดา|Normal Attack|普通攻击|
+จำลอง|Simulated|模拟|played by the computer, not a real person
+มาลี|Malee|玛莉|a simulated friend, a woman
+ภูผา|Phupha|普帕|a simulated friend, a man
+เตาทำอาหาร|Cooking Stove|炉灶|
+กองไฟ|Campfire|篝火|
+วัตถุดิบ|Ingredients|食材|
+วัสดุ|Materials|材料|
+สูตร|Recipe|配方|for food 菜谱
+น้ำมันเคลือบ|Weapon Oil|武器油|
+ความเร็วโจมตี|Attack Speed|攻击速度|
+อัตราดรอป|Drop Rate|掉落率|

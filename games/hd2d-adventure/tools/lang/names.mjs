@@ -1,0 +1,13 @@
+// the names of things, creatures, people, places and skills, taken from the running rules
+const g=process.env.G+'/src/',I=async f=>import(g+f+'.js'),N={};const put=(t,k)=>{if(typeof t==='string'&&/[\u0E00-\u0E7F]/.test(t)&&t.length<60&&!N[t])N[t]=k};
+const {BEASTS}=await I('bestiary');for(const b of Object.values(BEASTS))put(b.name,'monster');
+const {REALMS}=await I('realms');for(const r of Object.values(REALMS)){put(r.name,'map');for(const w of r.warps||[])put(w.name,'place');for(const l of r.labels||[])put(l[0],'place');for(const f of r.folk||[])put(f.name,'person')}
+const P=await I('places');for(const f of P.FOLK)put(f.name,'person');for(const w of P.WARPS||[])put(w.name,'place');
+const {ITEMS}=await I('items');for(const q of Object.values(ITEMS))if(!q.soul)put(q.name,'item');
+const J=await I('jobs');for(const j of Object.values(J.JOBS)){for(const k of['name','up','god','teacher','tool'])put(j[k],'class');for(const s of Object.values(j.skills))put(s.name,'skill')}
+const W=await I('ways');for(const L of Object.values(W.WAYS))for(const w of L){put(w.name,'class path');put(w.honor,'title');put(w.tool,'weapon kind');for(const s of w.sk)put(s.name,'skill')}
+const deep=(o,k,d=0)=>{if(!o||typeof o!=='object'||d>5)return;for(const [n,v] of Object.entries(o)){if(['name','n','title','honor'].includes(n))put(v,k);else if(v&&typeof v==='object')deep(v,k,d+1)}};
+for(const [f,k] of [['powers','pet skill'],['pets','pet skill'],['tales','quest'],['food','food'],['minis','mini boss skill'],['beasts','monster skill'],['undersea_foes','monster skill'],['premium','diamond shop item'],['kinds','element'],['wares','item'],['quest','quest'],['traveller','skill'],['classes','skill'],['riding','mount skill'],['hair','hair style'],['music','music']])try{const m=await I(f);for(const x of Object.values(m))if(typeof x==='object')deep(x,k)}catch(e){console.error(f,e.message.slice(0,90))}
+const OF={},SAY={};const B=await I('beasts');for(const m of Object.values(B.KINDS))for(const q of m.skills||[])if(q.n)(OF[q.n]||=new Set).add(m.name);for(const k in OF)OF[k]=[...OF[k]].slice(0,4).join(', ');
+const TA=await I('tales');for(const t of Object.values(TA.TALES)){const w=(o,who)=>{if(typeof o==='string'){SAY[o]||={quest:t.name,by:who}}else if(o&&typeof o==='object')for(const k in o)w(o[k],['open','close','wait','young','ok'].includes(k)?(k==='ok'&&o.who)||t.who:null)};w({open:t.open,close:t.close,wait:t.wait,young:t.young,after:t.after,steps:t.steps},null)}
+import('fs').then(f=>{f.writeFileSync(process.env.S+'/i18n/info.json',JSON.stringify({OF,SAY}));f.writeFileSync(process.env.S+'/i18n/names.json',JSON.stringify(N));const c={};for(const k of Object.values(N))c[k]=(c[k]||0)+1;console.log(Object.keys(N).length,c)});

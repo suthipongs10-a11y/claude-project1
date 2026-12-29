@@ -1,0 +1,32 @@
+วิธีส่งให้ ChatGPT แปลเกม God Class Online
+(อังกฤษ และจีนตัวย่อ)
+
+ในโฟลเดอร์นี้มีข้อความทั้งเกม @@T@@ ข้อความ แบ่งเป็น @@N@@ ไฟล์
+คำสำคัญ @@G@@ คำ เช่น ชื่ออาชีพ แผนที่ มอนสเตอร์ แปลไว้ให้แล้ว ChatGPT จะใช้ตามนั้น
+
+ขั้นที่ 1  เปิดแชทใหม่ใน ChatGPT แล้วแนบไฟล์ GodClassOnline_translate.zip
+
+ขั้นที่ 2  วางข้อความนี้แล้วส่ง
+
+--------------------------------------------------
+Unzip the attached file and read PROMPT.md. Follow it exactly. Start with the first file in the folder "in", write the result to the folder "out", run check.py, and go on with the next files. At the end of your answer run "python check.py --zip" and give me translated.zip.
+--------------------------------------------------
+
+ขั้นที่ 3  พิมพ์  ต่อ  ไปเรื่อย ๆ จนครบ @@N@@ ไฟล์
+         ทุกครั้งที่ตอบ ให้ดาวน์โหลด translated.zip ตัวล่าสุดเก็บไว้
+         ถ้าแชทค้างหรือไฟล์หาย เปิดแชทใหม่ แนบ zip นี้กับ translated.zip ตัวล่าสุด
+         แล้ววางข้อความนี้
+
+--------------------------------------------------
+Unzip both attached files. Read PROMPT.md in the first one and follow it exactly. Put the finished files from translated.zip into the folder "out", run check.py, and go on with the next file that is still missing. At the end of your answer run "python check.py --zip" and give me translated.zip.
+--------------------------------------------------
+
+ขั้นที่ 4  ส่ง translated.zip ตัวสุดท้ายกลับมาให้ Claude ตรวจและใส่ในเกม
+
+ถ้า ChatGPT ทำไม่ครบทุกไฟล์ ส่งเท่าที่ได้มาก่อนได้เลย
+ไฟล์ท้าย ๆ (ชื่อขึ้นต้นด้วยเลขแล้วตามด้วย manual) เป็นคู่มือในเกม ทำเป็นชุดสุดท้ายได้
+
+ข้อควรดู
+- ถ้า ChatGPT บอกว่าแปลเสร็จเร็วผิดปกติ หรือใช้สคริปต์แปลแทน ให้พิมพ์
+  Translate the texts yourself. Do not use a script or library to translate.
+- ไม่ต้องแก้ไฟล์ข้างในเอง
