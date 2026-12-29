@@ -102,7 +102,7 @@ const MOVES = {
 const NEAR = { leap: [9, 2], bite: [9, 1.3], rush: [9, 1], nova: [9, 1.3], spit: [9, 3], fan: [8, 2], rain: [9, 3] };
 
 /** the ones that were hit see stars; bosses never, giants half as long */
-const stun = (L, t, say) => { for (const q of L) if (q.alive && !q.boss) q.daze(q.mini ? t / 3 : q.heavy ? t / 2 : t, say); };
+const stun = (L, t, say) => { for (const q of L) if (q.alive && !q.boss && !q.K.mild) q.daze(q.mini ? t / 3 : q.heavy ? t / 2 : t, say); };
 const LINE = ['gore', 'gallop', 'phase', 'swell', 'stomp', 'storm', 'breath'];   // these need a free way to the foe, all others only have to see it
 
 class Pal {
