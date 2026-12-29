@@ -86,8 +86,9 @@ export class People {
   open(tab) { const h = this.h; if (!h.T || !h.playing || h.busy) return; if (this.win.shown && !tab) return this.win.close(); h.alone('people'); this.win.show(tab || (this.soc.calls.length ? 'friends' : undefined)); $('bPal').classList.remove('new'); }
   /** a click or a tap on somebody who stands in the picture opens his card. In a fight a click stays a blow */
   tap(x, y) {
-    const h = this.h, C = h.crowd; if (h.who !== 'me' || !h.playing || h.busy || !h.T || this.foughtT > 0 || !(h.P.hearts > 0)) return false; let m = null, best = 1; const at = (P, up) => h.overlay.at(h.cam.cam, P.x, P.y + up, P.z);
+    const h = this.h, C = h.crowd; if (h.who !== 'me' || !h.playing || h.busy || !h.T || this.foughtT > 0 || !(h.P.hearts > 0) || h.snare?.grab /* that was a throw */ || h.arena.mobs.some(q => q.alive && q.great && q.target && Math.hypot(q.x - h.P.x, q.z - h.P.z) < 20)) return false; let m = null, best = 1; const at = (P, up) => h.overlay.at(h.cam.cam, P.x, P.y + up, P.z);
     for (const o of C.men.values()) { if (!o.shown || !o.who || o.near > 34) continue; const a = at(o.P, 0), b = at(o.P, o.ridden ? 2.7 : 1.9); if (!a || !b) continue; const H = Math.max(34, a[1] - b[1]), d = Math.max(Math.abs(x - (a[0] + b[0]) / 2) / Math.max(24, H * 0.42), Math.abs(y - (a[1] + b[1]) / 2) / (H * 0.5 + 10)); if (d < best) { best = d; m = o; } }
+    /* a foe under the pointer, or nearer to it: that was meant as a blow */ if (m) for (const q of h.arena.mobs) { if (!q.alive || Math.hypot(q.x - h.P.x, q.z - h.P.z) > 40) continue; const a = at(q, 0), b = at(q, q.tall * 1.9 * q.scale); if (!a || !b) continue; const H = Math.max(24, a[1] - b[1]); if (Math.max(Math.abs(x - (a[0] + b[0]) / 2) / Math.max(20, H * 0.6), Math.abs(y - (a[1] + b[1]) / 2) / (H * 0.5 + 8)) <= Math.max(best, 0.8)) return false; }
     if (!m) return false; this.card({ peer: m.peer, id: m.who.id, name: m.who.name }); return true; }
   /** the card of somebody: {peer, id, name} */
   card(q) { this.one = q; this.sure = null; if (this.win.shown) this.win.close(); this.who.show(); }

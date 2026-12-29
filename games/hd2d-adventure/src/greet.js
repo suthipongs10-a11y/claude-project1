@@ -1,7 +1,7 @@
 // The window of the welcome set (welcome.js): what a new traveller looks like in it, what it does for him, and one button that puts all of it on. Whoever plays
 // without an account sees the same and is shown the way to one. It opens by itself once, when nothing else is going on; after that it waits in the box of presents.
-import { ITEMS, JOBS, PRO, item, base, look, sheet, don, give, words, label, attire, force } from './items.js';
-import { waits, setOf } from './welcome.js';
+import { ITEMS, JOBS, PRO, item, base, look, sheet, don, give, words, label, attire } from './items.js';
+import { waits, setOf, better } from './welcome.js';
 import { served, account } from './online.js';
 import { paint, ready } from './look.js';
 import { plate } from './shops.js';
@@ -17,7 +17,7 @@ css('greet-css', `#greet{width:min(620px,calc(100vw - 16px));margin:auto}#greet 
 @media (max-height:460px) and (min-width:561px){#greet{width:min(800px,calc(100vw - 12px))}#greet .wb{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px;padding:12px 13px 8px;align-items:start}.grTop{grid-template-columns:104px minmax(0,1fr);gap:10px}.grFig{min-height:128px;align-self:start}.grFig canvas{width:100px;height:114px}.grSay h3{font-size:16.5px}#greet .grSay p{font-size:14px;line-height:1.4}.grUp{grid-column:1/3;margin:0;gap:5px}.grUp li{padding:2px 10px 3px}.grUp b{font-size:15.5px}.grSet{grid-template-columns:minmax(0,1fr);margin:0;gap:5px}.grSet li{padding:3px 9px;font-size:14.5px}.grSet small{font-size:13px}#greet .wf{padding:6px 13px 8px}#greet .wf :is(.main,.later){min-height:42px}}`);
 
 const NAMES = { hat: 'หมวก', arm: 'อาวุธ', armor: 'ชุด', shoes: 'รองเท้า' }, SEEN = 'phasai-greet' /* whom this browser has shown it to by itself */, p = (t, c = '') => el('p', c, t);
-const met = { get() { try { return localStorage.getItem(SEEN); } catch { return this.v; } }, set(v) { this.v = v; try { localStorage.setItem(SEEN, v); } catch { /* then only as long as this page lives */ } } };
+const met = { L: [], has(id) { try { const L = JSON.parse(localStorage.getItem(SEEN)); if (Array.isArray(L)) this.L = L; } catch { /* then only as long as this page lives */ } return this.L.includes(id); }, add(id) { this.L = [...this.L.filter(k => k !== id), id].slice(-20); try { localStorage.setItem(SEEN, JSON.stringify(this.L)); } catch { /* see above */ } } };
 
 export class Greet {
   constructor(h) {
@@ -33,7 +33,7 @@ export class Greet {
   open() { const h = this.h; if (!this.due || !h.playing || h.moving) return; h.alone('greet'); this.why = ''; this.w.show(); }
 
   /** he in the set: how he looks, and his numbers before and after */
-  after() { const T = this.h.T, n = { ...T, bag: { ...T.bag }, show: null }; for (const k of setOf(T)) { give(n, k); if (!(item(k).slot === 'arm' && T.arm && force(T.arm) > force(k))) don(n, k); } return n; }
+  after() { const T = this.h.T, n = { ...T, bag: { ...T.bag }, show: null }; for (const k of setOf(T)) { give(n, k); if (better(n, k, this.h.F.level)) don(n, k); } return n; }
   fill(w) {
     const h = this.h, T = h.T, B = w.body; if (!this.due) return void queueMicrotask(() => w.close()); const lv = h.F.level, n = this.after(), a = sheet(T, lv, true), b = sheet(n, lv, true), top = el('div', 'grTop'), fig = el('div', 'grFig'), c = el('canvas'), say = el('div', 'grSay'), up = el('ul', 'grUp'), set = el('ul', 'grSet');
     c.width = 100; c.height = 114; c.setAttribute('role', 'img'); c.setAttribute('aria-label', 'ภาพตัวละครของคุณตอนใส่ครบชุด'); fig.append(c); this.fig = { c, q: { ...look({ ...n, show: null }), dress: attire(n) }, was: -1 };
@@ -44,12 +44,12 @@ export class Greet {
     const acts = el('div', 'acts'); w.foot.append(p(this.why, 'no')); acts.append(this.guest ? button('ไปสมัครบัญชี', () => this.join(), 'main') : button(this.wait ? 'กำลังรับ' : 'รับและสวมทั้งชุด', () => this.take(), 'main', this.wait), button('ไว้ก่อน', () => w.close(), 'later')); w.foot.append(acts); }
   take() {
     if (this.wait) return; const h = this.h; this.wait = true; this.why = ''; this.w.fill(); h.ask('welcome', [], r => {
-      this.wait = false; if (!r || typeof r === 'string') { this.why = r || 'ติดต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง'; return this.w.fill(); } this.w.close(); const P = h.P; h.sound.chest(); h.sound.chime(2); h.vfx.ring(P.x, P.y, P.z, 1.6, AURA.gold, 0.5); h.vfx.motes(P.x, P.y, P.z, 0.7, AURA.gold, 20, 2.6); h.change(); h.note(); h.post.count(); h.hud.banner('ชุดนักเดินทางมืออาชีพ', AURA.gold.css, 2.6); h.hud.hint(h.F.level < PRO.until ? `สวมครบชุดแล้ว ถอดหรือเปลี่ยนได้ในกระเป๋า ยิ่งใส่หลายชิ้น EXP ยิ่งเพิ่มจนถึงเลเวล ${PRO.until}` : 'สวมครบชุดแล้ว ถอดหรือเปลี่ยนได้ในกระเป๋า', 8); }); }
+      this.wait = false; if (!r || typeof r === 'string') { this.why = r || 'ติดต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง'; return this.w.fill(); } h.T.show = null; /* what was being tried on is known to this page only */ this.w.close(); const P = h.P, all = setOf(h.T).every(k => h.T[item(k).slot] === k); h.sound.chest(); h.sound.chime(2); h.vfx.ring(P.x, P.y, P.z, 1.6, AURA.gold, 0.5); h.vfx.motes(P.x, P.y, P.z, 0.7, AURA.gold, 20, 2.6); h.change(); h.note(); h.post.count(); h.hud.banner('ชุดนักเดินทางมืออาชีพ', AURA.gold.css, 2.6); h.hud.hint(!all ? 'ได้ครบชุดแล้ว ชิ้นไหนที่ของเดิมดีกว่ายังใส่ของเดิมให้ ดูชุดใหม่ได้ในกระเป๋า' : h.F.level < PRO.until ? `สวมครบชุดแล้ว ถอดหรือเปลี่ยนได้ในกระเป๋า ยิ่งใส่หลายชิ้น EXP ยิ่งเพิ่มจนถึงเลเวล ${PRO.until}` : 'สวมครบชุดแล้ว ถอดหรือเปลี่ยนได้ในกระเป๋า', 8); }); }
   /** the form is on the first page: what is played here is written down on the way there */
   join() { const h = this.h; this.w.close(); h.quit(); setTimeout(() => { if (!h.playing) h.door.win.show('new'); }, 500); }
   /** by itself only when he has stood in the world for a moment, with no window, no fight and nothing being said. Somebody without an account has found his feet first, and is asked once */
   update(g, dt) {
     if (this.fig) { this.t += dt; const F = this.fig, f = Math.floor(this.t * 8), d = Math.floor(this.t / 1.5) % 8, i = f * 8 + d; if (F.was !== i) { const G = F.c.getContext('2d'); G.clearRect(0, 0, 100, 114); if (paint(G, F.q, 'idle', f, d, 2, 50, 100)) F.was = i; else if (!F.ask) { F.ask = true; ready(F.q).catch(() => { }).then(() => { F.ask = false; }); } } }
-    const h = this.h, now = this.due; if (now !== this.had) { this.had = now; h.post.count(); if (!now) this.w.close(); } if (this.shut || !now || h.quietly) return; const free = h.playing && !h.busy && !h.moving && h.P.hearts > 0 && h.P.state === 'ground' && !document.hidden && !document.querySelector('dialog[open]') && !/\b(dark|menu|crowned|lying)\b/.test(document.body.className) && !h.arena.mobs.some(m => m.alive && m.target === h.F); this.idle = free ? this.idle + dt : 0; if (this.idle < 1.6) return;
-    if (this.guest) { if (h.F.level < 2) return; if (met.get() === h.T.id) { this.shut = true; return; } met.set(h.T.id); } this.open(); }
+    const h = this.h, now = this.due; if (now !== this.had) { this.had = now; h.post.count(); if (!now) this.w.close(); } if (this.shut || !now || h.quietly) return; const free = h.playing && !h.busy && !h.moving && h.P.hearts > 0 && h.P.state === 'ground' && !document.hidden && !h.crowd.chat?.on && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) && !document.querySelector('dialog[open]') && !/\b(dark|menu|crowned|lying)\b/.test(document.body.className) && !h.arena.mobs.some(m => m.alive && m.target === h.F); this.idle = free ? this.idle + dt : 0; if (this.idle < (h.hud.hintT > 0.4 ? 5 : 1.6)) return; /* what is being said can be read first, but one hint after the other does not hold it up for ever */
+    if (this.guest && h.F.level < 2) return; if (met.has(h.T.id)) { this.shut = true; return; } this.open(); if (!this.w.shown) return; met.add(h.T.id); this.w.body.focus({ preventScroll: true }); /* so that a key meant for the game presses nothing */ }
 }
