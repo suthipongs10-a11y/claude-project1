@@ -55,7 +55,7 @@ import { Loot } from './loot.js';
 import { Skills } from './skills.js';
 import { Guild } from './guild.js';
 import { Quest, TEACHERS } from './quest.js';
-import { SPAWN, SQUARE, CAMPS, KING, GOLEM } from './places.js';
+import { SPAWN, SQUARE, wildOf } from './places.js';
 import { Title } from './title.js';
 import { Uses, num } from './ui.js';
 import { Pets } from './pet.js';
@@ -137,7 +137,7 @@ async function boot() {
   /** everything that belongs to the ground under our feet */
   /** which of the crystals are up just now, without those he has taken: a traveller has them in his book (gems.js), for the one who only looks at the classes the page remembers */
   const tried = new Set(), gone = q => { if (!T) for (const o of upNow(land.id, host.world.now())) if (o.i === q.i) tried.add(land.id + o.k); }; hud.purse = () => T ? T.gem?.n || 0 : (found[land?.id] || []).length; hud.known = () => (T ? T.gem?.all[land.id] : found[land.id]) || []; const gemsAnew = now => { land.gems.show(T && !T.gem ? [] /* no book yet: a moment */ : upNow(land.id, host.world.now()).filter(q => T ? !took(T, land.id, q) : !tried.has(land.id + q.k)).map(q => q.i), now); hud.count(); };
-  const settle = () => { const R = land.realm; brain.nav = land.nav; brain.gems = land.gems; for (const { b } of party) b.nav = land.nav; cam.tall = features.tall; cam.tall0 = R ? 1e9 : -60; const here = { camps: R ? R.mobs : CAMPS, lairs: [R ? R.boss : KING, ...spotsOf(land.id)], ...(R ? {} : { golemAt: GOLEM }) }; director.enter(here); hud.land(land, warp, [...(R ? R.mobs : CAMPS).map(([kind, x, z, , lv]) => ({ x, z, lv: lv || KINDS[kind].lv })), ...(R ? [R.boss] : [KING, { kind: 'golem', x: 1, z: -4 }]).map(b => ({ x: b.x, z: b.z, lv: KINDS[b.kind].lv, boss: true })), ...director.lairs.filter(l => l.mini) /* they move: always where they are now */]);
+  const settle = () => { const R = land.realm; brain.nav = land.nav; brain.gems = land.gems; for (const { b } of party) b.nav = land.nav; cam.tall = features.tall; cam.tall0 = R ? 1e9 : -60; const here = wildOf(land.id); director.enter(here); hud.land(land, warp, [...here.camps.map(([kind, x, z, , lv]) => ({ x, z, lv: lv || KINDS[kind].lv })), ...here.lairs.filter(l => !l.mini).map(b => ({ x: b.x, z: b.z, lv: KINDS[b.kind].lv, boss: true })), ...director.lairs.filter(l => l.mini) /* they move: always where they are now */, ...director.posts]);
     const kinds = new Set([...here.camps.map(c => c[0]), ...here.lairs.map(l => l.kind), ...(R ? R.aides || [] /* who comes only when he is called */ : ['golem'])]); for (const k of kinds) need(k).catch(() => { }); for (const k in KINDS) if (!kinds.has(k)) tex[k]?.dispose(); /* its picture leaves the graphics card and comes back when needed */
     gemsAnew(true); if (features.chest) features.chest.open = !!opened[land.id]; hud.count(); borrow(); for (const m of mods) m.enter?.(); };
   /** nothing of the old land, or of the other character, may follow us */

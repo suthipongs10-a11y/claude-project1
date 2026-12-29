@@ -13,7 +13,7 @@ export const elementOf = aura => OF[aura] || 'plain';
 
 const K = (el, race) => ({ el, race });
 export const KIND = {
-  slime: K('water', 'stone'), boar: K('earth', 'brute'), wasp: K('wind', 'insect'), crab: K('water', 'fish'), goblin: K('plain', 'human'), shade: K('shadow', 'demon'), king: K('water', 'stone'), golem: K('earth', 'stone'), darkboar: K('shadow', 'brute'), roc: K('wind', 'brute'),
+  slime: K('water', 'stone'), boar: K('earth', 'brute'), wasp: K('wind', 'insect'), crab: K('water', 'fish'), goblin: K('plain', 'human'), shade: K('shadow', 'demon'), king: K('water', 'stone'), golem: K('earth', 'stone'), monolith: K('earth', 'stone'), darkboar: K('shadow', 'brute'), roc: K('wind', 'brute'),
   shroom: K('venom', 'plant'), spider: K('venom', 'insect'), steed: K('wind', 'dragon'), stump: K('earth', 'plant'), treant: K('earth', 'plant'), bear: K('earth', 'brute'), toad: K('venom', 'fish'),
   scorpion: K('fire', 'insect'), mummy: K('shadow', 'undead'), cactus: K('earth', 'plant'), elephant: K('earth', 'brute'), worm: K('earth', 'insect'), antlion: K('earth', 'insect'), lizard: K('earth', 'brute'),
   wolf: K('water', 'brute'), frost: K('water', 'stone'), yeti: K('water', 'human'), mammoth: K('water', 'brute'), alpha: K('water', 'brute'), walrus: K('water', 'fish'),

@@ -46,5 +46,7 @@ export const SOULS = {
   // the fallen pantheon
   zenith: arm({ atk: 70, might: 0.14, giant: 0.25 }),
   legion: shield({ def: 0.05, bulwark: 0.05, r_holy: 0.12 }), skyspear: arm({ atk: 27, cdmg: 0.1, v_demon: 0.08 }), skybow: ring({ crit: 0.04, haste: 0.03, st: { dex: 3 } }), seraph: mouth({ heal: 0.08, sp: 45, regen: 0.25 }), warden: armor({ hearts: 1.5, might: 0.03, st: { str: 4 } }),
+  // the ring of stones above the stream. The pictures stand in this order: what is new comes last
+  monolith: armor({ hearts: 1, def: 0.04, bulwark: 0.04, r_earth: 0.1 }),
 };
 export const SOUL = Object.keys(SOULS), soul = kind => 'soul' + kind, isSoul = kind => Object.prototype.hasOwnProperty.call(SOULS, kind);

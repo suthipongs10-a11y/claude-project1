@@ -3,12 +3,12 @@ NEW in src/wares.js (= the order of SOULS in src/souls.js). A crystal has the co
 set in gold, those of mini-bosses in silver.
 usage: bake_souls.py <dir> [souls.png]     in <dir>: <kind>.png = the first picture of each creature standing, seen from the front, css.json = { kind: '#colour' or '' },
                                            rank.json = { kind: 0 | 1 mini-boss | 2 boss } (all from the running game: reel() of src/errand.js, KINDS, BEASTS)
-       bake_souls.py --add <kind[=#colour],..> [souls.png]     only these crystals, each put in at its place, or in place of an older one; no other picture changes. For kinds that
+       bake_souls.py --add <kind[=#colour[=rank]],..> [souls.png]     only these crystals, each put in at its place, or in place of an older one; no other picture changes. For kinds that
                                            stand at the end of SOULS. zenith is drawn here, everybody else comes out of assets/<kind>.png, without a colour in his liveliest one"""
 import sys, os, re, json, colorsys
 from PIL import Image, ImageDraw
-HERE = os.path.dirname(os.path.abspath(__file__)); D = sys.argv[1] if len(sys.argv) > 1 else sys.exit(__doc__); ADD = dict((q.split('=') + [''])[:2] for q in sys.argv.pop(2).split(',')) if D == '--add' else {}; OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, '..', 'assets', 'wear', 'souls.png')
-SRC = open(os.path.join(HERE, '..', 'src', 'souls.js')).read(); KINDS = re.findall(r'(\w+): (?:arm|hat|mask|mouth|armor|shield|cape|shoes|ring)\(\{', SRC); CSS, RANK = (ADD, dict.fromkeys(ADD, 0)) if ADD else (json.load(open(D + f'/{n}.json')) for n in ('css', 'rank'))
+HERE = os.path.dirname(os.path.abspath(__file__)); D = sys.argv[1] if len(sys.argv) > 1 else sys.exit(__doc__); MORE = [(q.split('=') + ['', '0'])[:3] for q in sys.argv.pop(2).split(',')] if D == '--add' else []; ADD = {k: c for k, c, _ in MORE}; OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(HERE, '..', 'assets', 'wear', 'souls.png')
+SRC = open(os.path.join(HERE, '..', 'src', 'souls.js')).read(); KINDS = re.findall(r'(\w+): (?:arm|hat|mask|mouth|armor|shield|cape|shoes|ring)\(\{', SRC); CSS, RANK = (ADD, {k: int(r or 0) for k, _, r in MORE}) if ADD else (json.load(open(D + f'/{n}.json')) for n in ('css', 'rank'))
 hexa = lambda c: tuple(int(c[i:i + 2], 16) for i in (1, 3, 5))
 def tone(rgb, l, s=1.0): h, _, k = colorsys.rgb_to_hls(*(v / 255 for v in rgb)); return tuple(round(v * 255) for v in colorsys.hls_to_rgb(h, l, min(1, k * s)))
 def colour(im):
@@ -21,7 +21,12 @@ def colour(im):
 def still(kind):
     """how he stands, seen from the front"""
     if not ADD: return Image.open(f'{D}/{kind}.png').convert('RGBA')
-    import sheets; f = os.path.join(HERE, '..', 'assets', kind + '.png'); m = sheets.get(f); i = m['anims']['idle']['start'] * 48; x, y, w, h = m['cut'][i:i + 4]; return Image.open(f).convert('RGBA').crop((x, y, x + w, y + h))
+    import sheets; f = os.path.join(HERE, '..', 'assets', kind + '.png'); m = sheets.get(f); i = m['anims']['idle']['start'] * 48; x, y, w, h = m['cut'][i:i + 4]; im = Image.open(f).convert('RGBA').crop((x, y, x + w, y + h))
+    if CSS[kind]: # what glows on the sheet is purple there, in the game it has the colour of the creature
+        c, p = hexa(CSS[kind]), im.load()
+        for y in range(im.height):
+            for x in range(im.width): r, g, b, a = p[x, y]; p[x, y] = (*(min(255, round(v * r / 255 * 1.05 + g * 1.1)) for v in c), a) if min(r, b) - g > 20 and abs(r - b) < 6 else (r, g, b, a)
+    return im
 GEM = [(14, 1), (15, 1), (25, 8), (25, 21), (15, 28), (14, 28), (4, 21), (4, 8)]
 def gem(kind):
     pic = still(kind); c = hexa(CSS[kind]) if CSS[kind] else colour(pic); r = RANK[kind]; im = Image.new('RGBA', (30, 30)); d = ImageDraw.Draw(im)
@@ -78,9 +83,9 @@ WW...wwccww...WW
     for x, y, c in ((14, 7, (120, 226, 255)), (15, 7, (200, 246, 255)), (14, 8, (60, 160, 240)), (15, 8, (120, 226, 255))): p[x, y] = (*c, 255)
     for x, y in ((4, 22), (24, 22), (14, 27)): d.rectangle((x, y, x + 1, y + 1), fill=(255, 250, 226, 255))
     return im
-if ADD: # the strip: 6 ores and boosts, the crystals, the gear, and maybe the 22 things of the Gods. How many crystals it has already follows from its length
-    js = lambda f: open(os.path.join(HERE, '..', 'src', f)).read(); rest = 6 + len(re.findall(r'^  (?!god)\w+: (?:armor|shield|cape|shoes|ring)\(', js('gear.js'), re.M)) + len(re.findall(r'\bcoat\w+:', js('kinds.js')))
-    old = Image.open(OUT).convert('RGBA'); n = old.width // 30; had = max(m for m in (n - rest, n - rest - 22) if m <= len(KINDS)); L = [old.crop((i * 30, 0, i * 30 + 30, 30)) for i in range(n)]
+if ADD: # the strip: 6 ores and boosts, the crystals, and whatever else stands in NEW. How many crystals it has already follows from its length
+    import subprocess; rest = int(subprocess.check_output(['node', '--input-type=module', '-e', "import { ITEMS, recent, icon } from './wares.js'; console.log(Math.max(...Object.keys(ITEMS).filter(recent).map(icon)) + 1)"], cwd=os.path.join(HERE, '..', 'src'))) - len(KINDS)
+    old = Image.open(OUT).convert('RGBA'); n = old.width // 30; had = n - rest; L = [old.crop((i * 30, 0, i * 30 + 30, 30)) for i in range(n)]
     for i, k in sorted((KINDS.index(k), k) for k in ADD): assert i <= had, k + ' would leave a hole'; L[6 + i:6 + i + (i < had)] = [godgem() if k == 'zenith' else gem(k)]; had += i == had
     new = Image.new('RGBA', (len(L) * 30, 30)); [new.paste(t, (i * 30, 0)) for i, t in enumerate(L)]; new.save(OUT, optimize=True); print(OUT, new.size); sys.exit()
 def lump(d, pts, c, dark):

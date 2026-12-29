@@ -90,14 +90,14 @@ const TICK = 100, CARE = 500 /* ms between two looks at who is where */, SEE = 7
   /** who can make a foe look at him and at nobody else, by which skill and for how many seconds (arts_knight.js; arts_mage_b.js: there it is his golem) */
   TAUNTS = { knight: [['x22', 5], ['x23', 6]], mage: [['x45', 2.5]] }, HEALS = ['s2', 'x12', 'x15', 'x16'] /* what a priest gives others life with */,
   /** the moves of those who have no table of skills: number on the wire -> [seconds it keeps them busy, seconds until the same one may come again]; the golem roars when it is hurt so far */
-  MOVES = { slime: { 39: [0.7, 0.7] }, shade: { 32: [1, 1.5], 33: [1.3, 1.7], 34: [0.4, 5], 35: [0, 5] }, golem: { 36: [1.9 / SWIFT, 2.4 / SWIFT], 37: [1.5 / SWIFT, 2 / SWIFT], 38: { hp: [0.68, 0.33], w: 1.5 } } },
+  MOVES = { slime: { 39: [0.7, 0.7] }, shade: { 32: [1, 1.5], 33: [1.3, 1.7], 34: [0.4, 5], 35: [0, 5] }, golem: { 36: [1.9, 2.4], 37: [1.5, 2], 38: { hp: [0.68, 0.33], w: 1.5 } } },
   NIGH = 30 /* m from home: no further is a great one led by somebody who has not really fought it */, REAL = 0.02 /* of its life: that is really */, STILL = 5000 /* ms in which those who fight it cannot get at it */, SHUT = 60000 /* ms after their last blow in which they would still like to */, BARRED = 30000, AGAIN = 15000, WELL = 15 /* so many helpers of one master teach something */;
 for (const k in GUARDS) CALLS[k] = [...(CALLS[k] || []), ...GUARDS[k]]; /* and the guards every great one has */
 const isNum = v => typeof v === 'number' && v > -1e9 && v < 1e9, r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000, dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), clip = (v, m) => isNum(v) ? Math.max(-m, Math.min(m, v)) : 0, rows = (L, n) => Array.isArray(L) ? L.slice(0, n).filter(Array.isArray) : [], buf = o => frame(typeof o === 'string' ? o : JSON.stringify(o));
 /** a small purse that fills with the clock of the fights */
 const purse = (rate, cap, now) => ({ rate, cap, v: cap, t: now }), draw = (b, n, now) => { b.v = Math.min(b.cap, b.v + (now - b.t) / 1000 * b.rate); b.t = now; if (b.v < n) return false; b.v -= n; return true; };
 /** how often a skill comes at the most (Mob.begin: its cd less a seventh, and the seconds of warning), and whether this kind lets one skill call the next */
-const often = (s, K) => Math.max(0.3, 0.85 * (s.cd || 0) / quick(K) + (s.w || 0)), quick = K => K.boss || K.mini ? SWIFT : 1, chains = K => K.chains ??= !!K.skills?.some(s => s.next !== undefined || [s.hit, s.run, s.end].some(f => f && /queue\(/.test(String(f))));
+const often = (s, K) => Math.max(0.3, 0.85 * (s.cd || 0) / quick(K) + (s.w || 0)), quick = K => (K.boss || K.mini) && !K.mild ? SWIFT : 1, chains = K => K.chains ??= !!K.skills?.some(s => s.next !== undefined || [s.hit, s.run, s.end].some(f => f && /queue\(/.test(String(f))));
 /** metres a second a great one makes at the most: angry, on its feet, and with every leap and charge it has. All others may be thrown about by blows */
 /** m it may be further at once than where it was last seen: one kind steps through the air to whoever runs from it */
 const leapOf = K => K.leap || LEAP;

@@ -1,8 +1,9 @@
 // the rules of a fight: which blows of the great ones give no sign, what somebody without a trade can do to them, what a crowd is worth, and the heart of the last one: node test/bout.mjs
 const D = new URL('../src/', import.meta.url).pathname, R = await import(D + 'bout.js'), B = await import(D + 'beasts.js'), I = await import(D + 'items.js'), J = await import(D + 'jobs.js'), G = await import(D + 'god.js'), P = await import('../server/might.mjs');
 let bad = 0, n = 0; const ok = (c, s) => { n++; if (!c && bad++ < 30) console.log('FAIL', s); }, near = (a, b, s) => ok(Math.abs(a - b) < 1e-6 * Math.max(1, Math.abs(b)), `${s}: ${a} != ${b}`);
-const K = B.KINDS, great = Object.keys(K).filter(k => K[k].boss || K[k].mini);
-ok(R.DODGE > 0 && R.DODGE < 0.5 && R.CALM >= 5 && R.REST[0] < R.REST[1] && R.SWIFT > 1 && R.FORCE > 1 && R.GREEN.give < 0.2 && R.GREEN.take > 1 && R.OPEN.k <= 0.3 /* more the server would cut */, 'the numbers make sense');
+const K = B.KINDS, great = Object.keys(K).filter(k => (K[k].boss || K[k].mini) && !K[k].mild);
+ok(K.golem.mild && K.golem.mini && !K.golem.boss && !K.golem.heart && !B.RANK.golem && K.golem.def === B.PELT && (K.golem.dmg || 1) <= 1 && !B.CREW.golem, 'the golem that leaps at people is the mild one'); ok(K.monolith.boss && K.monolith.lv > K.golem.lv && Object.keys(K).filter(k => K[k].mild).length === 1, 'and the old one is a boss like all others');
+ok(R.DODGE >= 0.6 && R.DODGE < 0.72 /* what the made-up friends can do */ && R.ROLL > 0.5 && R.ROLL < 1 && R.CALM >= 5 && R.REST[0] < R.REST[1] && R.SWIFT > 1 && R.FORCE > 1 && R.GREEN.give < 0.2 && R.GREEN.take > 1 && R.OPEN.k <= 0.3 /* more the server would cut */, 'the numbers make sense');
 for (const k of great) { const L = K[k].skills; if (!L) { ok(k === 'golem', 'only the golem has a code of its own ' + k); continue; } const plain = L.filter(s => s.plain), big = L.filter(s => !s.plain); ok(plain.length >= 1, 'a plain blow without a sign ' + k); ok(big.length >= 2, 'the great moves keep theirs ' + k); ok(plain.every(s => (s.cd || 0) <= 4.5 && !s.hp), 'and only the plain one has none ' + k); }
 for (const k of Object.keys(K)) if (!great.includes(k)) ok(!K[k].skills?.some(s => s.plain), 'ordinary ones show every blow ' + k);
 { // the server knows it as well: no trade, hardly a scratch on a great one, and as much as ever on all others
@@ -15,7 +16,7 @@ for (const k of Object.keys(K)) if (!great.includes(k)) ok(!K[k].skills?.some(s 
 { // no wind-up is cut shorter than NOTICE, however quick it is; what is shorter by itself (a blink, a guard) stays as it was made
   for (const k of great) for (const s of K[k].skills || []) { const w = s.w || 0, rate = Math.min(R.SWIFT * 1.3 * 1.2, Math.max(1, w / R.NOTICE[+!s.plain])); ok(w / rate >= Math.min(w, R.NOTICE[+!s.plain]) - 1e-9, `time to see it ${k} ${s.n || ''}`); }
   // the auto mode by itself: not at one of its own level, unless friends are there
-  ok(!R.dares(30, 30) && !R.dares(30, 30, 1) && R.dares(30, 30, 2) && !R.dares(31, 30, 5) && R.dares(30, 30 + R.SHY) && !R.dares(30, 29 + R.SHY), 'it knows when to stay away'); }
+  ok(!R.dares(30, 30) && !R.dares(30, 30, 1) && R.dares(30, 30, 2) && !R.dares(31, 30, 5) && R.dares(30, 30 + R.SHY) && !R.dares(30, 29 + R.SHY), 'it knows when to stay away'); ok(R.dares(10, 10, 0, true) && !R.dares(11, 10, 0, true), 'but the mild one is for everybody of its level'); }
 { // what comes of a move later on belongs to that move, whatever has been begun meanwhile
   const src = await import('node:fs').then(f => f.readFileSync(D + 'mobs.js', 'utf8')); const as = src.match(/  as\(o, fn\) (\{.*\})/)?.[1]; ok(!!as, 'as()'); const m = { org: null, as: new Function('o', 'fn', as) }; let seen; m.as('great', () => { seen = m.org; m.as('other', () => { }); seen += m.org; }); ok(seen === 'greatgreat' && m.org === null, 'and the one before is back afterwards'); }
 { // what each class is by birth

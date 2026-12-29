@@ -18,7 +18,7 @@ export const GEAR = {
   sunmail: armor('เกราะสุริยคราส', 116, { hearts: 2.2, def: 0.042, might: 0.03 }, 'str vit int agi', [['anubis', 0.03], ['warden', 0.04], ['emperor', 0.35, 3]]),
 
   buckler: shield('โล่ไม้กลม', 3, { def: 0.01 }, 'vit str luk agi', [['goblin', 0.05]], 'smith'),
-  crabguard: shield('โล่กระดองปู', 12, { def: 0.014, r_water: 0.08 }, 'vit str agi dex', [['crab', 0.04], ['golem', 0.35, 3]]),
+  crabguard: shield('โล่กระดองปู', 12, { def: 0.014, r_water: 0.08 }, 'vit str agi dex', [['crab', 0.04], ['golem', 0.15, 5], ['monolith', 0.4, 3]]),
   sunguard: shield('โล่สุริยันทะเลทราย', 25, { def: 0.018, r_earth: 0.1 }, 'vit luk str int', [['cactus', 0.05], ['lizard', 0.25, 5], ['worm', 0.35, 3]]),
   rimeguard: shield('โล่ผลึกเหมันต์', 33, { def: 0.021, r_water: 0.12 }, 'vit int str dex', [['frost', 0.05], ['walrus', 0.25, 5]]),
   skullguard: shield('โล่หน้ากะโหลก', 48, { def: 0.025, r_shadow: 0.12 }, 'vit luk str int', [['skeleton', 0.04], ['gargoyle', 0.22, 5], ['lich', 0.3, 3]]),
