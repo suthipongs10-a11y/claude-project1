@@ -9,6 +9,7 @@ import { WAYS } from './ways.js';
 import { HANDS } from './pins.js';
 import { TAU } from './util.js';
 import { HUES, WAS, hairSheet } from './hair.js';
+import { painted } from './pro.js';
 
 const DIR = './assets/wear/', FULL = { wolf: 1, dragon: 1, stripes: 1, headset: 1, bunny: 1, floral: 1, tiara: 1, nimbus: 1, devil: 1, warcrown: 1, starcrown: 1, galecrown: 1, suncrown: 1, nightcrown: 1, forgecrown: 1, neko: 1, wyrmling: 1, chick: 1 };   // ears, horns and what is only laid on it leave the hair alone, everything else presses it flat
 /** the colour of the hair in the greater forms, darkest first, for those who have not chosen their own (hair.js); WAS = the colours it has on the sheets */
@@ -21,13 +22,13 @@ const RIDE = 'ride/';
  *  its moves have its names */
 function layers(q, ride) {
   const j = q.job || 'novice', pre = ride ? 'ride:' : '', head = (n, dye, own) => n && { n, pre, dye, own: own || !!ride }, only = n => ({ n: (ride ? RIDE : '') + n, pre: '', own: true }), flat = q.hat && !FULL[q.hat], own = q.hat && ITEMS[q.hat].cls;
-  return [only(`body_${j}${q.adv ? q.god ? 3 : 2 : ''}_${q.sex}`), q.hair ? { ...head(hairSheet(q.sex, q.hair, flat)), hue: q.hue } : flat || !q.adv ? head(`${flat ? 'flat' : 'hair'}_${q.sex}`, q.adv ? j : null) : head(`hair_${j}2_${q.sex}`, null, true), head(q.mask && `mask_${q.mask}`), head(q.mouth && `mouth_${q.mouth}`), q.hat ? head(`hat_${q.hat}`, null, !!own) : null, q.arm ? head(`arm_${q.arm}${q.adv ? '_2' : ''}`, null, true) : null]; }
+  return [only(`body_${j}${q.adv ? q.god ? 3 : 2 : ''}_${q.sex}${j === 'novice' && q.dress ? '@' + q.dress : ''}`), q.hair ? { ...head(hairSheet(q.sex, q.hair, flat)), hue: q.hue } : flat || !q.adv ? head(`${flat ? 'flat' : 'hair'}_${q.sex}`, q.adv ? j : null) : head(`hair_${j}2_${q.sex}`, null, true), head(q.mask && `mask_${q.mask}`), head(q.mouth && `mouth_${q.mouth}`), q.hat ? head(ITEMS[q.hat].pro ? 'hat_straw@hat' : `hat_${q.hat}`, null, !!own) : null, q.arm ? head(ITEMS[q.arm].pro ? 'arm_knuckle@arm' : `arm_${q.arm}${q.adv ? '_2' : ''}`, null, true) : null]; }
 /** the sheet of a pair of wings: they are no layer, but stand behind and before all the others (wings.js) */
 const span = q => q.wing ? 'wing_' + q.wing.slice(0, -4) : null;
 const sheets = {}, canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 const pull = n => sheet(`${DIR}${n}.png`, n.startsWith('wing_') || n === 'capes' ? { premultiplyAlpha: 'none' } : undefined), rest = ms => new Promise(r => setTimeout(r, ms));
 /** a sheet; a bad connection gets two more tries, and after that a short pause before anybody may ask again */
-const load = n => sheets[n]?.i ? Promise.resolve(sheets[n]) : (sheets[n] ||= { p: pull(n).catch(() => rest(700).then(() => pull(n))).catch(() => rest(1500).then(() => pull(n))).then(([m, i]) => { m.pin = n.replace('body_', ''); /* the name of a body in pins.js */ return Object.assign(sheets[n], { m, i }); }).catch(e => { setTimeout(() => { delete sheets[n]; }, 2000); throw Object.assign(e, { net: true }); }) }).p;
+const load = n => sheets[n]?.i ? Promise.resolve(sheets[n]) : n.includes('@') ? (sheets[n] ||= { p: load(n.split('@')[0]).then(S => Object.assign(sheets[n], { m: S.m, i: painted(S.i, n.split('@')[1]) })).catch(e => { delete sheets[n]; throw e; }) }).p /* another one in other colours */ : (sheets[n] ||= { p: pull(n).catch(() => rest(700).then(() => pull(n))).catch(() => rest(1500).then(() => pull(n))).then(([m, i]) => { m.pin = n.replace('body_', ''); /* the name of a body in pins.js */ return Object.assign(sheets[n], { m, i }); }).catch(e => { setTimeout(() => { delete sheets[n]; }, 2000); throw Object.assign(e, { net: true }); }) }).p;
 /** sheets that only somebody who leafs through the catalogue has asked for: they are let go again */
 const lent = new Set(), need = n => { lent.delete(n); return load(n); };
 const files = (q, ride) => [...layers(q, ride).filter(Boolean).map(l => l.n), span(q), q.cape && 'capes', q.shield && 'shields'].filter(Boolean);

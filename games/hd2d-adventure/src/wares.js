@@ -55,6 +55,9 @@ function eggs() { const N = { slime: 'สไลม์', boar: 'หมูป่�
 /** what the smith needs: ore = [the rows of RATE (refine.js) it is good for]. A good word for the anvil: boost = so much is added to the chance */
 const orb = (name, worth, from, o) => ({ name, worth, from, ...o });
 
+/** the welcome set: his own for good, and hunting teaches him more while he wears it: so much for every piece, below this level */
+export const PRO = { up: 0.1, until: 20 }, WELCOME = 'ชุดต้อนรับของคนที่มีบัญชี';
+const pro = o => ({ lv: 1, ...o, from: WELCOME, bound: true, pro: true });
 /** hearts, sp, haste, might, ward, crit, def, luck, regen and atk are what it gives */
 export const ITEMS = {
   straw: hat('หมวกฟาง', 1, 'ลุงชาวไร่ตอนเริ่มเกม และพ่อค้าคาราวานกลางทะเลทราย', { hearts: 0.5 }),
@@ -252,6 +255,9 @@ export const ITEMS = {
   neonwing: dear(wing('ปีกนีออนไซเบอร์', 10, GEMS, 80000, '#4ff0ff', { speed: 0.06, haste: 0.04 })),
   royalwing: dear(wing('ปีกราชันทองคำ', 10, GEMS, 80000, '#ffd257', { speed: 0.05, might: 0.05, hearts: 1.2 })),
   ...Object.fromEntries(Object.entries(TONICS).map(([id, [k, s]], i) => [id, dear({ name: `${k === 'exp' ? 'คัมภีร์เร่ง EXP' : 'โคลเวอร์นำโชค'} ${s < 3600 ? s / 60 + ' นาที' : s / 3600 + ' ชั่วโมง'}`, from: GEMS, worth: 100, tonic: k, css: FORCE[k][1], size: i % 3 + 1 })])),
+  // what a new traveller with an account is welcomed with (welcome.js); their colours: pro.js
+  prohat: pro({ slot: 'hat', name: 'หมวกนักเดินทางมืออาชีพ', hearts: 0.6, def: 0.01 }), profist: pro({ ...fist('สนับมือนักเดินทางมืออาชีพ', 1, 11, '', 'wood', 1, '#ffd76a') }),
+  prosuit: pro({ slot: 'armor', name: 'ชุดนักเดินทางมืออาชีพ', hearts: 0.8, def: 0.02 }), proshoes: pro({ slot: 'shoes', name: 'รองเท้านักเดินทางมืออาชีพ', speed: 0.03, hearts: 0.3 }),
 };
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 export const IDS = Object.keys(ITEMS), SLOTS = ['hat', 'mask', 'mouth', 'arm', 'armor', 'shield', 'cape', 'shoes', 'ring', 'ring2'], SLOT = { hat: 'หมวก', mask: 'หน้ากาก', mouth: 'ปาก', arm: 'อาวุธ', armor: 'เกราะ', shield: 'โล่', cape: 'ผ้าคลุม', shoes: 'รองเท้า', ring: 'เครื่องประดับ', ring2: 'เครื่องประดับ 2' };
@@ -260,7 +266,7 @@ export const WARDROBE = [['arm', SLOT.arm], ['wing', 'ปีก', 'ใส่ช�
 /** what can be seen on the figure when it is put on */
 export const SEEN = { hat: 1, mask: 1, mouth: 1, arm: 1, shield: 1, cape: 1 };
 /** how many crystals fit into a thing */
-const places = (id, I) => TWO.includes(id) ? 2 : SOCKETS[I?.slot] || 0;
+const places = (id, I) => I?.pro ? 0 /* a crystal would be lost with it */ : TWO.includes(id) ? 2 : SOCKETS[I?.slot] || 0;
 export const wearable = slot => IDS.filter(i => ITEMS[i].slot === slot), ARMS = wearable('arm');
 
 // ---- keys
@@ -293,7 +299,7 @@ export const item = key => ITEMS[split(key)[0]];
 /** of the shop for diamonds, and new with it */
 const fresh = i => !!ITEMS[i].cash && i !== 'aurorawing';
 /** what came later stands at the end of assets/wear/icons.png, all others in the order of ITEMS */
-export const LATE = ['fang', 'tyrant', 'weaver', 'sirocco', 'talon', 'stinger', 'lotus', 'seraph', 'silken', 'requiem', 'paw', 'colossus', 'stripes', 'regal', 'eyes', 'veil', ...IDS.filter(i => ITEMS[i].wing && !ITEMS[i].legend && !ITEMS[i].god && !fresh(i)), ...IDS.filter(i => ITEMS[i].fashion && !fresh(i)), ...IDS.filter(i => ITEMS[i].way), ...IDS.filter(i => ITEMS[i].legend)], NEW = [...IDS.filter(i => ITEMS[i].ore || ITEMS[i].boost || ITEMS[i].soul), ...IDS.filter(i => ITEMS[i].gear && !ITEMS[i].god), ...IDS.filter(i => ITEMS[i].god), ...IDS.filter(fresh)], ICONS = [...IDS.filter(i => !LATE.includes(i) && !NEW.includes(i)), ...LATE];
+export const LATE = ['fang', 'tyrant', 'weaver', 'sirocco', 'talon', 'stinger', 'lotus', 'seraph', 'silken', 'requiem', 'paw', 'colossus', 'stripes', 'regal', 'eyes', 'veil', ...IDS.filter(i => ITEMS[i].wing && !ITEMS[i].legend && !ITEMS[i].god && !fresh(i)), ...IDS.filter(i => ITEMS[i].fashion && !fresh(i)), ...IDS.filter(i => ITEMS[i].way), ...IDS.filter(i => ITEMS[i].legend)], NEW = [...IDS.filter(i => ITEMS[i].ore || ITEMS[i].boost || ITEMS[i].soul), ...IDS.filter(i => ITEMS[i].gear && !ITEMS[i].god), ...IDS.filter(i => ITEMS[i].god), ...IDS.filter(fresh), ...IDS.filter(i => ITEMS[i].pro)], ICONS = [...IDS.filter(i => !LATE.includes(i) && !NEW.includes(i)), ...LATE];
 /** its place in assets/wear/icons.png, or, for whatever is in NEW (fresh), in assets/wear/souls.png */
 export const recent = key => NEW.includes(split(key)[0]), icon = key => (recent(key) ? NEW : ICONS).indexOf(split(key)[0]);
 export const label = key => { const [id, , p, S] = split(key); return id ? ITEMS[id].name + (p ? ` +${p}` : '') + (S.length ? ` ผลึก${S.length > 1 ? ' ' + S.length : ''}` : '') : ''; };
@@ -304,7 +310,7 @@ export const shade = key => { const [id, g] = split(key), I = ITEMS[id]; return 
 export const gives = (key, k) => { const I = item(key); return I && I[k] ? I[k] * (k === 'ward' || k === 'twin' ? 1 : GRADES[grade(key)].k * (1 + bonus(key))) : 0; };
 
 /** the attributes that hats, masks and the like bring along in the better grades (weapons: see ofArm) */
-const FOUR = { straw: 'vit luk agi dex', crown: 'int vit luk str', cap: 'vit int str luk', wolf: 'agi vit str luk', dragon: 'vit str int dex', goggles: 'dex luk int agi', bandit: 'luk agi dex str', shades: 'vit dex luk int', fox: 'int agi dex luk', bone: 'str int dex vit', stripes: 'agi str dex vit', regal: 'vit str int dex', eyes: 'int dex luk vit', veil: 'dex agi luk str',
+const FOUR = { straw: 'vit luk agi dex', prohat: 'vit luk agi dex', prosuit: 'vit agi luk int', proshoes: 'agi vit luk dex', crown: 'int vit luk str', cap: 'vit int str luk', wolf: 'agi vit str luk', dragon: 'vit str int dex', goggles: 'dex luk int agi', bandit: 'luk agi dex str', shades: 'vit dex luk int', fox: 'int agi dex luk', bone: 'str int dex vit', stripes: 'agi str dex vit', regal: 'vit str int dex', eyes: 'int dex luk vit', veil: 'dex agi luk str',
   grass: 'vit int luk agi', lolly: 'int luk vit dex', rose: 'luk int vit agi', ninja: 'agi dex luk str', fangs: 'luk str agi vit',
   beanie: 'vit luk int agi', snapback: 'agi luk dex str', beret: 'int dex luk vit', propeller: 'agi dex luk int', fedora: 'luk dex int agi', frog: 'vit agi luk int', headset: 'dex int agi luk', bunny: 'agi luk vit dex', floral: 'int vit luk agi', cowboy: 'dex str luk agi', jester: 'luk agi dex int', tophat: 'luk int dex vit', pirate: 'str luk vit dex', astro: 'vit int dex str', kabuto: 'str vit agi dex', pharaoh: 'int dex vit luk', tiara: 'vit int luk dex', chada: 'str vit luk int', devil: 'str luk agi int', nimbus: 'vit int luk dex',
   knightwing: 'str vit agi dex', magewing: 'int dex vit luk', archerwing: 'dex agi luk str', priestwing: 'int vit dex luk', assassinwing: 'agi luk str dex', merchantwing: 'str luk vit dex',

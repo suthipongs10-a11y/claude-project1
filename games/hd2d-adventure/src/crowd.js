@@ -30,7 +30,7 @@ const NAME = '#bfe6ff', STRIDE = { boar: [1.5, 2.9], wolf: [1.9, 4.1], steed: [2
 /** the dressed pictures, shared by all who look alike, and thrown away some time after the last one has left */
 const suits = new Map();
 function suit(look, ride) {
-  const id = [look.sex, look.hair, look.hue, look.job, look.adv, look.god, look.hat, look.mask, look.mouth, look.arm, look.shield, !!ride].join(); let q = suits.get(id); if (!q) { q = { n: 0, id, p: null, s: null, t: 0 }; q.p = ready({ ...look, wing: null, cape: null } /* wings and cloaks have a card of their own */, ride).then(() => q.s = compose(look, ride)).catch(e => { suits.delete(id); throw e; }); suits.set(id, q); } q.n++; clearTimeout(q.t); return q; }
+  const id = [look.sex, look.hair, look.hue, look.job, look.adv, look.god, look.hat, look.mask, look.mouth, look.arm, look.shield, look.dress, !!ride].join(); let q = suits.get(id); if (!q) { q = { n: 0, id, p: null, s: null, t: 0 }; q.p = ready({ ...look, wing: null, cape: null } /* wings and cloaks have a card of their own */, ride).then(() => q.s = compose(look, ride)).catch(e => { suits.delete(id); throw e; }); suits.set(id, q); } q.n++; clearTimeout(q.t); return q; }
 const drop = q => { if (q && --q.n <= 0) q.t = setTimeout(() => { if (q.n > 0) return; suits.delete(q.id); q.s?.tex.dispose(); q.s?.arm?.tex.dispose(); }, 9000); };
 
 /** the light of a weapon that was made better */

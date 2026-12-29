@@ -66,6 +66,7 @@ import { UNHOLY, BLESS } from '../src/ways.js';
 import { SIZE, NEAR, SHARE, BONUS } from '../src/social.js';
 import { FEED } from '../src/god.js';
 import { lift } from '../src/tonic.js';
+import { tutor } from '../src/welcome.js';
 import { SWIFT, WAKE } from '../src/bout.js';
 import { Might } from './might.mjs';
 import { frame } from './ws.mjs';
@@ -303,14 +304,14 @@ export class Wild {
   /** what one who took part wins */
   reward(s, f, exp, { part, share, best }, n) {
     const h = s.h, w = h.world, t = h.t, { K } = f, lv = h.lv, S = stats(t), trial = Math.max(this.lent(h), f.deeds.loan?.get(s) || 0) /* a loan that has helped against it counts to the end */, kind = f.kind, boss = K.boss || (K.mini && 'mini'), rnd = w.rnd, ev = { t: 'won', i: f.i, kind, lv: f.lv, x: r2(f.x), z: r2(f.z), exp: 0, loot: [], part: r3(part), best, L: [] }; if (f.minion) ev.minion = 1;
-    let e = exp * (trial ? LENT : 1) * lesson(lv, f.lv, toil) * (part > 0 || share >= LEAST ? 1 : Math.max(0.05, share / LEAST)) * (1 + n * BONUS) * (1 + (S.exp || 0) + lift(t, 'exp')); const lent = trial > lv && lv + 8 < f.lv;
+    let e = exp * (trial ? LENT : 1) * lesson(lv, f.lv, toil) * (part > 0 || share >= LEAST ? 1 : Math.max(0.05, share / LEAST)) * (1 + n * BONUS) * (1 + (S.exp || 0) + lift(t, 'exp') + tutor(t, lv)); const lent = trial > lv && lv + 8 < f.lv;
     if (part > 0 && !f.minion) { const keep = ([id]) => { const I = item(id); return !(I.slot || I.pslot || I.egg || I.lamp === 2 || I.soul || I.boost); }; const H = f.hits.get(s), lazy = ease(H?.own ? (H.auto || 0) / H.own : +h.auto); /* the auto mode did it */ let d = roll(lent ? { ...t, pity: { ...t.pity } } : t, kind, boss, rnd, f.lv, part, lazy); if (lent) d = d.filter(keep); const [lo, hi] = coins(f.lv, boss), c = Math.round((lo + rnd() * (hi - lo)) * part * (1 + (S.gold || 0)) * (lent ? 0.2 : 1));
       if (!lent && !boss) { const q = pockets(t, kind, f.lv, rnd, lazy); if (q.length) { d.push(...q); ev.pocket = q; } } if (best && !lent) { const q = present(f.lv, rnd); d.push(...q); ev.present = q; }
       if (c > 0) { earn(t, c); d.push(['gold', c]); } for (const [id, m] of d) { if (id === 'gold') continue; if (pocket(t, id, m)) (ev.full ||= []).push(id); } ev.loot = d; }
     w.grow(e); if (!f.minion && (part > 0 || share >= LEAST)) { beaten(t, kind); this.tell(ev, h, { do: 'slay', kind, lv: f.lv }); } else if (f.minion) this.tell(ev, h, { do: 'fell', kind, lv: f.lv }); for (const [id] of ev.loot) { if (id === 'gold') continue; const I = item(id); if (I.soul || I.boost || I.pslot || I.lure || I.egg || I.lamp === 2) this.tell(ev, h, { do: 'get', id }); if (I.soul) w.cry('soul', I.soul); }
-    if (best) { const m = exp * LEARN * (trial ? LENT : 1) * lesson(lv, f.lv, toil) * (1 + lift(t, 'exp')); w.grow(m); ev.learn = r2(m); e += m; w.cry('mvp', kind); } ev.exp = r2(e); mark(t, 'loot'); h.dirty = true; h.push({ ev: [ev] }); }
+    if (best) { const m = exp * LEARN * (trial ? LENT : 1) * lesson(lv, f.lv, toil) * (1 + lift(t, 'exp') + tutor(t, lv)); w.grow(m); ev.learn = r2(m); e += m; w.cry('mvp', kind); } ev.exp = r2(e); mark(t, 'loot'); h.dirty = true; h.push({ ev: [ev] }); }
   /** a friend of the party who stood beside it */
-  learn(s, f, exp) { const h = s.h, e = exp * SHARE * lesson(h.lv, f.lv, toil) * (1 + lift(h.t, 'exp')), ev = { t: 'won', i: f.i, kind: f.kind, lv: f.lv, x: r2(f.x), z: r2(f.z), exp: r2(e), loot: [], part: 0, best: false, share: 1, L: [] }; h.world.grow(e); if (!f.minion) this.tell(ev, h, { do: 'slay', kind: f.kind, lv: f.lv, share: 1 }); h.dirty = true; h.push({ ev: [ev] }); }
+  learn(s, f, exp) { const h = s.h, e = exp * SHARE * lesson(h.lv, f.lv, toil) * (1 + lift(h.t, 'exp') + tutor(h.t, h.lv)), ev = { t: 'won', i: f.i, kind: f.kind, lv: f.lv, x: r2(f.x), z: r2(f.z), exp: r2(e), loot: [], part: 0, best: false, share: 1, L: [] }; h.world.grow(e); if (!f.minion) this.tell(ev, h, { do: 'slay', kind: f.kind, lv: f.lv, share: 1 }); h.dirty = true; h.push({ ev: [ev] }); }
   tell(ev, h, q) { const L = this.game.story(h, q); if (Array.isArray(L) && L.length) ev.L.push(...L); }
 
   // ---- for the catching of creatures (acts_pets.js)

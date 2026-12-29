@@ -13,7 +13,7 @@ for (const j of J.JOB) {
   for (const s of ['m', 'f']) for (const p of ['', 'ride/']) ok(existsSync(new URL(`../assets/wear/${p}body_${j}3_${s}.png`, import.meta.url)), `the dress ${p}${j} ${s}`);
   /* its weapon is the best there is, whichever way he goes */ for (let b = 1; b <= Y.WAYS[j].length; b++) { const m = clone(t); J.forget(m); J.spread(m, 120, b); const s5 = Y.armOf(Y.WAYS[j][b - 1], 5); I.give(m, s5); const at = k => { m.arm = k; const e = I.edges(m); return I.attack(120, I.stats(m), j) * e[b]; }; ok(at(arm) > at(s5) * 1.15, `${arm} against ${s5}`); ok(I.best(m, 120, b) === arm, 'and he knows it'); }
 }
-eq(I.NEW.slice(-38, -16), I.IDS.filter(i => I.ITEMS[i].god), 'their pictures stand last but for the shop for diamonds'); ok(X.words('ก', 'god', 'mage').includes(J.JOBS.mage.god) && !X.parts('god', 'nobody'), 'everybody hears of it');
+eq(I.NEW.slice(-42, -20), I.IDS.filter(i => I.ITEMS[i].god), 'their pictures stand last but for the shop for diamonds and the welcome set'); eq(I.NEW.slice(-4), I.IDS.filter(i => I.ITEMS[i].pro), 'and that one is the very last'); ok(X.words('ก', 'god', 'mage').includes(J.JOBS.mage.god) && !X.parts('god', 'nobody'), 'everybody hears of it');
 for (let i = 0; i < 6; i++) { const t = I.tester('q', 'm', 120); I.choose(t, J.JOB[i], 120); ok(t.god && I.base(t.arm) === I.RELICS[i] && t.hat && I.wings(t), 'who tries it out'); }
 // the foe: he asks nobody for a level, he only hits harder than anything else
 { const gods = Object.keys(K.KINDS).filter(k => K.KINDS[k].god); eq(gods, ['zenith'], 'there is one'); const z = K.KINDS.zenith; if (z) {

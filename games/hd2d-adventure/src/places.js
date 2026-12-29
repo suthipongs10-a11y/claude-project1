@@ -6,7 +6,7 @@ import { spotsOf } from './minis.js';
 export const SPAWN = [-109.8, -10.5]; // on the road, facing the city gate
 export const SQUARE = [-114.4, -36.2]; // by the fountain, where the teachers are
 // the river land, 1 to 10: the field before the city first, then west and south, then the island. [kind, x, z, how many, level]
-export const CAMPS = [['slime', -97, -1, 3, 1], ['slime', -119, 5, 3, 1], ['boar', -80, 30, 3], ['boar', -102, 41, 2], ['wasp', -131, -5, 3], ['wasp', -76, 4, 3], ['goblin', -149, 2, 3], ['goblin', -118, 33, 3, 6],
+export const CAMPS = [['slime', -97, -1, 4, 1], ['slime', -119, 5, 4, 1], ['slime', -107, 13, 4, 2], ['slime', -88, 13, 4, 2], ['slime', -95, 26, 4, 4], ['slime', -116, 21, 4, 4] /* green, orange, purple: hues.js */, ['boar', -80, 30, 3], ['boar', -102, 41, 2], ['wasp', -131, -5, 3], ['wasp', -76, 4, 3], ['goblin', -149, 2, 3], ['goblin', -118, 33, 3, 6],
   ['slime', 3, 0, 3, 2], ['slime', 0, 24, 3, 2], ['wasp', -8, -9, 3], ['crab', -6, 47, 4], ['goblin', -26, -29, 3], ['shade', 3, -10, 2], ['shade', -29, -3, 3], ['shade', -14, 32, 3], ['shade', 30, -4, 2], ['shade', -4, -32, 3], ['shade', -34, -48, 3]], KING = { kind: 'king', x: -144, z: 32 }, GOLEM = [[1, -4], [-128, -3]];
 
 /** where the crystals stand, and where you arrive */
