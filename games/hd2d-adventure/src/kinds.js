@@ -24,6 +24,9 @@ export const KIND = {
   bonehound: K('shadow', 'undead'), reaper: K('shadow', 'demon'), bonebow: K('plain', 'undead'), dread: K('shadow', 'undead'), boneking: K('shadow', 'undead'), wyrm: K('shadow', 'dragon'), headsman: K('fire', 'human'),
   cobra: K('venom', 'brute'), sphinx: K('earth', 'stone'), djinn: K('wind', 'demon'), anubis: K('holy', 'human'), emperor: K('fire', 'insect'), minotaur: K('earth', 'brute'), sobek: K('water', 'human'), fallen: K('shadow', 'demon'),
   zenith: K('shadow', 'demon'),
+  // under the sea
+  medusa: K('water', 'fish'), puffer: K('water', 'fish'), seahorse: K('water', 'fish'), eel: K('water', 'fish'), pirate: K('water', 'undead'), hermit: K('water', 'fish'), lobster: K('water', 'fish'), siren: K('water', 'demon'), triton: K('water', 'human'),
+  angler: K('shadow', 'fish'), shark: K('water', 'fish'), nautilus: K('water', 'fish'), kraken: K('water', 'fish'), tidelord: K('water', 'human'), seadrake: K('water', 'dragon'), leviathan: K('water', 'dragon'),
   legion: K('holy', 'human'), skyspear: K('holy', 'human'), skybow: K('holy', 'human'), seraph: K('holy', 'demon'), warden: K('holy', 'human'),
 };
 const NONE = K('plain', 'stone');

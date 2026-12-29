@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { TOWN, heightAt as H, sdRegion, crossing } from './map.js';
 import { rng, lerp, clamp, TAU } from './util.js';
-import { WARPS, FOLK } from './places.js';
+import { WARPS, FOLK, gatesOf } from './places.js';
 
 const STONE = '#d9d4ca', DARKW = '#6f5a48', WOOD = '#a08a74', PLASTER = ['#ecdfc4', '#e6d3b2', '#e9dcd0', '#dfe0d2'], ROOF = ['#4a6284', '#a5502f', '#4a6284', '#37706e', '#a5502f'], CORE = '#4e483f', GOLD = '#e0b04a', RED = '#93302f';
 
@@ -111,7 +111,7 @@ export function buildTown(b, T) {
   { const x = -106.4, z = 3.6, y = H(x, z); b.box(mat(x, y + 0.8, z, 0, 0.2, 0.02), 0.14, 1.8, 0.14, DARKW); b.box(mat(x - 0.2, y + 1.52, z + 0.08, 0, 0.1, -0.03), 1.15, 0.30, 0.08, '#d6cfc3'); b.box(mat(x + 0.25, y + 1.14, z + 0.08, 0, -0.5, 0.05), 1.0, 0.26, 0.08, '#d6cfc3'); circle(x, z, 0.16, y - 1, y + 1.7); }
   { const x = -101.6, z = -6.4, y = H(x, z), M = mat(x, y, z, 0, 0.7, 0), box = (u, v, w, sx, sy, sz, c, k = 0, rz = 0) => b.box(M.clone().multiply(mat(u, v, w, 0, 0, rz)), sx, sy, sz, c, k); box(0, 0.78, 0, 2.3, 0.12, 1.2, WOOD); for (const s of [-1, 1]) { box(0, 1.05, s * 0.6, 2.3, 0.42, 0.08, WOOD); b.add(new THREE.TorusGeometry(0.52, 0.07, 6, 14), M.clone().multiply(mat(-0.2, 0.55, s * 0.76)), DARKW, 0); for (let i = 0; i < 4; i++) box(-0.2, 0.55, s * 0.76, 0.06, 1.0, 0.06, DARKW, 0, i * 0.785); } box(1.7, 0.6, 0.4, 1.5, 0.08, 0.08, DARKW, 0, 0.12); box(1.7, 0.6, -0.4, 1.5, 0.08, 0.08, DARKW, 0, 0.12); for (const [u, w, c] of [[-0.6, 0, '#c98a4a'], [0.2, 0.2, '#d8b16a'], [0.6, -0.25, '#b98a5a']]) b.add(new THREE.IcosahedronGeometry(0.36, 1), M.clone().multiply(mat(u, 1.05, w)), c, 2); boxCol(x, z, 0.7, 1.2, 0.75, y - 1, y + 1.2); }
 
-  for (const w of WARPS) M.crystal(w);   // they carry you between places
+  for (const w of WARPS) M.crystal(w); for (const g of gatesOf('home')) { for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + 0.2, x = g.x + Math.cos(a) * 1.75, z = g.z + Math.sin(a) * 1.75; M.brick(x, H(x, z) + 0.1, z, -a, 0.4, 0.34, 0.95, M.tint('#d9d4ca'), 1, 0.2); } features.clear.push([g.x, g.z, 2.6]); }   // they carry you between places
 
   paddock(b, T, M, hay);
   boutique(b, T, M, gx + 11.2, zz - 6.6);

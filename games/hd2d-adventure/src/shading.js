@@ -18,7 +18,7 @@ for (const [k, v] of Object.entries(THEMES.home)) if (k[0] === 'u') U[k] = { val
 
 export const COMMON = /* glsl */`
 uniform float uTime, uShadowTexel, uCamDist, uAspect, uNight; uniform vec3 uSun, uSunCol, uSky, uBounce, uFog, uPlayer;
-uniform vec4 uCover; uniform vec3 uZenith, uCloudC, uDirtT, uRockT, uBlade0, uBlade1, uBlade2, uDeep, uShallow, uFoamC; uniform float uFogK, uCoverK, uIce, uVein, uRipple, uLiq;   // what the land looks like: themes.js
+uniform vec4 uCover; uniform vec3 uZenith, uCloudC, uDirtT, uRockT, uBlade0, uBlade1, uBlade2, uDeep, uShallow, uFoamC; uniform float uFogK, uCoverK, uIce, uVein, uRipple, uLiq, uSea;   // what the land looks like: themes.js
 uniform mat4 uShadowM, uShadowM2, uDynM; uniform sampler2D uNoise, uMap;
 #define MAPUV(p) (((p) - vec2(${X0.toFixed(1)}, ${Z0.toFixed(1)})) / vec2(${SX.toFixed(1)}, ${SZ.toFixed(1)}))
 float sat(float v) { return clamp(v, 0., 1.); }
@@ -42,7 +42,9 @@ float shadowAt(vec3 p, vec3 n) {
   if (d.x > 0. && d.y > 0. && d.x < 1. && d.y < 1. && d.z < 1.) s = min(s, texture(uDyn, d));
   return s;
 }
-float cloudAt(vec2 p) { float c = texture2D(uNoise, p * .0052 + uTime * vec2(.0021, .0013)).r; return mix(.50, 1., smoothstep(.40, .56, c)); }
+// under the sea there are no clouds: the light that comes down through the waves draws a slow net on everything
+float causticAt(vec2 p) { vec2 q = p + (texture2D(uNoise, p * .013 + uTime * vec2(.0016, -.0011)).ba - .5) * 5.; float a = texture2D(uNoise, q * .021 + uTime * vec2(.0030, .0019)).r, b = texture2D(uNoise, q * .026 - uTime * vec2(.0022, .0027) + .37).g; float l = 1. - abs(a - b) * 6.5; return .74 + .95 * smoothstep(.35, 1., l) * smoothstep(.2, .8, l); }
+float cloudAt(vec2 p) { if (uSea > 0.) return mix(1., causticAt(p), uSea); float c = texture2D(uNoise, p * .0052 + uTime * vec2(.0021, .0013)).r; return mix(.50, 1., smoothstep(.40, .56, c)); }
 // up to eight moving lights: auras, blades, explosions
 uniform int uGlowN; uniform vec4 uGlowP[8]; uniform vec3 uGlowC[8];
 vec3 glowAt(vec3 p, vec3 n) {

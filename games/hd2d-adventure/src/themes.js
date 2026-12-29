@@ -5,7 +5,7 @@ const home = {
   day: { uSunCol: [3.55, 2.72, 1.72], uSky: [0.42, 0.56, 0.78], uBounce: [0.32, 0.30, 0.17], uFog: [0.52, 0.66, 0.74] },
   night: { uSunCol: [0.36, 0.58, 1.18], uSky: [0.085, 0.14, 0.31], uBounce: [0.04, 0.06, 0.11], uFog: [0.035, 0.07, 0.15] }, dusk: 0,
   uZenith: [0.16, 0.36, 0.72], uCloudC: [1.25, 1.12, 0.98], uFogK: 1,
-  uCover: [0, 0, 0, 0], uCoverK: 0, uDirtT: [1, 1, 1], uRockT: [1, 1, 1], uIce: 0, uVein: 0, uRipple: 0,
+  uCover: [0, 0, 0, 0], uCoverK: 0, uDirtT: [1, 1, 1], uRockT: [1, 1, 1], uIce: 0, uVein: 0, uRipple: 0, uSea: 0 /* how strong the net of light is that the waves above draw on the ground */,
   uBlade0: [0.046, 0.066, 0.015], uBlade1: [0.118, 0.158, 0.026], uBlade2: [0.262, 0.312, 0.052], grass: 1,
   uLiq: 0, uDeep: [0.010, 0.082, 0.115], uShallow: [0.075, 0.33, 0.30], uFoamC: [0.62, 0.78, 0.84],
   // what drifts in the air: velocity, colour + strength, size, how many, falling leaves, how it glows at night

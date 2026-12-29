@@ -48,5 +48,9 @@ export const SOULS = {
   legion: shield({ def: 0.05, bulwark: 0.05, r_holy: 0.12 }), skyspear: arm({ atk: 27, cdmg: 0.1, v_demon: 0.08 }), skybow: ring({ crit: 0.04, haste: 0.03, st: { dex: 3 } }), seraph: mouth({ heal: 0.08, sp: 45, regen: 0.25 }), warden: armor({ hearts: 1.5, might: 0.03, st: { str: 4 } }),
   // the ring of stones above the stream. The pictures stand in this order: what is new comes last
   monolith: armor({ hearts: 1, def: 0.04, bulwark: 0.04, r_earth: 0.1 }),
+  // the five floors under the sea
+  medusa: mouth({ regen: 0.15, sp: 20 }), puffer: armor({ hearts: 0.7, r_venom: 0.08 }), seahorse: shoes({ speed: 0.03, r_water: 0.08 }), eel: arm({ atk: 14, v_fish: 0.1 }), pirate: hat({ gold: 0.08, luck: 0.05, crit: 0.02 }), hermit: shield({ def: 0.04, gold: 0.06 }),
+  lobster: arm({ atk: 17, giant: 0.05 }), siren: mouth({ heal: 0.07, sp: 35, cdr: 0.02 }), triton: arm({ atk: 19, st: { str: 3 }, v_dragon: 0.06 }), angler: mask({ luck: 0.08, crit: 0.03 }), shark: arm({ atk: 21, leech: 0.01 }), nautilus: shield({ def: 0.05, r_water: 0.14 }),
+  kraken: ring({ might: 0.05, cdr: 0.05, sp: 40 }), tidelord: armor({ hearts: 1.2, def: 0.03, r_water: 0.1 }), seadrake: cape({ might: 0.03, flee: 0.02, r_water: 0.12 }), leviathan: arm({ atk: 40, might: 0.08, v_fish: 0.15 }),
 };
 export const SOUL = Object.keys(SOULS), soul = kind => 'soul' + kind, isSoul = kind => Object.prototype.hasOwnProperty.call(SOULS, kind);

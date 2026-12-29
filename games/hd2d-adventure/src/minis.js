@@ -31,6 +31,7 @@ export const WHO = {
   headsman: [101, 'เพชฌฆาตหน้ากากเหล็ก', 'ossuary', [['%4', 0.2, 6], ['&4', 0.06], ['shard', 1, 0, 7], ['@7', 0.25, 5], ['*7', 0.08], ['regal', 0.2, 5], ['ore', 1, 0, 12], ['core', 1, 0, 4], ['sunlamp', 0.08], ['demonwing', 0.015]]],
   minotaur: [108, 'มิโนทอร์เขาทองคำ', 'crimson', [['%4', 0.25, 4], ['&4', 0.1], ['meat', 1, 0, 8], ['*7', 0.12], ['@7', 0.22, 6], ['ore', 1, 0, 14], ['core', 1, 0, 5], ['pharaoh', 0.04, 30], ['lamp', 0.18], ['garudawing', 0.01]]],
   sobek: [114, 'เทพจระเข้ทมิฬ', 'crimson', [['%5', 0.15, 7], ['&5', 0.04], ['chili', 1, 0, 6], ['shard', 1, 0, 8], ['*7', 0.14], ['@7', 0.25, 5], ['veil', 0.22, 5], ['ore', 1, 0, 14], ['core', 1, 0, 6], ['sunlamp', 0.09], ['garudawing', 0.012]]],
+  kraken: [87, 'คราเคนแห่งเหวลึก', 'trench', [['%3', 0.24, 4], ['&3', 0.1], ['shard', 1, 0, 6], ['*6', 0.25], ['@6', 0.3, 4], ['ore', 1, 0, 11], ['core', 1, 0, 4], ['lamp', 0.18], ['sunlamp', 0.07], ['oceanwing', 0.015]]],
   fallen: [120, 'เทวทูตปีกดำ', 'crimson', [['%5', 0.25, 5], ['&5', 0.08], ['shard', 1, 0, 10], ['@7', 0.35, 4], ['*7', 0.2], ['tiara', 0.05, 30], ['ore', 1, 0, 14], ['core', 1, 0, 7], ['sunlamp', 0.1], ['angelwing', 0.015], ['seraphwing', 0.015], ['galaxywing', 0.008]]],
 };
 export const MINI = Object.keys(WHO);
@@ -42,7 +43,8 @@ export const SPOTS = {
   cerberus: [[-34, 22], [-76, 16], [-7, 22]], titan: [[-76, -17], [-46, -14], [-109, -14]], phoenix: [[-88, -44], [-28, -2], [-4, 1]],
   scarecrow: [[-64, 31], [-19, 28], [-79, 31]], gargoyle: [[-7, -23], [-88, -11], [-34, -11]], dullahan: [[-14, -4], [-51, 12], [-102, 8]],
   oni: [[-67, 40], [-13, 43], [-9, 8]], ninetail: [[-46, 4], [-88, 10], [-14, -34]], loong: [[-104, -40], [4, -6], [-70, -29]], centipede: [[-85, 28], [-1, 19], [-94, -8]], maneater: [[-76, -41], [-10, -23], [1, -33]],
-  wyrm: [[-40, 28], [-16, 37], [-94, -32]], headsman: [[-61, 17], [-98, -14], [-4, -32]], minotaur: [[-24, 14], [-43, 40], [-13, 37]], sobek: [[2, 16], [-97, -11], [-93, 23]], fallen: [[-16, -35], [-97, -43], [1, -15]] };
+  wyrm: [[-40, 28], [-16, 37], [-94, -32]], headsman: [[-61, 17], [-98, -14], [-4, -32]], minotaur: [[-24, 14], [-43, 40], [-13, 37]], sobek: [[2, 16], [-97, -11], [-93, 23]], fallen: [[-16, -35], [-97, -43], [1, -15]],
+  kraken: [[-51, -6], [-99, -14], [-7, -40]] };
 export const spotsOf = land => MINI.filter(k => WHO[k][2] === land).map(kind => ({ kind, at: SPOTS[kind], mini: true }));
 /** which of its places it is at now. The same for everybody who looks at the same moment: a party finds it together. ms = the time of day */
 export const TURN = 3e5, placeOf = (kind, ms) => { let h = 0; for (const c of kind) h += c.charCodeAt(0); return (h + Math.floor(ms / TURN)) % SPOTS[kind].length; };
@@ -195,6 +197,13 @@ export const kinds = k => {
       { n: 'ขากรรไกรแห่งไนล์', a: 'bite', p: 3, r: [2.6, 9.5], cd: 5.5, w: 0.75, act: 0.42, rec: 0.8, armor: true, go: m => { m.lane(8.5, 1.5, 0.75 / m.rate); }, run: (m, dt) => { const s = m.slide(14 * m.rate, dt); m.touch(m.size + 0.7); m.dusty(dt, 30, 1.6); return !!s; }, end: m => m.arena.sound.boom(0.4) },
       { n: 'หางฟาดเสาหิน', a: 'tail', p: 3, r: [0, 4], cd: 5.5, w: 0.8, act: 0.4, rec: 0.6, armor: true, go: m => m.tell(m.x, m.z, 4.2, 0.95 / m.rate, p => { m.burst(p, frost, true); }), run: (m, dt) => m.dusty(dt, 44, 1.8) },
       { n: 'คลื่นน้ำศักดิ์สิทธิ์', a: 'roar', p: 3, r: [2, 13], cd: 7.5, w: 0.85, rec: 0.6, armor: true, hit: (m, g) => { m.arena.sound.splash(0.6); const a = g ? dir(m, g) : m.h; for (let j = 0; j < 3; j++) m.later(j * 0.34, () => { const h = a + (j - 1) * 0.16; for (let i = -3; i < 4; i++) if (i !== (j === 1 ? 2 : -2)) m.bolt(h + i * 0.17, { au: frost, v: 7, t: 1.7, look: 'orb', w: 0.36, mire: 1.0 }); }); } }]),
+    // ---- the fourth floor under the sea: what the dark there has for arms
+    kraken: mini({ k: 2500, dmg: 2.05, size: 1.4, tall: 1.6, v: 1.9, stride: 1.3, au: frost }, [
+      { a: 'slam', r: [0, 5], cd: 1.7, w: 0.5, rec: 0.35, go: m => m.tell(...ahead(m, 2.9), 1.85, 0.5 / m.rate, p => m.burst(p, foe)) },
+      { n: 'หนวดพันจากใต้พื้น', a: 'roar', p: 3, r: [0, 17], cd: 6, w: 0.75, rec: 0.6, hit: m => { chase(m, 7, 0.3, 1.35, 0.8, frost, 2.1); } },
+      { n: 'หนวดฟาดสองฟาก', a: 'slam', p: 2, r: [0, 6.6], cd: 6, w: 0.9, rec: 0.6, armor: true, go: m => { for (const s of [-0.5, 0.5]) for (let i = 0; i < 4; i++) m.tell(...ahead(m, 2.6 + i * 1.8, s * m.side), 1.35, (0.75 + i * 0.07 + (s > 0 ? 0.28 : 0)) / m.rate, p => m.burst(p, frost, i === 3)); } },
+      { n: 'หมึกดำกลืนแสง', a: 'ink', p: 3, r: [0, 13], cd: 8, w: 0.8, rec: 0.6, armor: true, hit: (m, g) => { const a = g ? dir(m, g) : m.h; for (let i = 0; i < 7; i++) m.bolt(a + (i - 3) * 0.24, { au: shadow, v: 7, t: 1.5, look: 'orb', w: 0.42, mire: 1.4 }); if (g) for (let i = 0; i < 4; i++) m.lob(...(i ? around(g.P.x, g.P.z, 2.6, i / 3 * TAU + R()) : lead(g, 0.4)), { r: 1.4, t: 1 + i * 0.1, au: shadow, look: 'orb', fn: p => cloud(m, p, 1.5, 3.2, shadow, { mire: true }) }); } },
+      { n: 'วงหนวดล้อมเหยื่อ', a: 'roar', p: 2, r: [0, 9], cd: 10, w: 0.85, rec: 0.7, armor: true, hit: (m, g) => { if (!g) return; const x = g.P.x, z = g.P.z, a = R() * TAU; for (let i = 0; i < 9; i++) if (i) m.tell(...around(x, z, 3.3, a + i / 9 * TAU), 1.15, 0.9, p => m.burst(p, frost), { keep: true }); m.tell(x, z, 2.3, 1.55, p => { m.burst(p, shadow, true); }, { keep: true }); } }]),
     fallen: mini({ k: 4100, dmg: 2.2, size: 0.95, tall: 1.75, float: true, v: 3.1, keep: [1.4, 3.6], au: holy }, [
       { a: 'slash', next: 1, r: [0, 3.8], cd: 1.9, w: 0.5, rec: 0.25, arc: -0.2, go: m => sweep(m, 2.4, 1.3, 0.46, [-0.65, 0, 0.65], foe) },
       { n: 'ดาบพิพากษา', a: 'slash', p: 2, r: [0, 11], cd: 5.5, w: 0.8, rec: 0.6, armor: true, arc: -0.2, ...line(6, 1.75, 1.15, { au: holy, r: [0, 11], w: 0.8, fan: [0] }) },

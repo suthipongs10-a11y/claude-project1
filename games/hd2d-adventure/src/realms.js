@@ -6,16 +6,24 @@ import webs from './far_webs.js';
 import ossuary from './far_ossuary.js';
 import crimson from './far_crimson.js';
 import pantheon from './far_pantheon.js';
+import reef from './far_reef.js';
+import wreck from './far_wreck.js';
+import sunken from './far_sunken.js';
+import trench from './far_trench.js';
+import abyss from './far_abyss.js';
 
 // The lands from level 53 on. Each is a pack in a file of its own: its shape, its light, what grows and stands there, who lives there,
 // what falls from them, and how they fight. realms.js, themes.js, wilds.js, scenery.js, beasts.js, bestiary.js and tales.js take
-// their part out of it. A pack imports nothing: what it needs is handed to its functions, so a server can read the tables as well.
+// their part out of it. A pack imports nothing (the floors under the sea only undersea.js and
+// undersea_foes.js, which import nothing either): what it needs is handed to its functions, so a server can read the tables as well.
 //
 //   id (2 to 12 small letters), name, lv [from, to], css, note, stone (the foot of its crystals), dust (colour of the dust)
 //   who: { kind: [level, name, drops (see bestiary.js), boss] }      kinds(k): { kind: the rest of its line in beasts.js }
 //   realm(k): coast, regions, ramps, paths, camp, warps, zones ... as in realms.js      theme: as in themes.js
 //   grow(k): model, big, small as in wilds.js      ladders, folk, scene(k): as in scenery.js      tale(k): an errand as in tales.js
-export const FAR = [bamboo, webs, ossuary, crimson, pantheon];
+//   floor: its number, when it is one floor of the dungeon under the sea. realm(k) may leave out the boss, and may have
+//   gates: [{ land, name, at, to }] = ways on foot into another land (gates.js), to = where one stands who comes back through it
+export const FAR = [bamboo, webs, ossuary, crimson, pantheon, reef, wreck, sunken, trench, abyss];
 export const farOf = id => FAR.find(p => p.id === id);
 
 export const S = -51;
@@ -131,9 +139,9 @@ export const REALMS = {
 };
 /** the hand-written spots, moved onto the grid */
 const place = D => {
-  const on = q => [q[0] + S, q[1]]; for (const w of D.warps) { [w.x, w.z] = on(w.at); w.to = on(w.to); w.realm = D.id; } D.mobs = D.mobs.map(([k, x, z, n]) => [k, x + S, z, n]); D.boss.x += S; D.chest = on(D.chest); D.labels = D.labels.map(([t, x, z]) => [t, x + S, z]);
+  const on = q => [q[0] + S, q[1]]; for (const w of D.warps) { [w.x, w.z] = on(w.at); w.to = on(w.to); w.realm = D.id; } D.mobs = D.mobs.map(([k, x, z, ...r]) => [k, x + S, z, ...r]); if (D.boss) D.boss.x += S; /* a floor of a dungeon may have none */ for (const g of D.gates || []) { [g.x, g.z] = on(g.at); g.to = on(g.to); } if (D.keeper) D.keeper = on(D.keeper); D.chest = on(D.chest); D.labels = D.labels.map(([t, x, z]) => [t, x + S, z]);
 };
 for (const D of Object.values(REALMS)) place(D);
 /** what a pack (realms.js) needs to write down its shape */
 const kit = { pts, road, box, near, S, curve, noise, fbm, smooth, like: id => REALMS[id] };
-for (const p of FAR) { const D = REALMS[p.id] = { ...p.realm(kit), id: p.id, name: p.name, lv: p.lv, css: p.css, note: p.note, dust: p.dust, stone: p.stone }; if (D.warps[0].x === undefined) place(D); /* some packs have done it themselves */ }
+for (const p of FAR) { const D = REALMS[p.id] = { ...p.realm(kit), id: p.id, name: p.name, lv: p.lv, css: p.css, note: p.note, dust: p.dust, stone: p.stone, ...(p.floor ? { floor: p.floor } : {}) }; if (D.warps[0].x === undefined) place(D); /* some packs have done it themselves */ }

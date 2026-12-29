@@ -47,6 +47,7 @@ export function buildScenery(scene, runs, D) {
 
   // ---- the parts every land has
   const cx = D.camp.x, cz = D.camp.z; for (const w of D.warps) M.crystal(w, '#5fcbff', D.stone || { desert: '#e8c796', volcano: '#6a6068', snow: '#cfdbe6' }[D.id] || '#d9d4ca'); chest(...D.chest, 0.4);
+  for (const g of D.gates || []) { for (let i = 0; i < 9; i++) { const a = i / 9 * TAU + 0.2, r = 1.75, x = g.x + Math.cos(a) * r, z = g.z + Math.sin(a) * r; brick(x, H(x, z) + 0.1, z, -a, 0.4, 0.34, 0.95, tint(D.stone || '#d9d4ca'), 1, 0.2); } clear(g.x, g.z, 2.6); }
   for (const g of D.gems) { const [x, z, d = 0] = g; features.gems.push([x, z, d]); } if (KEEPER[D.id]) features.folk.push({ x: KEEPER[D.id][0], z: KEEPER[D.id][1], h: 0.1, name: 'ผู้ดูแลคลัง', sheet: 'keeper', say: 'ฝากของไว้ที่นี่ ไปเบิกที่ค่ายไหนก็ได้ คลังเดียวกันทุกแมพ' }); features.folk.push(...FOLK[D.id].map(f => ({ ...f, x: X(f.x), route: f.route?.map(([u, v]) => [X(u), v]) })));
   const LADD = { forest: [['shelf', [-50, -4], [-50, 6]], ['grove', [-3, -30], [-3, -16]], ['step', [40, -14], [30, -10]]], desert: [['mesal', [-32, -8], [-32, 4]], ['temple', [4, -14], [-6, -14]], ['mesa', [-50, -12], [-50, 0]]], snow: [['step1', [30, 0], [30, 14]], ['step2', [10, -31], [10, -17]], ['summit', [-20, -48], [-30, -40]]], volcano: [['ledge', [-46, -8], [-42, 6]], ['throne', [27, -38], [16, -38]]], graveyard: [['yard', [-20, -6], [-20, 10]], ['abbey', [-20, -40], [-32, -38]]] }[D.id] || farOf(D.id).ladders;
   for (const [n, a, c] of LADD) ladder(n, [X(a[0]), a[1]], [X(c[0]), c[1]]);

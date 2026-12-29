@@ -57,14 +57,17 @@ export const CAMPERS = {
 };
 for (const p of FAR) CAMPERS[p.id] = p.folk;
 /** the storehouse has somebody in every camp: where he stands */
-export const KEEPER = { forest: [-61.8, 33.7], desert: [-71.9, 33.5], snow: [-50.6, 35.1], volcano: [-31, 35], graveyard: [-44.7, 35.1], bamboo: [-93.1, 30.5], webs: [-60.6, 33.9], ossuary: [-47.9, 34.1], crimson: [-79.8, 39.5], pantheon: [-47.2, 34] };
+export const KEEPER = { forest: [-61.8, 33.7], desert: [-71.9, 33.5], snow: [-50.6, 35.1], volcano: [-31, 35], graveyard: [-44.7, 35.1], bamboo: [-93.1, 30.5], webs: [-60.6, 33.9], ossuary: [-47.9, 34.1], crimson: [-79.8, 39.5], pantheon: [-47.2, 34], ...Object.fromEntries(FAR.filter(p => REALMS[p.id].keeper).map(p => [p.id, REALMS[p.id].keeper])) };
 
 /** the rhythm of the wild, in seconds and metres: when the next one of a camp comes, a boss, the golem; from how near and up to how far they are there */
 export const WILD = { camp: 17, boss: 90, golem: 130, first: 60, kills: 55, kills0: 12, see: 52, lose: 64, seeGreat: 56, loseGreat: 78, crowd: 7, wake: 20 };
 /** the foes of a land: camps [[kind, x, z, how many, level?]], the lairs of the great ones, the places of the golem */
-export const wildOf = id => { const R = REALMS[id]; return { camps: R ? R.mobs : CAMPS, lairs: [R ? R.boss : KING, ...spotsOf(id), ...(R ? [] : [MONOLITH])] /* the server knows them by their number: new ones at the end */, ...(R ? {} : { golemAt: GOLEM }) }; };
+export const wildOf = id => { const R = REALMS[id]; return { camps: R ? R.mobs : CAMPS, lairs: [...(!R ? [KING] : R.boss ? [R.boss] : []), ...spotsOf(id), ...(R ? [] : [MONOLITH])] /* the server knows them by their number: new ones at the end */, ...(R ? {} : { golemAt: GOLEM }) }; };
 export const isLand = id => id === 'home' || Object.hasOwn(REALMS, id);
 export const warpsOf = id => REALMS[id]?.warps || WARPS;
+/** the whirlpools that lead into another land (gates.js): [{ land, name, x, z, to, down }] */
+const HOME_GATES = [{ land: 'reef', name: 'ดำลงใต้ทะเล ชั้น 1', x: 33, z: 45, to: [30, 42.6] }], deep = id => id === 'home' ? 0 : REALMS[id].floor || 0;
+export const gatesOf = id => (id === 'home' ? HOME_GATES : REALMS[id]?.gates || []).map(g => ({ ...g, down: deep(g.land) > deep(id) }));
 /** where one arrives who comes from another land */
 export const arrive = id => id === 'home' ? SPAWN : REALMS[id].warps[0].to;
 /** the chest of a land */
