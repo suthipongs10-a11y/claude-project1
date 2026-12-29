@@ -192,7 +192,7 @@ export const ITEMS = {
   sakurawing: wing('ปีกซากุระ', 20, SHOP, 30000, '#ffa8cc', { speed: 0.03, luck: 0.2 }),
   clockwing: wing('ปีกฟันเฟืองกาลเวลา', 22, 'ราชันหนอนทราย เลเวล 26', 14000, '#ffc864', { speed: 0.03, cdr: 0.04 }),
   frostwing: wing('ปีกผลึกเหมันต์', 30, 'แมมมอธศึก เลเวล 34', 20000, '#a8e8ff', { speed: 0.04, sp: 25 }),
-  oceanwing: wing('ปีกครีบสมุทร', 30, SHOP, 50000, '#4fd8e0', { speed: 0.04, vigor: 0.25, regen: 0.1 }),
+  oceanwing: wing('ปีกครีบสมุทร', 30, SHOP + ' บอสเลเวียธาน จ้าวสมุทร เลเวล 99', 50000, '#4fd8e0', { speed: 0.04, vigor: 0.25, regen: 0.1 }),
   dragonwing: wing('ปีกมังกรบรรพกาล', 40, 'มังกรเพลิงนิรันดร์ เลเวล 42', 32000, '#ff6a4a', { speed: 0.04, might: 0.06 }),
   phoenixwing: wing('ปีกหงส์เพลิง', 40, 'มังกรเพลิงนิรันดร์ เลเวล 42', 36000, '#ffa03c', { speed: 0.04, hearts: 1, vigor: 0.3 }),
   angelwing: wing('ปีกเทวทูตสวรรค์', 40, SHOP, 100000, '#fff0c0', { speed: 0.04, hearts: 1.5, heal: 0.08 }),

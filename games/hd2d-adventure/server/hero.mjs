@@ -22,7 +22,7 @@ import { COATS } from '../src/kinds.js';
 import { TALES } from '../src/tales.js';
 import { tree, usualKeys, BAR, filled } from '../src/jobs.js';
 import { watch, news } from '../src/ledger.js';
-import { farFrom, arrive, isLand, SQUARE, warpsOf } from '../src/places.js';
+import { farFrom, arrive, isLand, SQUARE, warpsOf, gatesOf } from '../src/places.js';
 import { clean } from '../src/orders.js';
 import { Bucket } from './limits.mjs';
 import { frame } from './ws.mjs';
@@ -132,7 +132,7 @@ export class Game {
 
   // ---- where somebody is. false = nobody gets there so fast
   moved(p, land, m, still /* he is only just coming back */) {
-    const h = this.of(p); if (!h) return true; const now = Date.now(), [x, , z] = m, /* where a crystal, a fall or the wish for a place for a stall may bring somebody at once: the ground around the crystals */ there = () => [arrive(land), ...warpsOf(land).map(w => w.to), ...(land === 'home' ? [SQUARE] : [])].some(q => Math.hypot(q[0] - x, q[1] - z) < 20);
+    const h = this.of(p); if (!h) return true; const now = Date.now(), [x, , z] = m, /* where a crystal, a fall or the wish for a place for a stall may bring somebody at once: the ground around the crystals and beside the whirlpools */ there = () => [arrive(land), ...warpsOf(land).map(w => w.to), ...gatesOf(land).map(g => g.to), ...(land === 'home' ? [SQUARE] : [])].some(q => Math.hypot(q[0] - x, q[1] - z) < 20);
     if (typeof land !== 'string' || !isLand(land) || !Number.isFinite(x) || !Number.isFinite(z)) return false; { const v = this.pace(h, now); h.far = Math.max(h.far, Math.min(Math.max(LEAP, v * 3), h.far + Math.max(0, now - h.farT) / 1000 * v)); } h.farT = now; /* where he is: a server that is started anew goes on from there */ const here = () => { h.x = x; h.z = z; h.w.p = [x, Number.isFinite(m[1]) ? m[1] : h.w.p?.[1] || 0, z]; return true; };
     /* into another land, whenever he likes. Whoever is seen there only after he has gone on (the line was away) has arrived where everybody does, and has walked from there */ if (land !== h.land) { const ok = there(); this.out?.(h); h.land = h.w.r = land; h.w.p = null; h.far = LEAP; this.hop(h, now); if (ok) here(); else [h.x, h.z] = arrive(land); if (!still) this.came?.(h); if (ok) return true; }
     const d = Math.hypot(x - h.x, z - h.z); if (d > h.far) { /* a crystal costs none of the way he may still go: who comes out of one rides on at once */ if (!there()) return !still && this.pull(h); if (this.hop(h, now)) { this.out?.(h); if (!still) this.came?.(h); } } else h.far -= d; if (d < 12 && m[4] in h.way) h.way[m[4]] += d; return here(); }

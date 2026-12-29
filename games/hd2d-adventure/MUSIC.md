@@ -76,3 +76,28 @@ Original instrumental background music for the final desert of red sand under a 
 ```
 Original instrumental background music for a fallen heaven: a broken marble arena floating above a sea of clouds at golden dawn, where the last and strongest enemy waits, in a fantasy MMORPG, nostalgic early-2000s Korean online RPG style. Majestic, sorrowful and fearless. 138 BPM, C minor. Wordless choir and solo violin lead, answered by French horns, pipe organ, harp arpeggios, driving string ostinato, big orchestral drums and electric bass. Holy and dangerous at the same time. Steady volume, no big intro, no fade out, ends the way it begins so it can loop. No vocals.
 ```
+
+## reef: ใต้ทะเลชั้น 1 แนวปะการัง
+```
+Original instrumental background music for a sunlit coral reef under the sea, first floor of an undersea dungeon, in a fantasy MMORPG, nostalgic early-2000s Korean online RPG style. Weightless, bright and curious. 100 BPM, A major. Marimba and kalimba lead with soft flute, harp arpeggios like rising bubbles, warm synth pads, light hand percussion, round fretless bass. Steady volume, no big intro, no fade out, ends the way it begins so it can loop. No vocals.
+```
+
+## wreck: ใต้ทะเลชั้น 2 สุสานเรือจม
+```
+Original instrumental background music for a graveyard of sunken ships where drowned pirates still walk, in a fantasy MMORPG, nostalgic early-2000s Korean online RPG style. Eerie, salty and a little playful. 108 BPM, D minor. Concertina and low whistle lead in a slow sea-shanty mood, creaking low strings, muted bells, plucked bass, brushed drums, deep watery pads. Steady volume, no big intro, no fade out, ends the way it begins so it can loop. No vocals.
+```
+
+## sunken: ใต้ทะเลชั้น 3 นครบาดาล
+```
+Original instrumental background music for the ruins of a drowned marble city ruled by sirens and tritons, in a fantasy MMORPG, nostalgic early-2000s Korean online RPG style. Noble, mysterious and longing. 112 BPM, F-sharp minor. Lyre and harp lead with a distant wordless choir, conch-like horns, flowing strings, hand drums, soft electric bass. Steady volume, no big intro, no fade out, ends the way it begins so it can loop. No vocals.
+```
+
+## trench: ใต้ทะเลชั้น 4 เหวไร้แสง
+```
+Original instrumental background music for a lightless ocean trench where a giant kraken hunts, in a fantasy MMORPG, nostalgic early-2000s Korean online RPG style. Dark, heavy and tense. 104 BPM, C minor. Low cello and bass clarinet lead, sonar-like bell echoes, deep taiko, pulsing synth bass, glassy high pads. Steady volume, no big intro, no fade out, ends the way it begins so it can loop. No vocals.
+```
+
+## abyss: ใต้ทะเลชั้น 5 บัลลังก์สมุทร
+```
+Original instrumental background music for the throne hall of a sea dragon at the bottom of the ocean, in a fantasy MMORPG, nostalgic early-2000s Korean online RPG style. Grand, stormy and fearless. 132 BPM, E minor. Full strings and French horns lead with a powerful wordless choir, pipe organ, rolling timpani like waves, driving electric bass and fast harp runs. Steady volume, no big intro, no fade out, ends the way it begins so it can loop. No vocals.
+```

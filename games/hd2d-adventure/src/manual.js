@@ -45,7 +45,7 @@ function part_a() {
 const FALL = 8.5, FALL2 = 14, LESSONS = 9, SLIMES = 4, DASH = 0.75, SP_DODGE = 10, RED = 8, ORANGE = 3, GREY = 7, CRIT = 20, MORE = 80, HIGH = 25, SLAM = 10, AWAKE = 12, SIT = 2.5, CALL = 5, MIX = 4.5, MARK = 1.8, THREAT = 6, CHEST = [['berry', 2], ['ore', 4]];
 
 const pct = k => { const p = Math.round((k - 1) * 100); return p > 0 ? `แรงขึ้น ${p}%` : p < 0 ? `เบาลง ${-p}%` : 'เท่าเดิม'; };
-const E = id => ELEMENTS[id].name, I = id => ITEMS[id].name, coins = n => n.toLocaleString('en-US'), first = Object.values(NOVICE.skills).map(s => s.name), slime = BEASTS.slime, lands = Object.values(REALMS), away = AWAY.map(s => Math.round(s / 60));
+const E = id => ELEMENTS[id].name, I = id => ITEMS[id].name, coins = n => n.toLocaleString('en-US'), first = Object.values(NOVICE.skills).map(s => s.name), slime = BEASTS.slime, lands = Object.values(REALMS), deeps = lands.filter(r => r.floor), stars = id => Object.values(BEASTS).filter(b => b.land === id && (b.boss || b.mini)).map(b => `${b.mini ? 'มินิบอส ' : ''}${b.name} เลเวล ${b.lv}`).join(' ') || 'ไม่มี', away = AWAY.map(s => Math.round(s / 60));
 const ULT = Math.min(...Object.values(JOBS).map(j => j.skills.ult.lv)), living = LIVES.map(r => RACES[r]).join(' ');
 /** words for a computer, words for a phone */
 const by = (pc, phone) => c => c.touch ? phone : pc;
@@ -152,6 +152,12 @@ const move = { id: 'move', name: 'เดินทาง ปีน ว่าย �
     `${REALMS.volcano.name}มีลาวา แตะแล้วเจ็บ และตัวละครจะถูกพากลับมายืนบนพื้นที่ปลอดภัย ${REALMS.pantheon.name}ลอยอยู่เหนือทะเลเมฆ ก้าวพลาดตกลงไปก็เจ็บและถูกพากลับแบบเดียวกัน` ] },
   { h: 'ว่ายน้ำ', b: [
     'เดินลงน้ำลึกก็ว่ายเอง ไม่มีวันจมน้ำ กระโดดขึ้นจากน้ำหรือปีนผาจากในน้ำได้ ระวังแค่กระแสน้ำกับน้ำตกที่จะพัดคุณไป' ] },
+  { h: 'ดันเจี้ยนใต้ทะเล', b: [
+    `ใต้ชายหาดของแดนผาสายน้ำมีดันเจี้ยน ${deeps.length} ชั้น ยิ่งลึกมอนสเตอร์ยิ่งเก่ง หายใจและเดินได้ตามปกติ ไม่มีวันจมน้ำ`,
+    { table: { head: ['ชั้น', 'เลเวล', 'บอส'], rows: deeps.map(r => [r.name.replace('ใต้ทะเล', ''), r.lv.join(' ถึง '), stars(r.id)]) } },
+    c => ({ steps: [`${c.key('M', 'แผนที่เล็ก')} แล้วเลือกชั้นในแถว "ดันเจี้ยนใต้ทะเล" ไปได้ทุกชั้นทันที`, 'หรือเดินไปที่น้ำวนบนชายหาดทางใต้ของแดนผาสายน้ำ', 'ในแต่ละชั้นมีน้ำวนขึ้นและลง ยืนข้างน้ำวนแล้วจะมีปุ่มให้กด บนแผนที่เป็นรูปน้ำวน'] }),
+    `มอนสเตอร์ที่นี่เกือบทั้งหมดเป็นธาตุ${E('water')} อาวุธและเวทธาตุ${E(Object.keys(BEATS).find(k => BEATS[k] === 'water'))}จึงตีแรงขึ้น ยกเว้น${BEASTS.angler.name}ที่เป็นธาตุ${E('shadow')} ให้ใช้ธาตุ${E('holy')}`,
+    'บางฝูงมีมอนสเตอร์จากชั้นข้าง ๆ มาปน และเลเวลไม่เท่ากับตัวที่ชั้นเดิม ดูเลขบนหัวก่อนเข้าไป' ] },
   { h: 'แผนที่และวาร์ป', b: [
     c => `${c.key('M', 'แผนที่เล็ก')}${gap(c)}เพื่อเปิดแผนที่ วาร์ปฟรีจากตรงไหนก็ได้`,
     { steps: ['เลือกแผนที่จากแถวบน', 'กดชื่อคริสตัลวาร์ปที่อยากไป แดนผาสายน้ำซึ่งเป็นแผนที่แรกมี 3 จุด แผนที่อื่นมีที่ละ 2 จุด คือค่ายพักกับจุดที่ลึกเข้าไปทางบอส'] },
@@ -310,7 +316,7 @@ const jobs = c => first(JOB, jobOf(c) || undefined);
 
 // ---- levels and lands
 const LANDS = [['home', 'แดนผาสายน้ำ', 1, FIRST], ...Object.values(REALMS).map(r => [r.id, r.name, ...r.lv])], landOf = id => LANDS.find(l => l[0] === id)[1];
-const boss = id => Object.values(BEASTS).filter(b => b.land === id && b.boss).map(b => `${b.name} เลเวล ${b.lv}`).join(' และ');
+const boss = id => { const L = Object.values(BEASTS).filter(b => b.land === id), say = b => `${b.name} เลเวล ${b.lv}`; return L.filter(b => b.boss).map(say).join(' และ ') || L.filter(b => b.mini).map(b => `มินิบอส ${say(b)}`).join(' และ ') || 'ไม่มี'; }; /* only floors of the dungeon under the sea are without one */
 /** the land for a level, and what there is to hunt about there: common creatures from five levels below to three above */
 const here = lv => LANDS.find(l => lv <= l[3]) || LANDS.at(-1), prey = lv => Object.values(BEASTS).filter(b => !b.boss && !b.mini && b.lv >= lv - 5 && b.lv <= lv + 3).sort((a, b) => a.lv - b.lv);
 /** what is left of a creature's exp for somebody d levels above it: the sum of Arena.kill in combat.js */
@@ -928,7 +934,7 @@ return [
       `โกเลมในแดนผาสายน้ำมีสองระดับ ${BEASTS.monolith.name}คือบอส เฝ้าวงหินบรรพกาลข้างป่าสนที่ราบสูง ส่วน${BEASTS.golem.name}ที่กระโดดมาหาคุณเป็นมินิบอส อ่านต่อในหัวข้อมินิบอส`,
       { go: [['เปิดแผนที่', { open: 'map' }], ['ดูของที่บอสทำตก', { open: 'beasts' }]] } ] },
     { h: `มินิบอส ${MINI.length + 1} ตัว`, b: [
-      `มีใน ${new Set(MINI.map(k => BEASTS[k].land)).size} แผนที่ แผนที่ละสองถึงสามตัว เก่งกว่ามอนสเตอร์ทั่วไปมาก บางตัวอึดกว่าบอสใหญ่ของแผนที่เดียวกันด้วย เลขหลังชื่อคือเลเวล`,
+      `มีใน ${new Set(MINI.map(k => BEASTS[k].land)).size} แผนที่ แผนที่ละสองถึงสามตัว ยกเว้นดันเจี้ยนใต้ทะเลที่มีตัวเดียวที่ชั้น ${REALMS.trench.floor} เก่งกว่ามอนสเตอร์ทั่วไปมาก บางตัวอึดกว่าบอสใหญ่ของแผนที่เดียวกันด้วย เลขหลังชื่อคือเลเวล`,
       { table: { head: ['มินิบอส', 'แผนที่', 'แถวที่พบ'], rows: [['golem', 'ทุ่งซากเรือน ชายหาดใต้'], ...MINI.map(k => [k, near(k)])].map(([k, at]) => [`${BEASTS[k].name} ${BEASTS[k].lv}`, land(BEASTS[k].land), at]) } },
       `${BEASTS.golem.name}เป็นมินิบอสตัวที่เบามือที่สุด คนที่มีอาชีพแล้วและเลเวลใกล้กันสู้คนเดียวได้ ทุกท่าของมันมีวงแดงบอก ล้มแล้วมันจะหลับราวสองนาที หรือตื่นก่อนนั้นถ้ามีมอนสเตอร์ถูกปราบมากพอ ถ้ายังเรียนบทแรก ๆ ของเส้นทางหลักอยู่ หรือยังไม่ถึงเลเวล ${$bout.WAKE} มันจะยังไม่ตื่น` ] },
     { h: 'องครักษ์และการคลั่ง', b: [

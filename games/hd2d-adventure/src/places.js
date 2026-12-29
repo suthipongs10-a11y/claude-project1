@@ -66,7 +66,7 @@ export const wildOf = id => { const R = REALMS[id]; return { camps: R ? R.mobs :
 export const isLand = id => id === 'home' || Object.hasOwn(REALMS, id);
 export const warpsOf = id => REALMS[id]?.warps || WARPS;
 /** the whirlpools that lead into another land (gates.js): [{ land, name, x, z, to, down }] */
-const HOME_GATES = [{ land: 'reef', name: 'ดำลงใต้ทะเล ชั้น 1', x: 33, z: 45, to: [30, 42.6] }], deep = id => id === 'home' ? 0 : REALMS[id].floor || 0;
+const HOME_GATES = [{ land: 'reef', name: 'ดำลงใต้ทะเล ชั้น 1', x: 15, z: 50.6, to: [15, 46.8] }], deep = id => id === 'home' ? 0 : REALMS[id].floor || 0;
 export const gatesOf = id => (id === 'home' ? HOME_GATES : REALMS[id]?.gates || []).map(g => ({ ...g, down: deep(g.land) > deep(id) }));
 /** where one arrives who comes from another land */
 export const arrive = id => id === 'home' ? SPAWN : REALMS[id].warps[0].to;
