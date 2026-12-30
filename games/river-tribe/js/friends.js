@@ -37,7 +37,7 @@ const soon = ms => { clearTimeout(timer); timer = setTimeout(sync, ms); };
 async function flush() {
   for (const o of [...net().out]) {
     const r = await call('act/' + o.to, { op: o.op, k: 'gift', g: o.g, n: o.n }), n = net(); if (r.off) return;
-    n.out = n.out.filter(q => q.op !== o.op); if (!r.ok) { R.gain(G.state(), { [o.g]: o.n }); U.toast('ลอย' + R.RES[o.g] + 'ไม่สำเร็จ ได้คืนแล้ว: ' + r.why); }
+    n.out = n.out.filter(q => q.op !== o.op); if (!r.ok && o.c) { const w = G.world && G.world.own.lake; if (w && w.crates < 60) w.crates++; else R.gain(G.state(), { wood: 10, food: 6 }); U.toast('ฝากลังไม่สำเร็จ ลังกลับมาที่คลังแล้ว: ' + r.why); } else if (!r.ok) { R.gain(G.state(), { [o.g]: o.n }); U.toast('ลอย' + R.RES[o.g] + 'ไม่สำเร็จ ได้คืนแล้ว: ' + r.why); }
     if (host && host.code === o.to && r.left) { host.left = r.left; bar(); } G.save(); U.refresh(true);
   }
 }
@@ -300,7 +300,7 @@ F.basin = {
   visit: c => { G.world.home(); F.enter(c); }, invite: share,
 };
 /* ---- ลังจากท่าเพื่อนบ้าน: ใช้คิวของขวัญเดิม นับรวมในจำนวนครั้งต่อวันเหมือนลอยเอง */
-F.crate = { list: () => ON && id && last ? last.nb : [], room: () => net().out.length < K.OUT, send: to => { net().out.push({ op: op(), to, g: 'wood', n: 10 }); G.save(); if (busy) again = 1; else soon(400); } };
+F.crate = { list: () => ON && id && last ? last.nb : [], room: () => net().out.length < K.OUT, send: to => { net().out.push({ op: op(), to, g: 'wood', n: 10, c: 1 }); G.save(); if (busy) again = 1; else soon(400); } };
 F.home = () => { if (last) V.setFloats(floatsOf(last, true), true); };
 F.start = () => { if (!ON) return; if (G.world && G.world.basin) G.world.basin.use(F.basin); if (id) soon(50); else if (G.world && G.world.basin) G.world.basin.quit(); if (/\bLine\/|FBAN|FBAV|Instagram/i.test(navigator.userAgent)) U.tipOnce('inapp', 'กำลังเล่นในแอปแชต ย้ายไปเบราว์เซอร์หลักได้ที่ปุ่มเพื่อน'); };
 document.addEventListener('visibilitychange', () => {

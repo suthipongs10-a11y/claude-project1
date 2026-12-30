@@ -26,7 +26,7 @@ body:not(.wild) #party,.plan #party,.plan #dock,.wild #dock,.wild #quest,.wild:h
 #beat span{position:absolute;inset:0;font:700 13px/22px var(--f);text-align:center;color:#fff7e0;text-shadow:0 1px 0 #1c1426,1px 0 0 #1c1426,-1px 0 0 #1c1426}
 .clash .hero.on,.clash #plans .on{outline:3px solid var(--gold);outline-offset:0}.clash #plans [hidden]{display:none}
 body:not(.clash) #b-pause,.clash #bt-round,.clash #b-fast{display:none}.clash #bt-top button{min-height:44px}
-#fade{position:fixed;inset:0;background:#1c1426;opacity:0;pointer-events:none;transition:opacity .4s;z-index:8}#fade.on{opacity:1}
+#fade{position:fixed;inset:0;background:#1c1426;opacity:0;pointer-events:none;transition:opacity .4s;z-index:8}#fade.on{opacity:1;pointer-events:auto}
 .clash #toasts{bottom:auto!important;top:12px!important}.wild:not(.clash) #toasts{top:76px}
 .clash #tags .tag{width:58px}.clash #tags .tag.boss{width:120px}.clash #tags .tag .stt{position:absolute;top:0;transform:translate(-50%,-100%);left:50%;font-size:12px}.clash #tags .tag .stt:empty{display:none}.clash #tags .tag .bar{margin:2px 0 0}
 @media(max-width:760px){.clash #bt-tip{display:none}.clash #cmd{gap:8px}.clash #toasts{top:64px!important}.wild:not(.clash) #toasts{top:112px}}

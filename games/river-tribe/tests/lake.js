@@ -70,6 +70,35 @@ function run(L, way) {
     for (let i = 0; i < 6 && !w.done; i++) { if (!go(...Z.PORT.tiles[1], false, 'ship')) return false; Z.deliver(w); } if (!w.done) return fail('ถึงท่าแต่ไม่จบ ลัง ' + w.crates + ' ' + w.ship.load); for (const i of Z.ITEMS.filter(i => Z.landOf(...i.at) === Z.SOUTH)) if (!go(...i.at)) return false; if (way.lair) { Z.call(w); return go(Z.ISLE.lamp[0], Z.ISLE.lamp[1], true) && !!Z.find(w, 'lamp'); } return go(...Z.HOME);
   }, parts = () => Z.parts(w); o.ok = play(); o.w = w; o.s = s; return o;
 }
+/** มีแพ เรือใหญ่ และท่าที่ลานอู่ เปิดแผนที่หมด */
+const fleetOf = (load = 0) => { const c = harbour(come()), { w } = c, d = w.docks[0]; const a = Z.berth(w, d); w.raft = { x: a[0], y: a[1], hull: 2, load }; const b = Z.berth(w, d); w.ship = { x: b[0], y: b[1], load: 0 }; w.parts = { sail: 1, rudder: 1 }; w.took[0] = w.took[1] = 1; for (const k of Z.SEA) w.beat[k] = Date.now(); return c; };
+t('กลับท่าด้วยแพ: เข้าเทียบหัวท่า ลังเข้าคลัง แพซ่อม', () => {
+  const { w } = fleetOf(); w.ship = null; const d = w.docks[0]; let n = 0; for (let y = 0; y < N; y += 3) for (let x = 0; x < N; x += 3) {
+    if (!Z.calm(x, y) || Z.SPAN.has(id(x, y))) continue; w.on = 'raft'; put(w, x, y); w.raft = { x, y, hull: 2, load: 2 }; const o = Z.options(w, ...d.foot)[0]; if (!o || o.hit) continue; const L = o.path.filter(q => q.m === 'land').pop(); if (!L) continue; assert.deepEqual(L.to, L.to.every((v, i) => v === d.foot[i]) ? d.foot : d.tiles.find(q => q[0] === L.to[0] && q[1] === L.to[1]), 'ขึ้นฝั่งที่ ' + L.to + ' จาก ' + [x, y]); n++;
+  } assert(n > 100, 'ลอง ' + n); w.crates = 0; w.on = 'raft'; const q = d.berth; put(w, ...q); w.raft = { x: q[0], y: q[1], hull: 1, load: 3 }; const r = Z.land(w, ...d.tiles[1]); assert(r.ok && w.crates === 3 && w.raft.load === 0 && w.raft.hull === Z.hullMax(w));
+});
+t('เป้าหมายนับเฉพาะลังที่พาไปส่งได้จริง และเรือใหญ่ขนลังจากแพท่าเดียวกัน', () => {
+  const { w } = fleetOf(3), d = w.docks[0]; assert.equal(Z.cargo(w), 3); put(w, ...d.tiles[1]); w.crates = 1; const near = D4.some(([a, b]) => w.ship.x === w.team.x + a && w.ship.y === w.team.y + b); if (!near) [w.ship.x, w.ship.y] = [w.raft.x, w.raft.y], w.raft.x = -9; if (near) { assert(Z.board(w, 'ship').ok); assert(w.ship.load === 4 && w.raft.load === 0 && w.crates === 0); w.on = null; }
+  put(w, ...Z.PORT.foot); w.ship = { x: Z.PORT.berth[0], y: Z.PORT.berth[1], load: 1 }; w.crates = 5; assert.equal(Z.cargo(w), 1); assert(/ขนลังเพิ่ม/.test(Z.goal(w)[0])); assert.notDeepEqual(Z.aim(w) && Z.aim(w).at, Z.HUT);
+  put(w, ...Z.HOME); w.crates = 0; w.ship.load = 0; w.raft = null; assert.equal(Z.aim(w).name, 'ลังลอยน้ำ');
+});
+t('ท่าของเราไม่ทับท่าเพื่อนบ้าน และลังไม่ถูกเก็บเข้าคลังตอนจะค้าขาย', () => {
+  const { w } = fleetOf(), P = [...Z.PORT.tiles, Z.PORT.berth]; for (let y = 40; y < 72; y++) for (let x = 60; x < 92; x++) { put(w, x, y); const q = Z.dockSpot(w); if (q) assert(![...q.tiles, q.berth].some(a => P.some(b => dist(a, b) <= 1)), 'ท่าที่ ' + [x, y]); }
+});
+t('เส้นทางไม่ต่อสะพานแล้วแล่นเรือทะลุสะพานตัวเอง', () => {
+  const { w } = fleetOf(); let n = 0; for (let y = 1; y < N; y += 4) for (let x = 1; x < N; x += 4) { if (Z.cell(x, y) !== '.') continue; put(w, ...Z.HOME); for (const o of Z.options(w, x, y)) { const L = new Set(o.path.filter(q => q.m === 'step' && q.k === 'water').map(q => id(...q.to))); n++; assert(!o.path.some(q => q.m === 'sail' && [q.step, q.via, q.to].some(c => c && L.has(id(...c)))), o.by + ' ไป ' + [x, y]); } } assert(n > 60, 'ลอง ' + n);
+});
+t('ปิดทะเลสาบหรือกลับบ้านกลางทาง: เรือใหญ่กลับมาท่าบ้าน ไม่ค้างกลางน้ำ', () => {
+  const { w, s } = fleetOf(), far = Z.FLOAT.filter(f => dist(f, Z.HOME) > 25)[0]; w.on = 'ship'; put(w, ...far); [w.ship.x, w.ship.y] = far; const f = s.res.food; Z.home(w); assert(w.docks.some(d => dist(d.berth, [w.ship.x, w.ship.y]) < 3.2) && s.res.food === f);
+  [w.ship.x, w.ship.y] = far; Z.store(s, w); const v = Z.open(s); assert(v.docks.some(d => dist(d.berth, [v.ship.x, v.ship.y]) < 3.2), 'เซฟเก่าที่เรือค้างซ่อมเองตอนเปิด');
+});
+t('เก็บกิ่งไม้ได้พอสร้างท่าและต่อแพเสมอ', () => {
+  const { w, s } = come(); s.res.wood = 5; assert.equal(Z.gather(w), Z.COST.dock - 5); const c = harbour(come()); c.s.res.wood = 9; assert.equal(Z.gather(c.w), Z.COST.raft - 9); assert(Z.raft(c.w).ok);
+});
+t('ขึ้นฝั่งกลางเขตนกกระสาแล้วถอย: ไม่ยืนอยู่ในเขตเดิม', () => {
+  const { w } = fleetOf(), F = Z.FOES.heron; let n = 0; for (let a = -4; a <= 4; a++) for (let b = -4; b <= 4; b++) { const p = [F.at[0] + a, F.at[1] + b]; if (Z.cell(...p) !== '.' || Z.foeAt(w, ...p) !== 'heron') continue; const q = D4.map(([u, v]) => [p[0] + u, p[1] + v]).find(q => Z.swim(w, 'raft', ...q)); if (!q) continue; w.on = null; put(w, ...p); w.safe = p; w.road[id(...p)] = 1; [w.raft.x, w.raft.y] = q; Z.settle(w, Z.fight(w, 'heron'), 'flee'); assert.equal(w.on, 'raft'); n++; } assert(n, 'มีจุดขึ้นฝั่ง');
+});
+t('คำทำนายก่อนสู้: โจรหนีไปนับว่าชนะ', () => { const { w } = harbour(come(['guard', 'spear', 'heal'], 8)); w.on = null; assert(Z.odds(w, 'skiffA') > 0 && Z.odds(w, 'lair') > 0); });
 t('บอตเปิดเส้นทางเรือ เก็บของฝั่งใต้ แล้วกลับถึงบ้าน ทุกทีม', () => {
   const rows = []; for (const way of [{ row: 2, pet: null }, { row: 4, pet: 'otter' }, { row: 6, lair: 1, pet: 'otter' }]) for (const L of TEAMS) rows.push(run(L, way)); for (const r of rows) if (!r.ok) console.log('  ไม่จบ', r.L.join('+'), JSON.stringify(r.way), r.why, r.no || ''); const avg = f => (rows.reduce((a, r) => a + f(r), 0) / rows.length).toFixed(1), F = {}; for (const r of rows) for (const k in r.f) { F[k] = F[k] || [0, 0]; F[k][0] += r.f[k][0]; F[k][1] += r.f[k][1]; }
   console.log('   ', rows.filter(r => r.ok).length + '/' + rows.length, 'จังหวะ', avg(r => r.step), 'ศึก', avg(r => r.w.stat.fights), 'แพ้', avg(r => r.w.stat.falls), 'ออกจากบ้าน', avg(r => r.trips), 'เรียกเรือ', avg(r => r.calls || 0), 'อาหารที่ใช้', avg(r => r.food0 - r.s.res.food), 'ชนะ/แพ้', JSON.stringify(F)); assert(rows.every(r => r.ok));

@@ -71,7 +71,7 @@ function cleanSave(q) {
   if (api.lake) { const w = api.lake(q.lake); if (w) s.lake = w; }              // ทะเลสาบ: world/lake/rules.js
   if (q.net) {
     const n = obj(q.net), arr = (v, k) => Array.isArray(v) ? v.slice(0, k) : [], who = e => e && typeof e === 'object' && CODE.test(e.c);
-    s.net = { ack: int(n.ack, 0, 1e9), got: arr(n.got, 20).filter(Number.isInteger), out: arr(n.out, OUT).filter(o => o && OP.test(o.op) && CODE.test(o.to) && GOODS.includes(o.g) && AMOUNT.includes(o.n)).map(o => ({ op: o.op, to: o.to, g: o.g, n: o.n })),
+    s.net = { ack: int(n.ack, 0, 1e9), got: arr(n.got, 20).filter(Number.isInteger), out: arr(n.out, OUT).filter(o => o && OP.test(o.op) && CODE.test(o.to) && GOODS.includes(o.g) && AMOUNT.includes(o.n)).map(o => ({ op: o.op, to: o.to, g: o.g, n: o.n, ...(o.c === 1 ? { c: 1 } : {}) })),
       log: arr(n.log, 14).filter(who).map(e => ({ at: int(e.at, 0, 1e14), c: e.c, n: cleanName(e.n), l: int(e.l, 0, 2), t: typeof e.t === 'string' ? e.t.replace(/[<>&"']/g, '').slice(0, 90) : '', pic: [...GOODS, 'egg', 'hammer', 'krathong', 'water', 'sack'].includes(e.pic) ? e.pic : 'krathong' })) };
   }
   return s;

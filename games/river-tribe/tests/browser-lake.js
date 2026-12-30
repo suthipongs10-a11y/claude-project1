@@ -1,5 +1,5 @@
-/* ทะเลสาบในเกมจริง ผ่านหน้าจอจริง   node tests/browser-lake.js 390x844 <a|b|c> [โฟลเดอร์เก็บภาพ]
-   a = เดินจากป่ามา ท่า แพ เลือกทาง กลับหมู่บ้าน  b = ศึกกลางน้ำ แพแตก ประภาคาร รัง แพ้  c = เล่นต่อจนค้าขายและฝากลัง */
+/* ทะเลสาบในเกมจริง ผ่านหน้าจอจริง   node tests/browser-lake.js 390x844 <a|b|c|d> [โฟลเดอร์เก็บภาพ]
+   a = เดินจากป่ามา ท่า แพ เลือกทาง กลับหมู่บ้าน  b = ศึกกลางน้ำ แพแตก ประภาคาร รัง แพ้  c = เล่นต่อจนค้าขายและฝากลัง  d = ปุ่มเก่าค้างจอ แตะประภาคาร เลือกเรือให้ถูก */
 const { chromium } = require('playwright'), path = require('path'), root = path.join(__dirname, '..') + '/', [w, h] = (process.argv[2] || '390x844').split('x').map(Number), part = process.argv[3] || 'abc', out = process.argv[4];
 let bad = 0; const ok = (v, m) => { console.log((v ? 'ผ่าน ' : 'พลาด ') + m); if (!v) bad++; };
 (async () => {
@@ -42,6 +42,13 @@ let bad = 0; const ok = (v, m) => { console.log((v ? 'ผ่าน ' : 'พล�
     await E(() => { G.world.fast = true; for (const u of G.world.bt().F.b.u) if (u.side) u.hp = 1; }); await war(); await p.waitForSelector('#modal .dlg'); ok(await E(() => { const w = G.world.own.lake; return !!w.beat.lair && !G.world.lake.boats.skiffA && !G.world.lake.boats.skiffB && w.stolen === 0 && w.crates >= 2; }), 'ล้มรังแล้วเรือโจรหายจากจอ ได้ลังคืน'); await close();
     /* แพ้กลางน้ำ */
     const n0 = await E(() => [G.state().p.length, G.state().b.length].join()); await ready(); await set(w => { w.beat = {}; w.on = 'raft'; w.team.x = w.raft.x; w.team.y = w.raft.y; w.raft.load = 2; w.sea.skiffB.cool = 0; for (const i of w.team.ids) w.team.hp[i] = .02; }); await E(() => { G.world.battle('skiffB'); for (const u of G.world.bt().F.b.u) if (!u.side) u.hp = 1; }); await war(); await p.waitForSelector('#modal .dlg'); await nap(300); await shot('15'); ok(await E(() => { const w = G.world.own.lake; return !w.on && !!w.team && !!Lake.dockAt(w) && G.world.view() === 'lake'; }) && await E(() => [G.state().p.length, G.state().b.length].join()) === n0, 'แพ้กลางน้ำแล้วกลับมาที่ท่า คนและอาคารอยู่ครบ'); await fit('การ์ดแพ้'); await close(); await E(() => { G.world.fast = false; });
+  }
+  if (part.includes('d')) {
+    await ready(); await set(w => { w.seen.fill(1); w.S.res.wood = 190; Lake.dock(w); const d = w.docks[0]; for (const k of ['raft', 'ship']) { const q = Lake.berth(w, d); w[k] = { x: q[0], y: q[1], load: k === 'ship' ? 3 : 0, ...(k === 'raft' ? { hull: 3 } : {}) }; } w.parts = { sail: 1, rudder: 1 }; for (const k of Lake.SEA) w.beat[k] = Date.now(); });
+    await E(() => G.world.propose(...Lake.PORT.foot, false)); await nap(80); ok(await E(() => { const q = G.world.kit.pv(); return q && q.L[q.i].by === 'ship'; }), 'ไปฝั่งใต้เลือกเรือใหญ่ให้ก่อน'); await p.click('#g-no'); await nap(120);
+    const h = await E(() => { const q = Lake.SITES.lamp.at; G.world.look(...q); return q; }); await nap(200); { const [x, y] = await E(q => G.worldToScreen(...G.iso(q[0] + .5, q[1] + .5)), h); await p.mouse.click(x, y); await nap(150); ok(await E(() => !!G.world.kit.pv()), 'แตะประภาคารแล้วมีเส้นทาง'); } await p.click('#g-no'); await nap(120);
+    await set(w => { const f = Lake.FLOAT.filter(q => Lake.dist(q, Lake.HOME) > 20)[0]; w.on = 'raft'; [w.raft.x, w.raft.y] = [w.team.x, w.team.y] = f; }); await p.click('#a-home'); await p.waitForSelector('#modal .btn.go'); await E(() => { document.querySelector('#modal .btn.go').click(); G.world.go('home'); }); await nap(1500);
+    ok(await E(() => !document.querySelector('#fade').classList.contains('on') && !G.world.busy() && G.world.view() === 'home'), 'สลับจอระหว่างกดการ์ดแล้วจอไม่มืดค้าง'); await p.click('#j-team'); await p.waitForFunction(() => G.world.view() === 'lake'); await nap(300); ok(await see('#a-home') && !await E(() => G.world.busy()), 'กลับมาเล่นต่อได้');
   }
   if (part.includes('c')) {
     await ready(); await E(() => { G.world.fast = true; }); ok(await go(...await E(() => Lake.ITEMS[0].at), false, 'raft') && (await L()).parts.sail, 'ล่องแพไปเก็บใบเรือ'); await close(); ok(await go(...await E(() => Lake.ITEMS[1].at)) && (await L()).parts.rudder, 'ข้ามน้ำเชี่ยวไปเก็บหางเสือ'); await close();

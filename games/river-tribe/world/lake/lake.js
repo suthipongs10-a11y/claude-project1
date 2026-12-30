@@ -21,7 +21,7 @@ B.walkOff = (L, p) => { const [x, y] = Z.OLD[6]; L.forEach((h, i) => { h.v = 3; 
 const arrive = () => { K.herd(); K.crew(); walkIn(); K.hud(); };
 B.leave = async () => { U.refresh(true); play('done'); if (await show()) arrive(); K.save(); };
 B.enter = async () => { if (!me().cv) return; play('click'); await show(); };
-B.exit = async () => { if (K.busy() && !K.walking()) return; if (K.walking()) K.walking().stop = true; await fade(true); if (X.bt() || K.busy() && !K.walking()) return void fade(false); X.home(); fade(false); };
+B.exit = async () => { if (K.busy() && !K.walking()) return; if (K.walking()) K.walking().stop = true; await fade(true); U.shut(); if (X.bt() || K.busy() && !K.walking()) return void fade(false); X.home(); fade(false); };
 
 /* ท่าเรือร้างในป่า: ทางเก่าไปทะเลสาบ */
 const near = () => { const h = home(), t = h && h.team; return !!t && !!h.found.dock && Math.max(Math.abs(t.x - SITE.at[0]), Math.abs(t.y - SITE.at[1])) <= SITE.r + 1; };
@@ -96,7 +96,7 @@ async function travel(path, after) {
 const SPOT = ['heron', 'lair'];
 function alarm(q) { if (!q) return false; if (q.spot) { play('warn'); const b = boats[q.spot]; if (b) K.add('say bad', 'เห็นแล้ว', G.worldToScreen(...G.iso(b.x, b.y, 2.2)), 1200); toast(`เรือโจรเห็นเราแล้ว ${K.ODDS[Z.odds(me(), q.spot)][0]} หลบเข้ากอกก ลงน้ำเชี่ยว ขึ้นฝั่ง หรือสู้`); return true; } if (q.lost) toast('เรือโจรเลิกตามแล้ว', 'gd'); return false; }
 /** ย้ายทีมและเรือไปที่ใหม่หลังจอมืด */
-async function shift(f) { const w = me(); K.busy(true); await fade(true); const o = f && f(); if (K.w() !== w) return null; fleet(true); K.place(w.team.x, w.team.y); K.herd(); X.look(w.team.x, w.team.y); X.follow(); await fade(false); if (K.w() !== w) return null; K.busy(false); K.hud(); K.save(); U.refresh(true); return o || true; }
+async function shift(f) { const w = me(); if (K.w() !== w) return null; K.busy(true); await fade(true); if (K.w() !== w) { fade(false); K.busy(false); return null; } const o = f && f(); fleet(true); K.place(w.team.x, w.team.y); K.herd(); X.look(w.team.x, w.team.y); X.follow(); await fade(false); if (K.w() !== w) return null; K.busy(false); K.hud(); K.save(); U.refresh(true); return o || true; }
 async function sunk(o) { if (!await shift()) return; play('lose'); card(`<h2>แพแตกเพราะชนแก่ง</h2><p class="c">ทุกคนว่ายกลับมาถึงฝั่งได้ครบ ${o.lost ? 'เสียลังบนแพไป ' + o.lost + ' ลัง' : 'ไม่มีของเสียหาย'} ต่อแพใหม่ได้ที่ท่า</p><p class="c">ดูลูกศรในน้ำเชี่ยว แล้วเริ่มข้ามจากเหนือน้ำให้ห่างก้อนหิน</p>`, [['เข้าใจแล้ว', null, 'go']]); }
 function part(q) { play('win'); K.motes(q.at[0] + .5, q.at[1] + .5); K.hud(); const n = Z.parts(me()); card(`<h2>ได้${q.k === 'sail' ? 'ใบเรือ' : 'หางเสือ'}แล้ว</h2><p class="c">${n < 2 ? 'ชิ้นส่วนเรือใหญ่ 1 จาก 2 ' + (q.k === 'sail' ? 'หางเสืออยู่เกาะตะวันออก หลังน้ำเชี่ยว' : 'ใบเรืออยู่เกาะใกล้ฝั่งบ้าน') : 'ครบสองชิ้นแล้ว กลับไปซ่อมเรือใหญ่ที่ลานอู่ ใช้ไม้ ' + Z.COST.ship}</p>`, [['ไปต่อ', null, 'go']]); }
 /** จอดรอหนึ่งจังหวะ */
@@ -105,7 +105,7 @@ async function hang() { if (K.busy()) return; const w = me(), q = Z.idle(w); if 
 /* ---------------------------------------------------------------- แตะแผนที่ */
 const BY = { road: 'เดินบก', raft: 'ล่องแพ', ship: 'เรือใหญ่' };
 function whyNot(x, y) {
-  const w = me(), T = w.team; if (!Z.seen(w, x, y)) return 'ไปทางนั้นต่อไม่ได้ ลองเปิดหมอกรอบ ๆ ก่อน'; const wet = Z.cell(x, y) === 'w', apart = !wet && Z.landOf(x, y) !== Z.landOf(T.x, T.y); if (Z.cell(x, y) === 'x') return 'ตรงนั้นไปไม่ได้';
+  const w = me(), T = w.team, edge = w.on === 'raft' && [-2, -1, 0, 1, 2].some(a => [-2, -1, 0, 1, 2].some(b => Z.main(T.x + a, T.y + b))); if (!Z.seen(w, x, y)) return edge ? 'สายน้ำใหญ่แรงเกินแพ ต้องใช้เรือใหญ่' : 'ไปทางนั้นต่อไม่ได้ ลองเปิดหมอกรอบ ๆ ก่อน'; const wet = Z.cell(x, y) === 'w', apart = !wet && Z.landOf(x, y) !== Z.landOf(T.x, T.y); if (Z.cell(x, y) === 'x') return 'ตรงนั้นไปไม่ได้';
   if (!w.on && (wet || apart) && !w.raft && !w.ship) return w.docks.length ? 'ต้องข้ามน้ำ ต่อแพที่ท่าก่อน' : 'ต้องข้ามน้ำ สร้างท่าเรือแล้วต่อแพก่อน'; if (w.on === 'ship' && !wet) return 'เรือใหญ่จอดได้เฉพาะที่ท่า ใช้แพ หรือมาสร้างท่าที่ฝั่งนั้นก่อน'; if (Z.main(x, y) || !w.ship && Z.landOf(x, y) === Z.SOUTH) return 'สายน้ำใหญ่แรงเกินแพ ต้องใช้เรือใหญ่';
   if (Z.solid(x, y) || !wet && !apart && !w.on && !Z.kind(w, x, y)) return Z.ROCK.includes(Z.ent(w, x, y)) ? 'หินขวางอยู่ ต้องพาผู้พิทักษ์มาทุบ' : 'ตรงนั้นไปไม่ได้'; return w.on ? 'น้ำพาไปไม่ถึงตรงนั้น ลองอ้อมจากเหนือน้ำ' : 'ไปไม่ถึง ลองเปิดหมอกรอบ ๆ ก่อน';
 }
@@ -114,8 +114,8 @@ function set(p) { K.set({ pv: p }); if (p && p.L) { const c = cur(p); p.path = c
 B.propose = (x, y, near, after, name) => {
   const w = me(), T = w.team, pv = K.pv(); if (name && pv && pv.name === name && pv.x === x && pv.y === y) return X.confirm(); const L = sorted(x, y, near);
   if (!L.length) { if (Math.abs(T.x - x) + Math.abs(T.y - y) <= (near ? 1 : 0)) { if (after) after(); return; } play('no'); set(null); return toast(whyNot(x, y)); }
-  if (L[0].fog) { after = null; name = name ? 'มุ่งไปทาง' + name.replace(/^(บุก|ไปที่|ไป)/, '') : 'มุ่งหน้าเข้าหมอก'; } const p = L[0]; if (!p.path.length) { if (after) after(); return; } play('click'); if (L.length === 1 && !p.fresh && !p.foe && !p.pirate && !p.hit && !p.food) return travel(p.path, after);
-  set({ L, i: 0, x, y, near, after, name, go() { const c = cur(this); travel(c.path, this.after); } }); if (L.length > 1) U.tipOnce('l-pick', 'ไปได้หลายทาง แตะแถบด้านบนเพื่อเทียบทางบกกับทางน้ำ');
+  if (L[0].fog) { after = null; name = name ? 'มุ่งไปทาง' + name.replace(/^(บุก|ไปที่|ไป)/, '') : 'มุ่งหน้าเข้าหมอก'; } const T0 = Z.HUT, i = Math.max(0, w.ship && !w.on && (Z.landOf(x, y) === Z.SOUTH || !w.done && Z.cargo(w) >= Z.NEED && dist([x, y], T0) < dist([T.x, T.y], T0) - 6) ? L.findIndex(q => q.by === 'ship') : 0), p = L[i]; if (!p.path.length) { if (after) after(); return; } play('click'); if (L.length === 1 && !p.fresh && !p.foe && !p.pirate && !p.hit && !p.food) return travel(p.path, after);
+  set({ L, i, x, y, near, after, name, go() { const c = cur(this); travel(c.path, this.after); } }); if (L.length > 1) U.tipOnce('l-pick', 'ไปได้หลายแบบ แตะปุ่มในแถบด้านล่างเพื่อเทียบระยะกับของที่ใช้');
 };
 B.bar = P => {
   const pv = K.pv(), w = me(), res = S().res; let h;
@@ -134,18 +134,18 @@ const shown = k => { const b = boats[k], w = me(); return !!b && (!!w.found.lamp
 /** แตะของบนทะเลสาบ  คืน true เมื่อที่นี่จัดการแล้ว */
 B.tap = (px, py, x, y) => {
   const w = me(); for (const k of SEA) if (shown(k) && box(px, py, [boats[k].x, boats[k].y], 34, 56)) { play('click'); toast(`${FOES[k].name} ${FOES[k].foes.length} ตัว เห็นไกล ${Z.SENSE} ช่อง เข้าใกล้แล้วจะไล่ปล้นลัง`); return true; }
-  if (!w.team) return false; if (box(px, py, mid(Z.HULK), 70, 70)) return yard(), true; if (!w.found.lamp && Z.seen(w, ...ISLE.lamp) && box(px, py, mid(ISLE.lamp), 24, 92)) { if (Z.canFind(w, 'lamp')) X.discover('lamp'); else B.propose(...ISLE.lamp, true, null, 'ไปประภาคารเก่า'); return true; }
+  if (!w.team) return false; if (!w.ship && box(px, py, mid(Z.HULK), 70, 70)) return yard(), true; if (!w.found.lamp && Z.seen(w, ...ISLE.lamp) && box(px, py, mid(ISLE.lamp), 24, 92)) { if (Z.canFind(w, 'lamp')) X.discover('lamp'); else B.propose(...ISLE.lamp, true, null, 'ไปประภาคารเก่า'); return true; }
   if (Z.seen(w, ...Z.HUT) && box(px, py, mid(Z.HUT), 80, 110)) return trade(), true; if (Z.alive(w, 'lair') && Z.seen(w, ...Z.LAIR) && box(px, py, mid(Z.LAIR), 44, 64)) return X.tapFoe('lair'), true;
   if (!w.on) for (const k of ['raft', 'ship']) { const b = boats[k]; if (b && !(Z.seen(w, x, y) && Z.road(w, x, y)) && Z.seen(w, w[k].x, w[k].y) && box(px, py, [b.x, b.y], 40, k === 'ship' ? 84 : 26)) return B.propose(w[k].x, w[k].y, false, null, k === 'raft' ? 'ขึ้นแพ' : 'ขึ้นเรือใหญ่'), true; }
   return false;
 };
 /** เรือใหญ่เก่าที่ลานอู่ */
 function yard() {
-  const w = me(); if (w.ship) { if (Z.atGate(w)) return; return B.propose(...Z.HOME, false, null, 'กลับลานอู่'); } const wood = S().res.wood, li = (on, a, b) => `<li class="${on ? 'on' : ''}">${a}<small>${b}</small></li>`;
+  const w = me(); if (w.ship) return; const wood = S().res.wood, li = (on, a, b) => `<li class="${on ? 'on' : ''}">${a}<small>${b}</small></li>`;
   const go = () => { const why = Z.canFix(w); card(`<h2>เรือใหญ่เก่า</h2><p class="c">ซ่อมเสร็จแล้วข้ามสายน้ำใหญ่ไปถึงหมู่บ้านฝั่งใต้ได้ บรรทุกได้ ${Z.ROOM.ship} ลัง แต่ฝีพายกินอาหารตามระยะทาง</p><ul class="site">${li(w.parts.sail, 'ใบเรือ', 'เกาะใกล้ฝั่งบ้าน')}${li(w.parts.rudder, 'หางเสือ', 'เกาะตะวันออก')}${li(wood >= Z.COST.ship, 'ไม้ ' + Math.min(wood, Z.COST.ship) + '/' + Z.COST.ship, 'จากคลังหมู่บ้าน')}${li(w.docks.length, 'ท่าเรือ', 'ให้เรือจอด')}</ul>`, why ? [['เข้าใจแล้ว', null, 'go']] : [['ซ่อมเรือ', repair, 'go'], ['ยังก่อน']]); }; if (Z.atYard(w)) go(); else B.propose(...Z.HOME, false, go, 'ไปลานอู่');
 }
 async function repair() {
-  const w = me(), q = Z.fix(w); if (!q.ok) { play('no'); return toast(q.why); } K.busy(true); K.save(); U.refresh(true); for (let i = 0; i < 4; i++) { play('hammer'); K.dust(Z.HULK[0] + rnd(-1, 2), Z.HULK[1] + rnd(0, 1), 10); await wait(280); if (K.w() !== w) return; } fleet(); play('done'); const b = boats.ship; K.set({ hold: G.iso(b.x, b.y) }); await wait(1500); if (K.w() !== w) return; splash(b.x, b.y, 18); K.busy(false); K.set({ hold: null }); K.hud();
+  if (X.view() !== 'lake' || K.busy()) return; const w = me(), out = () => { K.busy(false); K.set({ hold: null }); }, q = Z.fix(w); if (!q.ok) { play('no'); return toast(q.why); } K.busy(true); K.save(); U.refresh(true); for (let i = 0; i < 4; i++) { play('hammer'); K.dust(Z.HULK[0] + rnd(-1, 2), Z.HULK[1] + rnd(0, 1), 10); await wait(280); if (K.w() !== w) return out(); } fleet(); play('done'); const b = boats.ship; K.set({ hold: G.iso(b.x, b.y) }); await wait(1500); if (K.w() !== w) return out(); splash(b.x, b.y, 18); K.busy(false); K.set({ hold: null }); K.hud();
   card(`<h2>เรือใหญ่ลงน้ำแล้ว</h2><p class="c">จอดรออยู่ที่ท่า ไม่ถูกน้ำพัด ข้ามสายน้ำใหญ่ได้ จอดได้เฉพาะที่ท่า เลือกจำนวนฝีพายได้ก่อนออกเรือ</p><p class="c">${w.done ? 'ออกเรือไปค้าขายได้เลย' : `เก็บลังให้ครบ ${Z.NEED} ลัง แล้วพาไปส่งที่ท่าเพื่อนบ้านฝั่งใต้`}</p>`, [['ไปต่อ', null, 'go']]);
 }
 B.won = (k, o) => { if (k === 'lair') card(`<h2>ล้มรังโจรน้ำแล้ว</h2><p class="c">${o.back ? 'ได้ลังที่ถูกปล้นคืน ' + o.back + ' ลัง กับของโจรอีกหนึ่ง' : 'ได้ลังของโจรหนึ่งลัง'} เก็บเข้าคลังแล้ว เรือโจรหายไปจากทะเลสาบพักใหญ่</p>`, [['ไปต่อ', null, 'go']]); };
@@ -158,14 +158,14 @@ function trade() {
   if (got) { play('win'); for (let i = 0; i < 4; i++) K.motes(w.team.x + rnd(-1, 2), w.team.y + rnd(-1, 2)); K.hud(); U.refresh(true); K.save(); return card(`<h2>เส้นทางเรือเปิดแล้ว</h2><p class="c">ส่งสินค้า ${got.n} ลังถึงมือเพื่อนบ้านฝั่งใต้ ต่อไปนี้พาลังมาแลกของที่นี่ได้ตลอด</p><div class="loot">${Object.entries(got.gain).map(([r, v]) => `<span>${pic(r)}+${v}<small>${R.RES[r]}</small></span>`).join('')}</div>`, [['ดูของที่แลกได้', trade, 'go'], ['ไปต่อ']]); }
   if (!w.done) return card(`<h2>ท่าเพื่อนบ้าน</h2><p class="c">คนที่นี่รอสินค้า ${Z.NEED} ลัง ตอนนี้บนเรือที่ท่านี้มี ${Z.aboard(w) ? Z.aboard(w).load : 0} ลัง</p><p class="c">ลังลอยอยู่ตามน้ำ เก็บแล้วเอาเข้าคลังที่ท่าของเราก่อน ขึ้นเรือใหญ่เมื่อไรลังจะขนตามไปเอง</p>`, [['เข้าใจแล้ว', null, 'go']]);
   const n = Z.aboard(w) ? Z.aboard(w).load : 0, F = G.friends && G.friends.crate, pals = F ? F.list() : [];
-  U.modal(`<div class="dlg wood"><div class="hd"><h2>ท่าเพื่อนบ้าน</h2><button class="x" id="m-x" aria-label="ปิด">×</button></div><div class="sc"><p><b>ลังบนเรือ ${n} ลัง</b>${n ? '' : ' เก็บลังลอยน้ำแล้วพาเรือใหญ่มาที่นี่'}</p><b>แลกของ</b><div class="goods swap">${Object.entries(Z.DEAL).map(([k, [a, b]]) => `<button data-k="${k}" ${Z.canSwap(w, k) ? 'disabled' : ''}>${pic(k)}<b>${R.RES[k]} +${b}</b><small>ใช้ ${a} ลัง</small></button>`).join('')}</div>${pals.length ? `<b>ฝากลังไปบ้านเพื่อน</b><p class="tiny">ใช้ 1 ลัง เพื่อนได้ไม้ 10 ลอยไปถึงท่าน้ำบ้านเขา</p><div class="goods swap">${pals.map((p, i) => `<button data-p="${i}" ${n ? '' : 'disabled'}>${pic('f_scout' + (p.l | 0) % 3)}<small>${esc(p.n)}</small></button>`).join('')}</div>` : ''}</div><div class="act"><button class="btn go" id="m-ok">ปิด</button></div></div>`);
+  U.modal(`<div class="dlg wood"><div class="hd"><h2>ท่าเพื่อนบ้าน</h2><button class="x" id="m-x" aria-label="ปิด">×</button></div><div class="sc"><p><b>ลังบนเรือ ${n} ลัง</b>${n ? '' : ' เก็บลังลอยน้ำแล้วพาเรือใหญ่มาที่นี่'}</p><b>แลกของ</b><div class="goods swap">${Object.entries(Z.DEAL).map(([k, [a, b]]) => `<button data-k="${k}" ${Z.canSwap(w, k) ? 'disabled' : ''}>${pic(k)}<b>${R.RES[k]} +${b}</b><small>ใช้ ${a} ลัง</small></button>`).join('')}</div>${pals.length ? `<b>ฝากลังไปบ้านเพื่อน</b><p class="tiny">ใช้ 1 ลัง เพื่อนได้ไม้ 10 ส่งบ้านเดียวกันได้วันละ ${window.Social.GIFT} ห่อ รวมของที่ลอยเอง</p><div class="goods swap">${pals.map((p, i) => `<button data-p="${i}" ${n ? '' : 'disabled'}>${pic('f_scout' + (p.l | 0) % 3)}<small>${esc(p.n)}</small></button>`).join('')}</div>` : ''}</div><div class="act"><button class="btn go" id="m-ok">ปิด</button></div></div>`);
   $('#m-x').onclick = $('#m-ok').onclick = () => { play('click'); U.shut(); }; const again = () => { K.hud(); U.refresh(true); K.save(); trade(); };
   for (const e of document.querySelectorAll('#modal [data-k]')) e.onclick = () => { const o = Z.swap(w, e.dataset.k); if (!o.ok) { play('no'); return toast(o.why); } play('collect'); toast('ได้' + R.RES[o.k] + ' ' + o.n, 'gd'); again(); };
   for (const e of document.querySelectorAll('#modal [data-p]')) e.onclick = () => { const p = pals[+e.dataset.p]; if (!F.room()) { play('no'); return toast('มีของรอส่งอยู่เต็มแล้ว รอให้สัญญาณกลับมาก่อน'); } if (!Z.ship(w)) return play('no'); F.send(p.c); play('place'); toast('ฝากลังไปบ้าน' + p.n + 'แล้ว', 'gd'); again(); };
 }
 
 /* ---------------------------------------------------------------- แผงทีม */
-const dockPath = () => { const w = me(), D = [...w.docks].sort((a, b) => dist(a.foot, [w.team.x, w.team.y]) - dist(b.foot, [w.team.x, w.team.y])); return D[0]; };
+const dockPath = () => { const w = me(), D = [...w.docks].sort((a, b) => dist(a.foot, [w.team.x, w.team.y]) - dist(b.foot, [w.team.x, w.team.y])); return D.find(d => sorted(...d.foot).some(o => !o.fog)) || D[0]; };
 /** กลับบ้าน: เดินหรือแล่นไปเอง หรือเรียกชาวบ้านพายเรือมารับ */
 B.back = () => {
   const w = me(), own = () => B.propose(...Z.HOME, false, K.homeward, 'กลับบ้าน'), L = sorted(...Z.HOME); if (!w.on && Z.landOf(w.team.x, w.team.y) === Z.landOf(...Z.HOME)) return own();
@@ -176,7 +176,7 @@ B.acts = () => {
   const w = me(); if (!w || !w.team) return null; const A = [], add = (i, c, h, f) => A.push([i, c, h, f]), d = Z.dockAt(w), own = d && !d.port, wood = S().res.wood;
   if (w.on) { if (!(w.on === 'raft' && Z.rapid(w.team.x, w.team.y))) add('a-wait', 'sec', 'จอดรอ', hang); if (w.docks.length) add('a-dock-go', 'sec', 'กลับท่า', () => B.propose(...dockPath().foot, false, null, 'กลับท่า')); return A; }
   if (Z.atPort(w)) add('a-trade', 'go', 'ค้าขาย', () => { play('click'); trade(); }); if (Z.atYard(w) && !Z.canFix(w)) add('a-fix', 'go', 'ซ่อมเรือใหญ่', yard); if (own && !Z.canRaft(w)) add('a-raft', w.raft || w.ship ? 'sec' : 'go', `${pic('wood')}${Z.COST.raft} ต่อแพ`, build); if (Z.bed(w) && Z.tired(w)) add('a-rest', 'go', 'พัก', K.rest);
-  if (!d && w.docks.length < Z.DOCKS && Z.dockSpot(w)) add('a-dock', w.docks.length ? 'sec' : 'go', `${pic('wood')}${Z.COST.dock} สร้างท่า`, plant); if (wood < Z.COST.water || own && !w.raft && !w.ship && wood < Z.COST.raft) add('a-gather', 'sec', 'เก็บกิ่งไม้', K.gather); if (w.crates && Z.nearStore(w)) add('a-open', 'sec', 'เปิดลัง ' + w.crates, open);
+  if (!d && w.docks.length < Z.DOCKS && Z.dockSpot(w)) add('a-dock', w.docks.length ? 'sec' : 'go', `${pic('wood')}${Z.COST.dock} สร้างท่า`, plant); if (wood < (Z.need(w) || Z.COST.water)) add('a-gather', 'sec', 'เก็บกิ่งไม้', K.gather); if (w.crates && Z.nearStore(w)) add('a-open', 'sec', 'เปิดลัง ' + w.crates, open);
   A.splice(3); return A;
 };
 B.badge = () => { const w = me(), b = w && Z.boat(w); return b ? `<div class="boat"><b>${w.on === 'raft' ? 'แพ' : 'เรือใหญ่'}</b><span>${w.on === 'raft' ? Array.from({ length: Z.hullMax(w) }, (_, i) => `<i class="pip${i < b.hull ? ' on' : ''}"></i>`).join('') : 'ฝีพาย ' + w.rowers}</span><span>ลัง ${b.load}/${Z.ROOM[w.on]}</span>${Z.hidden(w) ? '<span class="hid">ซ่อนอยู่</span>' : ''}</div>` : ''; };

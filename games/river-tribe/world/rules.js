@@ -197,7 +197,7 @@ function fight(w, k) {
 /** หนึ่งจังหวะ: ต่อเนื่องไม่จำกัดรอบ  ไม่สั่งอะไรก็ตีปกติ */
 function beat(b, cmd = {}) { const o = R.round(b, { plan: cmd.who ? 'skill' : cmd.plan || 'skill', who: cmd.who, pin: cmd.pin, pet: cmd.pet }); if (b.over === 'time') b.over = null; return o; }
 /** ลองสู้ในใจโดยปล่อยให้ทีมตัดสินใจเอง: 2 น่าจะชนะ  1 สูสี  0 เสี่ยงมาก */
-function odds(w, k) { const { b } = fight(w, k); for (let i = 0; i < 40 && !b.over; i++) { const c = R.auto(b); beat(b, c.plan === 'skill' ? c : { plan: c.plan, pin: c.pin, pet: c.pet }); } const L = b.u.filter(u => !u.side); return b.over !== 'win' ? 0 : L.every(u => u.hp > 0) && L.reduce((a, u) => a + u.hp / u.max, 0) > 1.3 ? 2 : 1; }
+function odds(w, k) { const { b } = fight(w, k); for (let i = 0; i < 40 && !b.over; i++) { const c = R.auto(b); beat(b, c.plan === 'skill' ? c : { plan: c.plan, pin: c.pin, pet: c.pet }); } const L = b.u.filter(u => !u.side); return b.over !== 'win' && b.over !== 'fled' ? 0 : L.every(u => u.hp > 0) && L.reduce((a, u) => a + u.hp / u.max, 0) > 1.3 ? 2 : 1; }
 /** จบศึก: res = win / lose / flee */
 function settle(w, F, res) {
   const { b, k } = F, f = FOES[k], T = w.team, o = { res, k, gain: {}, lvup: [], lost: {} }; w.stat.fights++;

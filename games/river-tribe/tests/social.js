@@ -57,4 +57,5 @@ T('ที่เก็บในเบราว์เซอร์: ย้ายจ
   mem.clear(); a.write({ id: null, up: null, s: v1(1, 0) }); mem.set('river-tribe-v1', JSON.stringify(v1(9, 3))); A.strictEqual(a.rescue().alt, 1);
   A(a.own()); a.take(); A(a.own()); A(!b.own()); b.take(); A(!a.own()); A(b.own()); const none = Store(null, 'x'); A.strictEqual(none.read(), null); A.strictEqual(none.write({}), false); A(none.own());
 });
+T('ลังที่ฝากให้เพื่อนยังจำได้ว่าเป็นลังหลังเซฟ จะได้คืนเป็นลังถ้าส่งไม่ถึง', () => { const s = R.newGame(now, m), o = { op: 'abcdefgh12', to: '23456789abcd', g: 'wood', n: 10 }; s.net = { ack: 0, got: [], out: [{ ...o, c: 1 }, { ...o, op: 'abcdefgh13' }] }; const L = S.cleanSave(JSON.parse(JSON.stringify(s))).net.out; A.strictEqual(L.length, 2); A.strictEqual(L[0].c, 1); A(!('c' in L[1])); });
 console.log('ครบ', n, 'ข้อ');

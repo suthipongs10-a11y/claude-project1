@@ -46,6 +46,9 @@ const SPAN = (() => { const S = new Set(); for (const f of [(a, b) => [a, b], (a
 const OLD = (() => { const a = id(...M.gate), from = { [a]: -1 }, q = [M.gate]; while (q.length) { const [x, y] = q.shift(); if (x === HOME[0] && y === HOME[1]) break; for (const [u, v] of [D4[0], D4[3], D4[1], D4[2]]) { const p = [x + u, y + v], i = id(...p); if (cell(...p) !== '.' || solid(...p) || i in from) continue; from[i] = id(x, y); q.push(p); } } const L = []; for (let i = id(...HOME); i >= 0; i = from[i]) L.push(xy(i)); return L; })();
 /** ผืนดินที่ติดกันโดยไม่ข้ามน้ำ */
 const LANDS = (() => { const L = new Int16Array(NN); let n = 0; for (let i = 0; i < NN; i++) { if (L[i] || cell(...xy(i)) !== '.') continue; const q = [i]; L[i] = ++n; while (q.length) { const [x, y] = xy(q.pop()); for (const [a, b] of D4) { const j = id(x + a, y + b); if (cell(x + a, y + b) === '.' && !L[j]) { L[j] = n; q.push(j); } } } } return L; })(), landOf = (x, y) => LANDS[id(x, y)], SOUTH = landOf(...PORT.foot);
+/** น้ำที่แพไปถึงกันได้โดยไม่ข้ามสายน้ำใหญ่ และผืนน้ำฝั่งบ้าน */
+const SEAS = (() => { const L = new Int16Array(NN), ok = (x, y) => cell(x, y) === 'w' && !main(x, y); let n = 0; for (let i = 0; i < NN; i++) { if (L[i] || !ok(...xy(i))) continue; const q = [i]; L[i] = ++n; while (q.length) { const [x, y] = xy(q.pop()); for (const [a, b] of D4) { const j = id(x + a, y + b); if (ok(x + a, y + b) && !L[j]) { L[j] = n; q.push(j); } } } } return L; })();
+const HOMESEA = (() => { let b = null; for (let i = 0; i < NN; i++) if (SEAS[i]) { const d = dist(xy(i), HOME); if (!b || d < b[0]) b = [d, SEAS[i]]; } return b[1]; })(), north = d => SEAS[id(...d.berth)] === HOMESEA;
 const seaBfs = (a, b, ok) => { const from = new Map([[id(...a), -1]]), q = [a]; for (let h = 0; h < q.length; h++) { const [x, y] = q[h]; if (x === b[0] && y === b[1]) { const L = []; for (let i = id(x, y); i >= 0; i = from.get(i)) L.push(xy(i)); return L.reverse(); } for (const [dx, dy] of D4) { const p = [x + dx, y + dy], i = id(...p); if (!from.has(i) && ok(...p)) { from.set(i, id(x, y)); q.push(p); } } } return null; };
 /** เส้นลาดตระเวนของเรือโจร เดินวนบนน้ำนิ่ง */
 for (const k of SEA) { const f = FOES[k], open = (x, y) => calm(x, y) && !SPAN.has(id(x, y)), W = f.way.map(p => { let b = null; for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const q = [p[0] + i, p[1] + j]; if (open(...q) && (!b || dist(q, p) < dist(b, p))) b = q; } return b; }); f.loop = []; W.forEach((p, i) => { f.loop.push(...seaBfs(p, W[(i + 1) % W.length], open).slice(0, -1)); }); }
@@ -76,10 +79,10 @@ const Z = Wild.make(M, {
 }), step0 = Z.step, home0 = Z.home, open0 = Z.open, store0 = Z.store, settle0 = Z.settle, { kind, seen, road, ent, has, foeAt, alive, spots, look, gain, isTree, gainOf, tired } = Z;
 for (const [x, y] of OLD) Z.ENT.delete(id(x, y));
 Z.SKILL = { scout: 'มองเห็นไกลขึ้นทั้งบนบกและในน้ำ', guard: 'คุมแพเก่ง แพทนแก่งได้อีกครั้ง และทุบโขดหินได้', spear: 'ตัดต้นไม้ได้ไม้เพิ่มเท่าตัว', sling: 'ยิงเรือโจรก่อนประชิด โจรเริ่มศึกโดย HP −18%', heal: 'ทีมค่อย ๆ หายเจ็บระหว่างเดินทาง' };
-Z.open = S => { const w = open0(S); if (!w.team) w.on = null; if (!w.cv) for (const [x, y] of OLD) look(w, x, y, -1.5); return w; };
+Z.open = S => { const w = open0(S); if (!w.team) { w.on = null; fetchBoats(w, ['ship'], DOCKS); } if (!w.cv) for (const [x, y] of OLD) look(w, x, y, -1.5); return w; };
 /** ยังไม่เคยมาถึงก็ไม่ต้องเก็บ  เซฟจึงยังอ่านได้ด้วยเกมรุ่นก่อน */
 Z.store = (S, w) => { if (w.cv) store0(S, w); else delete S.lake; };
-Z.home = (w, lost) => { w.on = null; for (const k of SEA) w.sea[k].mad = 0; return home0(w, lost); };
+Z.home = (w, lost) => { if (w.team && (w.on || landOf(w.team.x, w.team.y) !== landOf(...HOME))) fetchBoats(w); w.on = null; for (const k of SEA) w.sea[k].mad = 0; return home0(w, lost); };
 Z.canCamp = () => 'ที่นี่พักได้ที่ท่าเรือ';
 const pos = w => [w.team.x, w.team.y], hullMax = w => 3 + (has(w, 'guard') ? 1 : 0) + (w.team && w.team.pet === 'otter' ? 1 : 0), piers = w => [...w.docks, PORT];
 const pierAt = (w, x, y) => piers(w).find(d => d.tiles.some(q => q[0] === x && q[1] === y)) || null, dockAt = w => !w.team || w.on ? null : piers(w).find(d => d.foot[0] === w.team.x && d.foot[1] === w.team.y) || pierAt(w, w.team.x, w.team.y);
@@ -95,7 +98,7 @@ const other = (w, k, x, y) => { const q = w[k === 'raft' ? 'ship' : 'raft']; ret
 const W = { road: .35, ground: 1, tree: 2.4, rock: 3, water: 4.5 }, LAY = { raft: 1, ship: 2 }, BOAT = [null, 'raft', 'ship', null];
 class Heap { constructor() { this.a = []; } push(v, x) { const a = this.a; let i = a.push([v, x]) - 1; while (i) { const p = (i - 1) >> 1; if (a[p][0] <= a[i][0]) break; [a[p], a[i]] = [a[i], a[p]]; i = p; } } pop() { const a = this.a, r = a[0], l = a.pop(); if (a.length) { a[0] = l; let i = 0; for (;;) { let m = i; for (const c of [2 * i + 1, 2 * i + 2]) if (c < a.length && a[c][0] < a[m][0]) m = c; if (m === i) break; [a[m], a[i]] = [a[i], a[m]]; i = m; } } return r; } get size() { return this.a.length; } }
 /** by = 'road' เดินอย่างเดียว  'raft' / 'ship' ใช้เรือลำนั้นหนึ่งเที่ยว  goal(x, y, ชั้น) คืน 0 = ถึงแล้ว  ตัวเลข = ยิ่งน้อยยิ่งใกล้  null = ไม่นับ */
-function search(w, by, goal) {
+function search(w, by, goal, ban, only) {
   const L0 = w.on ? LAY[w.on] : 0, a = L0 * NN + id(...pos(w)), G = new Map([[a, 0]]), from = new Map(), H = new Heap(), done = new Set(), b = by === 'road' ? null : w[by]; H.push(0, a); let best = null;
   const near = SEA.filter(k => alive(w, k) && !w.sea[k].cool && spots(w, k)).map(k => w.sea[k]), F = Object.keys(FOES).filter(k => !FOES[k].sea && spots(w, k)).map(k => [FOES[k].at, FOES[k].r + .3]);
   while (H.size) {
@@ -104,11 +107,11 @@ function search(w, by, goal) {
     for (const [dx, dy] of D4) {
       const X = x + dx, Y = y + dy; if (!in_(X, Y) || !w.seen[id(X, Y)]) continue;
       if (l === 0 || l === 3) {
-        const k = kind(w, X, Y); if (k) add(l, X, Y, W[k] + (F.some(q => dist([X, Y], q[0]) <= q[1]) ? 7 : 0), { m: 'step', to: [X, Y], k });
+        const k = kind(w, X, Y); if (k && !(k === 'water' && ban && ban.has(id(X, Y)))) add(l, X, Y, W[k] + (F.some(q => dist([X, Y], q[0]) <= q[1]) ? 7 : 0), { m: 'step', to: [X, Y], k });
         if (l === 0 && b && b.x === X && b.y === Y && boardFrom(w, by, x, y)) add(LAY[by], X, Y, 1, { m: 'board', to: [X, Y], by });
       } else {
         const k = BOAT[l]; if (swim(w, k, X, Y)) { const d = drift(w, k, X, Y); if (w.seen[id(d.x, d.y)]) { let c = .8 + d.hit * 14 + (k === 'raft' && rapid(X, Y) ? .5 : 0) + (k === 'ship' && main(X, Y) ? .4 : 0); for (const p of near) { const q = Math.hypot(p.x - d.x, p.y - d.y); if (q < SENSE + 1.5) c += (SENSE + 1.5 - q) * .8; } add(l, d.x, d.y, c, { m: 'sail', to: [d.x, d.y], via: d.via, hit: d.hit, by: k, step: [X, Y] }); } }
-        if (beach(w, k, X, Y) && !other(w, k, x, y)) add(3, X, Y, 1, { m: 'land', to: [X, Y], k: kind(w, X, Y) });
+        if (beach(w, k, X, Y) && !other(w, k, x, y) && (!only || pierAt(w, X, Y) === only)) add(3, X, Y, 1, { m: 'land', to: [X, Y], k: kind(w, X, Y) });
       }
     }
   }
@@ -124,11 +127,16 @@ function tally(w, r, by) {
   o.food = Math.floor(eat); return o;
 }
 /** ทางที่ไปถึงจุดนั้นได้ทุกแบบ  ยังอยู่ในหมอกจะพาไปใกล้สุดเท่าที่เห็น */
+/** สะพานที่เพิ่งต่อในเส้นทางเดียวกันต้องไม่ขวางเรือของตัวเอง  ที่หมายเป็นท่าของเราให้เข้าเทียบที่หัวท่า */
+function voyage(w, by, goal, dock) {
+  const one = only => { const ban = new Set(); for (let n = 0; n < 8; n++) { const r = search(w, by, goal, ban, only); if (!r) return null; const laid = new Set(r.path.filter(q => q.m === 'step' && q.k === 'water').map(q => id(...q.to))), hit = r.path.filter(q => q.m === 'sail').flatMap(q => [q.step, q.via, q.to]).filter(q => q && laid.has(id(...q))); if (!hit.length) return r; hit.forEach(q => ban.add(id(...q))); } return null; };
+  if (by === 'road') return search(w, by, goal); const r = dock && one(dock); return r && r.off === 0 ? r : one();
+}
 function options(w, tx, ty, near) {
   const [sx, sy] = pos(w), fog = !seen(w, tx, ty), wet = !fog && swim(w, 'ship', tx, ty) && !SPAN.has(id(tx, ty)), d0 = Math.hypot(sx - tx, sy - ty), out = [], modes = w.on ? [w.on] : ['road', 'raft', 'ship'].filter(k => k === 'road' || w[k]);
   for (const by of modes) {
     let goal; if (fog) goal = (x, y) => { const d = Math.hypot(x - tx, y - ty); return d < d0 - .8 ? d + .001 : null; }; else if (near) goal = (x, y) => Math.abs(x - tx) + Math.abs(y - ty) === 1 ? 0 : null; else goal = (x, y, l) => x === tx && y === ty && (wet ? l === 1 || l === 2 : true) ? 0 : null;
-    const r = search(w, by, goal); if (!r || !r.path.length && !near) continue; if (by !== 'road' && !w.on && !wet && !r.path.some(q => q.m === 'sail')) continue; const o = tally(w, r, by); o.fog = fog; out.push(o);
+    const r = voyage(w, by, goal, !fog && !near && w.docks.find(d => [d.foot, ...d.tiles].some(q => q[0] === tx && q[1] === ty))); if (!r || !r.path.length && !near) continue; if (by !== 'road' && !w.on && !wet && !r.path.some(q => q.m === 'sail')) continue; const o = tally(w, r, by); o.fog = fog; out.push(o);
   }
   if (fog && out.length > 1) { const m = Math.min(...out.map(o => o.off)); return out.filter(o => o.off < m + 3); }
   if (out.length > 1) { const q = out.find(o => o.by === 'road'); if (q && !q.fresh && !q.foe) { const c = Math.min(...out.filter(o => o !== q).map(o => o.cost)); if (q.cost < c * 1.5) return [q]; } }
@@ -140,7 +148,7 @@ const no = why => ({ ok: false, why }), next1 = (w, x, y) => Math.abs(x - w.team
 Z.step = (w, x, y) => { if (w.on || !next1(w, x, y)) return no('ทางนี้ไปไม่ได้'); const o = step0(w, x, y); return o.ok ? after(w, { ...o, m: 'step' }) : o; };
 function board(w, k, rowers) {
   const b = w[k]; if (w.on || !b || !next1(w, b.x, b.y) || !boardFrom(w, k, ...pos(w))) return no('เรือไม่อยู่ตรงนี้'); if (rowers && ROW[rowers]) w.rowers = rowers;
-  const o = { ok: true, m: 'board', by: k }, own = dockAt(w); if (own && !own.port) { o.load = Math.min(ROOM[k] - b.load, k === 'ship' ? w.crates : 0); b.load += o.load; w.crates -= o.load; } w.on = k; w.team.x = b.x; w.team.y = b.y; return after(w, o);
+  const o = { ok: true, m: 'board', by: k }, own = dockAt(w); if (own && !own.port) { o.load = 0; if (k === 'ship') { const v = n => { const g = Math.min(ROOM.ship - b.load, n); b.load += g; o.load += g; return g; }; if (w.raft && dist([w.raft.x, w.raft.y], own.berth) < 3.2) w.raft.load -= v(w.raft.load); w.crates -= v(w.crates); } } w.on = k; w.team.x = b.x; w.team.y = b.y; return after(w, o);
 }
 function sail(w, x, y) {
   const k = w.on, b = boat(w), r = w.S.res; if (!b || !next1(w, x, y) || !swim(w, k, x, y)) return no(k === 'raft' && main(x, y) ? 'สายน้ำใหญ่แรงเกินแพ ต้องใช้เรือใหญ่' : 'เรือไปทางนี้ไม่ได้');
@@ -151,8 +159,8 @@ function sail(w, x, y) {
 }
 function land(w, x, y) {
   const k = w.on, b = boat(w), T = w.team; if (!b || !next1(w, x, y) || !beach(w, k, x, y) || other(w, k, T.x, T.y)) return no(k === 'ship' ? 'เรือใหญ่จอดได้เฉพาะที่ท่า' : 'ขึ้นฝั่งตรงนี้ไม่ได้');
-  const o = { ok: true, m: 'land', by: k }, i = id(x, y); if (kind(w, x, y) !== 'road') { if (ent(w, x, y)) w.gone[i] = 1; w.road[i] = 1; w.S.res.wood = Math.max(0, w.S.res.wood - 1); w.stat.tiles++; o.fresh = true; } w.on = null; T.x = x; T.y = y; w.safe = [x, y]; const p = pierAt(w, x, y);
-  if (p) { if (k === 'raft') { o.fix = b.hull < hullMax(w); b.hull = hullMax(w); } if (p.port) o.port = 1; else { w.last = w.docks.indexOf(p); if (b.load) { o.bank = Math.min(b.load, HOLD - w.crates); w.crates += o.bank; b.load -= o.bank; } } }
+  const o = { ok: true, m: 'land', by: k }, i = id(x, y); if (kind(w, x, y) !== 'road') { if (ent(w, x, y)) w.gone[i] = 1; w.road[i] = 1; w.S.res.wood = Math.max(0, w.S.res.wood - 1); w.stat.tiles++; o.fresh = true; } w.on = null; T.x = x; T.y = y; w.safe = [x, y]; const p = pierAt(w, x, y) || piers(w).find(d => d.foot[0] === x && d.foot[1] === y);
+  if (p) { if (k === 'raft') { o.fix = b.hull < hullMax(w); b.hull = hullMax(w); } if (p.port) o.port = 1; else { w.last = w.docks.indexOf(p); if (b.load && !atPort(w)) { o.bank = Math.min(b.load, HOLD - w.crates); w.crates += o.bank; b.load -= o.bank; } } }
   const q = Z.item(w, x, y); if (q) o.item = Z.take(w, q); o.foe = foeAt(w, x, y) || null; return after(w, o);
 }
 const move = (w, q, rowers) => q.m === 'step' ? Z.step(w, ...q.to) : q.m === 'board' ? board(w, q.by, rowers) : q.m === 'sail' ? sail(w, ...q.step) : land(w, ...q.to);
@@ -180,23 +188,29 @@ function prowl(w) {
 }
 
 /* ---- ท่าและเรือ */
-/** ท่าที่ลอยกลับไปได้: ใกล้สุดบนฝั่งที่ไม่ใช่ฝั่งใต้  เรือใหญ่อยู่ฝั่งใต้ด้วยจึงนับท่าฝั่งใต้ */
-const refuge = w => { const T = pos(w), south = w.on === 'ship' || w.ship && landOf(...T) === SOUTH; return w.docks.filter(d => south || landOf(...d.foot) !== SOUTH).sort((a, b) => dist(a.foot, T) - dist(b.foot, T))[0] || null; };
+/** ท่าที่ลอยกลับไปได้: ใกล้สุดในผืนน้ำเดียวกัน  เรือใหญ่ไปได้ทุกท่า */
+const refuge = w => { const T = pos(w), any = w.on === 'ship' || w.ship && landOf(...T) === SOUTH, sea = w.on === 'raft' ? SEAS[id(...T)] : 0, by = f => w.docks.filter(f).sort((a, b) => dist(a.foot, T) - dist(b.foot, T))[0]; return by(d => any || sea && SEAS[id(...d.berth)] === sea) || by(north) || null; };
 /** ช่องน้ำว่างข้างหัวท่า */
 function berth(w, d) { const [a, b] = d.tiles, [dx, dy] = d.dir; return [d.berth, [b[0] + dy, b[1] + dx], [b[0] - dy, b[1] - dx], [a[0] + dy, a[1] + dx], [a[0] - dy, a[1] - dx]].find(q => swim(w, 'raft', ...q) && calm(...q) && !taken(w, ...q)) || null; }
 /** แพแตก: ว่ายกลับท่า เสียแค่ของที่บรรทุก */
 function wreck(w) { const lost = w.raft.load, d = refuge(w); w.raft = null; w.on = null; [w.team.x, w.team.y] = d ? d.foot : HOME; w.safe = pos(w); return { lost }; }
-function dockSpot(w) { if (!w.team || w.on || cell(...pos(w)) !== '.') return null; const p = pierFrom(...pos(w), (x, y) => calm(x, y) && !road(w, x, y) && !taken(w, x, y)); return p && p.tiles.every(q => !SPAN.has(id(...q))) ? p : null; }
+function dockSpot(w) { if (!w.team || w.on || cell(...pos(w)) !== '.') return null; const p = pierFrom(...pos(w), (x, y) => calm(x, y) && !road(w, x, y) && !taken(w, x, y)); return p && p.tiles.every(q => !SPAN.has(id(...q))) && ![...p.tiles, p.berth].some(q => [...PORT.tiles, PORT.berth].some(e => dist(q, e) <= 1)) ? p : null; }
 function canDock(w) { if (w.on) return 'ขึ้นฝั่งก่อน'; if (w.docks.length >= DOCKS) return 'มีท่าครบ ' + DOCKS + ' แห่งแล้ว'; if (dockAt(w)) return 'ตรงนี้มีท่าแล้ว'; if (!dockSpot(w)) return 'ยืนชิดน้ำที่ลึกพอจอดเรือก่อน'; if (w.S.res.wood < COST.dock) return 'ต้องใช้ไม้ ' + COST.dock; return ''; }
 function dock(w) { const why = canDock(w); if (why) return no(why); const { v, ...p } = dockSpot(w); w.S.res.wood -= COST.dock; w.docks.push(p); for (const q of p.tiles) w.road[id(...q)] = 1; w.road[id(...p.foot)] = 1; w.last = w.docks.length - 1; return { ok: true, at: p, seen: look(w, ...p.berth, 1) }; }
 function canRaft(w) { const d = dockAt(w); if (!d || d.port) return 'ต้องอยู่ที่ท่าของเรา'; if (w.raft && dist([w.raft.x, w.raft.y], d.berth) < 3) return 'มีแพอยู่ที่ท่านี้แล้ว'; if (!berth(w, d)) return 'หัวท่าไม่มีที่ว่าง'; if (w.S.res.wood < COST.raft) return 'ต้องใช้ไม้ ' + COST.raft; return ''; }
 function raft(w) { const why = canRaft(w); if (why) return no(why); const [x, y] = berth(w, dockAt(w)); w.S.res.wood -= COST.raft; w.raft = { x, y, hull: hullMax(w), load: 0 }; if (!w.stat.sail) for (const k of SEA) w.sea[k].cool = Math.max(w.sea[k].cool || 0, 16); return { ok: true, at: [x, y] }; }
 const parts = w => ['sail', 'rudder'].filter(k => w.parts[k]).length, atYard = w => !!w.team && !w.on && dist(pos(w), HULK) < 3.4;
-function canFix(w) { if (w.ship) return 'ซ่อมเสร็จแล้ว'; if (parts(w) < 2) return 'ยังขาด' + [!w.parts.sail && 'ใบเรือ', !w.parts.rudder && 'หางเสือ'].filter(Boolean).join('กับ'); if (!w.docks.some(d => landOf(...d.foot) !== SOUTH && berth(w, d))) return 'ต้องมีท่าให้เรือจอดก่อน'; if (w.S.res.wood < COST.ship) return 'ต้องใช้ไม้ ' + COST.ship; return ''; }
-const yardDocks = w => w.docks.filter(d => landOf(...d.foot) !== SOUTH).sort((a, b) => dist(a.foot, HULK) - dist(b.foot, HULK));
+function canFix(w) { if (w.ship) return 'ซ่อมเสร็จแล้ว'; if (parts(w) < 2) return 'ยังขาด' + [!w.parts.sail && 'ใบเรือ', !w.parts.rudder && 'หางเสือ'].filter(Boolean).join('กับ'); if (!w.docks.some(d => north(d) && berth(w, d))) return 'ต้องมีท่าให้เรือจอดก่อน'; if (w.S.res.wood < COST.ship) return 'ต้องใช้ไม้ ' + COST.ship; return ''; }
+const yardDocks = w => w.docks.filter(north).sort((a, b) => dist(a.foot, HULK) - dist(b.foot, HULK));
 function fix(w) { const why = canFix(w); if (why) return no(why); for (const d of yardDocks(w)) { const q = berth(w, d); if (q) { w.S.res.wood -= COST.ship; w.ship = { x: q[0], y: q[1], load: 0 }; return { ok: true, at: q }; } } return no('ท่าไม่มีที่ว่างให้เรือใหญ่'); }
+/** พาเรือกลับมาจอดฝั่งบ้าน  ไม่มีท่าว่างก็ทิ้งไว้ที่เดิม */
+function fetchBoats(w, L = ['ship', 'raft'], n = 1) { for (const k of L) { const b = w[k]; if (!b || yardDocks(w).slice(0, n).some(d => dist(d.berth, [b.x, b.y]) < 3)) continue; const at = [b.x, b.y]; b.x = b.y = -9; let q = null; for (const d of yardDocks(w)) if (q = berth(w, d)) break; [b.x, b.y] = q || at; } }
 /** เรียกชาวบ้านพายเรือมารับ: ทีมกับเรือทุกลำกลับถึงฝั่งบ้าน  จึงไม่มีวันติดเกาะ  อาหารไม่พอก็มารับ เอาเท่าที่มี */
-function call(w) { if (!w.team) return no(''); if (chased(w)) return no('เรือโจรไล่อยู่ หนีให้พ้นก่อน'); const r = w.S.res, n = Math.min(COST.call, r.food); r.food -= n; w.on = null; for (const k of ['ship', 'raft']) { const b = w[k]; if (!b || yardDocks(w).slice(0, 1).some(d => dist(d.berth, [b.x, b.y]) < 3)) continue; let q = null; b.x = b.y = -9; for (const d of yardDocks(w)) if (q = berth(w, d)) break; if (q) [b.x, b.y] = q; else w[k] = null; } [w.team.x, w.team.y] = HOME; w.safe = [...HOME]; return { ok: true, food: n }; }
+function call(w) { if (!w.team) return no(''); if (chased(w)) return no('เรือโจรไล่อยู่ หนีให้พ้นก่อน'); const r = w.S.res, n = Math.min(COST.call, r.food); r.food -= n; w.on = null; fetchBoats(w); [w.team.x, w.team.y] = HOME; w.safe = [...HOME]; return { ok: true, food: n }; }
+
+/** เก็บกิ่งไม้ได้ถึงเท่าที่ต้องใช้กับก้าวถัดไป จึงไม่ติดค้างเพราะไม้หมด */
+const need = w => !w.docks.length ? COST.dock : dockAt(w) && !dockAt(w).port && !w.raft && !w.ship ? COST.raft : 0, gather0 = Z.gather;
+Z.gather = w => { const n = need(w) - w.S.res.wood; if (!need(w)) return gather0(w); if (n <= 0) return 0; w.S.res.wood += n; return n; };
 
 /* ---- ลังสินค้า */
 const atPort = w => !!w.team && !w.on && (Z.siteAt(...pos(w), 1) === 'port' || dist(pos(w), PORT.foot) < 3.2), aboard = w => ['ship', 'raft'].map(k => w[k]).find(b => b && b.load && dist([b.x, b.y], PORT.berth) < 3.2) || null, nearStore = w => !!w.team && !w.on && (!!(dockAt(w) && !dockAt(w).port) || dist(pos(w), HOME) < 4);
@@ -216,7 +230,9 @@ Z.settle = (w, F, res) => {
   if (res !== 'lose') {
     const o = settle0(w, F, res); if (sea) [T.x, T.y] = here; o.crate = 0;
     if (res === 'win') { if (sea && B.load < ROOM[w.on]) { B.load++; o.crate = 1; } if (k === 'lair') { o.back = Math.min(w.stolen, HOLD - w.crates); o.crate = 1; w.crates = Math.min(HOLD, w.crates + w.stolen + 1); w.stolen = 0; } }
-    else if (sea) { const p = w.sea[k]; p.mad = 0; p.cool = 14; if (B.load) { B.load--; w.stolen = Math.min(HOLD, w.stolen + 1); o.lost.crate = 1; } else { const v = rob(6); if (v) o.lost.food = v; } } return o;
+    else if (sea) { const p = w.sea[k]; p.mad = 0; p.cool = 14; if (B.load) { B.load--; w.stolen = Math.min(HOLD, w.stolen + 1); o.lost.crate = 1; } else { const v = rob(6); if (v) o.lost.food = v; } }
+    else if (res === 'flee' && foeAt(w, T.x, T.y)) { const k = ['raft', 'ship'].find(k => w[k] && next1(w, w[k].x, w[k].y)); if (k) { w.on = k; T.x = w[k].x; T.y = w[k].y; } else { let m = null; for (let i = 0; i < NN; i++) if (w.road[i] && LANDS[i] && LANDS[i] === landOf(...pos(w))) { const q = xy(i), d = dist(q, pos(w)); if ((!m || d < m[0]) && !foeAt(w, ...q)) m = [d, q]; } if (m) { [T.x, T.y] = m[1]; w.safe = [...m[1]]; } } }      // ขึ้นฝั่งกลางเขตของมันแล้วถอย: ถอยกลับลงเรือ
+    return o;
   }
   const o = { res, k, gain: {}, lvup: [], lost: {} }; w.stat.fights++; w.stat.falls++; for (const u of b.u) if (!u.side) T.hp[u.pid] = Math.max(.5, u.hp > 0 ? u.hp / u.max : LOW); for (const p of Z.team(w)) R.grow(p, Math.round(f.xp * .35), o);
   if (f.sea) { const p = w.sea[k]; p.mad = 0; p.cool = 24; } if (k !== 'heron') { const v = rob(10); if (v) o.lost.food = v; } if (sea && B.load) { o.lost.crate = B.load; w.stolen = Math.min(HOLD, w.stolen + B.load); B.load = 0; }
@@ -229,21 +245,27 @@ Z.settle = (w, F, res) => {
 function cross(h, w) { if (!h.team || w.team || !h.found.dock) return false; const T = h.team; h.team = null; w.team = { ...T, x: HOME[0], y: HOME[1], hp: { ...T.hp } }; w.on = null; w.safe = [...HOME]; w.cv = 1; w.stat.trips++; look(w, ...HOME, 3); return true; }
 const depart0 = Z.depart; Z.depart = (w, ids, pet) => { if (!w.cv) return no('ยังไปไม่ถึงทะเลสาบ'); const o = depart0(w, ids, pet); if (o.ok) w.on = null; return o; };
 /** ที่หมายของเป้าหมายตอนนี้ */
+/** ลังที่พาไปส่งได้ในเที่ยวนี้: บนเรือใหญ่ กับในคลังและบนแพที่จอดท่าเดียวกันเมื่อยังอยู่ฝั่งบ้าน */
+const away = w => w.on === 'ship' || atPort(w) || !!w.team && landOf(...pos(w)) === SOUTH, close = w => !!w.raft && w.docks.some(d => ['raft', 'ship'].every(k => dist([w[k].x, w[k].y], d.berth) < 3.2)), cargo = w => w.ship.load + (away(w) ? 0 : w.crates + (close(w) ? w.raft.load : 0));
 Z.aim = w => {
   if (!w.docks.length) return null; if (parts(w) < 2) return !w.parts.sail ? { at: ITEMS[0].at, name: 'ใบเรือ' } : { at: ITEMS[1].at, name: 'หางเสือ' }; if (!w.ship) return { at: HULK, name: 'เรือใหญ่เก่า' };
-  if (!w.done) return w.ship.load + (w.on ? 0 : w.crates) >= NEED ? { at: HUT, name: SITES.port.name } : null; if (!w.found.lamp) return { at: SITES.lamp.at, name: SITES.lamp.name }; return !w.stat.w_lair ? { at: S_.lair, name: FOES.lair.name } : null;
+  if (!w.done) {
+    if (cargo(w) >= NEED) return { at: HUT, name: SITES.port.name }; const c = w.crates + w.ship.load + (w.raft ? w.raft.load : 0), D = w.team ? pos(w) : HOME;
+    if (c >= NEED) { const d = [...yardDocks(w)].sort((a, b) => dist(a.foot, D) - dist(b.foot, D))[0]; return d ? { at: d.foot, name: 'ท่าของเรา' } : null; }
+    const v = i => dist(FLOAT[i], D) + (seen(w, ...FLOAT[i]) ? 0 : 30), f = floats(w).sort((a, b) => v(a) - v(b))[0]; return f != null ? { at: FLOAT[f], name: 'ลังลอยน้ำ' } : w.stolen ? { at: S_.lair, name: FOES.lair.name } : null;
+  } if (!w.found.lamp) return { at: SITES.lamp.at, name: SITES.lamp.name }; return !w.stat.w_lair ? { at: S_.lair, name: FOES.lair.name } : null;
 };
 /** สิ่งที่ควรทำต่อ */
 Z.goal = w => {
   const n = parts(w), c = w.crates + (w.ship ? w.ship.load : 0) + (w.raft ? w.raft.load : 0), wood = w.S.res.wood;
-  if (!w.docks.length) return ['สร้างท่าเรือ', dockSpot(w) ? 'กดปุ่มสร้างท่าได้เลย' : 'เดินไปยืนชิดน้ำก่อน'];
-  if (!w.raft && !w.ship && n < 2) return ['ต่อแพที่ท่า', 'แพข้ามน้ำนิ่งกับน้ำเชี่ยวได้ ขึ้นฝั่งไหนก็ได้'];
+  if (!w.docks.length) return ['สร้างท่าเรือ', wood < COST.dock ? `ไม้ ${wood}/${COST.dock} เก็บกิ่งไม้เพิ่มได้` : dockSpot(w) ? 'กดปุ่มสร้างท่าได้เลย' : 'เดินไปยืนชิดน้ำก่อน'];
+  if (!w.raft && !w.ship && n < 2) return ['ต่อแพที่ท่า', wood < COST.raft ? `ไม้ ${wood}/${COST.raft} เก็บกิ่งไม้ที่ท่าได้` : 'แพข้ามน้ำนิ่งกับน้ำเชี่ยวได้ ขึ้นฝั่งไหนก็ได้'];
   if (n < 2) return ['หาชิ้นส่วนเรือใหญ่ ' + n + '/2', !w.parts.sail ? 'ใบเรืออยู่เกาะใกล้ แพไปได้ หรือปูทางแล้วต่อสะพาน' : 'หางเสืออยู่เกาะตะวันออก หลังน้ำเชี่ยว'];
   if (!w.ship) return ['ซ่อมเรือใหญ่ที่อู่', wood < COST.ship ? `ไม้ ${wood}/${COST.ship}` : 'แตะเรือเก่าที่ลานอู่'];
-  if (!w.done) { if (atPort(w) && aboard(w) && aboard(w).load >= NEED) return ['ส่งลังให้ท่าเพื่อนบ้าน', 'กดค้าขายได้เลย']; if (c < NEED) return ['เก็บลังสินค้า ' + c + '/' + NEED, w.stolen ? 'ลังที่ถูกปล้นอยู่ที่รังโจรน้ำ' : 'ลังลอยอยู่ตามน้ำ แล่นผ่านก็เก็บได้']; return ['พาเรือใหญ่ไปท่าเพื่อนบ้าน', w.ship.load < NEED && w.on !== 'ship' ? 'ขึ้นเรือใหญ่ที่ท่า ลังในคลังจะขนลงเรือเอง' : 'ข้ามสายน้ำใหญ่ไปฝั่งใต้']; }
+  if (!w.done) { if (atPort(w) && aboard(w) && aboard(w).load >= NEED) return ['ส่งลังให้ท่าเพื่อนบ้าน', 'กดค้าขายได้เลย']; if (c < NEED) return ['เก็บลังสินค้า ' + c + '/' + NEED, w.stolen ? 'ลังที่ถูกปล้นอยู่ที่รังโจรน้ำ' : 'ลังลอยอยู่ตามน้ำ แล่นผ่านก็เก็บได้']; if (cargo(w) < NEED) return away(w) ? ['กลับไปขนลังเพิ่ม', `บนเรือมี ${w.ship.load}/${NEED} ลัง ที่เหลืออยู่ฝั่งบ้าน`] : ['ส่งลังเข้าคลังก่อน', 'บนแพมี ' + w.raft.load + ' ลัง พาแพกลับไปเทียบท่า']; return ['พาเรือใหญ่ไปท่าเพื่อนบ้าน', w.ship.load < NEED && w.on !== 'ship' ? 'ขึ้นเรือใหญ่ที่ท่า ลังในคลังจะขนลงเรือเอง' : 'ข้ามสายน้ำใหญ่ไปฝั่งใต้']; }
   if (!w.found.lamp) return ['จุดไฟประภาคารเก่า', 'อยู่บนเกาะเล็กกลางทะเลสาบ จุดแล้วเห็นเรือโจรทั้งหมด']; if (!w.stat.w_lair) return ['ล้มรังโจรน้ำ', 'เกาะทางใต้ ชนะแล้วเรือโจรหายไปพักใหญ่'];
   return ['ค้าขายทางเรือ', c ? 'มีลัง ' + c + ' ลัง พาไปแลกที่ท่าเพื่อนบ้านได้' : 'ลังลอยน้ำกลับมาใหม่ทุกสิบนาที'];
 };
-Object.assign(Z, { COST, HOME, HULK, HUT, PORT, YARD: S_.yard, LAIR: S_.lair, ISLE: S_, SEA, FLOAT, ROOM, ROW, NEED, DOCKS, SENSE, REED, STONE, SPAN, CRATE, DEAL, FIRST, BACK, HOLD, SOUTH, flow, dirOf, rapid, main, calm, landOf, boat, hullMax, pierAt, dockAt, dockSpot, canDock, dock, berth, canRaft, raft, parts, atYard, canFix, fix, call, chased, swim, drift, beach, search, tallyBoat: tally, options, board, sail, land, move, idle, hidden, floats, atPort, aboard, nearStore, unpack, deliver, canSwap, swap, ship, cross, yardDocks });
+Object.assign(Z, { COST, HOME, HULK, HUT, PORT, YARD: S_.yard, LAIR: S_.lair, ISLE: S_, SEA, FLOAT, ROOM, ROW, NEED, DOCKS, SENSE, REED, STONE, SPAN, CRATE, DEAL, FIRST, BACK, HOLD, SOUTH, flow, dirOf, rapid, main, calm, landOf, boat, hullMax, pierAt, dockAt, dockSpot, canDock, dock, berth, canRaft, raft, parts, atYard, canFix, fix, call, chased, swim, drift, beach, search, tallyBoat: tally, options, board, sail, land, move, idle, hidden, floats, atPort, aboard, nearStore, unpack, deliver, canSwap, swap, ship, cross, yardDocks, need, cargo, north, fetchBoats });
 if (typeof module !== 'undefined') module.exports = Z; else root.Lake = Z;
 })(typeof window !== 'undefined' ? window : globalThis);
