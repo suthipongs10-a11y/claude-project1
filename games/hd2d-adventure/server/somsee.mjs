@@ -15,6 +15,7 @@ import { house, local, Bucket } from './limits.mjs';
 import { stage } from './count.mjs';
 import { WATCH } from './guard.mjs';
 import { TILL } from './cash.mjs';
+import { ID as GID, SECRET as GSECRET } from './google.mjs';
 import { valid, maker, base, item, give, label, split, FULL, RICH } from '../src/items.js';
 import { mark } from '../src/ledger.js';
 import { isJob, climb, TOP, JOBS, NOVICE } from '../src/jobs.js';
@@ -41,7 +42,7 @@ export class Somsee {
   constructor(o) { this.o = o; this.file = path.join(o.dir, 'somsee.json'); this.wait = []; this.said = []; this.q = null; this.tells = new Map(); }
   async open() {
     let q = {}; try { q = JSON.parse(await fs.readFile(this.file, 'utf8')); if (!isObj(q)) q = {}; } catch (e) { if (e.code !== 'ENOENT') { this.o.log('somsee.json could not be read and was put aside: ' + e.message); await fs.rename(this.file, `${this.file}.bad-${Date.now()}`); } }
-    const L = k => Array.isArray(q[k]) ? q[k].filter(isObj) : [], O = k => isObj(q[k]) ? q[k] : {}; this.q = { in: L('in'), notes: L('notes'), gifts: L('gifts'), coupons: L('coupons'), log: L('log'), mute: O('mute'), ban: O('ban'), /* what the owner put on the web site */ site: { news: [], clips: [], page: '', n: true, ...O('site') } }; for (const k of ['news', 'clips']) if (!Array.isArray(this.q.site[k])) this.q.site[k] = []; for (const c of this.q.coupons) c.open = isObj(c.open) ? c.open : {};
+    const L = k => Array.isArray(q[k]) ? q[k].filter(isObj) : [], O = k => isObj(q[k]) ? q[k] : {}; this.q = { in: L('in'), notes: L('notes'), gifts: L('gifts'), coupons: L('coupons'), log: L('log'), mute: O('mute'), ban: O('ban'), /* what the owner put on the web site */ site: { news: [], clips: [], page: '', n: true, ...O('site') }, /* the owner's own project over at Google (google.mjs). Its secret never leaves this machine again */ google: O('google') }; for (const k of ['news', 'clips']) if (!Array.isArray(this.q.site[k])) this.q.site[k] = []; for (const c of this.q.coupons) c.open = isObj(c.open) ? c.open : {};
     /* what was due while the machine stood still is not said hours later */ const now = Date.now(); for (const n of this.q.notes) if (!n.off && n.when && now - n.when > 10 * MIN) { if (n.every) n.when = this.next(n, now); else if (n.greet && n.until > now) { n.when = 0; n.said = 1; } else n.off = 'late'; }
     this.timer = setInterval(() => { try { this.tick(); } catch (e) { this.o.log('somsee: ' + e.stack); } }, 1000); this.timer.unref(); return this; }
   keep() { return new Promise((ok, no) => { this.wait.push([ok, no]); this.write(); }); }
@@ -111,7 +112,7 @@ export class Somsee {
   /** what everybody may know, for the front page. Made anew every few seconds at most */
   site(now = Date.now()) {
     if (this.siteQ && now - this.siteT < 4000 && now >= this.siteT) return this.siteQ; const S = this.q.site, T = this.o.tongue, name = k => { const [id, , p] = split(k), s = item(k).name; return [s, ...['en', 'zh'].map(l => T?.word(s, l) || s)].map(s => s + (p ? ` +${p}` : '')); }, what = q => ({ items: q.items.filter(([k]) => valid(k)).map(([k, n]) => [name(k), n]), ...(q.gold ? { gold: q.gold } : {}) }), G = this.o.guard;
-    this.siteT = now; return this.siteQ = { shut: !!G?.shut?.on, ...(S.n ? { n: [...this.o.game.heroes.values()].filter(h => h.p && h.t).length } : {}), page: S.page, news: S.news.slice(0, 6).map(({ at, s }) => ({ at, s })), clips: S.clips.slice(0, 12).map(({ yt, url, title }) => ({ yt, url, title })),
+    this.siteT = now; return this.siteQ = { shut: !!G?.shut?.on, /* which ways in are open */ gate: { google: !!this.o.google?.on, guest: G ? !!G.rules.guest : true, join: G ? !!G.rules.join : true }, ...(S.n ? { n: [...this.o.game.heroes.values()].filter(h => h.p && h.t).length } : {}), page: S.page, news: S.news.slice(0, 6).map(({ at, s }) => ({ at, s })), clips: S.clips.slice(0, 12).map(({ yt, url, title }) => ({ yt, url, title })),
       gifts: this.q.gifts.filter(g => g.to.kind === 'all' && !g.off && now < g.until).slice(-6).reverse().map(g => ({ title: g.title, text: g.text, until: g.until, ...what(g) })), codes: this.q.coupons.filter(c => c.web && c.on && now >= c.from && !(c.until && now > c.until) && !(c.most && c.n >= c.most)).slice(-6).reverse().map(c => ({ code: c.code, title: c.title, until: c.until || 0, min: c.min, ...what(c) })) }; }
 
   // ---- who may not speak, who may not play
@@ -190,7 +191,8 @@ const DO = {
   async 'coupon-on'({ id, on }, ip) { const c = this.q.coupons.find(c => c.id === id); if (!c) throw new No(404, 'gone', 'ไม่มีคูปองนี้แล้ว'); c.on = on === true; this.note(`${c.on ? 'เปิด' : 'ปิด'}คูปอง ${c.code}`, ip); await this.keep(); return {}; },
 
   /* ---- the web site: news, clips, the link of the page, and which codes stand there for everybody */
-  site() { const S = this.q.site; return { news: S.news, clips: S.clips, page: S.page, n: S.n, codes: this.q.coupons.filter(c => c.web).map(c => c.code) }; },
+  site() { const S = this.q.site; return { news: S.news, clips: S.clips, page: S.page, n: S.n, codes: this.q.coupons.filter(c => c.web).map(c => c.code), google: { id: this.q.google.id || '', has: !!this.q.google.secret, on: !!this.o.google?.on } }; },
+  async 'site-google'(b, ip) { const G = this.q.google, id = String(b.id ?? G.id ?? '').trim(), secret = String(b.secret || '').trim(); if (b.on === false) G.on = false; else { if (!GID.test(id)) bad('Client ID ไม่ถูกต้อง ต้องลงท้ายด้วย .apps.googleusercontent.com'); if (secret ? !GSECRET.test(secret) : !G.secret || id !== G.id) bad('ใส่ Client secret ที่ได้มาคู่กับ Client ID นี้ด้วย'); G.id = id; if (secret) G.secret = secret; G.on = true; } this.siteQ = null; this.note(`${G.on ? 'เปิด' : 'ปิด'}การเข้าเกมด้วย Google`, ip); await this.keep(); return {}; },
   async 'site-news'(b, ip) { const S = this.q.site, s = this.text(b.s, 300, 'ข่าว'); if (S.news.length >= 30) S.news.pop(); S.news.unshift({ id: id8(), at: Date.now(), s }); this.siteQ = null; this.note(`ลงข่าวบนหน้าเว็บ: ${s.slice(0, 60)}`, ip); await this.keep(); return {}; },
   async 'site-clip'(b, ip) { const S = this.q.site, url = link(b.url), title = this.text(b.title, 80, 'ชื่อคลิป'); if (!url) bad('ลิงก์ไม่ถูกต้อง ใช้ลิงก์ที่ขึ้นต้นด้วย https://'); if (S.clips.length >= 12) bad('มีคลิป 12 คลิปแล้ว ลบบางคลิปก่อน'); S.clips.unshift({ id: id8(), at: Date.now(), url, yt: tube(url), title }); this.siteQ = null; this.note(`ลงคลิปบนหน้าเว็บ: ${title}`, ip); await this.keep(); return {}; },
   async 'site-off'({ id }, ip) { const S = this.q.site, n = S.news.length + S.clips.length; S.news = S.news.filter(e => e.id !== id); S.clips = S.clips.filter(e => e.id !== id); if (S.news.length + S.clips.length === n) throw new No(404, 'gone', 'รายการนี้ไม่มีแล้ว'); this.siteQ = null; this.note('ลบรายการบนหน้าเว็บ', ip); await this.keep(); return {}; },

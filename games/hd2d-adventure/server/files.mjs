@@ -16,7 +16,7 @@ const KEEP = 160 << 20 /* bytes of files kept in memory */, BIG = 24 << 20;
 /** the owner's page needs less than the game: nothing in the page itself may run */
 export const PLAIN = `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'`;
 /** the texts that the server itself can send to a page: every one in these files. A page in another language gets them as a table (src/tongue.js) */
-const SPEAK = [['server', /^(accounts|server|deal|hall|hero|wild|guard|cash|realm|somsee)\.mjs$/], ['src', /^(acts.*|commons|clan|craft|deeds|eggs|food|gear|gems|god|care|items|orders|premium|refine|riding|social|tonic|trade|wares|welcome)\.js$/]];
+const SPEAK = [['server', /^(accounts|server|deal|hall|hero|wild|guard|cash|realm|somsee|google)\.mjs$/], ['src', /^(acts.*|commons|clan|craft|deeds|eggs|food|gear|gems|god|care|items|orders|premium|refine|riding|social|tonic|trade|wares|welcome)\.js$/]];
 export const META = '<meta name="phasai-server" content="1">';
 
 /* reading a module takes a while: in between everybody else is answered */ const rest = () => new Promise(ok => setImmediate(ok));
