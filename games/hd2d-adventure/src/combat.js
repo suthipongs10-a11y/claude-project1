@@ -64,7 +64,7 @@ export class Fighter {
   chain(n, wait = 0.85) { const i = this.comboT > 0 ? this.combo % n : 0; this.combo = (i + 1) % n; this.comboT = wait; return i; }
   start(name, anim, dur, cancel, ev, o = {}) { this.act = { ctx: this.arena.vfx.ctx, name, anim, dur, cancel, ev: ev.slice(), t: 0, ...o }; this.lift = 0; if (o.hold !== 0) this.P.hold = o.hold ?? cancel; if (this.P.sit) this.P.rest(false); }
 
-  begin(n, dir) { this.arena.acted?.(this, n); const V = this.arena.vfx, g = this.grade(n), more = this.boons.length ? this.spend(n) : 1; this.falls = null; V.ctx = { f: this, n, m: g.m * more, heal: g.heal, un: this.cls.skills[n]?.unholy ? this.edge?.un || 0 : 0 }; this.go(n, dir, g.k); if (more > 1 && this.P.state === 'plunge') this.falls = V.ctx; /* what waited for this blow comes with the landing */ V.ctx = null; }
+  begin(n, dir) { this.arena.acted?.(this, n); const V = this.arena.vfx, g = this.grade(n), more = this.boons.length ? this.spend(n) : 1; this.falls = null; this.arena.soundOf(this).effort(n, this.skills?.[n]?.big); V.ctx = { f: this, n, m: g.m * more, heal: g.heal, un: this.cls.skills[n]?.unholy ? this.edge?.un || 0 : 0 }; this.go(n, dir, g.k); if (more > 1 && this.P.state === 'plunge') this.falls = V.ctx; /* what waited for this blow comes with the landing */ V.ctx = null; }
   go(n, dir, wait) {
     this.arena.vfx.gain = this.soft;
     const P = this.P, A = this.arena, V = A.vfx, S = A.soundOf(this), au = this.aura, quick = (this.awake > 0 ? 0.8 : 1) * (1 - (this.gear?.haste || 0)); this.heat = n === 'atk' && !this.awake ? Math.max(this.heat, 0.38) : 1; this.calm = 0;

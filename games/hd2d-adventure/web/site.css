@@ -31,3 +31,5 @@ section.wide,section.news{width:min(1200px,100%);margin:0 auto;padding:62px 20px
 @media (max-width:600px){#bar{padding:9px 14px;gap:8px}.logo{font-size:17px}#more,.go.small{min-height:40px;padding:3px 13px;font-size:15px}h3.mid small{display:block}}
 @media (max-width:360px){.logo span{display:none}}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+/* whose work is in the game */
+.thanks{width:min(1000px,100%);margin:0 auto;padding:40px 20px 70px;box-sizing:border-box}.thanks h1{font-size:clamp(30px,4vw,42px)}.thanks h2{margin-top:38px}.thanks ul{list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr));gap:14px}.thanks li{display:grid;align-content:start;gap:3px;padding:15px 17px;border:1px solid var(--line);border-radius:12px}.thanks li p{margin:0}.thanks li a{overflow-wrap:anywhere}.thanks li small{opacity:.75}

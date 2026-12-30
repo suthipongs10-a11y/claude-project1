@@ -4051,10 +4051,6 @@
 "Thanks for adding me! Invite me to your party anytime",
 "谢谢你加我为好友，随时都能邀我加入队伍哦"
 ],
-"ขอบคุณเจ้าของเสียง": [
-"Sound credits",
-"音效鸣谢"
-],
 "ขอบอาวุธจะเริ่มเรืองแสง": [
 "The weapon's edge starts glowing",
 "武器边缘开始发光"
@@ -22923,10 +22919,6 @@
 "Sound effects",
 "音效"
 ],
-"เสียงเอฟเฟกต์ในเกมมาจากผู้สร้างเหล่านี้ ทุกชุดแจกฟรีแบบ CC0": [
-"These creators provided the game's sound effects. All packs are free under CC0",
-"游戏音效来自以下创作者，所有音效包均以CC0免费发布"
-],
 "เสียงแตรเงียบลงแล้ว ครั้งแรกตั้งแต่คืนนั้น ข้าได้ยินแค่เสียงลม ขอบใจเจ้ามาก รับของพวกนี้ไปเถอะ มันเคยเป็นของคนที่กล้าที่สุดในกองทัพ": [
 "The horns have fallen silent. For the first time since that night, all I hear is wind. Thank you. Take these. They belonged to the bravest among us",
 "号声停了。自那一夜以来，我第一次只听见风声。多谢你，收下这些吧，它们曾属于军中最勇敢的人"
@@ -26654,5 +26646,25 @@
 "ไม่มีบัญชีนี้แล้ว": [
 "This account no longer exists",
 "此账号已不存在"
+],
+"เสียงร้องตัวละคร": [
+"Character voices",
+"角色人声"
+],
+"ตอนโจมตี โดนตี กระโดด": [
+"Attacking, getting hit, jumping",
+"攻击、受击、跳跃"
+],
+"อ้างอิงและขอบคุณเจ้าของเสียง": [
+"Sound credits",
+"音效引用与致谢"
+],
+"เสียงในเกมนำมาจากผลงานของผู้สร้างเหล่านี้ แล้วตัดต่อและผสมใหม่ให้เข้ากับเกม ขอบคุณทุกท่านมากครับ": [
+"The sounds come from the work of these creators, cut and mixed to fit the game. Thank you all!",
+"游戏音效取自以下创作者的作品，并经剪辑与混音。衷心感谢各位！"
+],
+"ใช้ในเกมได้": [
+"Free to use in games",
+"可用于游戏"
 ]
 }

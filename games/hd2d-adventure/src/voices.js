@@ -14,6 +14,14 @@ export const ARMS = {
   knight: ['sword', 'swordbig', 'cut', 'cutbig'], assassin: ['knife', 'sword', 'stab', 'cutbig'], archer: ['bow', 'bowbig', 'arrow', 'arrow'], mage: ['gust', 'gust', null, null], priest: ['swing', 'swingbig', null, null],
   merchant: ['swingbig', 'swordbig', 'blunt', 'cutbig'], traveller: ['swing', 'swingbig', 'punch', 'punchbig'] };
 
+/** land: what lies under the feet there, where it is not what it seems. The keys are what player.js stands on, the values cuts of sounds.js */
+const SAND = { grass: 'sand', dirt: 'sand' }, ROCK = { grass: 'gravel', dirt: 'gravel' };
+export const GROUND = { forest: { grass: 'leaves' }, bamboo: { grass: 'leaves' }, desert: SAND, crimson: SAND, snow: { grass: 'snow', dirt: 'snow' }, volcano: ROCK, webs: ROCK, ossuary: ROCK, graveyard: { dirt: 'gravel' }, pantheon: { dirt: 'tile', stone: 'tile' }, reef: SAND, wreck: SAND, sunken: { ...SAND, stone: 'tile' }, trench: SAND, abyss: { ...SAND, stone: 'tile' } };
+/** where ravens and owls are heard instead of songbirds */
+export const GLOOM = new Set(['graveyard', 'ossuary']);
+/** who has which voice: two men, two women; the hair decides, so that he keeps his own */
+export const toneOf = q => (q.sex === 'f' ? 'f' : 'm') + (1 + [...String(q.hair ?? '')].reduce((s, c) => s + c.charCodeAt(0), 0) % 2);
+
 /** who fights with a sword or a knife, whichever way he has learned */
 export const BLADES = new Set(['knight', 'assassin']);
 

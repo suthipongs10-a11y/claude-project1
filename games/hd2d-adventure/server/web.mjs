@@ -23,16 +23,16 @@ export class Web {
   route(host, url, full = url) {
     host = String(host || '').toLowerCase().replace(/:\d+$/, ''); if (host === `www.${this.site}`) return { to: `https://${this.site}${/^\/[^/\\]/.test(full) || full === '/' ? full : '/'}` }; const home = host === this.site;
     if (home) { if (url === '/index.html') return { to: `${this.play}/` }; if (url === '/robots.txt') return { text: `User-agent: *\nDisallow: /api/\nDisallow: /somsee\nSitemap: https://${this.site}/sitemap.xml\n`, type: 'text/plain' }; if (url === '/sitemap.xml') return { text: this.map(), type: 'application/xml' }; }
-    const m = home ? /^(?:\/(en|zh))?(?:\/(guide))?\/?$/.exec(url) : /^\/web(?:\/(en|zh))?(?:\/(guide))?\/?$/.exec(url); return m ? { page: m[2] || 'home', lang: m[1] || 'th', home } : null; }
-  map() { const at = (l, p) => `https://${this.site}${this.way(l, p, '')}`; return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${['home', 'guide'].flatMap(p => LANGS.map(l => `<url><loc>${at(l, p)}</loc>${LANGS.map(k => `<xhtml:link rel="alternate" hreflang="${TAG[k]}" href="${at(k, p)}"/>`).join('')}</url>`)).join('')}</urlset>\n`; }
-  way(l, page, base) { return `${base}${l === 'th' ? '' : '/' + l}${page === 'guide' ? '/guide' : ''}` || '/'; }
+    const m = home ? /^(?:\/(en|zh))?(?:\/(guide|credits))?\/?$/.exec(url) : /^\/web(?:\/(en|zh))?(?:\/(guide|credits))?\/?$/.exec(url); return m ? { page: m[2] || 'home', lang: m[1] || 'th', home } : null; }
+  map() { const at = (l, p) => `https://${this.site}${this.way(l, p, '')}`; return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${['home', 'guide', 'credits'].flatMap(p => LANGS.map(l => `<url><loc>${at(l, p)}</loc>${LANGS.map(k => `<xhtml:link rel="alternate" hreflang="${TAG[k]}" href="${at(k, p)}"/>`).join('')}</url>`)).join('')}</urlset>\n`; }
+  way(l, page, base) { return `${base}${l === 'th' ? '' : '/' + l}${page === 'home' ? '' : '/' + page}` || '/'; }
   /** the body of a page. Made once; the game's files do not change while the server runs */
   page(r) { const k = `${r.page}.${r.lang}.${r.home}`; if (!this.made.has(k)) this.made.set(k, this.make(r).then(s => this.o.files.own(`/web.${k}`, s), e => { this.made.delete(k); throw e; })); return this.made.get(k); }
 
   /** the modules of the game that the site reads, in a language. Node can only load files, so the translated ones lie on the disk for a moment */
   load(lang) {
     if (!this.mods.has(lang)) this.mods.set(lang, (async () => {
-      const root = this.o.files.real, HOME = 'แดนผาสายน้ำ' /* the first land; src/lands.js itself needs the pictures */, get = async dir => { const at = f => import(pathToFileURL(path.join(dir, 'src', f)).href); const [m, j, r, b, i] = await Promise.all(['manual.js', 'jobs.js', 'realms.js', 'bestiary.js', 'items.js'].map(at)); return { ...m, JOBS: j.JOBS, REALMS: r.REALMS, BEASTS: b.BEASTS, ITEMS: i.ITEMS, fresh: i.fresh, home: (lang !== 'th' && this.o.files.tongue?.word(HOME, lang)) || HOME }; };
+      const root = this.o.files.real, HOME = 'แดนผาสายน้ำ' /* the first land; src/lands.js itself needs the pictures */, get = async dir => { const at = f => import(pathToFileURL(path.join(dir, 'src', f)).href); const [m, j, r, b, i, s] = await Promise.all(['manual.js', 'jobs.js', 'realms.js', 'bestiary.js', 'items.js', 'sounds.js'].map(at)); return { ...m, CREDITS: s.CREDITS, JOBS: j.JOBS, REALMS: r.REALMS, BEASTS: b.BEASTS, ITEMS: i.ITEMS, fresh: i.fresh, home: (lang !== 'th' && this.o.files.tongue?.word(HOME, lang)) || HOME }; };
       const T = this.o.files.tongue; if (lang === 'th' || !T) return get(root); let dir = '';
       try { dir = await fs.mkdtemp(path.join(os.tmpdir(), 'phasai-')); await fs.mkdir(path.join(dir, 'src')); await fs.writeFile(path.join(dir, 'package.json'), '{"type":"module"}'); for (const f of (await fs.readdir(path.join(root, 'src'))).filter(f => f.endsWith('.js') && !f.startsWith('somsee'))) await fs.writeFile(path.join(dir, 'src', f), (await this.o.files.get(`/${lang}/src/${f}`)).raw); return await get(dir); }
       catch (e) { this.o.log(`web: the guide stays Thai in ${lang}: ${e.message}`); return get(root); } finally { if (dir) await fs.rm(dir, { recursive: true, force: true }).catch(() => { }); } })()); return this.mods.get(lang); }
@@ -40,7 +40,7 @@ export class Web {
   async make({ page, lang, home }) {
     const w = WORDS[lang], base = home ? '' : '/web', G = await this.load(lang), at = (l, p) => this.way(l, p, base), here = at(lang, 'home'), play = home ? `${this.play}/?lang=${lang}` : `/?lang=${lang}`, join = play + '&join', to = id => page === 'home' ? `#${id}` : `${here}#${id}`, v = this.o.files.build;
     const nav = [['clips', 'clips'], ['game', 'game'], ['classes', 'classes'], ['world', 'world'], ['gifts', 'gifts']].map(([k, id]) => `<a href="${to(id)}">${w.nav[k]}</a>`).join('') + `<a href="${at(lang, 'guide')}"${page === 'guide' ? ' aria-current="page"' : ''}>${w.nav.guide}</a>`;
-    const langs = LANGS.map(l => `<a href="${at(l, page)}?lang=${l}" lang="${TAG[l]}" hreflang="${TAG[l]}"${l === lang ? ' aria-current="true"' : ''}>${OWN[l]}</a>`).join(''), url = (l, p) => `https://${this.site}${this.way(l, p, '')}`, title = page === 'guide' ? `${w.guide} | God Class Online` : w.title, about = page === 'guide' ? w.guideS : w.about;
+    const langs = LANGS.map(l => `<a href="${at(l, page)}?lang=${l}" lang="${TAG[l]}" hreflang="${TAG[l]}"${l === lang ? ' aria-current="true"' : ''}>${OWN[l]}</a>`).join(''), url = (l, p) => `https://${this.site}${this.way(l, p, '')}`, title = page === 'home' ? w.title : `${w[page]} | God Class Online`, about = page === 'home' ? w.about : w[page + 'S'];
     const words = Object.fromEntries(['up', 'on', 'shut', 'down', 'now', 'code', 'until', 'none', 'copy', 'copied', 'gold', 'min', 'news', 'watch', 'more', 'page', 'next'].map(k => [k, w[k]]));
     return `<!DOCTYPE html>
 <html lang="${TAG[lang]}"><head><meta charset="utf-8"><title>${esc(title)}</title><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="${esc(about)}">${home ? '' : '<meta name="robots" content="noindex">'}<link rel="canonical" href="${url(lang, page)}">${LANGS.map(l => `<link rel="alternate" hreflang="${TAG[l]}" href="${url(l, page)}">`).join('')}<link rel="alternate" hreflang="x-default" href="${url('th', page)}">
@@ -48,8 +48,8 @@ export class Web {
 <link rel="icon" type="image/png" href="/web/img/icon.png?${v}"><link rel="stylesheet" href="/web/site.css?${v}"><script src="/web/site.js?${v}" defer></script></head>
 <body data-lang="${lang}" data-words="${esc(JSON.stringify(words))}" class="${page}"><a class="skip" href="#main">${w.game}</a>
 <header id="bar"><a class="logo" href="${here}">God Class <span>Online</span></a><button id="more" type="button" aria-expanded="false" aria-controls="nav">${w.menu}</button><nav id="nav">${nav}</nav><div class="langs" role="group" aria-label="${w.langs}">${langs}</div><a class="go small" href="${esc(play)}">${w.play}</a></header>
-<main id="main">${page === 'guide' ? this.guide(G, lang, w, at) : this.home(G, w, { play, join, langs, guide: at(lang, 'guide') })}</main>
-<footer><div><b class="logo">God Class <span>Online</span></b><p>${w.foot}</p></div><nav>${nav}<a class="page" hidden rel="noopener" target="_blank">${w.page}</a></nav></footer></body></html>`; }
+<main id="main">${page === 'guide' ? this.guide(G, lang, w, at) : page === 'credits' ? this.credits(G, w) : this.home(G, w, { play, join, langs, guide: at(lang, 'guide') })}</main>
+<footer><div><b class="logo">God Class <span>Online</span></b><p>${w.foot}</p></div><nav>${nav}<a href="${at(lang, 'credits')}"${page === 'credits' ? ' aria-current="page"' : ''}>${w.credits}</a><a class="page" hidden rel="noopener" target="_blank">${w.page}</a></nav></footer></body></html>`; }
 
   home(G, w, { play, join, langs, guide }) {
     play = esc(play); join = esc(join); const lands = Object.values(G.REALMS), sea = lands.filter(r => r.floor), dry = lands.filter(r => !r.floor), many = n => n.toLocaleString('en-US'), items = Object.keys(G.ITEMS).length, go = `<a class="go" href="${play}">${w.play}</a>`, new2 = `<a class="go soft" href="${join}">${w.join}</a>`;
@@ -66,6 +66,11 @@ export class Web {
 <section class="wide">${head('guide', w.guide, w.guideS)}<ul class="heads">${G.CHAPTERS.slice(0, 12).map(c => `<li><a href="${guide}#${c.id}"><b>${esc(c.name)}</b>${esc(c.line)}</a></li>`).join('')}</ul><p class="acts"><a class="go soft" href="${guide}">${w.read}</a></p></section>
 <section class="wide">${head('faq', w.faq)}<div class="faq">${w.qa.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join('')}</div></section>
 <section class="end"><h2>${w.end}</h2><div class="acts">${go}${new2}</div></section>`; }
+
+  /** whose work is in the game: the sounds as src/sounds.js names them, the letters, and what draws the picture */
+  credits(G, w) {
+    const row = ([who, what, where, terms]) => `<li><h3>${esc(who)}</h3><p>${esc(what)}</p><a href="https://${esc(where)}" target="_blank" rel="noopener noreferrer">${esc(where)}</a><small>${esc(terms)}</small></li>`;
+    return `<div class="thanks"><h1>${w.credits}</h1><p class="sub">${w.creditsS}</p><h2>${w.sounds}</h2><p>${w.soundsS}</p><ul>${G.CREDITS.map(row).join('')}</ul><h2>${w.tools}</h2><ul>${[['three.js', w.three, 'threejs.org', 'MIT'], ['Mitr · Cadson Demak', w.font, 'fonts.google.com/specimen/Mitr', 'SIL OFL 1.1'], ['Nunito · The Nunito Project Authors', w.digits, 'fonts.google.com/specimen/Nunito', 'SIL OFL 1.1']].map(row).join('')}</ul></div>`; }
 
   // ---- the guide: the chapters of the adventure book (src/manual.js), written for somebody who has not begun yet
   guide(G, lang, w, at) {

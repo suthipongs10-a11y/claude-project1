@@ -819,13 +819,16 @@ EXP ของเควสคิดจากหลอดของเลเวล�
 
 ## เสียงและดนตรี
 
-กดปุ่มสามขีด แล้วเลือก "เสียง" ปรับความดังของดนตรี เสียงเอฟเฟกต์ และเสียงธรรมชาติแยกกันได้ เครื่องจำค่าไว้ให้
+กดปุ่มสามขีด แล้วเลือก "เสียง" ปรับความดังของดนตรี เสียงเอฟเฟกต์ เสียงร้องตัวละคร และเสียงธรรมชาติแยกกันได้ เครื่องจำค่าไว้ให้
 
 - **อาวุธ** นักดาบเป็นเสียงดาบ นักฆ่าเป็นเสียงมีด นักธนูเป็นเสียงสายธนูกับลูกธนูปัก พ่อค้าเป็นเสียงของหนัก มือใหม่เป็นเสียงหมัดเตะ นักเวทกับนักบวชดังตามธาตุของสกิล
+- **ตัวละครร้อง** ชาย 2 เสียง หญิง 2 เสียง ตามเพศและทรงผม ร้องตอนฟันเป็นบางครั้ง ตอนใช้ท่าใหญ่ ตอนโดนตี ตอนกระโดด และตอนล้ม ผู้เล่นคนอื่นที่อยู่ใกล้ก็ได้ยิน
+- **ฝีเท้าตามพื้น** หญ้า ดิน ใบไม้ในป่า ทราย หิมะ กรวด หิน กระเบื้อง ไม้ และน้ำ (ตาราง `GROUND` ใน `src/voices.js`)
+- **ธรรมชาติ** นกร้อง เสียงลำธารจริง และอีกากับนกเค้าในสุสาน
 - **มอนสเตอร์** ร้องตอนเข้าหา ตอนโดนตี และตอนล้ม แต่ละวงศ์มีเสียงของตัวเอง ตัวใหญ่เสียงต่ำกว่า และเบาลงตามระยะ
 - **เลเวลอัพ** ปีกนางฟ้าสีขาวกางเหนือหัว มีแสง ขนนกร่วง และเสียงของตัวเอง คนที่อยู่ใกล้เห็นด้วย
 
-เสียงบันทึกรวมอยู่ในไฟล์เดียวคือ `assets/sound.mp3` ถ้ายังโหลดไม่เสร็จ เกมใช้เสียงสังเคราะห์ไปก่อน เสียงเลเวลอัพ เปิดสมบัติ และชนะบอสสร้างขึ้นใหม่สำหรับเกมนี้
+เสียงบันทึกรวมอยู่ในไฟล์เดียวคือ `assets/sound.bin` (mp3 ที่สลับไบต์ไว้ เพราะบางชุดให้ใช้ในเกมได้แต่ห้ามแจกต่อเป็นไฟล์เสียง) ถ้ายังโหลดไม่เสร็จ เกมใช้เสียงสังเคราะห์ไปก่อน เสียงเลเวลอัพ เปิดสมบัติ และชนะบอสสร้างขึ้นใหม่สำหรับเกมนี้
 
 ### เพลงประจำแผนที่
 
@@ -854,25 +857,30 @@ EXP ของเควสคิดจากหลอดของเลเวล�
 
 ### เจ้าของเสียง
 
-ทุกชุดแจกแบบ CC0 ขอบคุณทุกคนครับ รายชื่อเดียวกันนี้อยู่ในหน้าต่างเสียงในเกม
+ขอบคุณทุกคนครับ รายชื่อเดียวกันนี้อยู่ในหน้าต่างเสียงของเกม และที่ godclassonline.com/credits ชุดที่เขียนว่า "ใช้ในเกมได้" ใช้และดัดแปลงในเกมได้รวมถึงเชิงพาณิชย์ แต่ห้ามแจกต่อเป็นไฟล์เสียง ไฟล์ดิบจึงไม่อยู่ใน repo นี้
 
-| ผู้สร้าง | ชุดเสียง | ที่มา |
-|---|---|---|
-| StarNinjas | 20 Sword Sound Effects (Attacks and Clashes) | opengameart.org/content/20-sword-sound-effects-attacks-and-clashes |
-| Kenney | 50 RPG sound effects · Impact Sounds · Sci-fi Sounds | kenney-assets.itch.io · kenney.nl |
-| lentikula | Basic / Druid / Healing Spell Impacts | lentikula.itch.io |
-| Cosmo Myzrail Gorynych | CoMiGo\'s Bleeps and Bloops | comigo.itch.io/bleeps-n-bloops |
-| Kronbits | 200 Free SFX | kronbits.itch.io/freesfx |
-| untamedpixels | 150 Combat Sound Effects | opengameart.org/content/150-combat-sound-effects |
-| artisticdude | RPG Sound Pack · Goblins · Zombies · Battle Sound Effects | opengameart.org/content/rpg-sound-pack |
-| rubberduck | 80 CC0 RPG SFX · 80 CC0 creature SFX 1–2 · 40 CC0 water / splash / slime SFX | opengameart.org/content/80-cc0-rpg-sfx |
-| Vehicle (Jan Schupke) | Fantasy Sound Effects · Fantasy Weapons and Apparel | opengameart.org/content/fantasy-sound-effects-tinysized-sfx |
-| Independent.nu | 37 hits/punches | opengameart.org/content/37-hitspunches |
-| Ogrebane | Monster Sound Pack, Volume 1 | opengameart.org/content/monster-sound-pack-volume-1 |
-| ArcadeParty | Zombie / Skeleton / Monster Voice Effects | opengameart.org/content/zombie-skeleton-monster-voice-effects |
-| Someoneman | Cure Magic | opengameart.org/content/cure-magic |
-| JaggedStone | Magic Spell SFX | opengameart.org/content/magic-spell-sfx |
-| trazzz123 | CC0 Deep Monster Roar | opengameart.org/content/cc0-deep-monster-roar |
+| ผู้สร้าง | ชุดเสียง | ที่มา | เงื่อนไข |
+|---|---|---|---|
+| Nox Sound | Essentials Series: Footsteps · Voices · Foley · Iceland | nox-sound-design.itch.io/essentials-series-sfx-nox-sound | CC0 |
+| Shapeforms Audio | Free Sound Effects: Hack & Slash · Hit & Punch · Arcane Activations · The Mint | shapeforms.itch.io/shapeforms-audio-free-sfx | ใช้ในเกมได้ |
+| Chequered Ink | 400 Sounds Pack | ci.itch.io/400-sounds-pack | ใช้ในเกมได้ |
+| FilmCow | Royalty Free Sound Effects Library (Designed SFX) | filmcow.itch.io/filmcow-sfx | ใช้ในเกมได้ |
+| Atelier Magicae (Ririsaurus) | Fantasy UI SFX | ateliermagicae.itch.io/fantasy-ui-sound-effects | ใช้ในเกมได้ |
+| ObsydianX | Interface SFX Pack 1 | obsydianx.itch.io/interface-sfx-pack-1 | CC0 |
+| Kronbits | 200 Free SFX | kronbits.itch.io/freesfx | CC0 |
+| untamedpixels | 150 Combat Sound Effects | opengameart.org/content/150-combat-sound-effects | CC0 |
+| lentikula | Basic / Druid / Healing Spell Impacts | lentikula.itch.io | CC0 |
+| Cosmo Myzrail Gorynych | CoMiGo's Bleeps and Bloops | comigo.itch.io/bleeps-n-bloops | CC0 |
+| StarNinjas | 20 Sword Sound Effects (Attacks and Clashes) | opengameart.org/content/20-sword-sound-effects-attacks-and-clashes | CC0 |
+| Kenney | 50 RPG sound effects · Impact Sounds · Sci-fi Sounds | kenney.nl | CC0 |
+| artisticdude | RPG Sound Pack · Goblins · Zombies · Battle Sound Effects | opengameart.org/content/rpg-sound-pack | CC0 |
+| rubberduck | 80 CC0 RPG SFX · 80 CC0 creature SFX 1–2 · 40 CC0 water / splash / slime SFX | opengameart.org/content/80-cc0-rpg-sfx | CC0 |
+| Vehicle (Jan Schupke) | Fantasy Sound Effects · Fantasy Weapons and Apparel | opengameart.org/content/fantasy-sound-effects-tinysized-sfx | CC0 |
+| Ogrebane | Monster Sound Pack, Volume 1 | opengameart.org/content/monster-sound-pack-volume-1 | CC0 |
+| ArcadeParty | Zombie / Skeleton / Monster Voice Effects | opengameart.org/content/zombie-skeleton-monster-voice-effects | CC0 |
+| Someoneman | Cure Magic | opengameart.org/content/cure-magic | CC0 |
+| JaggedStone | Magic Spell SFX | opengameart.org/content/magic-spell-sfx | CC0 |
+| trazzz123 | CC0 Deep Monster Roar | opengameart.org/content/cc0-deep-monster-roar | CC0 |
 
 ## เล่นต่อเบื้องหลังและประหยัดแบต
 

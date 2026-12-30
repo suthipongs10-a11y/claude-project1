@@ -8,6 +8,7 @@ import { Player } from './player.js';
 import { Fighter } from './combat.js';
 import { Sprite } from './sprite.js';
 import { compose, ready, backOf, backsOf } from './look.js';
+import { toneOf } from './voices.js';
 import { guise } from './classes.js';
 import { Rider, mountSheet } from './rider.js';
 import { rides } from './riding.js';
@@ -46,7 +47,7 @@ class Other {
   /** the wings come after the clothes, whenever they are there: nobody stays unseen for them. After a bad connection they are asked for again */
   fledge(L, id) { if (L.wing || L.cape) backsOf(L).then(w => { if (this.dead || this.id !== id) return; if (!w) { setTimeout(() => this.fledge(L, id), 5000); return; } this.body.back(w); if (this.rider && this.saddle) this.rider.back(w, this.saddle.s.meta); }); }
   dress(s, L) {
-    const { h } = this.c, g = guise(L); drop(this.suit); this.suit = s; if (!this.f) { const sp = new Sprite(s.s.tex, s.s.meta, h.scene, h.pipe.dynScene); this.body = sp; this.f = new Fighter(h.arena, this.P, sp, { name: this.who.name, bot: true, cls: 'traveller' }); this.f.honor = honor(this.who.job, this.who.way, this.who.lv) || nameOf(this.who.ex); this.f.divine = L.god ? JOBS[this.who.job]?.god : null; this.f.far = true; this.f.held = true; sp.visible = false; } const f = this.f; f.act = null; f.setClass(g, this.au || undefined); f.held = !!L.arm; this.body.wear(s.s.tex, s.s.meta); this.body.arm(s.s.arm, shine(L.plus)); this.body.back(backOf(L)); }
+    const { h } = this.c, g = guise(L); drop(this.suit); this.suit = s; if (!this.f) { const sp = new Sprite(s.s.tex, s.s.meta, h.scene, h.pipe.dynScene); this.body = sp; this.f = new Fighter(h.arena, this.P, sp, { name: this.who.name, bot: true, cls: 'traveller' }); this.f.honor = honor(this.who.job, this.who.way, this.who.lv) || nameOf(this.who.ex); this.f.divine = L.god ? JOBS[this.who.job]?.god : null; this.f.far = true; this.f.held = true; sp.visible = false; } const f = this.f; f.tone = toneOf(L); f.act = null; f.setClass(g, this.au || undefined); f.held = !!L.arm; this.body.wear(s.s.tex, s.s.meta); this.body.arm(s.s.arm, shine(L.plus)); this.body.back(backOf(L)); }
   /** [x, y, z, heading, code, share of life], and when it came */
   step(m, t) { const L = this.steps, a = L.at(-1); if (a && Math.hypot(m[0] - a[1], m[2] - a[3]) > 14) L.length = 0; /* a crystal, not a walk */ L.push([t, ...m]); if (L.length > 12) L.shift(); this.seen = t; }
   act(k, h) { const { f, P } = this; if (!f || !this.shown) return; P.heading = h; if (k === 'ride') { this.actT = 0; return; } if (this.ridden || !(SKILL.includes(k) || isWay(k)) || (k !== 'atk' && k !== 'dash' && !f.skills[k])) return; f.act = null; f.want = null; for (const c in f.cd) f.cd[c] = 0; f.sp = f.spMax; f.comboT = Math.max(f.comboT, 0.2); const V = this.c.h.vfx; try { V.gain = f.soft; f.begin(k, [Math.sin(h), Math.cos(h)]); } catch (e) { console.warn(e); f.act = null; } V.gain = 1; P.lunge.t = 0; }
