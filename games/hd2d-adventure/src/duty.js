@@ -48,7 +48,7 @@ export class Duty {
   /** after every change: the short form for the brains, the ring, and the mark on the button */
   set() { const { h } = this, id = h.land?.id, p = this.here; if (id && !p.t.length && !p.a) delete this.o.l[id]; this.r = id ? rule(this.o, id) : null; this.told = false; this.idle = 0; this.pts = null; h.brain.pickT = 0; this.mark(); if (this.win.shown) this.win.fill(); }
   /** the button is golden while something is chosen; another class has other skills */
-  mark() { const j = this.was = this.job; $('bDuty').classList.toggle('set', !!this.r || this.o.way !== 'wise' || !!this.o.off[j]?.length); }
+  mark() { const j = this.was = this.job; $('bDuty').classList.toggle('set', !!this.r || this.o.way !== 'wise' || !!this.o.off[j]?.length || this.o.hp > 0 || this.o.sp > 0); }
   /** another choice for this land */
   put(q) { const id = this.h.land.id; this.note = ''; this.o.l[id] = { ...NONE, ...this.o.l[id], ...q }; this.set(); }
   enter() { this.win.close(); this.set(); }

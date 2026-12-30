@@ -63,7 +63,7 @@ export class Stall {
   /** is he where his cloth is */
   get by() { const S = this.h.T.stall, P = this.h.P; return this.here && Math.hypot(P.x - S.at[0], P.z - S.at[1]) < SIT - 2; }
   press(a) {
-    const h = this.h; if (a === 'jump') return this.bound(); if (document.querySelector('dialog[open]:not(#bag)')) return others(a); if (['use0', 'use1', 'use2', 'bag', 'skill', 'attr', 'log', 'pet', 'cls', 'duty', 'party', 'guild', 'night'].includes(a)) return h.actions[a](); if (a === 'sit') return this.open(); this.bound(); }
+    const h = this.h; if (a === 'jump') return this.bound(); if (document.querySelector('dialog[open]:not(#bag)')) return others(a); if (['use0', 'use1', 'use2', 'q0', 'q1', 'q2', 'q3', 'bag', 'skill', 'attr', 'log', 'pet', 'cls', 'duty', 'party', 'guild', 'night'].includes(a)) return h.actions[a](); if (a === 'sit') return this.open(); this.bound(); }
   /** no way leads anywhere while the shop is open: says so, and true */
   bound() { if (!this.grab) return false; if (!(this.nagT > 0)) { this.nagT = 2.5; this.h.hud.hint(this.h.key('F', 'แตะปุ่มนั่ง') + ' แล้วเลือกปิดร้านก่อน จึงจะลุกไปที่อื่นได้', 4); } return true; }
   get g() { return this.booth?.g || null; }
