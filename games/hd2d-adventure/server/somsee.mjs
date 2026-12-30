@@ -5,6 +5,9 @@
 // Presents and coupons go through the traveller's own book: what he has opened stands beside him in the same file as the things themselves (h.post), so that
 // nothing comes twice and nothing gets lost, wherever the machine stops. What belongs to everybody lies in somsee.json.
 //
+// Somebody who only writes summaries for the owner gets a key of his own (READER): it opens GET /api/report and nothing else. In there are numbers, names of travellers and what
+// the guard has seen; no account names, no addresses, no chat and nothing that could be changed. The owner makes it and can take it back at any time.
+//
 // To the page:  POST /api/somsee { do, ... }          To the game:  { t: 'a', a: 'post', v: [{ do: 'look' | 'take' | 'code', ... }] }, { t: 'd', ev: [{ t: 'post', n }] }
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -21,7 +24,7 @@ import { mark } from '../src/ledger.js';
 import { isJob, climb, TOP, JOBS, NOVICE } from '../src/jobs.js';
 import { postIn } from '../src/cast.js';
 
-const MIN = 60e3, HOUR = 36e5, DAY = 864e5, STAY = 30 * DAY /* a computer stays signed in */, ID = /^[0-9a-f]{40}$/, COOKIE = '__Host-somsee', LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' /* 32 of them, none that looks like another */;
+const MIN = 60e3, HOUR = 36e5, DAY = 864e5, STAY = 30 * DAY /* a computer stays signed in */, READER = 90 * DAY /* so long a key for reading is good */, MUTE = new Set(['spam', 'link', 'kin', 'pass', 'key']) /* here the note of the guard is what somebody said, or somebody's name */, ID = /^[0-9a-f]{40}$/, COOKIE = '__Host-somsee', LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' /* 32 of them, none that looks like another */;
 const own = (o, k) => Object.hasOwn(o, k), isObj = v => typeof v === 'object' && v !== null && !Array.isArray(v), int = (n, a, b) => Number.isSafeInteger(n) && n >= a && n <= b, sha = s => crypto.createHash('sha256').update(s).digest('hex'), id8 = () => crypto.randomBytes(8).toString('hex');
 const same = (a, b) => typeof a === 'string' && typeof b === 'string' && a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b)), bad = why => { throw new No(400, 'bad', why); }, pick = n => Array.from({ length: n }, () => LETTERS[crypto.randomInt(32)]).join(''), num = n => Math.round(n).toLocaleString('en-US');
 /** what somebody typed, as the key was written */
@@ -37,12 +40,16 @@ const link = s => { try { const u = new URL(String(s).trim()); return typeof s =
 /** the name of a clip at YouTube, or '' */
 export const tube = s => { const u = new URL(s), h = u.hostname.replace(/^(www|m|music)\./, ''), id = h === 'youtu.be' ? u.pathname.slice(1).split('/')[0] : h === 'youtube.com' ? u.searchParams.get('v') || /^\/(?:shorts|embed|live)\/([\w-]+)/.exec(u.pathname)?.[1] : ''; return /^[\w-]{11}$/.test(id || '') ? id : ''; };
 
+/** words of the log for the report: no mail, no address, no number of an account */
+const clean = s => String(s).replace(/[^\s@]+@[^\s@]+/g, '(mail)').replace(/(\d{1,3}\.){3}\d{1,3}|([0-9a-f]{0,4}:){3,}[0-9a-f]{0,4}/gi, '(ip)').replace(/[0-9a-f]{40}/g, '(id)').slice(0, 200);
+/** a trouble in one line. The name of the account stands in front of its number: both go */
+export const trouble = s => clean(String(s).split('\n')[0]).replace(/^.*?\(id\)[: ]*/, '');
 export class Somsee {
   /** o: { dir, accounts, realm, game, hall() , count, tally, log, build, max, stay: tests } */
   constructor(o) { this.o = o; this.file = path.join(o.dir, 'somsee.json'); this.wait = []; this.said = []; this.q = null; this.tells = new Map(); }
   async open() {
     let q = {}; try { q = JSON.parse(await fs.readFile(this.file, 'utf8')); if (!isObj(q)) q = {}; } catch (e) { if (e.code !== 'ENOENT') { this.o.log('somsee.json could not be read and was put aside: ' + e.message); await fs.rename(this.file, `${this.file}.bad-${Date.now()}`); } }
-    const L = k => Array.isArray(q[k]) ? q[k].filter(isObj) : [], O = k => isObj(q[k]) ? q[k] : {}; this.q = { in: L('in'), notes: L('notes'), gifts: L('gifts'), coupons: L('coupons'), log: L('log'), mute: O('mute'), ban: O('ban'), /* what the owner put on the web site */ site: { news: [], clips: [], page: '', n: true, ...O('site') }, /* the owner's own project over at Google (google.mjs). Its secret never leaves this machine again */ google: O('google') }; for (const k of ['news', 'clips']) if (!Array.isArray(this.q.site[k])) this.q.site[k] = []; for (const c of this.q.coupons) c.open = isObj(c.open) ? c.open : {};
+    const L = k => Array.isArray(q[k]) ? q[k].filter(isObj) : [], O = k => isObj(q[k]) ? q[k] : {}; this.q = { in: L('in'), notes: L('notes'), gifts: L('gifts'), coupons: L('coupons'), log: L('log'), mute: O('mute'), ban: O('ban'), /* what the owner put on the web site */ site: { news: [], clips: [], page: '', n: true, ...O('site') }, /* the owner's own project over at Google (google.mjs). Its secret never leaves this machine again */ google: O('google'), /* the key that only reads: { h, at, until, seen, salt, key: made under which key of the owner; it goes when that one goes } */ reader: isObj(q.reader) && /^[0-9a-f]{64}$/.test(q.reader.h) && /^[0-9a-f]{32}$/.test(q.reader.salt) && q.reader.until > 0 ? q.reader : null }; for (const k of ['news', 'clips']) if (!Array.isArray(this.q.site[k])) this.q.site[k] = []; for (const c of this.q.coupons) c.open = isObj(c.open) ? c.open : {};
     /* what was due while the machine stood still is not said hours later */ const now = Date.now(); for (const n of this.q.notes) if (!n.off && n.when && now - n.when > 10 * MIN) { if (n.every) n.when = this.next(n, now); else if (n.greet && n.until > now) { n.when = 0; n.said = 1; } else n.off = 'late'; }
     this.timer = setInterval(() => { try { this.tick(); } catch (e) { this.o.log('somsee: ' + e.stack); } }, 1000); this.timer.unref(); return this; }
   keep() { return new Promise((ok, no) => { this.wait.push([ok, no]); this.write(); }); }
@@ -51,6 +58,8 @@ export class Somsee {
   async close() { clearInterval(this.timer); clearTimeout(this.lateT); await this.keep().catch(e => this.o.log('somsee: ' + e.message)); }
 
   // ---- who may come in
+  /** what the page may know of the key for reading */
+  async reads() { const R = this.q.reader; return R && R.until > Date.now() && R.key === (await this.key())?.id ? { at: R.at, until: R.until, seen: R.seen || 0 } : null; }
   /** the key as it lies on the disk: the machine may have been given another one at any moment. null = there is none */
   async key() { try { const k = JSON.parse(await fs.readFile(path.join(this.o.dir, 'somsee-key.json'), 'utf8')); return /^[0-9a-f]{64}$/.test(k.h) && typeof k.id === 'string' ? k : null; } catch { return null; } }
   cookie(req) { for (const s of String(req.headers.cookie || '').split(';')) { const i = s.indexOf('='); if (s.slice(0, i).trim() === COOKIE) { const v = s.slice(i + 1).trim(); return /^[\w-]{43}$/.test(v) ? v : ''; } } return ''; }
@@ -70,6 +79,15 @@ export class Somsee {
       const t = crypto.randomBytes(32).toString('base64url'), now = Date.now(); this.q.in = this.q.in.filter(e => e.key === key.id && now - e.seen < STAY).slice(-9); this.q.in.push({ h: sha(t), key: key.id, at: now, seen: now }); this.note('เข้าสู่หน้านี้', ip); /* on a full disk he gets in all the same: here he reads why nothing works */ await this.keep().catch(e => this.o.log('somsee: ' + e.message)); return { $head: this.wear(t, STAY / 1000) }; }
     if (!me) throw new No(401, 'key', 'ต้องใส่กุญแจก่อน'); this.o.guard?.hers(ip); const now = Date.now(), more = {}; if (now - me.seen > DAY) { me.seen = now; this.later(); more.$head = this.wear(this.cookie(req), STAY / 1000); }
     const f = typeof b.do === 'string' && own(DO, b.do) && DO[b.do]; if (!f) throw new No(404, 'none', 'ไม่มีคำสั่งนี้'); return { ...more, ...await f.call(this, b, ip, me) }; }
+
+  /** what the key for reading opens. Whoever tries keys is counted like at the door */
+  async report(req, ip) {
+    const R = this.q.reader, now = Date.now(), t = plainKey(req.headers['x-report-key']); if (!t) throw new No(401, 'key', 'ต้องใส่กุญแจก่อน'); if (!R || now > R.until || R.key !== (await this.key())?.id || !same(sha('report:' + t), R.h)) { const wait = this.o.tally.hit(`rep:${house(ip)}`, 8 * (local(ip) ? 25 : 1), 15 * MIN); this.o.guard?.mark('key', { ip }); if (wait) throw new No(429, 'slow', 'ถี่เกินไป รอสักครู่', { wait }); throw new No(401, 'key', 'กุญแจไม่ถูกต้อง'); } if (now - (R.seen || 0) > MIN) { R.seen = now; this.later(); }
+    const { count: C, guard: G } = this.o, L = await DO.look.call(this), seat = ip => sha(`${R.salt}:${ip}`).slice(0, 6) /* the same place has the same sign, and whoever has the key cannot find out which: the salt is never told */, marks = M => (M || []).map(m => MUTE.has(m.k) ? { ...m, s: '' } : m.s ? { ...m, s: clean(m.s) } : m);
+    const day = [...C.who].filter(([id, e]) => e.tn && (now - e.seen < DAY || this.live(id))).map(([id, e]) => ({ ...C.one(id, e), made: e.made, seen: e.seen })).sort((a, b) => b.lv - a.lv), some = (L, f) => { const M = new Map(); for (const e of L) M.set(f(e), (M.get(f(e)) || 0) + 1); return [...M].sort((a, b) => b[1] - a[1]); };
+    return { now, version: L.host.version, build: L.host.build, on: L.on, people: L.people, today: L.today, yesterday: L.yesterday, hours: C.series('hour').L.slice(-36), lands: L.lands, warn: L.warn.map(w => ({ ...w, s: clean(w.s) })), host: { up: L.host.up, lag: L.host.lag, boots: L.host.boots.slice(0, 8), rss: L.host.rss, disk: L.host.disk, backup: L.host.backup },
+      last: { n: day.length, fresh: day.filter(e => now - e.made < DAY).length, jobs: some(day, e => e.job || 'novice'), lvs: some(day, e => stage(e.lv)).sort((a, b) => a[0] - b[0]), top: day.slice(0, 15).map(e => ({ tn: e.tn, lv: e.lv, job: e.job, made: e.made, seen: e.seen, guest: !e.name })) }, bads: C.lines.filter(e => e.bad).slice(-15).map(e => ({ at: e.at, s: trouble(e.s) })),
+      ...(G ? (W => ({ odd: W.odd, sure: W.sure, kinds: W.kinds, folk: W.folk.slice(0, 30).map(p => ({ tn: p.tn, lv: p.lv, on: p.on, score: p.score, ban: p.ban, marks: marks(p.marks) })), places: W.places.slice(0, 30).map(p => ({ net: seat(p.net), score: p.score, n: p.n, ban: !!p.ban, mine: p.mine, marks: marks(p.marks) })), ev: W.ev.map(e => ({ at: e.at, from: e.from, k: e.k, n: e.n, tn: e.tn, lv: e.lv, net: seat(e.ip), s: MUTE.has(e.k) ? '' : clean(e.s || '') })), bans: W.bans.slice(0, 30).map(b => ({ net: seat(b.net), at: b.at, until: b.until, auto: !!b.auto, n: b.n })) }))(DO.watch.call(this)) : {}) }; }
 
   // ---- words to everybody
   tell(s) { this.o.hall().shout({ t: 'news', peer: '', n: 'ประกาศ', k: 'say', v: s }); }
@@ -139,12 +157,14 @@ export class Somsee {
 const DO = {
   logout(b, ip, me) { this.q.in = this.q.in.filter(e => e !== me); this.note('ออกจากหน้านี้', ip); return { $head: this.wear('', 0) }; },
   'logout-all'(b, ip) { this.q.in = []; this.note('ให้ทุกเครื่องออกจากหน้านี้', ip); return { $head: this.wear('', 0) }; },
+  /** the key that only reads. It is told once; a new one puts the old one out */
+  async reader({ on }, ip) { if (typeof on !== 'boolean') bad('คำสั่งไม่ถูกต้อง'); const k = on ? pick(32) : ''; this.q.reader = on ? { h: sha('report:' + k), at: Date.now(), until: Date.now() + READER, seen: 0, salt: crypto.randomBytes(16).toString('hex'), key: (await this.key()).id } : null; this.note(on ? 'สร้างกุญแจอ่านรายงาน' : 'ยกเลิกกุญแจอ่านรายงาน', ip); await this.keep(); return { ...(on ? { key: k.match(/.{4}/g).join('-') } : {}), reader: await this.reads() }; },
   async look() {
     const { count: C, game, guard: G } = this.o, H = [...game.heroes.values()].filter(h => h.p && h.t), hall = this.o.hall(), tell = f => { const M = new Map(); for (const h of H) M.set(f(h), (M.get(f(h)) || 0) + 1); return [...M].sort((a, b) => b[1] - a[1]); }, host = { ...await C.host(), build: this.o.build, max: this.o.max }, day = C.series('day').L, W = [], warn = (k, s, bad = false) => W.push({ k, s, bad }), GB = 2 ** 30, now = Date.now();
     if (host.disk && (host.disk.free < GB || host.disk.free < host.disk.total * 0.05)) warn('disk', `ดิสก์เหลือ ${(host.disk.free / GB).toFixed(1)} GB ถ้าเต็มจะบันทึกข้อมูลผู้เล่นไม่ได้`, true); else if (host.disk && host.disk.free < host.disk.total * 0.15) warn('disk', `ดิสก์เหลือ ${(host.disk.free / GB).toFixed(1)} GB`); if (host.limit && host.rss > host.limit * 0.85) warn('mem', 'เกมใช้หน่วยความจำใกล้เต็มแล้ว', true); if (host.lag.high > 120) warn('lag', `เซิร์ฟเวอร์ตอบช้า ช้าสุด ${num(host.lag.max)} มิลลิวินาที`, host.lag.high > 400); if (hall.n > this.o.max * 0.9) warn('full', `คนเกือบเต็มแล้ว รับได้ ${num(this.o.max)} คน`, true);
     { const L = host.boots.filter(b => now - b.at < DAY && !b.clean).length; if (L) warn('boot', `เกมหยุดเองแล้วเปิดใหม่ ${L} ครั้งใน 24 ชั่วโมงนี้`, L > 2); } if (host.backup ? now - host.backup.at > 36 * HOUR : host.up > 36 * 3600) warn('backup', host.backup ? `ไม่ได้สำรองข้อมูลมา ${span(now - host.backup.at)}` : 'ยังไม่เห็นการสำรองข้อมูล ลองสั่ง phasai backup บนเครื่อง', true); if (C.d.err) warn('err', `วันนี้มีข้อผิดพลาดในบันทึก ${num(C.d.err)} ครั้ง`); { const n = this.q.log.filter(e => now - e.at < DAY && e.s === WRONG).length; if (n) warn('key', `มีคนใส่กุญแจของหน้านี้ผิดใน 24 ชั่วโมงนี้ จาก ${n} ที่`); }
     if (G) { const n = G.worry(); if (n) warn('watch', `มีผู้เล่นน่าสงสัย ${num(n)} คน ดูที่หน้าตรวจตรา`, true); if (G.shut) warn('shut', G.shut.on ? 'ปิดปรับปรุงอยู่ ยังไม่มีใครเข้าเล่นได้' : G.shut.again ? 'กำลังนับถอยหลังเปิดเซิร์ฟเวอร์ใหม่' : 'กำลังนับถอยหลังปิดปรับปรุง', true); if (!G.rules.join || !G.rules.guest) warn('rules', !G.rules.join && !G.rules.guest ? 'ไม่รับคนใหม่เลย ทั้งแบบสมัครและไม่สมัคร' : !G.rules.join ? 'ปิดรับสมัครบัญชีใหม่อยู่' : 'ไม่รับคนใหม่ที่ยังไม่สมัคร'); }
-    return { now, host, ...(G ? { shut: G.shut, rules: G.rules, again: !!this.o.restart } : {}), on: { n: H.length, open: hall.n, guests: H.filter(h => !h.name).length, auto: H.filter(h => h.auto).length, lines: hall.wires.size, top: C.d.top, best: C.best }, people: C.people(), today: day.at(-1), yesterday: day.find(r => r.t === day.at(-1).t - DAY) || null, lands: tell(h => h.land), jobs: tell(h => h.t.job || 'novice'), lvs: tell(h => stage(h.lv)).sort((a, b) => a[0] - b[0]), warn: W }; },
+    return { now, host, reader: await this.reads(), ...(G ? { shut: G.shut, rules: G.rules, again: !!this.o.restart } : {}), on: { n: H.length, open: hall.n, guests: H.filter(h => !h.name).length, auto: H.filter(h => h.auto).length, lines: hall.wires.size, top: C.d.top, best: C.best }, people: C.people(), today: day.at(-1), yesterday: day.find(r => r.t === day.at(-1).t - DAY) || null, lands: tell(h => h.land), jobs: tell(h => h.t.job || 'novice'), lvs: tell(h => stage(h.lv)).sort((a, b) => a[0] - b[0]), warn: W }; },
   series({ by }) { if (!['min', 'hour', 'day'].includes(by)) bad('คำสั่งไม่ถูกต้อง'); return this.o.count.series(by); },
   money({ days }) { if (!int(days, 1, 30)) bad('คำสั่งไม่ถูกต้อง'); return this.o.count.money(days); },
   online() { return { L: [...this.o.game.heroes.values()].filter(h => h.p && h.t).map(h => ({ id: h.id, name: h.name || null, tn: h.t.name, lv: h.lv, job: h.t.job || null, adv: !!h.t.adv, god: !!h.t.god, sex: h.t.sex, land: h.land, at: h.since, auto: !!h.auto, gold: h.t.gold, mute: this.q.mute[h.id] || 0 })) }; },

@@ -27214,5 +27214,49 @@
 "สั่นเบา ๆ ตอนโดนท่าหนัก ถ้าตาลายให้ปิด จอจะนิ่งตลอด": [
 "A light shake when a heavy blow lands. Switch it off if it tires your eyes, and the view stays still",
 "受到重击时轻微震动。如果看着眼花可以关闭，画面会一直保持稳定"
+],
+"กระโจนไปหา": [
+"Hunting Leap",
+"扑杀跃击"
+],
+"ถล่มจากฟ้า": [
+"Skyfall",
+"天降崩落"
+],
+"ส่งองครักษ์ไปล้อม": [
+"Send the Guards",
+"派卫士围攻"
+],
+"นอกอาณาเขต ไม่เป็นผล": [
+"Out of its territory: no effect",
+"领地之外，无效"
+],
+"ยิงจากที่ที่มันขึ้นไม่ถึง": [
+"Shooting from out of reach",
+"从它够不到的地方射击"
+],
+"ยืนบนหน้าผา บนหลังคา หรือหลังกำแพงแล้วยิงบอสกับมินิบอส มันจะไม่ยืนเฉยให้ยิงอีกแล้ว ถ้าโดนตีอยู่ราวหนึ่งถึงสองวินาทีแล้วเข้าไม่ถึงตัวคุณ มันจะเลือกทำอย่างใดอย่างหนึ่ง": [
+"Shoot a boss or mini-boss from a cliff, a roof or behind a wall and it no longer just stands there. After a second or two of being hit without being able to reach you, it does one of these",
+"站在悬崖、屋顶或墙后射击首领和小首领，它不会再站着挨打。被打一两秒却够不到你时，它会做以下其中一件事"
+],
+"กระโจนขึ้นหรือลงมาหาคุณ มีวงแดงบอกจุดลง": [
+"Leaps up or down to you. A red circle shows where it lands",
+"跳上或跳下来找你，红圈标出落点"
+],
+"ถ้าที่ตรงนั้นแคบเกินไป จะเรียกของตกจากฟ้าใส่จุดที่คุณยืนสามลูก ลูกสุดท้ายทิ้งไฟค้างไว้ที่พื้น": [
+"If the spot is too narrow, brings down three strikes from the sky on you. The last one leaves the ground burning",
+"如果那里太窄，就从天上朝你站的地方砸下三击，最后一击会让地面持续燃烧"
+],
+"ส่งองครักษ์ไปโผล่ข้างตัวคุณ ถ้ามันมีองครักษ์": [
+"Sends its guards to appear right beside you, if it has any",
+"如果它有卫士，就派卫士出现在你身边"
+],
+"ยิงออกมาจากในเมืองหรือค่าย หรือยิงจากนอกอาณาเขตของตัวที่ไม่ออกจากรัง จะไม่เข้าเลย และขึ้นคำว่า \"นอกอาณาเขต ไม่เป็นผล\"": [
+"Shots from inside a town or camp, or from outside the ground of one that never leaves its lair, do nothing at all, and you see \"Out of its territory: no effect\"",
+"从城镇或营地里射击，或从不离巢者的领地外射击，完全无效，并显示“领地之外，无效”"
+],
+"ยืนที่สูงแล้วตีมอนสเตอร์ธรรมดาที่อยู่ต่ำกว่า ยังแรงขึ้นเหมือนเดิม ส่วนบอสและมินิบอสไม่ได้โบนัสนี้": [
+"Striking ordinary monsters from higher ground still hits harder, as before. Bosses and mini-bosses no longer give this bonus",
+"从高处攻击低处的普通怪物仍然伤害更高，首领和小首领则没有这个加成"
 ]
 }

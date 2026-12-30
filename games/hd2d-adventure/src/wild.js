@@ -104,7 +104,7 @@ export class Wild {
   /** no life left as far as I know. It reels until the server says that it fell, or has counted my last blow and it lives */
   down(m, f) { if (m.fallT > 0) return; m.fallT = 0.4; m.row.downT = sec(); m.felledBy = f; m.stun = Math.max(m.stun, 0.3); this.flush(); }
   mend(m, k) { const r = m.row; r.back = (r.back || 0) + k; }
-  call(m, k, n) { this.out({ t: 'wc', i: m.row.i, k, n }); }
+  call(m, k, n, near) { this.out({ t: 'wc', i: m.row.i, k, n, ...(near ? { by: 1 } : {}) }); }
   said(m, s, d) { const r = m.row, q = { t: 'ws', i: r.i, s, h: r3(m.h), x: r2(m.x), z: r2(m.z) }; if (d) q.d = d.map(r2); if (!(s === 39 && !this.h.crowd.men.size)) this.out(q); if (r.K.skills?.[s]?.hp) r.did[s] = (r.did[s] || 0) + 1; if (s === 38) r.did.roars = (r.did.roars || 0) + 1; }
   /** beside a great foe: whole lives given to others, or taken by me from it */
   deed(m, f, k, v) { if (!m.row || !(v > 0) || f?.far /* the drawn copy of another player: his own page tells it */ || this.by(f) !== 0) return; const D = this.deeds.get(m.row.i) || {}; D[k] = (D[k] || 0) + v; this.deeds.set(m.row.i, D); }

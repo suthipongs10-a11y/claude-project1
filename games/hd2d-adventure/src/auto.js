@@ -1,11 +1,12 @@
 // The AUTO button: finds a way over the island (walk, climb, drop, swim), fights with every
 // skill (each class says which one suits the moment), steps out of red circles, and dives off ledges whenever it can. Party members use it too.
-import { heightAt, waterAt, X0, Z0, SX, SZ, bounds, realm } from './map.js';
+import { heightAt, waterAt, inTown, X0, Z0, SX, SZ, bounds, realm } from './map.js';
 import { colliders, features } from './props.js';
 import { groundAt } from './player.js';
 import { wanted } from './orders.js';
 import { inTurn, fit } from './arts.js';
 import { DODGE, ROLL, REST, dares } from './bout.js';
+import { beyond } from './siege.js';
 import { clamp, TAU } from './util.js';
 
 const R = Math.random, M = SX, UP = SX * SZ /* a cell of the bridge = the one of the ground below it + UP */, at = (x, z) => clamp(Math.floor(x - X0), 0, M - 1) + clamp(Math.floor(z - Z0), 0, SZ - 1) * M, X = c => c % M + X0 + 0.5, Z = c => Math.floor(c % UP / M) + Z0 + 0.5;
@@ -64,7 +65,7 @@ export class Brain {
   sight(P, m) { const y0 = P.y + 1.2, y1 = m.y + m.tall, d = Math.hypot(m.x - P.x, m.z - P.z), n = Math.ceil(d / 0.7); for (let i = 1; i < n; i++) { const u = i / n; if (heightAt(P.x + (m.x - P.x) * u, P.z + (m.z - P.z) * u) > y0 + (y1 - y0) * u - 0.1) return false; } return true; }
   /** fighting as anything but the swordsman; false = keep travelling */
   duel(dt, mob, e, dx, dz, dir, close, strong) {
-    const o = this.out, f = this.f, P = f.P, A = f.arena, c = f.cls, reach = f.range, far = reach > 3, dy = Math.abs(mob.y - P.y); if (e > (far ? reach + 1.5 : 9) || dy > (far ? 5 : 1.7) || !(far ? this.sight(P, mob) : e < 2.6 || this.nav.clear(P.x, P.z, mob.x - dir[0] * mob.size, mob.z - dir[1] * mob.size, P.y))) return false; if (e < reach) this.free(P); this.path = null;
+    const o = this.out, f = this.f, P = f.P, A = f.arena, c = f.cls, reach = f.range, far = reach > 3, dy = Math.abs(mob.y - P.y); if (e > (far ? reach + 1.5 : 9) || dy > (far ? 5 : 1.7) || !(far ? this.sight(P, mob) : e < 2.6 || this.nav.clear(P.x, P.z, mob.x - dir[0] * mob.size, mob.z - dir[1] * mob.size, P.y))) return false; if (e < reach) this.free(P); this.path = null; if (far && mob.great && beyond(mob, P, inTown)) { /* from here nothing counts: in first */ this.go(dx, dz); this.watch(dt, true); return true; }
     const hurt = A.fighters.some(q => q.P.hearts && q.P.hearts < q.P.max * (f.bot ? 0.55 : 0.75) && Math.hypot(q.P.x - P.x, q.P.z - P.z) < 4), pack = A.mobs.filter(m => m.alive && Math.hypot(m.x - mob.x, m.z - mob.z) < 4).length; if (f.busy) { if (far && e < 3 && !this.semi) this.go(-dx, -dz); return true; }
     const all = this.eager, q = { e, close, pack: all ? Math.max(2, pack) : pack, strong: strong || all, hurt, down: this.down() }; if (this.ways(q, dir)) return true; if (e < reach + 2 && (all || mob.heavy || pack > 1 || mob.strong) && this.may('ult') && f.ready('ult') && f.press('ult', dir)) return true; if (!f.bare) for (const n of c.auto(all ? { e, close: Math.max(2, close), strong: true, pack: Math.max(2, pack), hurt, far } : { e, close, strong, pack, hurt, far })) if (n && this.may(n) && f.ready(n) && f.press(n, dir)) return true;
     if (far && e < 2.6 && (this.backT = (this.backT ?? 0) - dt) < -0.5) this.backT = 0.55; if (this.semi) this.backT = 0; if (far && this.backT > 0) { this.backT -= dt; for (const a of [0, 0.7, -0.7, 1.4, -1.4]) { const b = Math.atan2(-dx, -dz) + a, x = P.x + Math.sin(b) * 2.4, z = P.z + Math.cos(b) * 2.4; if (this.nav.clear(P.x, P.z, x, z, P.y) && !(waterAt(x, z) > -9)) { this.go(Math.sin(b), Math.cos(b)); return true; } } this.backT = 0; }

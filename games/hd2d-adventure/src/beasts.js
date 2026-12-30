@@ -16,6 +16,7 @@ import { FAR } from './realms.js';
 import { WHO, kinds as small } from './minis.js';
 import { SWIFT, FORCE, PULSE } from './bout.js';
 import { HEART } from './god.js';
+import { answers } from './siege.js';
 import { clamp, lerp, angDiff, TAU } from './util.js';
 
 const R = Math.random, { fire, frost, foe, heal, shadow, venom, earth, silk, wind } = AURA, dir = (m, g) => Math.atan2(g.P.x - m.x, g.P.z - m.z);
@@ -189,6 +190,7 @@ export const RANK = {
 export const TOUGH = 1.25, PELT = 1 - 1 / TOUGH;
 for (const k in KINDS) { const K = KINDS[k]; if (K.mild) { K.def = PELT; continue; } if (!K.boss && !K.mini) { K.k *= TOUGH; K.dmg = (K.dmg || 1) * TOUGH; K.def = PELT; continue; } K.k *= STURDY; { const [life, force] = RANK[k] || [1, 1]; K.k *= life; K.dmg = (K.dmg || 1) * STURDY * FORCE * force; } if (K.v) K.v *= SWIFT; K.heart = K.god ? HEART : K.boss ? PULSE.boss : PULSE.mini; K.def = HIDE; /* a plain blow gives no sign on the ground, only the great moves do: one has to watch its hands */ K.skills?.forEach(s => { if (!s.hp && (s.plain ?? (s.cd || 0) <= 2.4)) s.plain = true; }); K.mad = MAD.has(k); const C = CREW[k]; if (!C || !K.skills) continue; const has = K.skills.map(s => s.a);
   /* last of all, so that the numbers of the others stay: pages tell each other a skill by its number */ K.skills = [...K.skills, { n: 'เรียกองครักษ์', a: ['roar', 'howl', 'summon', 'cast'].find(a => has.includes(a)) || has.find(Boolean), hp: K.boss ? [0.93, 0.45] : [0.93], ...summon(C[0], C[1], { au: K.au, w: 0.7, rec: 0.5 }) }]; }
+/* and what every great one does to whoever shoots at it from where it cannot come (siege.js); behind all others for the same reason */ for (const k in KINDS) { const K = KINDS[k]; if ((K.boss || K.mini) && !K.mild && K.skills) K.skills = [...K.skills, ...answers(K, CREW[k])]; }
 /** how the ordinary ones behave: calm = harms nobody who does not harm it, kin = comes to help when one of its own is beaten close by, sense = goes for whoever uses a skill
  *  near it. Whoever is not calm goes for everybody who comes near. In the first land nearly all are calm; the higher the land, the fewer. The great ones are left out */
 export const HABIT = { calm: 'slime boar wasp crab shroom stump steed cactus elephant frost turtle medusa puffer hermit panda', kin: 'wasp goblin wolf bat seahorse pirate monkey triton brood shark bonehound tidelord anubis', sense: 'mummy frost imp ghost warlock medusa eel siren moth angler reaper djinn' };
