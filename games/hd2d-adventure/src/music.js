@@ -41,7 +41,7 @@ export class Music {
   /** a page that nobody looks at is silent */
   hush(off) { for (const d of this.decks) if (d.on) { if (off) d.el.pause(); else if (!d.out) d.el.play().catch(() => { }); } }
   update(dt) {
-    const s = this.s; if (!s.c || s.c.state !== 'running') return; const id = this.still ? '' : pieceFor(this.want); this.wait -= dt; let d = this.decks.find(q => q.on && !q.out);
+    const s = this.s; if (!s.c || s.c.state !== 'running' || s.hid) return; const id = this.still ? '' : pieceFor(this.want); this.wait -= dt; let d = this.decks.find(q => q.on && !q.out);
     if (id !== this.id && this.wait <= 0) { this.id = id; for (const q of this.decks) if (q.id && !q.on) this.free(q); if (!id && d) this.end(d); else if (id && d?.id !== id) { this.begin(id); d = null; } }
     if (d && d.id === this.id && !this.decks.some(q => q.id && !q.on)) { if (d.el.duration > 20 && d.el.duration - d.el.currentTime < TAIL) this.begin(d.id, true); else if (d.el.ended) { d.el.currentTime = 0; d.el.play().catch(() => { }); } }
     if (!this.still && !this.decks.some(q => q.on) && (!id || this.bad > 1)) this.hum(); }

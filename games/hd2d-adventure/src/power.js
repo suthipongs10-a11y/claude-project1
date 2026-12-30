@@ -9,8 +9,9 @@ const KEEP = 'hd2d-power', HOLD = 700 /* ms a finger lies on the dark screen unt
 /** ms from one picture to the next (0 = every picture the screen can show), share of the points, share of the grass */
 export const VIEWS = { full: { ms: 0, fine: 1, grass: 1, name: 'ลื่นที่สุด', what: 'ลื่นเท่าที่หน้าจอทำได้' }, mid: { ms: 1000 / 60, fine: 1, grass: 1, name: 'สมดุล', what: 'ราว 60 ภาพต่อวินาที ภาพสวยเท่าเดิม' }, save: { ms: 1000 / 30, fine: 0.8, grass: 0.6, name: 'ประหยัดแบต', what: 'ราว 30 ภาพต่อวินาที ลดความละเอียดและหญ้า' } };
 const DOZE = [[0, 'ไม่ต้อง'], [3, '3 นาที'], [5, '5 นาที'], [10, '10 นาที']];
-/** what was stored, or as it comes: { view, back: goes on in another tab, hand: the auto mode takes over there, loud: with sound, lamp: the screen stays lit during auto, doze: minutes } */
-export function settle(q) { const o = { view: 'full', back: true, hand: false, loud: false, lamp: true, doze: 0 }; if (q && typeof q === 'object') { if (Object.hasOwn(VIEWS, q.view)) o.view = q.view; for (const k of ['back', 'hand', 'loud', 'lamp']) if (typeof q[k] === 'boolean') o[k] = q[k]; if (DOZE.some(d => d[0] === q.doze)) o.doze = q.doze; } return o; }
+/** what was stored, or as it comes: { view, back: goes on in another tab, hand: the auto mode takes over there, loud: with sound, lamp: the screen stays lit during auto, doze: minutes, v }.
+ *  Until v 2 the auto mode did not take over unless one asked for it: a no from then was nobody's wish, it had only been stored along with the rest */
+export function settle(q) { const o = { view: 'full', back: true, hand: true, loud: false, lamp: true, doze: 0, v: 2 }; if (q && typeof q === 'object' && q.v !== 2) q = { ...q, hand: true }; if (q && typeof q === 'object') { if (Object.hasOwn(VIEWS, q.view)) o.view = q.view; for (const k of ['back', 'hand', 'loud', 'lamp']) if (typeof q[k] === 'boolean') o[k] = q[k]; if (DOZE.some(d => d[0] === q.doze)) o.doze = q.doze; } return o; }
 /** what came in between two looks at { lv, exp, need }. A level in between counts with what was missing */
 export const gained = (a, b) => b.lv === a.lv ? Math.max(0, b.exp - a.exp) : b.lv > a.lv ? Math.max(0, a.need - a.exp) + b.exp : 0;
 const span = s => s < 60 ? `${Math.floor(s)} วินาที` : s < 3600 ? `${Math.floor(s / 60)} นาที` : `${Math.floor(s / 3600)} ชั่วโมง ${Math.floor(s / 60) % 60} นาที`;
@@ -23,7 +24,7 @@ css('power-css', `#power .pwPick{display:grid;grid-template-columns:repeat(3,1fr
 
 export class Power {
   constructor(h) {
-    this.h = h; let q = null; try { q = JSON.parse(localStorage.getItem(KEEP) || 'null'); } catch { /* as it comes */ } this.on = settle(q); this.dark = false; this.lent = false; this.owes = false /* back, but not yet told what happened */; this.t = 0; this.touched = performance.now(); this.lock = null; this.lockT = 0; this.name = document.title; this.zero();
+    this.h = h; let q = null; try { q = JSON.parse(localStorage.getItem(KEEP) || 'null'); } catch { /* as it comes */ } this.on = settle(q); this.dark = false; this.lent = false; this.asked = false /* gone away, and the auto mode has not been looked after yet */; this.owes = false /* back, but not yet told what happened */; this.t = 0; this.touched = performance.now(); this.lock = null; this.lockT = 0; this.name = document.title; this.zero();
     const w = this.w = new Win('power', 'ประหยัดแบต', { fill: () => this.fill() }), go = $('tPow'); this.word = () => { go.lastChild.textContent = this.on.view === 'save' ? 'เปิด' : 'ปิด'; }; this.word(); go.onclick = () => { h.alone('power'); w.show(); };
     const D = this.d = el('div'); D.id = 'dark'; D.setAttribute('role', 'dialog'); D.setAttribute('aria-label', 'พักหน้าจอ'); const box = el('div', 'in'), hp = el('div', 'hp'), run = el('div', 'run'); hp.append(el('i')); run.append(el('i')); this.p = Object.fromEntries(['at', 'who', 'st', 'sum', 'got', 'key'].map(k => [k, el('div', 'pw-' + k)])); box.append(this.p.at, this.p.who, hp, this.p.st, this.p.sum, this.p.got, this.p.key, run); this.hp = hp.firstChild; D.append(box); document.body.append(D);
     const off = () => { clearTimeout(this.holdT); D.classList.remove('on'); }; D.addEventListener('pointerdown', e => { e.preventDefault(); off(); void D.offsetWidth; D.classList.add('on'); this.holdT = setTimeout(() => this.light(), HOLD); }); for (const k of ['pointerup', 'pointercancel', 'pointerleave']) D.addEventListener(k, off); D.addEventListener('contextmenu', e => e.preventDefault());
@@ -39,7 +40,7 @@ export class Power {
   keep() { try { localStorage.setItem(KEEP, JSON.stringify(this.on)); } catch { /* until the page is closed */ } }
   set(k, v) { this.on[k] = v; this.keep(); this.word(); if (k === 'view') this.h.tune(); this.lamp(true); this.w.fill(); }
   /** all: back to the first page, not only into another land */
-  leave(all) { this.w.close(); if (!all) return; this.light(); this.lent = false; this.zero(); this.lock?.release?.().catch?.(() => { }); this.lock = null; if (document.hidden) document.title = 'หยุดเล่นแล้ว · ' + this.name; }
+  leave(all) { this.w.close(); if (!all) return; if (document.hidden) this.h.sound.quiet(true); this.light(); this.lent = false; this.zero(); this.lock?.release?.().catch?.(() => { }); this.lock = null; if (document.hidden) document.title = 'หยุดเล่นแล้ว · ' + this.name; }
   begin() { this.zero(); if (document.hidden) this.turn(); /* pressed play and went away */ }
 
   // ---- what came in meanwhile
@@ -51,7 +52,7 @@ export class Power {
 
   // ---- once a second, on whichever clock the game runs
   update() {
-    const now = performance.now(); if (now < this.t) return; this.t = now + 1000; const h = this.h, F = h.F, P = h.P; this.look(); this.lamp(); if (this.owes) this.home();
+    const now = performance.now(); if (now < this.t) return; this.t = now + 1000; const h = this.h, F = h.F, P = h.P; this.look(); this.lamp(); if (this.owes) this.home(); this.lend();
     if (document.hidden) { const s = `${h.cut ? 'สายหลุด' : !P.hearts ? 'หมดสติ!' : h.auto ? 'ออโต้' : 'เล่นอยู่'} Lv ${F.level} HP ${Math.round(clamp(P.hearts / P.max) * 100)}% · ${this.name}`; if (document.title !== s) document.title = s; }
     if (this.dark) this.paint(); else if (this.on.doze && h.auto && !document.hidden && now - this.touched > this.on.doze * 60000 && !document.querySelector('dialog[open]')) this.dim(); }
   /** the screen of a phone stays lit while the auto mode plays: a phone that falls asleep stops the game */
@@ -70,9 +71,11 @@ export class Power {
 
   // ---- another tab, another window, and back again
   turn() {
-    const h = this.h, off = document.hidden; h.sound.quiet(this.mute); if (off) { h.input.still(); if (!this.dark && !this.owes) this.zero(); this.look(); if (this.goes && h.playing && (h.auto || this.on.hand) && !h.stall.grab && !h.snare.grab && !h.barter.safe) h.alone(); /* a window left open would hold the auto mode back */ if (this.goes && this.on.hand && h.playing && h.T && !h.auto && !h.busy && h.P.hearts && !h.stall.grab && !document.querySelector('dialog[open]')) { h.actions.auto(); this.lent = h.auto; } this.t = 0; }
-    else { document.title = this.name; this.touched = performance.now(); this.owes = true; this.home(); this.lamp(true); }
+    const h = this.h, off = document.hidden; h.sound.quiet(this.mute, this.goes && h.playing); if (off) { h.input.still(); if (!this.dark && !this.owes) this.zero(); this.look(); if (this.goes && h.playing && (h.auto || this.on.hand) && !h.stall.grab && !h.snare.grab && !h.barter.safe) h.alone(); /* a window left open would hold the auto mode back */ this.asked = true; this.lend(); this.t = 0; }
+    else { this.asked = false; document.title = this.name; this.touched = performance.now(); this.owes = true; this.home(); this.lamp(true); }
     h.pace(); }
+  /** the auto mode takes over from somebody who went away. Not yet while another land is on its way, a trade is open or he lies on the ground: then a little later (update). Who sat down before he left wants to rest, and does */
+  lend() { const h = this.h; if (!this.asked || !document.hidden) return; if (!this.goes || !this.on.hand || h.auto || this.lent) { this.asked = false; return; } if (!h.playing || !h.T || h.busy || h.cut || !h.P.hearts || h.P.sit || h.stall.grab || h.snare.grab || h.barter.safe || document.querySelector('dialog[open]')) return; this.asked = false; h.actions.auto(); this.lent = h.auto; }
   /** back in front of the picture: the auto mode that was lent goes, and what happened is told. Not while the line is down: then that is what there is to read */
   home() { const h = this.h; if (h.cut || this.dark || document.hidden) return; this.owes = false; if (this.lent && h.auto) h.actions.auto(); this.lent = false; this.tell(); }
   /** what happened while nobody looked */
@@ -83,5 +86,5 @@ export class Power {
     const h = this.h, o = this.on, b = this.w.body, pick = (L, k, four) => { const r = el('div', 'pwPick' + (four ? ' four' : '')); for (const [v, t] of L) { const c = button(t, () => this.set(k, v)); c.setAttribute('aria-pressed', o[k] === v); r.append(c); } return r; }, row = (k, name, what, off) => { const r = el('label', 'pwRow' + (off ? ' off' : '')), i = document.createElement('input'); i.type = 'checkbox'; i.checked = o[k]; i.disabled = !!off; i.onchange = () => this.set(k, i.checked); r.append(el('b', '', name), el('span', '', what), i); return r; };
     b.append(el('h3', '', 'ภาพ'), pick(Object.entries(VIEWS).map(([k, v]) => [k, v.name]), 'view'), el('p', 'dim', this.view.what));
     b.append(el('h3', '', 'พักหน้าจอ'), el('p', 'dim', 'จอมืดเหลือแค่สถานะ เกมไม่วาดภาพเลยจึงประหยัดแบตที่สุด ตัวละครยังเล่นต่อ')); const a = el('div', 'acts'), idle = !h.auto && h.playing && h.T && h.P.hearts && !h.stall.grab; if (idle) a.append(button('เปิดออโต้แล้วพักหน้าจอ', () => { h.actions.auto(); this.dim(); }, 'main')); a.append(button('พักหน้าจอ', () => this.dim(), idle ? '' : 'main', !h.playing)); b.append(a, el('p', '', 'พักให้เองเมื่อเปิดออโต้แล้วไม่ได้แตะจอนาน'), pick(DOZE, 'doze', true), row('lamp', 'กันจอดับระหว่างออโต้', 'ถ้าจอมือถือดับ เกมจะหยุดไปด้วย'));
-    b.append(el('h3', '', 'ตอนดูแท็บหรือหน้าจออื่น'), row('back', 'เกมเล่นต่อ', 'ไม่วาดภาพระหว่างนั้น จึงกินเครื่องน้อยลงมาก'), row('hand', 'เปิดออโต้ให้เอง', 'เปิดตอนสลับออก และปิดให้ตอนกลับมา', !o.back), row('loud', 'เปิดเสียงไว้', 'ได้ยินเพลงและเสียงสู้จากแท็บอื่น', !o.back)); }
+    b.append(el('h3', '', 'ตอนดูแท็บหรือหน้าจออื่น'), row('back', 'เกมเล่นต่อ', 'ไม่วาดภาพระหว่างนั้น จึงกินเครื่องน้อยลงมาก แท็บอาจมีรูปลำโพงทั้งที่เงียบ รูปนี้บอกว่าเกมยังทำงานอยู่'), row('hand', 'เปิดออโต้ให้เอง', 'เปิดตอนสลับออก และปิดให้ตอนกลับมา ถ้านั่งพักอยู่จะนั่งต่อ', !o.back), row('loud', 'เปิดเสียงไว้', 'ได้ยินเพลงและเสียงสู้จากแท็บอื่น', !o.back)); }
 }

@@ -14163,10 +14163,6 @@
 "Can't open the gift box yet",
 "暂时无法打开礼盒"
 ],
-"ยังเลือกไม่ถูกใช่ไหม หน้าแรกมีปุ่ม \"ลองเล่น 5 อาชีพ\" ลองได้เต็มที่ ตัวละครจริงของคุณไม่เปลี่ยน": [
-"Undecided? Use “Try 5 classes” on the start screen. Experiment freely without changing your real character",
-"还没决定？首页有“试玩5种职业”，尽管尝试，不会改变正式角色"
-],
 "ยังแลกไม่ได้ {0}": [
 "Can't trade yet. {0}",
 "暂时无法交易。{0}"
@@ -16014,14 +16010,6 @@
 "ลองอีกครั้ง": [
 "Try again",
 "再试一次"
-],
-"ลองเปลี่ยนอาชีพและเลื่อนขั้น": [
-"Try class changes and advancement",
-"体验转职与进阶"
-],
-"ลองเล่น 5 อาชีพ": [
-"Try 5 classes",
-"试玩5种职业"
 ],
 "ลองเล่น 5 อาชีพแรกแบบมีครบทุกสกิล ตัวละครชุดนี้เก็บแยกจากนักเดินทางของคุณ": [
 "Try the first 5 classes with all skills unlocked. These characters are saved separately from your Traveler",
@@ -19291,10 +19279,6 @@
 "Check “Other grades” in item details to compare values",
 "在物品属性页点“查看其他品质”即可比较数值"
 ],
-"อยากลองก่อนตัดสินใจ หน้าแรกของเกมมีปุ่ม \"ลองเปลี่ยนอาชีพและเลื่อนขั้น\" ตัวทดลองเปลี่ยนอาชีพได้ไม่จำกัด และเก็บแยกจากตัวจริงของคุณ": [
-"Want to try first? Select “Try class changes and advancement” on the start screen. Your trial character can switch classes freely and is saved separately",
-"想先试试？在首页选择“体验转职与进阶”。试玩角色可无限次转职，与正式角色分开保存"
-],
 "อยากลุยคนเดียว {0}{1}เพื่อเปิด \"เพื่อนและปาร์ตี้\" ไปที่หน้าปาร์ตี้ แล้วกด \"ให้กลับ\" ที่ชื่อของเขา จะเรียกมาใหม่ก็กด \"ชวน\" ที่หน้าเดียวกัน": [
 "Prefer to go solo? {0}{1}to open “Friends and party”. On the party page, choose “Send back” by their name. Use “Invite” there to call them back",
 "想独自冒险？{0}{1}打开“好友与队伍”，在队伍页点名字旁的“让其返回”。想再叫回来就点同页的“邀请”"
@@ -20142,10 +20126,6 @@
 "เกมเล่นต่อ": [
 "Keep playing",
 "继续游戏"
-],
-"เกมเล่นต่อโดยไม่วาดภาพ กลับมาแล้วบอกว่าได้อะไรบ้าง ถ้าไม่ได้เปิดออโต้ไว้ ตัวละครจะยืนเฉยและโดนตีได้ เลือกให้เปิดออโต้เองตอนสลับออกก็ได้": [
-"The game runs without drawing graphics and summarizes your gains when you return. Without Auto, you stand still and can be attacked. Set Auto to start when you switch away if you like",
-"游戏停止渲染画面但继续运行，回来时汇报收获。未开自动战斗时角色原地不动，仍可能挨打。可设置切出时自动开启战斗"
 ],
 "เกราะ": [
 "Armor",
@@ -21410,10 +21390,6 @@
 "เปิดช่อง!": [
 "An opening!",
 "有破绽！"
-],
-"เปิดตอนสลับออก และปิดให้ตอนกลับมา": [
-"Turn Auto on when you switch away and off when you return",
-"切出时开启自动战斗，返回时关闭"
 ],
 "เปิดตั้งค่าออโต้": [
 "Open Auto settings",
@@ -22722,10 +22698,6 @@
 "เลเวียธานอยู่กลางลานวังวนหน้าบัลลังก์ทางเหนือสุด เห็นวงคลื่นล้อมเข้ามาให้วิ่งผ่านช่องว่าง": [
 "Leviathan is in the middle of Maelstrom Court before the throne at the far north. When a ring of waves closes in, run through the gap",
 "利维坦在最北边王座前涡流广场的中央。波环合拢过来时从缺口跑出去"
-],
-"เล่น 5 อาชีพต่อ เลเวล {0}": [
-"Resume 5-class trial at Lv. {0}",
-"继续试玩5种职业，当前{0}级"
 ],
 "เล่นคนเดียวก็มีเพื่อนไปด้วยได้ ในหน้าปาร์ตี้กด \"ชวน\" แล้วมาลีกับภูผาจะมาช่วยสู้": [
 "Even solo, you can bring company. Select “Invite” on the party screen and Malee and Phupha will join the fight",
@@ -26275,10 +26247,6 @@
 "Decline",
 "拒绝"
 ],
-"ไม่วาดภาพระหว่างนั้น จึงกินเครื่องน้อยลงมาก": [
-"Rendering pauses to greatly reduce resource use",
-"暂停渲染，大幅降低设备负载"
-],
 "ไม่สะดวก": [
 "Busy",
 "不方便"
@@ -27050,5 +27018,17 @@
 "อยากตั้งกิลด์ต้องเลเวล 15 ขึ้นไป และนำผลึกพันธสัญญามา 3 ชิ้น มินิบอสกับบอสมักมีติดตัว ตราของกิลด์จะขึ้นบนผืนธงด้านหลังข้านี่แหละ": [
 "To found a guild you need level 15 or higher and three Oath Crystals. Mini bosses and bosses often carry them. The crest of your guild will fly on the banner right behind me",
 "想创建公会，需要 15 级以上，并带来 3 个誓约水晶，小首领和首领身上常有。公会的徽章会飘扬在我身后的旗帜上"
+],
+"ไม่วาดภาพระหว่างนั้น จึงกินเครื่องน้อยลงมาก แท็บอาจมีรูปลำโพงทั้งที่เงียบ รูปนี้บอกว่าเกมยังทำงานอยู่": [
+"Nothing is drawn meanwhile, so it asks far less of your device. The tab may show a speaker although it is silent: it means the game is still running",
+"期间不绘制画面，因此占用资源少很多。标签页可能会显示喇叭图标但没有声音，这表示游戏仍在运行"
+],
+"เปิดตอนสลับออก และปิดให้ตอนกลับมา ถ้านั่งพักอยู่จะนั่งต่อ": [
+"Turns on when you leave and off when you return. If you are sitting, you stay seated",
+"切换离开时开启，返回时关闭。若正在坐下休息，则继续坐着"
+],
+"เกมเล่นต่อโดยไม่วาดภาพ กลับมาแล้วบอกว่าได้อะไรบ้าง ถ้าไม่ได้เปิดออโต้ไว้ เกมจะเปิดให้ตอนสลับออกและปิดให้ตอนกลับมา ถ้าไม่อยากให้ตัวละครออกไปสู้ ให้นั่งพักก่อนสลับออก": [
+"The game plays on without drawing anything and tells you what you gained when you return. If auto mode was off, it is turned on when you leave and off again when you return. If you do not want your character to go and fight, sit down before you leave",
+"游戏继续运行但不绘制画面，返回后会告诉你获得了什么。如果没有开启自动模式，离开时会自动开启，返回时关闭。如果不想让角色出去战斗，请先坐下休息再切换"
 ]
 }
