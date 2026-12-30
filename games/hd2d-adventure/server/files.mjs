@@ -19,6 +19,7 @@ export const PLAIN = `default-src 'none'; script-src 'self'; style-src 'self' 'u
 const SPEAK = [['server', /^(accounts|server|deal|hall|hero|wild|guard|cash|realm|somsee)\.mjs$/], ['src', /^(acts.*|commons|clan|craft|deeds|eggs|food|gear|gems|god|care|items|orders|premium|refine|riding|social|tonic|trade|wares|welcome)\.js$/]];
 export const META = '<meta name="phasai-server" content="1">';
 
+/* reading a module takes a while: in between everybody else is answered */ const rest = () => new Promise(ok => setImmediate(ok));
 export class Files {
   constructor(root, log) { this.root = root; this.log = log; this.map = new Map(); this.load = new Map(); this.held = 0; this.build = ''; this.tongue = null; this.twins = new Map(); }
   /** the name of this state of the game: the same as long as no code has changed */
@@ -37,8 +38,8 @@ export class Files {
     return [Buffer.from(s), `default-src 'none'; script-src 'self' ${[...new Set(hash)].join(' ')}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; worker-src 'self' blob:; manifest-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'; connect-src 'self' data: blob:`]; }
   /** a module of the game in another language. Both languages come out of one reading, so the second is kept until it is asked for */
   async twin(name, s, lang, t) {
-    const old = this.twins.get(name); if (old?.t === t && old[lang] !== undefined) { const q = old[lang]; delete old[lang]; return q; } let q; try { q = this.tongue.code(s); if (name === '/src/tongue.js') for (const l in q) q[l] = q[l].replace('/* the server puts its table here */ {}', () => JSON.stringify(said(this.tongue, this.keys ||= this.speak(), l)).replace(/[\u2028\u2029]/g, '')); } catch (e) { this.log(`languages: ${name} stays Thai: ${e.message}`); q = { en: s, zh: s }; } const out = q[lang]; delete q[lang]; this.twins.set(name, { t, ...q }); return out; }
-  speak() { const K = new Set(); for (const [d, like] of SPEAK) for (const f of readdirSync(path.join(this.real, d)).filter(f => like.test(f))) this.tongue.code(readFileSync(path.join(this.real, d, f), 'utf8'), k => K.add(k)); return K; }
+    const old = this.twins.get(name); if (old?.t === t && old[lang] !== undefined) { const q = old[lang]; delete old[lang]; return q; } let q; await rest(); try { q = this.tongue.code(s); const K = name === '/src/tongue.js' && await (this.keys ||= this.speak()); if (K) for (const l in q) q[l] = q[l].replace('/* the server puts its table here */ {}', () => JSON.stringify(said(this.tongue, K, l)).replace(/[\u2028\u2029]/g, '')); } catch (e) { this.log(`languages: ${name} stays Thai: ${e.message}`); q = { en: s, zh: s }; } const out = q[lang]; delete q[lang]; this.twins.set(name, { t, ...q }); return out; }
+  async speak() { const K = new Set(); for (const [d, like] of SPEAK) for (const f of readdirSync(path.join(this.real, d)).filter(f => like.test(f))) { await rest(); this.tongue.code(readFileSync(path.join(this.real, d, f), 'utf8'), k => K.add(k)); } return K; }
   /** something that is put together while the server runs, to be sent like a file */
   own(name, s, type = 'text/html; charset=utf-8') { const raw = Buffer.from(s); return { url: name, name, csp: '', type, text: 1, raw, tag: crypto.createHash('sha256').update(raw).digest('base64url').slice(0, 20), cache: 'no-cache', br: null, gz: null }; }
   /** the body in the smallest form the browser takes. Pressed once, on another thread, and kept with the file */
