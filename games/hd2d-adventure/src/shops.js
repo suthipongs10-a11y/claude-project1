@@ -2,6 +2,7 @@
 // puts things into a basket and buys them all at once. What a player sells comes with what the server says about him (hero.mjs), and it is the server that sells
 // it (deal.mjs, shop). A merchant has a sign of gold, and buys as well: then the window has a second side, where one gives him what he has asked for. The lady who teaches how to keep a shop (tales.js, vendor) has one that works just the same, so that everybody can try it, alone too.
 import { SHOPS, goodsOf, ask, signOf, total, isBasket, wantFor } from './trade.js';
+import { keeper } from './acts_goods.js';
 import { FOLK } from './places.js';
 import { heightAt } from './map.js';
 import { Booth, bake } from './booth.js';
@@ -156,7 +157,7 @@ export class Shops {
   tally() { const T = this.h.T, L = this.basket, sum = total(L), n = L.reduce((s, b) => s + b[1], 0), poor = sum > T.gold, no = !L.length ? '' : poor ? `เหรียญไม่พอ ขาดอีก ${num(sum - T.gold)}` : '', [t, k] = no ? [no, 'bad'] : this.note || ['', '']; this.sumE.querySelector('b').textContent = num(sum); this.say.textContent = t; this.say.className = 'shop-say ' + k; this.say.hidden = !t; this.buyB.disabled = !L.length || poor || this.wait; this.buyB.textContent = this.wait ? 'กำลังซื้อ' : n ? `ซื้อ ${num(n)} ชิ้น` : 'ซื้อ'; }
   buy() {
     const h = this.h, q = this.find(this.at), L = this.basket.map(b => [...b]); if (!q || !isBasket(L) || this.wait) return; const n = L.reduce((s, b) => s + b[1], 0), T = h.T, done = r => { this.wait = false; if (h.T !== T) return; if (r?.ok) { this.basket = []; this.sel = null; this.note = [`ซื้อแล้ว ${L.length > 1 ? `${L.length} อย่าง` : `${label(L[0][0])}${n > 1 ? ` ${num(n)} ชิ้น` : ''}`} ของอยู่ในกระเป๋า`, 'good']; h.sound.coin(); h.gold(); h.note(); } else this.note = [r?.why || 'ซื้อไม่สำเร็จ ลองใหม่อีกครั้ง', 'bad']; if (this.w.shown) this.w.fill(); else if (r && !r.ok) h.hud.hint(this.note[0], 4); };
-    if (q.folk) return done(h.act('basket', q.folk, L) ? { ok: true } : { ok: false }); this.wait = true; this.tally(); h.ask('shop', [{ do: 'buy', to: q.peer, L }], done); }
+    if (q.folk) return done(h.act('basket', keeper(q.folk), L) ? { ok: true } : { ok: false }); this.wait = true; this.tally(); h.ask('shop', [{ do: 'buy', to: q.peer, L }], done); }
 
   // ---- dragging. A finger drags by the picture, so that the rest of the list can still be pushed up and down; a mouse takes hold anywhere
   hold(e, key, inside, grip) { if (e.button || (e.pointerType !== 'mouse' && !grip) || this.wait) return; this.ate = false; this.lift(); this.drag = { id: e.pointerId, key, inside, x: e.clientX, y: e.clientY, g: null }; }

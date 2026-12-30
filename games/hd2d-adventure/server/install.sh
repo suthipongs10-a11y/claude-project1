@@ -196,12 +196,12 @@ own_caddy() {
 take_caddy() { chmod 755 "$1" && "$1" version >/dev/null 2>&1 || return 1; install -m 755 "$1" $OPT/bin/caddy.new; mv -f $OPT/bin/caddy.new $OPT/bin/caddy; WEB_NEW=1; }
 hosts() { local a; printf %s "$DOMAIN"; for a in $ALSO; do [ "$a" = "$DOMAIN" ] || printf ', %s' "$a"; done; }
 # www in front of the name leads to the game, if it points here too. Not a second address: guests have their traveller under one name only
-www() { local w="www.$DOMAIN" at; case "$DOMAIN" in www.* | *.sslip.io) return 0 ;; esac; case " $ALSO " in *" $w "*) return 0 ;; esac; at=$(getent ahostsv4 "$w" 2>/dev/null | awk '{print $1}') || true; if [ -n "$IP" ] && printf '%s\n' "$at" | grep -qxF "$IP"; then printf '\n%s {\n\tredir https://%s{uri}\n}\n' "$w" "$DOMAIN"; fi; }
+www() { local w="www.$DOMAIN" at; case "$DOMAIN" in www.* | *.sslip.io) return 0 ;; esac; case " $ALSO " in *" $w "*) return 0 ;; esac; at=$(getent ahostsv4 "$w" 2>/dev/null | awk '{print $1}') || true; if { [ -n "$IP" ] && printf '%s\n' "$at" | grep -qxF "$IP"; } || { [ -z "$at" ] && grep -qF "$w {" $ETC/Caddyfile 2>/dev/null; }; then printf '\n%s {\n\tredir https://%s{uri}\n}\n' "$w" "$DOMAIN"; fi; }
 # the web site of the game and the address where it is played (web.mjs): each as soon as it points here. A name that is served already stays when the lookup only fails
 SITE=''
-site() { local a at k=''; case "${SITE:=$(sed -n 's/^SITE=//p' $ETC/phasai.env 2>/dev/null | head -n1)}" in '') SITE=godclassonline.com ;; esac; for a in "$SITE" "play.$SITE" "www.$SITE"; do case " $DOMAIN $ALSO $([[ "$DOMAIN" == www.* ]] || echo "www.$DOMAIN") " in *" $a "*) continue ;; esac; at=$(getent ahostsv4 "$a" 2>/dev/null | awk '{print $1}') || true
+site() { local a at k=''; case "${SITE:=$(sed -n 's/^SITE=//p' $ETC/phasai.env 2>/dev/null | head -n1 || true)}" in '') SITE=godclassonline.com ;; esac; for a in "$SITE" "play.$SITE" "www.$SITE"; do case " $DOMAIN $ALSO $([[ "$DOMAIN" == www.* ]] || echo "www.$DOMAIN") " in *" $a "*) continue ;; esac; at=$(getent ahostsv4 "$a" 2>/dev/null | awk '{print $1}') || true
   if { [ -n "$IP" ] && printf '%s\n' "$at" | grep -qxF "$IP"; } || { [ -z "$at" ] && grep -qE "^([^{]*, )?${a//./\\.}(,| \{)" $ETC/Caddyfile 2>/dev/null; }; then k="$k $a"; fi; done; [ -z "$k" ] || { k="${k# }"; printf '\n%s {\n\timport game\n}\n' "${k// /, }"; }; }
-caddyfile() { cat <<CONF
+caddyfile() { : "${PHASAI_EMAIL:=$(sed -n 's/^\temail //p' $ETC/Caddyfile 2>/dev/null | head -n1 || true)}"; cat <<CONF
 # written by the installer of the game; a change is overwritten by the next update
 {
 	admin off

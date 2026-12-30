@@ -25,11 +25,13 @@ const ANVIL = new WeakMap(), HIT = 0.3 /* s: whoever skips the hammering waits l
 export const wanted = (t, lv) => { const o = {}; for (const id of TALE) { const s = stage(t, id, lv) === 'on' && taleStep(t, id); if (s && s.do === 'bring') o[s.id] = (o[s.id] || 0) + s.n; } return o; };
 /** how good he is at the bench right now. hot = he says that the fire of the forge (a skill that lasts 30 seconds) is on him: only whoever has learned it may say so */
 export const craftOf = (t, hot) => stats(t).craft + (hot === true && t.job === 'merchant' && t.sk.x13 > 0 ? vals(tree(t).x13, t.sk.x13).craft || 0 : 0);
+/** who keeps the shop. He is called something else in every language, so a page says which one of SHOPS he is; an older page says his name */
+export const keeper = name => Object.keys(SHOPS).indexOf(name); const shopOf = who => Number.isInteger(who) ? Object.keys(SHOPS)[who] : who;
 add({
   /** the coins it took, 0 = no */
-  buy: (w, who, id, n) => { const c = own(SHOPS, who) && own(ITEMS, id) && int(n, 1, FULL) && w.near(who, 4) ? buy(w.t, who, id, n) : 0; if (c) w.tell({ do: 'get', id }); return c; },
+  buy: (w, who, id, n) => { who = shopOf(who); const c = own(SHOPS, who) && own(ITEMS, id) && int(n, 1, FULL) && w.near(who, 4) ? buy(w.t, who, id, n) : 0; if (c) w.tell({ do: 'get', id }); return c; },
   /** a whole basket at a shop of the town: L = [[key, how many, the price that was seen], ...]. The coins it took, 0 = no */
-  basket: (w, who, L) => { const c = own(SHOPS, who) && SHOPS[who].basket && isBasket(L) && w.near(who, 6) ? fromShop(w.t, who, L) : 0; if (c) { for (const [k] of L) w.tell({ do: 'get', id: base(k) }); w.tell({ do: 'basket' }); } return c; },
+  basket: (w, who, L) => { who = shopOf(who); const c = own(SHOPS, who) && SHOPS[who].basket && isBasket(L) && w.near(who, 6) ? fromShop(w.t, who, L) : 0; if (c) { for (const [k] of L) w.tell({ do: 'get', id: base(k) }); w.tell({ do: 'basket' }); } return c; },
   /** the coins it brought */
   sell: (w, k, n) => holds(w.t, k) && int(n, 1, FULL) && w.near(KEEPERS, 4) ? sell(w.t, k, n, stats(w.t).gold) : 0,
   /** a whole heap: L = [[key, how many], ...]. { got: coins, n: pieces } */
