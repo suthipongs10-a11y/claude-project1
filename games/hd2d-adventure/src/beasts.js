@@ -189,6 +189,14 @@ export const RANK = {
 export const TOUGH = 1.25, PELT = 1 - 1 / TOUGH;
 for (const k in KINDS) { const K = KINDS[k]; if (K.mild) { K.def = PELT; continue; } if (!K.boss && !K.mini) { K.k *= TOUGH; K.dmg = (K.dmg || 1) * TOUGH; K.def = PELT; continue; } K.k *= STURDY; { const [life, force] = RANK[k] || [1, 1]; K.k *= life; K.dmg = (K.dmg || 1) * STURDY * FORCE * force; } if (K.v) K.v *= SWIFT; K.heart = K.god ? HEART : K.boss ? PULSE.boss : PULSE.mini; K.def = HIDE; /* a plain blow gives no sign on the ground, only the great moves do: one has to watch its hands */ K.skills?.forEach(s => { if (!s.hp && (s.plain ?? (s.cd || 0) <= 2.4)) s.plain = true; }); K.mad = MAD.has(k); const C = CREW[k]; if (!C || !K.skills) continue; const has = K.skills.map(s => s.a);
   /* last of all, so that the numbers of the others stay: pages tell each other a skill by its number */ K.skills = [...K.skills, { n: 'เรียกองครักษ์', a: ['roar', 'howl', 'summon', 'cast'].find(a => has.includes(a)) || has.find(Boolean), hp: K.boss ? [0.93, 0.45] : [0.93], ...summon(C[0], C[1], { au: K.au, w: 0.7, rec: 0.5 }) }]; }
+/** how the ordinary ones behave: calm = harms nobody who does not harm it, kin = comes to help when one of its own is beaten close by, sense = goes for whoever uses a skill
+ *  near it. Whoever is not calm goes for everybody who comes near. In the first land nearly all are calm; the higher the land, the fewer. The great ones are left out */
+export const HABIT = { calm: 'slime boar wasp crab shroom stump steed cactus elephant frost turtle medusa puffer hermit panda', kin: 'wasp goblin wolf bat seahorse pirate monkey triton brood shark bonehound tidelord anubis', sense: 'mummy frost imp ghost warlock medusa eel siren moth angler reaper djinn' };
+/** metres: so near one hears another of its kind, so near one feels a skill */
+export const AID = 7, SENSE = 10;
+for (const w in HABIT) for (const k of HABIT[w].split(' ')) { if (!KINDS[k] || KINDS[k].boss || KINDS[k].mini) throw new Error('habit: ' + k); KINDS[k][w] = true; }
+/** in words, for the book */
+export const habits = k => [KINDS[k].calm ? 'ไม่ตีก่อน' : 'ตีก่อนเมื่อเข้าใกล้', KINDS[k].kin && 'ช่วยพวกเดียวกัน', KINDS[k].sense && 'ไวต่อสกิล'].filter(Boolean);
 /** health of a kind at a level, and what it is worth */
 export const lifeOf = (k, lv) => k.k * (16 + 4 * lv);
 export const worth = (k, lv, by = toil) => k.boss ? by(lv) * 1.2 : k.mini ? by(lv) * 0.54 : by(lv) / 15 * k.w;

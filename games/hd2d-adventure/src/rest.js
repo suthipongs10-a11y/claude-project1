@@ -1,18 +1,18 @@
 // Sitting down to rest, and lying where one fell. Whoever sits gets HP and SP back faster; every class has a way of its own to do it (the
 // pictures come from tools/wear/rest.h). Whoever loses the last HP stays on the ground, for as long as it takes, until the button says:
-// back to the save point, which is the nearest crystal.
+// back to the save point. There is only one, by the fountain of the town, from whichever land it is.
 //
 // How it stands is always read from the player (P.sit, P.hearts), never kept in here: nobody can get stuck between the two.
 import { $, el, css, button, num } from './ui.js';
-import { features } from './props.js';
+import { SQUARE } from './places.js';
 import { vals } from './ways.js';
 import { SELF } from './acts_grow.js';
 import { lapse, LAPSE } from './acts.js';
 
 const LANDED = 0.46 /* seconds until the body is on the ground */, ASK = 1 /* and until the button is there: no key that was meant for a blow carries anybody away */, FADE = 0.45;
 const CAUSE = { fall: 'ตกจากที่สูง', lava: 'ลาวาร้อนเกินทน', cloud: 'ตกจากสรวงสวรรค์' };
-/** the save point for whoever falls at x, z */
-export const haven = (x, z) => features.warps.reduce((a, b) => Math.hypot(b.to[0] - x, b.to[1] - z) < Math.hypot(a.to[0] - x, a.to[1] - z) ? b : a);
+/** the land of the save point (its place there: SQUARE), and what it is called */
+const HOME = 'home', NAME = 'ลานน้ำพุ เมืองธารศิลา';
 
 const LOOK = `#fallen{left:50%;bottom:26px;transform:translateX(-50%);box-sizing:border-box;width:min(430px,calc(var(--vw) - 20px));display:none;justify-items:center;gap:3px;padding:11px 18px 13px;border:1px solid var(--line);border-radius:12px;background:rgba(10,17,14,.9);text-align:center;font-size:15.5px;line-height:1.5;text-shadow:none;z-index:4}.play.fallen #fallen{display:grid;pointer-events:auto;animation:fallIn .4s ease-out}
 #fallen h2{margin:0;font-size:21px;line-height:1.35;font-weight:600;color:#ffc9b8}#fallen p{margin:0}#fallen .cost{color:#ffb0a2;font-weight:500}#fallen small{font-size:14px;color:rgba(251,243,223,.78)}#fallen button{display:flex;align-items:center;justify-content:center;gap:10px;min-width:232px;height:50px;margin:7px 0 4px;padding:0 20px;border:0;border-radius:25px;background:var(--gold);color:#1c1a10;font-size:19px;font-weight:600;touch-action:manipulation}#fallen .own{background:#fff3cf}#fallen button[hidden],#fallen kbd[hidden]{display:none}#fallen button:hover{filter:brightness(1.1)}#fallen button:disabled{opacity:.6}#fallen kbd{min-width:24px;border-radius:12px;background:#1c1a10;color:#fbf3df;font:600 14px/24px var(--ft);text-align:center}.touch #fallen kbd{display:none}
@@ -45,7 +45,7 @@ export class Rest {
   fall() {
     const h = this.h, { P, F } = h; this.on = true; this.shown = false; this.t = this.ask = this.gone = 0; this.hit = P.downT > 2; /* it lay there already when the game was loaded */ this.lost = h.who === 'me' /* the others only try things out */ && h.T && F.cls.own && !this.hit ? lapse(F.level, F.exp) : 0; if (this.lost && !h.led) F.exp -= this.lost; /* where there is a server it takes it away itself (wild.mjs) */ h.alone(); h.barter.net.unask(); h.hud.hintT = 0; /* what was said to a fighter is over */ h.mount.off(); F.act = F.want = null; F.awake = F.heat = F.hide = 0; F.spin = F.lift = 0; if (F.shield) F.guard(0); h.brain.reset(); document.body.classList.add('lying'); h.note(); }
   open() {
-    const { P, F } = this.h, w = haven(P.x, P.z), m = P.by, d = Math.hypot(w.to[0] - P.x, w.to[1] - P.z); this.shown = true; this.why.textContent = m ? CAUSE[m] || (m.name ? `พ่ายให้${m.name}${F.cls.own ? ` เลเวล ${m.lv}` : ''}` : '') : ''; this.why.hidden = !this.why.textContent; this.cost.textContent = this.lost ? `เสีย EXP ${num(this.lost)}${this.lost === lapse(F.level, Infinity) ? ` (${LAPSE * 100}% ของเลเวลนี้)` : ''}` : ''; this.cost.hidden = !this.lost; this.where.textContent = `จุดเซฟใกล้ที่สุดคือ${w.name} ห่าง ${num(d)}\u00a0เมตร`; this.b.disabled = false; this.label(); document.body.classList.add('fallen'); }
+    const { P, F } = this.h, m = P.by; this.shown = true; this.why.textContent = m ? CAUSE[m] || (m.name ? `พ่ายให้${m.name}${F.cls.own ? ` เลเวล ${m.lv}` : ''}` : '') : ''; this.why.hidden = !this.why.textContent; this.cost.textContent = this.lost ? `เสีย EXP ${num(this.lost)}${this.lost === lapse(F.level, Infinity) ? ` (${LAPSE * 100}% ของเลเวลนี้)` : ''}` : ''; this.cost.hidden = !this.lost; this.where.textContent = `จุดเซฟอยู่ที่${NAME}`; this.b.disabled = false; this.label(); document.body.classList.add('fallen'); }
   /** back to the save point */
   back() { const { P, sound, playing, fade } = this.h; if (!playing || P.hearts || !this.shown || this.gone > 0) return; this.gone = FADE; this.b.disabled = true; sound.aura(2); fade(0); }
   /** a priest of the way of blessings calls himself back, once in a while. gift = seconds until he can, null = he cannot at all */
@@ -55,7 +55,8 @@ export class Rest {
   /** somebody calls him back to life where he lies. share = of his HP */
   raise(share, by = '') { const { P, F, arena, brain, hud, sound, fade, note } = this.h; if (P.hearts || !this.h.playing) return; if (this.gone > 0) { this.gone = 0; fade(1); } P.hearts = Math.max(0.5, P.max * share); P.safe = 3; P.downT = 0; P.by = null; F.act = null; brain.reset(); this.clear(); arena.dawn(P); sound.level(); hud.hint(by ? `${by} ชุบชีวิตคุณแล้ว` : 'ลุกขึ้นได้อีกครั้ง', 4); note(); }
   wake() {
-    const { P, F, brain, cam, vfx, fade, note } = this.h, w = haven(P.x, P.z); P.spawn = w.to; P.reset(); P.hearts = P.max; P.safe = 3; F.act = null; brain.reset(); cam.snap(P); fade(1); this.clear(); vfx.beam(P.x, P.y, P.z, 0.8, 4, F.aura, 0.7); vfx.ring(P.x, P.y, P.z, 2.4, F.aura, 0.5); note(); }
+    const { P, F, brain, cam, vfx, fade, note, land, auto, actions, travel } = this.h; if (auto) actions.auto(); /* in the town there is nothing for it to do */ if (land.id !== HOME) { this.gone = 0; travel(HOME, SQUARE, true); return; }
+    const s = P.spawn; P.spawn = SQUARE; P.reset(); P.spawn = s; P.hearts = P.max; P.safe = 3; F.act = null; brain.reset(); cam.snap(P); fade(1); this.clear(); vfx.beam(P.x, P.y, P.z, 0.8, 4, F.aura, 0.7); vfx.ring(P.x, P.y, P.z, 2.4, F.aura, 0.5); note(); }
   clear() { this.on = this.shown = false; this.gone = 0; document.body.classList.remove('lying', 'fallen'); this.e.classList.remove('no'); if (this.e.contains(document.activeElement)) $('view').focus(); }
   leave() { this.clear(); this.ask = 0; this.h.P.sit = false; }
 

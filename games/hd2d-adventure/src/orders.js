@@ -7,20 +7,21 @@ import { ITEMS } from './wares.js';
 export const WAYS = { full: ['จัดเต็ม', 'ใช้ทุกสกิลทันทีที่พร้อม ล้มไวที่สุด แต่ SP หมดเร็ว'], wise: ['ตามจังหวะ', 'เก็บสกิลไว้ใช้กับตัวแข็งแรงหรือตอนโดนรุม'], hand: ['ตีธรรมดา', 'ไม่ใช้สกิลและท่าไม้ตายเลย เก็บไว้ให้คุณกดเอง'] };
 /** how far around the middle it goes, in metres */
 export const SIZES = [['แคบ', 10], ['กลาง', 18], ['กว้าง', 30]];
-/** what the auto mode costs: things fall only so often from a foe that it has beaten. Learning, coins and presents stay as they are */
-export const LAZY = 0.5;
+/** what the auto mode costs: things fall only so often from a foe that it has beaten, and it teaches only so much. Whoever plays by hand gets on five times as fast, so what he finds is worth something. Coins and presents stay as they are */
+export const LAZY = 0.2;
 /** but what falls more seldom than this by hand (as the books show it: of a thing to wear every grade for itself) falls as often as ever */
 export const RARE = 0.0005;
-/** how often things fall when the share a (0..1) of one's own blows was dealt while the auto mode was on */
+/** how often things fall, and how much one learns, when the share a (0..1) of one's own blows was dealt while the auto mode was on */
 export const ease = a => 1 - (1 - LAZY) * Math.min(1, Math.max(0, a || 0));
 export const SLOTS = ['s1', 's2', 's3', 'ult', ...[1, 2, 3, 4, 5].flatMap(b => ids(b).slice(1))];
 const JOBS = ['novice', 'knight', 'mage', 'archer', 'priest', 'assassin', 'merchant'], LAND = [...new Set(BEAST.map(k => BEASTS[k].land))], own = (o, k) => !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);
 
 /** as it was before anybody asked for something: way, off = { job: [skills it leaves alone] }, back = hits back at others, gems = picks up crystals,
  *  hp, sp = below how many percent it takes something for them (0 = never), only = nothing but what lies in the quick slots, k = those slots, which are his own whether the auto mode is on or not,
+ *  tap = { job: [skills] }: what he may use by himself against the one foe the player has clicked on (mark.js). Nothing unless the player says so,
  *  l = { land: { t: [kinds, none = all], a: [x, z, metres] or null } } */
 export const QUICK = 4;
-export const usual = () => ({ way: 'wise', off: {}, back: true, gems: true, hp: 0, sp: 0, only: false, k: Array(QUICK).fill(''), l: {} });
+export const usual = () => ({ way: 'wise', off: {}, back: true, gems: true, hp: 0, sp: 0, only: false, k: Array(QUICK).fill(''), tap: {}, l: {} });
 /** what can lie in a quick slot: whatever a traveller uses up by himself */
 export const handy = id => { const I = typeof id === 'string' && own(ITEMS, id) ? ITEMS[id] : null; return !!I && !!(I.eat || I.dish || I.coat || I.tonic); };
 /** the shares it may be told, in steps of five; and what is offered first */
@@ -33,7 +34,7 @@ export const zone = a => Array.isArray(a) && a.length === 3 && a.every(Number.is
 /** what a save says, or whatever else lies there, made into something that can be used */
 export function clean(q) {
   const o = usual(); if (!q || typeof q !== 'object') return o; if (typeof q.way === 'string' && own(WAYS, q.way)) o.way = q.way; if (q.back === false) o.back = false; if (q.gems === false) o.gems = false; o.hp = share(q.hp); o.sp = share(q.sp === undefined && q.sip === true ? SHARE.sp /* that is how it was said before there was a choice */ : q.sp); if (q.only === true) o.only = true; if (Array.isArray(q.k)) o.k = o.k.map((_, i) => handy(q.k[i]) && q.k.indexOf(q.k[i]) === i ? q.k[i] : '');
-  for (const j of JOBS) { const L = own(q.off, j) && Array.isArray(q.off[j]) ? SLOTS.filter(s => q.off[j].includes(s)) : []; if (L.length) o.off[j] = L; }
+  for (const j of JOBS) { const L = own(q.off, j) && Array.isArray(q.off[j]) ? SLOTS.filter(s => q.off[j].includes(s)) : []; if (L.length) o.off[j] = L; const M = own(q.tap, j) && Array.isArray(q.tap[j]) ? SLOTS.filter(s => q.tap[j].includes(s)) : []; if (M.length) o.tap[j] = M; }
   for (const id of LAND) { const p = own(q.l, id) ? q.l[id] : null, t = Array.isArray(p?.t) ? BEAST.filter(k => BEASTS[k].land === id && p.t.includes(k)) : [], a = zone(p?.a); if (t.length || a) o.l[id] = { t, a }; } return o; }
 
 /** the orders for one land in a form that is quick to ask, or null: do as you like */

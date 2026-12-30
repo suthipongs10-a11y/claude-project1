@@ -12,6 +12,7 @@ import { WAYS } from './ways.js';
 import { ATTR, raise, attrReset, attrSpread } from './attr.js';
 import { TALES, DONE, REFILL, isTale, stage, taleStep, accept, drop, refill, hear, reward } from './tales.js';
 import { LESSONS, count, turn, missing } from './lessons.js';
+import { left, meter } from './quota.js';
 import { chestOf, isLand } from './places.js';
 import { pocket } from './trade.js';
 import { mark } from './ledger.js';
@@ -73,5 +74,7 @@ add({
   /** strength on loan, to look at a land one is too weak for (game.lent says what that costs) */
   lend: (w, on) => { if (typeof on !== 'boolean' || (on && !w.t.kit)) return false; /* only for trying the classes out */ if (w.hero) w.hero.lend = on; return true; },
   /** the auto mode was switched on or off: what falls from the foes it beats, falls less often (orders.js, ease) */
-  auto: (w, on) => { if (typeof on !== 'boolean') return false; if (w.hero) w.hero.auto = on; return true; },
+  auto: (w, on) => { if (typeof on !== 'boolean') return false; if (w.hero) w.hero.auto = on && left(w.t, w.now()) > 0; return true; },
 });
+/** the server counts the hours of the auto mode (quota.js). Whoever lies on the ground is not played for */
+TICKS.push((w, dt) => { const h = w.hero; if (!w.server || !h || !w.t) return false; const on = meter(w.t, w.now(), h.auto && !h.fell ? dt : 0, w.game?.guard?.rules.hours); if (h.auto && left(w.t, w.now()) <= 0) h.auto = false; return on; });

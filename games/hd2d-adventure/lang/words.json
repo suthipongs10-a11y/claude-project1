@@ -27030,5 +27030,189 @@
 "เกมเล่นต่อโดยไม่วาดภาพ กลับมาแล้วบอกว่าได้อะไรบ้าง ถ้าไม่ได้เปิดออโต้ไว้ เกมจะเปิดให้ตอนสลับออกและปิดให้ตอนกลับมา ถ้าไม่อยากให้ตัวละครออกไปสู้ ให้นั่งพักก่อนสลับออก เสียงเปิดปิดได้ในหน้าต่างเดียวกัน": [
 "The game plays on without drawing anything and tells you what you gained when you return. If auto mode was off, it is turned on when you leave and off again when you return. If you do not want your character to go and fight, sit down before you leave. Sound can be switched on or off in the same window",
 "游戏继续运行但不绘制画面，返回后会告诉你获得了什么。如果没有开启自动模式，离开时会自动开启，返回时关闭。如果不想让角色出去战斗，请先坐下休息再切换。声音可在同一窗口中开关"
+],
+"ไม่ตีก่อน": [
+"Won't attack first",
+"不主动攻击"
+],
+"ตีก่อนเมื่อเข้าใกล้": [
+"Attacks on sight",
+"靠近会主动攻击"
+],
+"ช่วยพวกเดียวกัน": [
+"Helps its own kind",
+"会帮助同类"
+],
+"ไวต่อสกิล": [
+"Reacts to skills",
+"对技能敏感"
+],
+"วันนี้ใช้ออโต้ครบ {0}แล้ว เริ่มใหม่หลังเที่ยงคืน ระหว่างนี้คลิกที่มอนสเตอร์ให้ตีจนล้มได้ตลอด": [
+"You have used all {0} of Auto for today. It starts again after midnight. Meanwhile you can still click a monster to fight it until it falls",
+"今天的自动时间{0}已用完，午夜后重新计算。期间仍可点击怪物，一直打到它倒下"
+],
+"ตอนนี้ทีมงานปิดออโต้ไว้ คลิกที่มอนสเตอร์ให้ตีจนล้มได้ตลอด": [
+"Auto is switched off by the team for now. You can still click a monster to fight it until it falls",
+"运营团队暂时关闭了自动模式。仍可点击怪物，一直打到它倒下"
+],
+"ออโต้วันนี้เหลืออีก 10 นาที": [
+"10 minutes of Auto left today",
+"今天的自动时间还剩 10 分钟"
+],
+" วันนี้เหลือ {0}": [
+" {0} left today",
+" 今天还剩{0}"
+],
+"ออโต้ {0} ไอเท็มดรอป {1}%{2}": [
+"Auto: {0}. Item drops {1}%{2}",
+"自动：{0}，物品掉落 {1}%{2}"
+],
+"ออโต้ทำงาน ไอเท็มดรอป {0}% ตั้งค่าที่{1}{2}": [
+"Auto is on. Item drops {0}%. Set it up with {1}{2}",
+"自动已开启，物品掉落 {0}%，可在{1}设置{2}"
+],
+"คลิกตีทีละตัว": [
+"Click to fight one",
+"点击单体攻击"
+],
+"ของดรอปเท่าเล่นมือ": [
+"Drops as in manual play",
+"掉落与手动相同"
+],
+"{0}ที่มอนสเตอร์ ตัวละครจะเดินไปตีจนมันล้มแล้วหยุด เดินเมื่อไรก็เลิกตี ไม่หลบ ไม่พัก และไม่กินยาให้ {1}": [
+"{0} a monster and your character walks up and fights it until it falls, then stops. Moving calls it off. No dodging, resting or potions. {1}",
+"{0}怪物，角色会走过去一直打到它倒下，然后停下。移动即取消。不会闪避、休息或喝药。{1}"
+],
+"แตะสกิลที่อยากให้ใช้เองเมื่อพร้อม ถ้าไม่เลือก จะตีธรรมดาอย่างเดียว": [
+"Tap the skills to be used when ready. With none chosen, only normal attacks are used",
+"点选冷却好就自动使用的技能。不选则只用普通攻击"
+],
+"วันนี้ใช้ออโต้ได้อีก {0} จาก {1} นับรวมทุกตัวละครในบัญชี เริ่มใหม่หลังเที่ยงคืน": [
+"Auto left today: {0} of {1}, shared by all characters of the account. It starts again after midnight",
+"今天还可使用自动 {0}，共 {1}，账号内所有角色共用，午夜后重新计算"
+],
+"คลิกที่ตัวมอนสเตอร์": [
+"Click a monster",
+"点击怪物"
+],
+"เดินไปตีตัวนั้นจนล้ม ขยับเดินเมื่อไรก็หยุด": [
+"Walk up and fight it until it falls. Moving calls it off",
+"走过去打到它倒下，移动即取消"
+],
+"แตะที่ตัวมอนสเตอร์": [
+"Tap a monster",
+"点按怪物"
+],
+"นิสัยของมอนสเตอร์": [
+"How monsters behave",
+"怪物的习性"
+],
+"เดินผ่านได้ มันจะสู้เมื่อคุณตีมัน แผนที่แรก ๆ มีเยอะ": [
+"You can walk past. It fights once you hit it. The first maps have many of these",
+"可以直接走过，被你攻击后才会还手，前期地图较多"
+],
+"เห็นคุณเมื่อไรก็วิ่งเข้ามา ยิ่งแผนที่เลเวลสูงยิ่งมีมาก": [
+"Runs at you as soon as it sees you. The higher the map, the more of them",
+"一看到你就冲过来，地图等级越高越多"
+],
+"ตีตัวหนึ่ง ตัวชนิดเดียวกันที่อยู่ใกล้จะเข้ามาช่วย": [
+"Hit one and others of the same kind nearby join in",
+"攻击一只，附近的同类会过来帮忙"
+],
+"ใช้สกิลใกล้มันเมื่อไร มันจะเข้ามาหาคุณ": [
+"Use a skill near it and it comes for you",
+"在它附近使用技能，它就会冲向你"
+],
+"ดูนิสัยของแต่ละตัวได้ในสมุดผจญภัย หน้ามอนสเตอร์ ตัวที่ช่วยพวกเดียวกันให้ล่อออกมาทีละตัว": [
+"The Adventure Book shows how each monster behaves, on the monsters page. Lure those that help each other out one at a time",
+"在冒险手册的怪物页可查看每种怪物的习性。会互相帮助的怪物要一只一只引出来"
+],
+"{0}ที่ตัวมอนสเตอร์ ตัวละครจะเดินไปตีจนมันล้มแล้วหยุด มีวงสีทองที่เท้าตัวที่เลือกไว้": [
+"{0} a monster and your character walks up and fights it until it falls, then stops. A golden ring lies at the feet of the one you chose",
+"{0}怪物，角色会走过去一直打到它倒下，然后停下。被选中的怪物脚下有金色光圈"
+],
+"นับเป็นการเล่นมือ ไอเท็มจึงดรอปเต็ม แต่ตัวละครจะไม่หลบ ไม่พัก และไม่กินยาให้ คุณยังกดสกิล กระโดด หรือพุ่งหลบเองได้ระหว่างนั้น": [
+"It counts as manual play, so items drop at the full rate, but your character will not dodge, rest or drink potions. You can still use skills, jump or dash yourself",
+"算作手动游玩，物品掉落不减，但角色不会闪避、休息或喝药。期间你仍可自己使用技能、跳跃或冲刺闪避"
+],
+"เปิดตั้งค่าออโต้ เลื่อนไปที่ \"คลิกตีทีละตัว\"": [
+"Open Auto settings and scroll to \"Click to fight one\"",
+"打开自动战斗设置，滑到“点击单体攻击”"
+],
+"แตะรูปสกิลที่อยากให้ใช้เองเมื่อพร้อม": [
+"Tap the skills you want used when ready",
+"点选想在冷却好时自动使用的技能"
+],
+"ถ้าไม่เลือก จะตีธรรมดาอย่างเดียว": [
+"With none chosen, only normal attacks are used",
+"不选则只用普通攻击"
+],
+"เกมเล่นต่อโดยไม่วาดภาพ กลับมาแล้วบอกว่าได้อะไรบ้าง กำลังทำอะไรอยู่ก็ทำต่ออย่างนั้น ถ้ายืนเฉย ๆ ก็ยืนอยู่ที่เดิม และมอนสเตอร์ที่ผ่านมาตีคุณได้ อยากให้สู้เองก็เปิดออโต้ก่อนสลับออก เสียงเปิดปิดได้ในหน้าต่างเดียวกัน": [
+"The game goes on without drawing and tells you what you got when you return. Whatever you were doing goes on. If you stand still, you stay there and passing monsters can hit you. To keep fighting, switch Auto on before you leave. Sound can be switched on or off in the same window",
+"游戏会继续运行但不绘制画面，回来后告诉你获得了什么。离开前在做什么就继续做什么。站着不动就留在原地，路过的怪物可以攻击你。想继续战斗，请先开启自动再切换。声音可在同一窗口开关"
+],
+"คุณจะตื่นที่ลานน้ำพุในเมืองธารศิลา ไม่ว่าจะล้มในแผนที่ไหน HP เต็ม และมีเวลาตั้งตัว 3 วินาทีที่ไม่มีอะไรทำร้ายได้": [
+"You wake at the fountain square in Stonebrook Town, whichever map you fell on, with full HP and 3 seconds in which nothing can hurt you",
+"无论在哪张地图倒下，你都会在石溪镇的喷泉广场醒来，HP 全满，并有 3 秒不会受伤"
+],
+"จุดเซฟมีที่เดียว ไม่ต้องไปแตะไว้ก่อน และออโต้จะปิดให้ตอนกลับถึงเมือง จะนอนรอให้คนมาช่วยก็ได้ ไม่มีกำหนดเวลา แต่ถ้านอนนานเกิน 20 วินาที คุณจะไม่ได้ EXP และของจากมอนสเตอร์ที่เพื่อนล้ม": [
+"There is only one save point and you need not touch it first. Auto is switched off when you are back in town. You can also lie there and wait for help as long as you like, but after more than 20 seconds you get no EXP or items from monsters your friends defeat",
+"存档点只有一个，不需要事先触碰。回到城里时自动会关闭。也可以躺着等人来救，没有时间限制，但超过 20 秒后，同伴击败的怪物不会给你 EXP 和物品"
+],
+"จะตีตัวนี้จนล้ม เดินเมื่อไรก็หยุด เลือกสกิลให้ใช้เองได้ที่{0}": [
+"Fighting this one until it falls. Move to stop. Choose skills for it with {0}",
+"将一直攻击到它倒下，移动即停止。可在{0}选择自动使用的技能"
+],
+"ไปไม่ถึงตัวนั้น ลองเดินเข้าไปใกล้อีกนิด": [
+"Can't reach that one. Try going a little closer",
+"到不了那只怪物，再走近一点试试"
+],
+"หมดสติแล้ว กลับมากดปุ่มกลับจุดเซฟ": [
+"You have fallen. Come back and press Back to save point",
+"你已倒下，请回来点击返回存档点"
+],
+"ลานน้ำพุ เมืองธารศิลา": [
+"the fountain square, Stonebrook Town",
+"石溪镇喷泉广场"
+],
+"จุดเซฟอยู่ที่{0}": [
+"The save point is at {0}",
+"存档点在{0}"
+],
+"ออโต้ {0} EXP และของดรอป {1}%{2}": [
+"Auto: {0}. EXP and item drops {1}%{2}",
+"自动：{0}，EXP 和掉落 {1}%{2}"
+],
+"ออโต้ทำงาน EXP และของดรอป {0}% ตั้งค่าที่{1}{2}": [
+"Auto is on. EXP and item drops {0}%. Set it up with {1}{2}",
+"自动已开启，EXP 和掉落 {0}%，可在{1}设置{2}"
+],
+"ได้ EXP และของเต็ม": [
+"Full EXP and drops",
+"EXP 和掉落不减"
+],
+"ระหว่างเปิดออโต้ EXP และโอกาสดรอปไอเท็มเหลือ {0}% ของการเล่นมือ ยกเว้นของหายากที่โอกาสต่ำกว่า {1}% ซึ่งตกเท่าเดิม เหรียญก็ได้เท่าเดิม": [
+"While Auto is on, EXP and item drop chances are {0}% of manual play, except for rare items below {1}%, which drop as usual. Coins stay the same",
+"自动开启期间，EXP 和物品掉率为手动的 {0}%，掉率低于 {1}% 的稀有物品不受影响。金币不变"
+],
+"ระหว่างเปิดออโต้ EXP และโอกาสดรอปไอเท็มเหลือ {0}% ของการเล่นมือ ยกเว้นของหายากที่โอกาสต่ำกว่า {1}% เช่น ผลึกวิญญาณ ซึ่งตกเท่าเดิม ส่วนเหรียญและของขวัญ MVP ก็ได้เท่าเดิม ถ้าตัวเดียวกันตีทั้งมือและออโต้ จะลดตามสัดส่วนดาเมจที่ออโต้ทำ": [
+"While Auto is on, EXP and item drop chances are {0}% of manual play, except for rare items below {1}%, such as Soul Crystals, which drop as usual. Coins and MVP gifts stay the same. If you fight one monster both by hand and with Auto, the cut follows the share of damage Auto dealt",
+"自动开启期间，EXP 和物品掉率为手动的 {0}%，掉率低于 {1}% 的稀有物品（如魂晶）不受影响。金币和 MVP 礼物不变。同一只怪物既手动又自动攻击时，按自动造成的伤害比例减少"
+],
+"นับเป็นการเล่นมือ จึงได้ EXP และของดรอปเต็ม แต่ตัวละครจะไม่หลบ ไม่พัก และไม่กินยาให้ คุณยังกดสกิล กระโดด หรือพุ่งหลบเองได้ระหว่างนั้น": [
+"It counts as manual play, so you get full EXP and drops, but your character will not dodge, rest or drink potions. You can still use skills, jump or dash yourself",
+"算作手动游玩，EXP 和掉落不减，但角色不会闪避、休息或喝药。期间你仍可自己使用技能、跳跃或冲刺闪避"
+],
+"จอสั่นตอนสู้": [
+"Screen shake in fights",
+"战斗时屏幕震动"
+],
+"ปิดได้ถ้าดูแล้วตาลาย จอจะนิ่งตลอด": [
+"Switch it off if it tires your eyes. The view then stays still",
+"如果看着眼花可以关闭，画面会一直保持稳定"
+],
+"สั่นเบา ๆ ตอนโดนท่าหนัก ถ้าตาลายให้ปิด จอจะนิ่งตลอด": [
+"A light shake when a heavy blow lands. Switch it off if it tires your eyes, and the view stays still",
+"受到重击时轻微震动。如果看着眼花可以关闭，画面会一直保持稳定"
 ]
 }

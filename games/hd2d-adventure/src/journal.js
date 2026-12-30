@@ -8,7 +8,7 @@ import { RIDES, rides } from './riding.js';
 import { armOf } from './ways.js';
 import { ITEMS, GRADES, JOBS, WAYS, item, ownArm, wayArm, godsOf, RELICS, mine, owns, stats, shade, graded, gemFacts, gemPlace } from './items.js';
 import { LAZY, RARE } from './orders.js';
-import { KINDS } from './beasts.js';
+import { KINDS, habits } from './beasts.js';
 import { ELEMENTS, RACES, kindOf, fears, NIMBLE } from './kinds.js';
 import { asks, sure } from './bout.js';
 import { wildOf } from './places.js';
@@ -56,7 +56,7 @@ export class Journal {
   fill(w) { this.al.end(); this.jobs.length = 0; this.pics.length = 0; this.eye.disconnect(); if (!this.h.T) return; w.body.onscroll = null; if (w.tab === 'beasts') this.beasts(w); else if (w.tab === 'guide') this.al.guide(w); else if (w.tab === 'wear') this.al.wear(w); else this.tales(w); if (!w.d.contains(document.activeElement)) { w.body.tabIndex = -1; w.body.focus({ preventScroll: true }); } /* the button that was pressed is gone: the keys still belong to the book */ }
 
   /** its element and its people, and which elements hurt it most */
-  made(kind) { const K = kindOf(kind), E = ELEMENTS[K.el], w = fears(K), e = el('span', 'el', `ธาตุ${E.name}`); e.style.setProperty('--c', E.css); const L = line('journal-tags', e, el('span', 'got', RACES[K.race])); for (const a of w) { const q = el('span', 'el', `แพ้ธาตุ${ELEMENTS[a].name}`); q.style.setProperty('--c', ELEMENTS[a].css); L.append(q); } return L; }
+  made(kind) { const K = kindOf(kind), E = ELEMENTS[K.el], w = fears(K), e = el('span', 'el', `ธาตุ${E.name}`); e.style.setProperty('--c', E.css); const L = line('journal-tags', e, el('span', 'got', RACES[K.race])); for (const a of w) { const q = el('span', 'el', `แพ้ธาตุ${ELEMENTS[a].name}`); q.style.setProperty('--c', ELEMENTS[a].css); L.append(q); } if (!K.boss && !K.mini) for (const s of habits(kind)) L.append(el('span', 'got', s)); return L; }
   /** the HIT it takes to land every blow on it, and what it is now */
   need(kind, lv) { const F = this.h.F, K = KINDS[kind], q = NIMBLE.has(kind), n = asks(K, lv, q), up = HIGH[kind] > lv ? HIGH[kind] : lv; if (!n) return null; const p = sure(F.hit, F.lv, K, lv, q), all = sure(F.hit, F.lv, K, up, q) === 1, more = up > lv ? ` ตัวเลเวล ${up} ต้องมี ${asks(K, up, q)}` : '';
     const e = el('span', p < 1 ? 'el' : 'got', `ต้องมี HIT ${n}${p < 1 ? ` (ตอนนี้ตีโดน ${Math.round(p * 100)}%)` : all ? ' ตีโดนทุกครั้ง' : ''}${all ? '' : more}`); if (p < 1) e.style.setProperty('--c', p < 0.5 ? '#ff9a8c' : '#ffc06a'); return line('journal-tags', e); }

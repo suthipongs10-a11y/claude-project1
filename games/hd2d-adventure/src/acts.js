@@ -70,7 +70,7 @@ const copy = v => typeof v === 'object' && v !== null ? JSON.parse(JSON.stringif
 /** makes it so, inside the same objects: windows, books and companions go on holding what they hold. all = d is the whole traveller, not a list */
 export function patch(t, d) { for (const q of d) { const [p, v] = q; let o = t; for (let i = 0; i < p.length - 1 && o; i++) o = o[p[i]]; if (!o) continue; const k = p.at(-1); if (q.length === 1) delete o[k]; else if (q.length === 3) { const L = p.length ? o[k] : o; if (Array.isArray(L)) L.length = q[2]; } else o[k] = copy(v); } return t; }
 /** clocks run in both places and are never quite the same: they do not count when the two are compared */
-export const LOOSE = new Set(['meal', 'coat', 'tonic', 'food', 'bond', 'pat', 'gift', 'dug', 'spared', 'show', 'old', 'off', 'news', 'grew', 'hen', 'chic', 'paths', 'track', 'woke', 'read', 'when']);
+export const LOOSE = new Set(['meal', 'coat', 'tonic', 'food', 'bond', 'pat', 'gift', 'dug', 'spared', 'show', 'old', 'off', 'news', 'grew', 'hen', 'chic', 'paths', 'track', 'woke', 'read', 'when', 'autoT']);
 const text = v => Array.isArray(v) ? '[' + v.map(text).join() + ']' : plain(v) ? '{' + Object.keys(v).filter(k => v[k] !== undefined && !LOOSE.has(k)).sort().map(k => k + ':' + text(v[k])).join() + '}' : JSON.stringify(v) ?? 'null';
 /** a short number for all of it */
 export const sum = (t, lv) => { let h = 2166136261 ^ lv; const s = text(t); for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };

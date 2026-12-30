@@ -4,6 +4,7 @@ import { WAYS, SIZES, SLOTS, SHARE, usual, isUsual, clean, rule, holds, say, LAZ
 import { BEASTS } from './bestiary.js';
 import { WAKE, dares } from './bout.js';
 import { KINDS } from './beasts.js';
+import { left, span, free, meter, words, short } from './quota.js';
 import { X0, Z0, CELL, heightAt, waterAt } from './map.js';
 import { features } from './props.js';
 import { reel } from './errand.js';
@@ -40,6 +41,8 @@ export class Duty {
 
   // ---- what the brains ask
   get rule() { return this.h.auto ? this.r : null; }
+  /** and against the one foe the player has clicked on */
+  lets(n) { return !!this.o.tap[this.job]?.includes(n); }
   may(n) { return this.o.way !== 'hand' && !this.o.off[this.job]?.includes(n); }
 
   // ---- kept with the save
@@ -56,9 +59,19 @@ export class Duty {
   end() { this.pics.length = 0; this.note = ''; if (this.here.a) this.showT = SHOW; this.h.note(); }
   open() { if (this.win.shown) return this.win.close(); this.h.alone('duty'); this.f = ''; this.win.show(); }
 
+  // ---- the hours of a day (quota.js)
+  get left() { const T = this.h.T; return T ? left(T, this.h.world.now()) : Infinity; }
+  /** may it begin at all; and why not */
+  may1() { if (this.left > 0) return true; this.h.hud.hint(this.over(), 7); return false; }
+  over() { const m = span(this.h.T); return m ? `วันนี้ใช้ออโต้ครบ ${words(m * 60)}แล้ว เริ่มใหม่หลังเที่ยงคืน ระหว่างนี้คลิกที่มอนสเตอร์ให้ตีจนล้มได้ตลอด` : 'ตอนนี้ทีมงานปิดออโต้ไว้ คลิกที่มอนสเตอร์ให้ตีจนล้มได้ตลอด'; }
+  /** the clock runs while it plays, not while he lies there; and what is left stands on the button */
+  hours(dt) {
+    const h = this.h, T = h.T, e = $('autoLeft'); if (!T) { if (e.textContent) e.textContent = ''; return; } this.sec = (this.sec || 0) + dt; if (this.sec < 1) return; const now = h.world.now(), was = this.left; dt = this.sec; this.sec = 0; if (h.led) { const a = T.fair?.autoT; if (a && h.auto && h.P.hearts && !free(T)) a.u = Math.min(a.m * 60, a.u + dt); } else meter(T, now, h.auto && h.P.hearts ? dt : 0);
+    const l = this.left, s = l === Infinity ? '' : short(l); if (e.textContent !== s) e.textContent = s; if (!h.auto) return; if (l <= 0) { h.actions.auto(); h.hud.hint(this.over(), 9); } else if (was > 600 && l <= 600) h.hud.hint('ออโต้วันนี้เหลืออีก 10 นาที', 5); }
+
   // ---- in the game
   /** the auto mode was switched on */
-  start() { const s = say(this.o, this.h.land.id, name, one); this.told = false; this.idle = 0; this.showT = SHOW; this.h.hud.hint(s ? `ออโต้ ${s} ไอเท็มดรอป ${LAZY * 100}%` : `ออโต้ทำงาน ไอเท็มดรอป ${LAZY * 100}% ตั้งค่าที่${this.h.touch() ? 'ปุ่มเฟือง' : 'ปุ่ม 0'}`, 5); }
+  start() { const s = say(this.o, this.h.land.id, name, one), l = this.left, more = l === Infinity ? '' : ` วันนี้เหลือ ${words(l)}`; this.told = false; this.idle = 0; this.showT = SHOW; this.h.hud.hint(s ? `ออโต้ ${s} EXP และของดรอป ${LAZY * 100}%${more}` : `ออโต้ทำงาน EXP และของดรอป ${LAZY * 100}% ตั้งค่าที่${this.h.touch() ? 'ปุ่มเฟือง' : 'ปุ่ม 0'}${more}`, 5); }
   /** somebody is on the way to hunt a kind (none: to somebody else), and the auto mode, which was told otherwise, would carry him off again. Said after the tip of the errand, if it is still true by then */
   mind(kind) { const E = this.h.errands; E.queue = E.queue.filter(e => !e.duty); if (this.warn(kind)) E.queue.push({ t: 0.6, duty: kind }); }
   warn(kind) { const { h } = this, land = BEASTS[kind]?.land, p = this.o.l[land]; if (!h.auto || !p) return null; const s = p.t.length && !p.t.includes(kind) ? `ออโต้ตั้งไว้ให้ตีเฉพาะตัวอื่น ถ้าจะล่า${name(kind)}ด้วยออโต้ ให้เลือกเพิ่มในตั้งค่าออโต้` : p.a && land === h.land.id && !this.found().includes(kind) ? `ออโต้ตั้งไว้ให้อยู่ในบริเวณที่ปักไว้ ซึ่งไม่มี${name(kind)} ย้ายบริเวณได้ในตั้งค่าออโต้` : ''; return s ? [s, 7] : null; }
@@ -71,7 +84,7 @@ export class Duty {
   asleep(F) { return !!this.h.director.quiet && F.length > 0 && F.every(k => k === 'golem'); }
 
   update(g, dt) {
-    const { hud, brain, P, auto } = this.h, on = this.win.shown, a = this.here.a; this.t += dt; if (this.job !== this.was) this.mark(); this.showT = on ? SHOW : Math.max(0, this.showT - dt); hud.ring = a && (auto || on) ? a : null; if (on) this.play();
+    this.hours(dt); const { hud, brain, P, auto } = this.h, on = this.win.shown, a = this.here.a; this.t += dt; if (this.job !== this.was) this.mark(); this.showT = on ? SHOW : Math.max(0, this.showT - dt); hud.ring = a && (auto || on) ? a : null; if (on) this.play();
     /* nothing to do: say why, once. Whoever talks, trades or is led by hand is not idle */ if (auto && this.r && P.wary && P.hearts && !brain.goal && !brain.lure) this.idle += dt; else this.idle = 0; if (this.idle > 3 && !this.told && hud.hintT <= 0) { this.told = true; const F = this.found().filter(k => !this.r.t || this.r.t.has(k)); hud.hint(this.asleep(F) ? `${SLEEPS} ระหว่างนี้เลือกตัวอื่นเพิ่มได้ในตั้งค่าออโต้` : F.length ? 'ออโต้กำลังรอมอนสเตอร์เกิดใหม่' : 'บริเวณที่ปักไว้ไม่มีตัวที่เลือก เปลี่ยนได้ในตั้งค่าออโต้', 6); } }
   /** a dotted ring on the ground, for a moment: here and no farther */
   draw(o, cam) {
@@ -92,14 +105,16 @@ export class Duty {
     const F0 = this.found(), gone = p.a ? p.t.filter(k => !F0.includes(k)) : [], miss = p.t.length ? !F0.some(k => p.t.includes(k)) : !F0.length, line = this.note || (this.asleep(F0.filter(k => !p.t.length || p.t.includes(k))) ? SLEEPS : !p.a ? 'แตะแผนที่เพื่อปักบริเวณที่อยากให้อยู่' : miss ? p.t.length ? 'บริเวณนี้ไม่มีตัวที่เลือกไว้ แตะแผนที่เพื่อย้าย' : 'บริเวณนี้ไม่มีมอนสเตอร์ แตะแผนที่เพื่อย้าย' : `บริเวณนี้มี${F0.map(name).join(' ')} ${gone.length ? `แต่ไม่มี${gone.map(name).join('กับ')} ` : ''}แตะแผนที่เพื่อย้าย`); b.append(el('p', 'duty-note ' + (this.note || (p.a && miss) || gone.length ? 'bad' : 'dim'), line)); this.chart();
     // how
     head('ใช้สกิลแบบไหน'); const ways = el('div', 'duty-row'); for (const k in WAYS) ways.append(press(WAYS[k][0], o.way === k, 'w-' + k, () => { o.way = k; this.set(); })); b.append(ways, el('p', 'duty-note dim', WAYS[o.way][1]));
-    const S = F.keys ? F.keys.filter(n => n && F.cls.skills[n]) : SLOTS.slice(0, 4).filter(n => F.cls.skills[n]), J = this.job, no = o.off[J] || []; if (S.length && o.way !== 'hand') { const L = el('div', 'duty-row duty-skills'); L.style.marginTop = '7px'; for (const n of S) { const known = F.rank(n) > 0, on = known && !no.includes(n), e = press('', on, 's-' + n, () => { const q = on ? [...no, n] : no.filter(s => s !== n); if (q.length) o.off[J] = SLOTS.filter(s => q.includes(s)); else delete o.off[J]; this.set(); }), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 24 24'); svg.innerHTML = F.cls.icons[n]; /* our own drawings */ e.append(svg, el('span', '', whole(F.cls.skills[n].name)), el('small', '', !known ? 'ยังไม่ได้เรียน' : on ? 'ใช้' : 'ไม่ใช้')); e.disabled = !known; L.append(e); } b.append(L); }
+    const S = F.keys ? F.keys.filter(n => n && F.cls.skills[n]) : SLOTS.slice(0, 4).filter(n => F.cls.skills[n]), J = this.job, no = o.off[J] || [], yes = o.tap[J] || [], keep1 = (m, q) => { if (q.length) m[J] = SLOTS.filter(s => q.includes(s)); else delete m[J]; this.set(); }, flip = (L, n) => L.includes(n) ? L.filter(s => s !== n) : [...L, n], tiles = (f, has, go) => { const L = el('div', 'duty-row duty-skills'); L.style.marginTop = '7px'; for (const n of S) { const known = F.rank(n) > 0, on = known && has(n), e = press('', on, f + n, () => go(n)), svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.setAttribute('viewBox', '0 0 24 24'); svg.innerHTML = F.cls.icons[n]; /* our own drawings */ e.append(svg, el('span', '', whole(F.cls.skills[n].name)), el('small', '', !known ? 'ยังไม่ได้เรียน' : on ? 'ใช้' : 'ไม่ใช้')); e.disabled = !known; L.append(e); } b.append(L); }; if (S.length && o.way !== 'hand') tiles('s-', n => !no.includes(n), n => keep1(o.off, flip(no, n)));
     // what it eats
     head('กินยาเอง', 'ระหว่างต่อสู้'); const eats = el('div', 'duty-eat'); for (const [k, t] of [['hp', 'HP'], ['sp', 'SP']]) { const on = o[k] > 0, w = el('div', on ? 'on' : ''), v = el('b', '', on ? `ต่ำกว่า ${o[k]}%` : 'ไม่กิน'), r = key(el('input'), 'at-' + k); Object.assign(r, { type: 'range', min: SHARE.min, max: SHARE.max, step: SHARE.step, value: o[k] || SHARE[k], disabled: !on }); r.setAttribute('aria-label', `กินยา ${t} เมื่อ ${t} ต่ำกว่ากี่เปอร์เซ็นต์`);
       r.oninput = () => { o[k] = +r.value; v.textContent = `ต่ำกว่า ${o[k]}%`; }; r.onchange = () => { this.f = 'at-' + k; this.set(); }; w.append(tick(`กินยา ${t}`, on, 'eat-' + k, q => { o[k] = q ? +r.value : 0; this.set(); }), v, r); eats.append(w); } b.append(eats);
     if (o.hp || o.sp) b.append(tick('กินเฉพาะของที่วางในช่องลัด', o.only, 'only', v => { o.only = v; this.set(); }), el('p', 'duty-note dim', o.only ? 'หยิบจากช่องลัด เรียงจากช่องแรก หมดแล้วหยุดกิน' : 'หยิบจากช่องลัดก่อน ถ้าไม่มี จะหยิบยาแบบขวดหรือผลไม้ป่าในกระเป๋าให้'));
+    // the one he clicks on
+    head('คลิกตีทีละตัว', 'ได้ EXP และของเต็ม'); b.append(el('p', 'duty-note dim', `${h.touch() ? 'แตะ' : 'คลิก'}ที่มอนสเตอร์ ตัวละครจะเดินไปตีจนมันล้มแล้วหยุด เดินเมื่อไรก็เลิกตี ไม่หลบ ไม่พัก และไม่กินยาให้ ${S.length ? 'แตะสกิลที่อยากให้ใช้เองเมื่อพร้อม ถ้าไม่เลือก จะตีธรรมดาอย่างเดียว' : ''}`)); if (S.length) tiles('t-', n => yes.includes(n), n => keep1(o.tap, flip(yes, n)));
     // the rest
     head('อื่นๆ'); b.append(tick('เก็บคริสตัลที่อยู่ใกล้ทาง', o.gems, 'gems', v => { o.gems = v; this.set(); }));
-    const s = say(o, h.land.id, name, one), acts = el('div', 'acts'); acts.append(key(button('คืนค่าเริ่มต้น', () => { const { l, k } = this.o; /* what lies in the quick slots is not an order */ delete l[h.land.id]; this.o = { ...usual(), k, l }; this.note = ''; this.set(); }, '', !this.r && isUsual({ ...o, k: usual().k, l: {} })), 'reset'), key(button(h.auto ? 'เสร็จแล้ว' : 'เริ่มออโต้', () => { if (!h.auto) h.actions.auto(); w.close(); }, 'main'), 'go')); if (h.auto) acts.append(key(button('พักหน้าจอ', () => { w.close(); h.power.dim(); }), 'dim')); w.foot.append(el('p', '', s ? `ออโต้จะ${s}` : 'ออโต้จะตีทุกตัวที่เหมาะกับเลเวล ทั่วทั้งแผนที่'), el('p', 'dim', `ระหว่างเปิดออโต้ โอกาสดรอปไอเท็มเหลือ ${LAZY * 100}% ของการเล่นมือ ยกเว้นของหายากที่โอกาสต่ำกว่า ${RARE * 100}% ซึ่งตกเท่าเดิม EXP กับเหรียญก็ได้เท่าเดิม`), acts);
+    const s = say(o, h.land.id, name, one), acts = el('div', 'acts'); acts.append(key(button('คืนค่าเริ่มต้น', () => { const { l, k } = this.o; /* what lies in the quick slots is not an order */ delete l[h.land.id]; this.o = { ...usual(), k, l }; this.note = ''; this.set(); }, '', !this.r && isUsual({ ...o, k: usual().k, l: {} })), 'reset'), key(button(h.auto ? 'เสร็จแล้ว' : 'เริ่มออโต้', () => { if (!h.auto) h.actions.auto(); w.close(); }, 'main', !h.auto && this.left <= 0), 'go')); if (h.auto) acts.append(key(button('พักหน้าจอ', () => { w.close(); h.power.dim(); }), 'dim')); const l = this.left; if (l < Infinity) w.foot.append(el('p', l > 0 ? '' : 'bad', l > 0 ? `วันนี้ใช้ออโต้ได้อีก ${words(l)} จาก ${words(span(h.T) * 60)} นับรวมทุกตัวละครในบัญชี เริ่มใหม่หลังเที่ยงคืน` : this.over())); w.foot.append(el('p', '', s ? `ออโต้จะ${s}` : 'ออโต้จะตีทุกตัวที่เหมาะกับเลเวล ทั่วทั้งแผนที่'), el('p', 'dim', `ระหว่างเปิดออโต้ EXP และโอกาสดรอปไอเท็มเหลือ ${LAZY * 100}% ของการเล่นมือ ยกเว้นของหายากที่โอกาสต่ำกว่า ${RARE * 100}% ซึ่งตกเท่าเดิม เหรียญก็ได้เท่าเดิม`), acts);
     if (keep) { const e = w.d.querySelector(`[data-f="${keep}"]`); (e && !e.disabled ? e : any).focus({ preventScroll: true }); } this.play(); }
   /** here is the middle of the place. A finger that comes down near a camp means the camp */
   middle(x, z, near) {
