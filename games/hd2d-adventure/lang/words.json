@@ -26666,5 +26666,81 @@
 "ใช้ในเกมได้": [
 "Free to use in games",
 "可用于游戏"
+],
+"เต็มจอ / ไอคอนเกม ": [
+"Full screen / game icon ",
+"全屏 / 游戏图标 "
+],
+"หมุนเครื่องเป็นแนวนอนเพื่อเล่นเต็มจอ": [
+"Turn your phone sideways to play full screen",
+"横过手机即可全屏游玩"
+],
+"เต็มจอ": [
+"Full screen",
+"全屏"
+],
+"เล่นเต็มจอ": [
+"Play full screen",
+"全屏游玩"
+],
+"บน iPhone เล่นเต็มจอได้เมื่อเปิดเกมจากไอคอนบนหน้าจอโฮม เพิ่มไอคอนครั้งเดียวใช้ได้ตลอด": [
+"On iPhone the game fills the screen when you open it from its icon on the Home Screen. You only add the icon once.",
+"在 iPhone 上，从主屏幕图标打开游戏即可全屏。图标只需添加一次。"
+],
+"เล่นเต็มจอแนวนอนได้เลย หรือเพิ่มไอคอนเกมไว้บนหน้าจอ แล้วเปิดจากไอคอนครั้งต่อไป": [
+"Play full screen in landscape now, or add the game icon to your screen and open it from there next time.",
+"现在就可以横屏全屏游玩，也可以把游戏图标添加到屏幕，下次从图标打开。"
+],
+"เบราว์เซอร์ในแอปนี้เพิ่มไอคอนไม่ได้ เปิดหน้านี้ใน Safari หรือ Chrome ก่อน": [
+"The browser inside this app cannot add the icon. Open this page in Safari or Chrome first.",
+"此应用内置的浏览器无法添加图标，请先用 Safari 或 Chrome 打开本页面。"
+],
+"เล่นเต็มจอแนวนอน": [
+"Play full screen in landscape",
+"横屏全屏游玩"
+],
+"เพิ่มไอคอนเกมบนหน้าจอ": [
+"Add the game icon to my screen",
+"添加游戏图标到屏幕"
+],
+"แตะปุ่มแชร์": [
+"Tap the Share button",
+"点按 Safari 的分享按钮"
+],
+"ของ Safari ถ้าไม่เห็น ให้แตะปุ่มจุดสามจุดก่อน": [
+"in Safari. If you do not see it, tap the three dots first.",
+"如果看不到，请先点按三个点的按钮。"
+],
+"เลื่อนลงแล้วเลือก \"เพิ่มไปยังหน้าจอโฮม\" แล้วแตะ \"เพิ่ม\"": [
+"Scroll down, choose \"Add to Home Screen\", then tap \"Add\"",
+"向下滚动，选择“添加到主屏幕”，再点按“添加”"
+],
+"เปิดเกมจากไอคอน God Class": [
+"Open the game from the God Class icon",
+"从 God Class 图标打开游戏"
+],
+"ปิดล็อกการหมุนของเครื่อง แล้วหมุนเป็นแนวนอน": [
+"Turn off rotation lock, then turn the phone sideways",
+"关闭手机的屏幕旋转锁定，然后横过手机"
+],
+"แตะปุ่มเมนูจุดสามจุดของเบราว์เซอร์": [
+"Tap the three-dot menu of the browser",
+"点按浏览器的三点菜单"
+],
+"เลือก \"เพิ่มลงในหน้าจอหลัก\" หรือ \"ติดตั้งแอป\"": [
+"Choose \"Add to Home screen\" or \"Install app\"",
+"选择“添加到主屏幕”或“安装应用”"
+],
+"เปิดเกมจากไอคอน God Class เกมจะเต็มจอแนวนอนเอง": [
+"Open the game from the God Class icon. It goes full screen in landscape by itself.",
+"从 God Class 图标打开游戏，会自动横屏全屏。"
+],
+"เปิดจากไอคอนครั้งแรก ให้เข้าสู่ระบบด้วยบัญชีเดิมหนึ่งครั้ง": [
+"The first time you open it from the icon, log in once with the same account.",
+"第一次从图标打开时，请用原来的账号登录一次。"
+],
+"ตัวละครแบบเกสต์อยู่ในเบราว์เซอร์นี้เท่านั้น สมัครบัญชีก่อน แล้วเข้าสู่ระบบด้วยบัญชีเดิมหลังเปิดจากไอคอน": [
+"Guest characters exist in this browser only. Create an account first, then log in with it after opening the game from the icon.",
+"游客角色只保存在此浏览器中。请先注册账号，从图标打开后再用该账号登录。"
 ]
 }

@@ -160,6 +160,6 @@ const CSS = `
 .touch #deeds{right:auto;left:50%;top:12px;transform:translateX(-50%);width:204px}.touch:has(#boss.on) #deeds{top:66px}.touch:has(#deeds.on) #combo,.touch.crowned #combo{visibility:hidden}
 .touch #deeds div:nth-of-type(n+4):not(.me){display:none}.touch:has(#deeds.on) #chat:not(.on) ol{visibility:hidden}
 body:not(.touch):has(#skill.on) #deeds{right:448px}
-@media (orientation:landscape){.touch:has(#deeds.on) :is(#tasks,#gems){visibility:hidden}.touch #deeds{width:clamp(150px,calc(100vw - 640px),264px)}.touch #deeds p{font-size:12px;white-space:nowrap}}
-@media (orientation:portrait){.touch #deeds{left:auto;right:14px;transform:none;top:calc(var(--tb,168px) + 6px);width:min(264px,calc(100vw - 144px))}.touch:has(#boss.on) #deeds{top:calc(max(var(--bp),var(--tb,168px)) + 52px)}}
+@media (orientation:landscape){.touch:has(#deeds.on) :is(#tasks,#gems){visibility:hidden}.touch #deeds{width:clamp(150px,calc(var(--vw) - 640px),264px)}.touch #deeds p{font-size:12px;white-space:nowrap}}
+@media (orientation:portrait){.touch #deeds{left:auto;right:14px;transform:none;top:calc(var(--tb,168px) + 6px);width:min(264px,calc(var(--vw) - 144px))}.touch:has(#boss.on) #deeds{top:calc(max(var(--bp),var(--tb,168px)) + 52px)}}
 @media (orientation:portrait) and (max-width:380px){.touch #deeds div:nth-of-type(n+3):not(.me){display:none}.touch #deeds p{font-size:12px;white-space:nowrap}}`;
