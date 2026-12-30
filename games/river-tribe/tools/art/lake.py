@@ -8,7 +8,7 @@ import zone as Q
 import terrain as T
 from mats import vn
 
-OUT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../dock/art'))
+OUT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../world/art/lake'))
 os.makedirs(OUT, exist_ok=True)
 N, at, pts, tile, smooth, fbm = B.N, B.at, B.pts, B.tile, B.smooth, B.fbm
 

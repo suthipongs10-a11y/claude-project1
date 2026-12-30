@@ -299,6 +299,8 @@ F.basin = {
   ask: async m => { const r = await withTk('ask', { id: here(), m }); if (r.ok) soon(1500); return r; }, block: async m => { const r = await withTk('block', { id: here(), m }); if (r.ok) soon(1500); return r; },
   visit: c => { G.world.home(); F.enter(c); }, invite: share,
 };
+/* ---- ลังจากท่าเพื่อนบ้าน: ใช้คิวของขวัญเดิม นับรวมในจำนวนครั้งต่อวันเหมือนลอยเอง */
+F.crate = { list: () => ON && id && last ? last.nb : [], room: () => net().out.length < K.OUT, send: to => { net().out.push({ op: op(), to, g: 'wood', n: 10 }); G.save(); if (busy) again = 1; else soon(400); } };
 F.home = () => { if (last) V.setFloats(floatsOf(last, true), true); };
 F.start = () => { if (!ON) return; if (G.world && G.world.basin) G.world.basin.use(F.basin); if (id) soon(50); else if (G.world && G.world.basin) G.world.basin.quit(); if (/\bLine\/|FBAN|FBAV|Instagram/i.test(navigator.userAgent)) U.tipOnce('inapp', 'กำลังเล่นในแอปแชต ย้ายไปเบราว์เซอร์หลักได้ที่ปุ่มเพื่อน'); };
 document.addEventListener('visibilitychange', () => {

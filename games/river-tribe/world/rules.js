@@ -24,15 +24,15 @@ const id = (x, y) => y * N + x, xy = i => [i % N, i / N | 0], in_ = (x, y) => x 
 
 /* ---- แผนที่ตั้งต้น */
 const cell = (x, y) => in_(x, y) ? M.grid[y][x] : 'x', wet = c => c === 'w' || c === 'v';
-const siteAt = (x, y, pad = 0) => Object.keys(SITES).find(k => Math.max(Math.abs(x - SITES[k].at[0]), Math.abs(y - SITES[k].at[1])) <= SITES[k].r + pad) || null, solid = (x, y) => !!siteAt(x, y);
+const siteAt = (x, y, pad = 0) => Object.keys(SITES).find(k => Math.max(Math.abs(x - SITES[k].at[0]), Math.abs(y - SITES[k].at[1])) <= SITES[k].r + pad) || null, solid = (x, y) => !!siteAt(x, y) || !!D.solid && D.solid(x, y);
 const ENT = new Map(); for (const [k, x, y] of M.ent) ENT.set(id(x, y), k);
 for (const [x, y] of D.boulder || []) if ('rh.'.includes(cell(x, y))) ENT.set(id(x, y), 'boulder');
 const clear = (p, r) => { for (const i of [...ENT.keys()]) if (ENT.get(i) !== 'boulder' && dist(xy(i), p) < r) ENT.delete(i); };
-for (const p of D.gates || [GATE]) clear(p, D.gates ? 3.4 : 2.6); for (const f of Object.values(FOES)) for (const p of f.roam ? f.roam.path : [f.at]) clear(p, f.roam ? 1.2 : 2.6); for (const q of Object.values(SITES)) clear(q.at, 3.2); for (const i of ITEMS) clear(i.at, .5);
+for (const p of D.gates || [GATE]) clear(p, D.gates ? 3.4 : 2.6); for (const f of Object.values(FOES)) for (const p of f.sea ? [] : f.roam ? f.roam.path : [f.at]) clear(p, f.roam ? 1.2 : 2.6); for (const q of Object.values(SITES)) clear(q.at, 3.2); for (const i of ITEMS) clear(i.at, .5);
 /** ของที่ตกอยู่ในช่องเดินไม่ได้ เลื่อนไปช่องว่างที่ใกล้ที่สุด */
 const settleAt = p => { let b = null; for (let i = 0; i < NN; i++) { const q = xy(i); if (!'.h'.includes(cell(...q)) || solid(...q) || ENT.get(i) === 'boulder') continue; const d = dist(q, p); if (!b || d < b[1]) b = [q, d]; } return b[0]; };
 for (const q of ITEMS) { q.at = settleAt(q.at); ENT.delete(id(...q.at)); }
-for (const f of Object.values(FOES)) { f.at = settleAt(f.at); if (f.roam) f.roam.path = f.roam.path.map(settleAt); }
+for (const f of Object.values(FOES)) if (!f.sea) { f.at = settleAt(f.at); if (f.roam) f.roam.path = f.roam.path.map(settleAt); }
 const OLD = D.old ? D.old(cell) : [], STUMP = D.stump || [], gateOf = w => w.gate || GATE;
 
 /* ---- เซฟ: แผนที่ 9,216 ช่อง ช่องละบิต เป็นข้อความ 1,536 ตัวอักษรต่อชั้น */
@@ -55,7 +55,7 @@ function clean(q) {
 function open(S) {
   const q = clean(S[KEY]), w = q ? { ...q, seen: unbits(q.seen), road: unbits(q.road), gone: unbits(q.gone) } : fresh(); w.S = S; if (D.open) D.open(w);
   if (w.team) { const P = w.team.ids.map(i => R.person(S, i)); if (P.every(p => p && !p.busy)) P.forEach(p => { p.busy = { t: 'trip', left: 0 }; }); else w.team = null; }
-  if (w.team && kind(w, w.team.x, w.team.y) !== 'road') [w.team.x, w.team.y] = gateOf(w); if (w.team) w.safe = [w.team.x, w.team.y]; look(w, ...gateOf(w), 1); return w;
+  if (w.team && !w.on && kind(w, w.team.x, w.team.y) !== 'road') [w.team.x, w.team.y] = gateOf(w); if (w.team) w.safe = [w.team.x, w.team.y]; look(w, ...gateOf(w), 1); return w;
 }
 /** เก็บเฉพาะช่องที่รู้จัก ของที่ใช้แค่ตอนเปิดหน้าไม่ติดไปกับเซฟ */
 const pack = w => { const o = { seen: bits(w.seen), road: bits(w.road), gone: bits(w.gone) }; for (const k of ['v', 'took', 'beat', 'found', 'camp', 'charm', 'roam', 'team', 'tick', 'stat', 'safe', ...(D.keep || [])]) if (w[k] !== undefined) o[k] = w[k]; return o; }, store = (S, w) => { S[KEY] = pack(w); };
@@ -79,18 +79,19 @@ const isTree = e => !!e && !ROCK.includes(e) && !e.startsWith('bush');
 function kind(w, x, y) {
   const c = cell(x, y); if (c === 'x' || solid(x, y)) return null; if (road(w, x, y)) return 'road'; if (!D.camps && w.camp && w.camp[0] === x && w.camp[1] === y) return null;
   const e = ent(w, x, y); if (e) return ROCK.includes(e) ? (has(w, 'guard') ? 'rock' : null) : isTree(e) ? 'tree' : 'ground';
-  return c === 'w' ? 'water' : c === 'v' ? D.nogorge ? null : 'gorge' : 'ground';
+  return c === 'w' ? D.water && !D.water(w, x, y) ? null : 'water' : c === 'v' ? D.nogorge ? null : 'gorge' : 'ground';
 }
 /** แคมป์ที่ทีมใช้ได้  ลุ่มน้ำนับแคมป์ของเพื่อนด้วย */
 const campsOf = D.camps || (w => w.camp ? [w.camp] : []), lit = D.lit || ((w, k) => !!w.found[k]);
-const alive = (w, k, now = Date.now()) => !w.beat[k] || !!FOES[k].back && now - w.beat[k] > FOES[k].back * MIN;
-const posOf = (w, k) => FOES[k].roam ? [w.roam[k].x, w.roam[k].y] : FOES[k].at, rOf = k => FOES[k].r || 1.3;
-const foeAt = (w, x, y, pad = 0) => Object.keys(FOES).find(k => alive(w, k) && dist([x, y], posOf(w, k)) <= rOf(k) + pad);
+/** under = หายไปพร้อมรังที่สังกัด  sea = อยู่บนเรือ กติกาของทะเลสาบขยับให้ (lake/rules.js) */
+const alive = (w, k, now = Date.now()) => (!w.beat[k] || !!FOES[k].back && now - w.beat[k] > FOES[k].back * MIN) && !(FOES[k].under && !alive(w, FOES[k].under, now)), LAND = Object.keys(FOES).filter(k => !FOES[k].sea);
+const posOf = (w, k) => FOES[k].sea ? [w.sea[k].x, w.sea[k].y] : FOES[k].roam ? [w.roam[k].x, w.roam[k].y] : FOES[k].at, rOf = k => FOES[k].r || 1.3;
+const foeAt = (w, x, y, pad = 0) => LAND.find(k => alive(w, k) && dist([x, y], posOf(w, k)) <= rOf(k) + pad);
 const sight = w => has(w, 'scout') ? 6.6 : 5;
 /** ศัตรูที่เดินได้เห็นเฉพาะตอนอยู่ในสายตาของทีมหรือแคมป์ */
-const spots = (w, k) => alive(w, k) && (FOES[k].roam ? !!w.team && dist([w.team.x, w.team.y], posOf(w, k)) <= sight(w) + 2.5 || campsOf(w).some(c => dist(c, posOf(w, k)) <= 7) : seen(w, ...FOES[k].at));
+const spots = (w, k) => alive(w, k) && (FOES[k].roam ? !!w.team && dist([w.team.x, w.team.y], posOf(w, k)) <= sight(w) + 2.5 || campsOf(w).some(c => dist(c, posOf(w, k)) <= 7) : FOES[k].sea && D.eyes && D.eyes(w) || seen(w, ...posOf(w, k)));
 function look(w, x, y, extra = 0) {
-  const r = sight(w) + extra + (cell(x, y) === 'h' ? 3.5 : 0), out = [];
+  const r = sight(w) + extra + (cell(x, y) === 'h' ? 3.5 : 0) + (D.sight ? D.sight(x, y) : 0), out = [];
   for (let b = Math.floor(y - r); b <= y + r; b++) for (let a = Math.floor(x - r); a <= x + r; a++) if (in_(a, b) && !w.seen[id(a, b)] && Math.hypot(a - x, b - y) <= r) { w.seen[id(a, b)] = 1; out.push(id(a, b)); }
   return out;
 }
@@ -99,7 +100,7 @@ function look(w, x, y, extra = 0) {
 const W = { road: .35, ground: 1, tree: 2.4, rock: 3, water: 4.5, gorge: 11 };
 function route(w, tx, ty, near) {
   const T = w.team, a = id(T.x, T.y), goal = i => { const [x, y] = xy(i); return near ? Math.abs(x - tx) + Math.abs(y - ty) === 1 : x === tx && y === ty; };
-  const G = new Map([[a, 0]]), from = {}, open = [[0, a]], done = new Set(), F = Object.keys(FOES).filter(k => spots(w, k)).map(k => [posOf(w, k), rOf(k) + (FOES[k].roam ? 2.2 : .3)]); let end = -1;
+  const G = new Map([[a, 0]]), from = {}, open = [[0, a]], done = new Set(), F = LAND.filter(k => spots(w, k)).map(k => [posOf(w, k), rOf(k) + (FOES[k].roam ? 2.2 : .3)]); let end = -1;
   while (open.length) {
     let m = 0; for (let i = 1; i < open.length; i++) if (open[i][0] < open[m][0]) m = i; const [g, i] = open[m]; open[m] = open[open.length - 1]; open.pop(); if (done.has(i)) continue; done.add(i);
     if (goal(i)) { end = i; break; }
@@ -119,7 +120,7 @@ function plan(w, x, y, near) {
 function tally(w, path) {
   let wood = 0, get = 0, fresh = 0, left = w.S.res.wood, stop = -1, water = 0, gorge = 0; const g = gainOf(w);
   path.forEach(([a, b], i) => { const k = kind(w, a, b), c = price(w, k); if (k === 'road') return; fresh++; if (k === 'water') water++; if (k === 'gorge') gorge++; wood += c; if (stop < 0 && left < c) stop = i; left += (k === 'tree' ? g : 0) - c; if (k === 'tree') get += g; });
-  return { path, wood, get, fresh, water, gorge, stop, foe: path.map(q => Object.keys(FOES).find(k => spots(w, k) && dist(q, posOf(w, k)) <= rOf(k))).find(Boolean) || null };
+  return { path, wood, get, fresh, water, gorge, stop, foe: path.map(q => LAND.find(k => spots(w, k) && dist(q, posOf(w, k)) <= rOf(k))).find(Boolean) || null };
 }
 /** ปลายทางยังอยู่ในหมอก: ไปสุดขอบที่มองเห็นในทิศนั้น */
 function toward(w, x, y) {
@@ -166,7 +167,7 @@ function prowl(w, n) {
 
 /* ---- แคมป์: ตั้งได้จุดเดียว ย้ายได้  ทำเลเปลี่ยนสิ่งที่ได้ */
 const around = (x, y, r, f) => { for (let b = y - r; b <= y + r; b++) for (let a = x - r; a <= x + r; a++) if (Math.hypot(a - x, b - y) <= r + .3 && f(a, b)) return true; return false; };
-function site(w, x, y) { let n = 0; around(x, y, 3, (a, b) => { if (isTree(ent(w, a, b))) n++; return false; }); return { water: around(x, y, 2, (a, b) => cell(a, b) === 'w'), hill: cell(x, y) === 'h', forest: n >= 4, foe: Object.keys(FOES).find(k => alive(w, k) && dist([x, y], FOES[k].at) <= 9) || null }; }
+function site(w, x, y) { let n = 0; around(x, y, 3, (a, b) => { if (isTree(ent(w, a, b))) n++; return false; }); return { water: around(x, y, 2, (a, b) => cell(a, b) === 'w'), hill: cell(x, y) === 'h', forest: n >= 4, foe: LAND.find(k => alive(w, k) && dist([x, y], FOES[k].at) <= 9) || null }; }
 function campSpot(w) { const T = w.team; for (const [dx, dy] of D4) { const x = T.x + dx, y = T.y + dy, c = cell(x, y); if ((c === '.' || c === 'h') && !ent(w, x, y) && !road(w, x, y) && !item(w, x, y) && !solid(x, y) && !foeAt(w, x, y)) return [x, y]; } return null; }
 function canCamp(w) { if (w.S.res.wood < COST.camp) return 'ต้องใช้ไม้ ' + COST.camp; if (dist([w.team.x, w.team.y], gateOf(w)) < (D.nocamp || 8)) return 'ใกล้หมู่บ้านเกินไป'; if (!campSpot(w)) return 'ตรงนี้ไม่มีที่ว่าง'; return ''; }
 function camp(w) { const why = canCamp(w); if (why) return { ok: false, why }; const [x, y] = campSpot(w), q = site(w, x, y); w.S.res.wood -= COST.camp; w.camp = [x, y]; return { ok: true, at: [x, y], site: q, seen: look(w, x, y, q.hill ? 5 : 1.5) }; }
@@ -213,7 +214,7 @@ function settle(w, F, res) {
 /** ผืนดินที่เดินถึงกันได้โดยไม่ข้ามน้ำหรือเหว  across = ทางไปถึงผืนนั้นแล้วหรือยัง */
 const region = p => { const L = new Uint8Array(NN), q = [id(...p)]; L[q[0]] = 1; while (q.length) { const [x, y] = xy(q.pop()); for (const [a, b] of D4) { const X = x + a, Y = y + b, i = id(X, Y); if (in_(X, Y) && !L[i] && !'xwv'.includes(cell(X, Y))) { L[i] = 1; q.push(i); } } } return L; };
 const across = (w, L) => { for (let i = 0; i < NN; i++) if (w.road[i] && L[i]) return true; return false; };
-return { M, N, KEY, price, GATE, SKILL, FOES, SITES, ITEMS, COST, ENT, OLD, STUMP, ROCK, D4, id, xy, at, dist, in_, cell, wet, siteAt, solid, bits, unbits, fresh, clean, open, pack, store, team, has, gateOf, depart, home, atGate, ent, isTree, seen, road, item, kind, alive, posOf, rOf, foeAt, spots, sight, look, route, plan, tally, toward, step, gain, give, chop, gather, prowl, pass, site, campsOf, campSpot, canCamp, camp, atCamp, bed, tired, rest, lit, canFind, find, edge, reach, fight, beat, odds, settle, region, across };
+return { M, N, KEY, price, GATE, SKILL, FOES, SITES, ITEMS, COST, ENT, OLD, STUMP, ROCK, D4, id, xy, at, dist, in_, cell, wet, siteAt, solid, bits, unbits, fresh, clean, open, pack, store, team, has, gateOf, depart, home, atGate, ent, isTree, seen, road, item, kind, alive, posOf, rOf, foeAt, spots, sight, look, route, plan, tally, toward, step, gain, give, take, gainOf, chop, gather, prowl, pass, site, campsOf, campSpot, canCamp, camp, atCamp, bed, tired, rest, lit, canFind, find, edge, reach, fight, beat, odds, settle, region, across };
 }
 
 /* ================================================================ ป่าฝั่งใต้ ต่อจากหมู่บ้าน */
@@ -251,10 +252,10 @@ const Wild = make(WORLD, {
 Wild.make = make; Wild.MID = Wild.region(Wild.FOES.monkey.at); Wild.DEEP = Wild.region(Wild.FOES.bandit.at);
 /** สิ่งที่ควรทำต่อ */
 Wild.goal = w => {
-  const n = Object.keys(w.found).length; if (!Wild.across(w, Wild.MID)) return w.stat.tiles < 6 ? ['ปูทางเข้าไปในหมอก', 'แตะพื้นที่มองเห็น ทีมจะปูทางไปเอง'] : ['ข้ามลำธาร', 'สะพานเก่ามีลิงเฝ้า หรือสร้างเองตรงที่น้ำแคบ'];
+  const n = Object.keys(w.found).length, sea = Wild.lake && w.found.dock && !(w.S.lake && w.S.lake.cv); if (!Wild.across(w, Wild.MID)) return w.stat.tiles < 6 ? ['ปูทางเข้าไปในหมอก', 'แตะพื้นที่มองเห็น ทีมจะปูทางไปเอง'] : ['ข้ามลำธาร', 'สะพานเก่ามีลิงเฝ้า หรือสร้างเองตรงที่น้ำแคบ'];
   if (!w.found.shrine && !Wild.across(w, Wild.DEEP)) return Wild.alive(w, 'golem') ? ['หาช่องผ่านสันหิน', 'ศาลาธารหมอกอยู่หลังสันหินทางใต้'] : ['ไปที่ศาลาธารหมอก', 'แตะศาลาเพื่อจุดไฟ'];
   if (!Wild.across(w, Wild.DEEP)) return ['สร้างสะพานข้ามเหว', 'หลักไม้เก่าบอกจุดที่เหวแคบ ใช้ไม้ราว 30'];
-  if (n < 4) return ['สำรวจป่าลึก ' + n + '/4 แห่ง', 'ภูเขาขวางอยู่ ซ้ายมีค่ายโจร ขวามีเสือ']; return ['เปิดแผนที่ครบแล้ว', 'อีกฝั่งแม่น้ำต้องใช้เรือ'];
+  if (n < 4) return ['สำรวจป่าลึก ' + n + '/4 แห่ง', sea ? 'หรือเดินต่อจากท่าเรือร้างไปทะเลสาบ' : 'ภูเขาขวางอยู่ ซ้ายมีค่ายโจร ขวามีเสือ']; return ['เปิดแผนที่ครบแล้ว', sea ? 'ทางเก่าหลังท่าเรือร้างไปถึงทะเลสาบ' : 'อีกฝั่งแม่น้ำต้องใช้เรือ'];
 };
 if (typeof module !== 'undefined') module.exports = Wild; else root.Wild = Wild;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -34,9 +34,10 @@ body:not(.clash) #b-pause,.clash #bt-round,.clash #b-fast{display:none}.clash #b
 @media(max-height:460px){#party{grid-template-columns:auto auto auto;bottom:4px}#party .goal{grid-column:auto;display:block}#party .goal small{display:none}#party .team img{height:30px}#jump{bottom:84px}.wild #jump{bottom:calc(var(--ph,70px) + 12px)}#beat{height:18px}#beat span{line-height:18px}.clash #toasts{top:8px!important;width:min(46vw,460px)}.clash #bt-tip{display:none}}
 .title .btn{margin:6px 8px}.title #go-sample{font-size:17px;padding:6px 22px}
 /* ลุ่มน้ำ */
-body:not(.far) #j-map{display:none}
+body:not([data-land=basin]) #j-map{display:none}
 .two{display:grid;gap:6px}@media(max-width:640px){.stage .two{grid-column:1/3;grid-template-columns:repeat(auto-fit,minmax(0,1fr))}.stage .two .btn{grid-column:auto}}.mark.pal{background:#6a4a86}.mark i.to{width:20px;height:14px;margin:-2px 7px -2px 0;border-radius:0;box-shadow:none;background:var(--gold);clip-path:polygon(0 36%,48% 36%,48% 0,100% 50%,48% 100%,48% 64%,0 64%)}.mark i.to[hidden]{display:none}
 .basinth{background:url(art/basin/g22.webp) 50% 40%/cover}
+.laketh{background:url(art/lake/g12.webp) 50% 40%/cover}
 .tabs.mid{justify-content:center;margin:6px 0 0}
 .btn.tog img{height:20px}.btn.tog[aria-pressed=true]{background:#ffd98a;box-shadow:inset 0 3px 0 #ffefc0,inset 0 -4px 0 #d9973c,0 0 0 2px var(--woodx)}
 .tiny{font-size:14px;color:var(--soft);line-height:1.4}.dlg p.good{color:#2c7a3e;font-weight:700}
@@ -51,3 +52,16 @@ body:not(.far) #j-map{display:none}
 .mems{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:6px}.mems .good{font-style:normal;color:#2c7a3e;font-weight:700}
 .dlg.wide .sc{overflow:auto}
 @media(max-width:560px){#party .do{flex-wrap:wrap}.links{grid-template-columns:1fr 1fr;gap:4px 6px;font-size:14px}.links .chip{margin-right:4px}.links small{margin-left:4px;font-size:12px}}
+/* ทะเลสาบ */
+#party .boat{display:grid;grid-template-columns:auto auto;gap:2px 10px;align-items:center;font-size:14px;line-height:1.35;font-weight:700}#party .boat .hid{color:var(--teald)}
+#party:has(.boat){grid-template-columns:auto auto auto}
+.pip{display:inline-block;width:12px;height:12px;margin-right:3px;border-radius:2px;background:#6a4a3a55;box-shadow:0 0 0 2px var(--woodx)}.pip.on{background:#8fe07a}
+.ways{display:flex;gap:6px;margin-bottom:6px}
+.ways button,.rows button{font:700 15px/1.25 var(--f);color:var(--ink,#3a2230);background:var(--paper2);border:0;border-radius:4px;padding:5px 12px;min-height:44px;box-shadow:0 0 0 2px var(--woodx);cursor:pointer}
+.ways small{display:block;font-weight:500;font-size:13px}
+.ways [aria-selected=true],.rows [aria-pressed=true]{background:#dff3e2;box-shadow:0 0 0 2px var(--woodx),inset 0 0 0 3px var(--teal)}
+.ways :focus-visible,.rows :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.rows{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-top:6px}
+.say.bad{white-space:nowrap}.goods.swap button{min-width:96px;padding:6px 8px}.goods button:disabled{opacity:.45}
+@media(max-width:560px){#party:has(.boat){grid-template-columns:auto 1fr}#party:has(.boat) .do{grid-column:1/-1}#party.sea .team img{width:32px;height:30px}#party.sea .team .bar{width:34px}.ways button{flex:1;padding:4px 8px}}
+@media(max-height:460px){#party:has(.boat){grid-template-columns:auto auto auto auto}.rows{margin-top:3px}.ways{margin-bottom:2px}}

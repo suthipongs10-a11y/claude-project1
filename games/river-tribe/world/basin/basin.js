@@ -4,7 +4,7 @@
 'use strict';
 const G = window.G, X = G.world, Z = window.Basin, M = window.BASIN; if (!X || !Z || window.RIVER_BASIN === false) return;
 const R = window.Rules, U = G.ui, V = G.village, K = X.kit, { $, el, wait, pic, play, toast, esc, card, ask } = K, N = Z.N, NN = N * N, { id, xy, dist, SITES, WORKS, GATES, SPEC } = Z, HERO = [[0, 0], [-.6, .2], [.2, -.6]];
-const B = X.basin = X.lands.basin = { M, Z, dir: 'world/art/basin/', near: () => 0 }, me = () => X.own.basin, home = () => X.own.home, MOUTH = [17, 46];
+const B = X.basin = X.lands.basin = { name: 'ลุ่มน้ำ', M, Z, dir: 'world/art/basin/', near: () => 0 }, me = () => X.own.basin, home = () => X.own.home, MOUTH = [17, 46];
 let T = null, due = 0, busy = false, err = 0, props = null, art = null, lay = false, clock = 0, hint = new Float32Array(NN), guests = new Map(), greet = false, trunk = null, tk = 0, soonest = 0, dirty = false, goalAt = null;
 /** t = { on() เมื่อส่งได้, ready(), look(), join(o), sync(q), leave(), ask(m), block(m), visit(c), invite() } ทุกคำสั่งคืน { ok, why } */
 B.use = t => { T = t; due = 0; };

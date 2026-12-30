@@ -2,7 +2,7 @@
    ไม่แตะ DOM บอตจึงเล่นทดสอบใน Node ได้  การสู้ใช้ Rules ของเกมจริง  โลกขยับเฉพาะตอนทีมขยับ ไม่มีการรอเวลาจริง */
 (function (root) {
 'use strict';
-const M = root.LAKE || require('./art/map.js'), R = root.Rules || require('../js/rules.js'), N = M.n, NN = N * N;
+const M = root.LAKE || require('../world/art/lake/map.js'), R = root.Rules || require('../js/rules.js'), N = M.n, NN = N * N;
 const at = (d, t) => [Math.floor((t + 42 + d) / 2), Math.floor((t + 42 - d) / 2)], id = (x, y) => y * N + x, xy = i => [i % N, i / N | 0], in_ = (x, y) => x >= 0 && y >= 0 && x < N && y < N, D4 = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), SITES = M.sites, HOME = SITES.yard, GATE = M.gate;
 

@@ -12,7 +12,7 @@ const face = j => `f_${j}${Z.TEAM[j].look}`;
 /* ---------------------------------------------------------------- โหลด: ภาพหลักก่อน แล้วโหลดแผ่นพื้นทีละผืนเมื่อกล้องเข้าใกล้ */
 const image = src => new Promise((ok, no) => { let left = 4; const go = () => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => --left ? setTimeout(go, (4 - left) * 700) : no(new Error('โหลดภาพไม่ได้: ' + src)); i.src = src; }; go(); });
 const CH = M.ch, NX = Math.ceil(M.w / CH), NY = Math.ceil(M.h / CH), chunks = X.chunks = {};
-function chunk(i, j) { const k = `${i}${j}`; if (i < 0 || j < 0 || i >= NX || j >= NY || chunks[k]) return chunks[k]; chunks[k] = { img: null }; return chunks[k].p = image(`dock/art/g${k}.webp`).then(im => { chunks[k].img = im; }, () => { delete chunks[k]; }); }
+function chunk(i, j) { const k = `${i}${j}`; if (i < 0 || j < 0 || i >= NX || j >= NY || chunks[k]) return chunks[k]; chunks[k] = { img: null }; return chunks[k].p = image(`world/art/lake/g${k}.webp`).then(im => { chunks[k].img = im; }, () => { delete chunks[k]; }); }
 function near(pad) { const V = G.view, z = G.cam.z, w = V.dw / z / 2 + pad, h = V.dh / z / 2 + pad, L = []; for (let j = Math.max(0, (G.cam.y - h) / CH | 0); j <= Math.min(NY - 1, (G.cam.y + h) / CH | 0); j++) for (let i = Math.max(0, (G.cam.x - w) / CH | 0); i <= Math.min(NX - 1, (G.cam.x + w) / CH | 0); i++) L.push([i, j]); return L; }
 
 const WL = -.14, PIER = .2;
@@ -374,7 +374,7 @@ function pointers() {
 }
 const gap = () => { const [a, b] = [...P.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); }, zoom = d => { const z = G.cam.z; zu = Math.max(G.minZoom() - baseZ(), Math.min(3, zu + d)); zoomTo(false); if (z === G.cam.z) return; };
 async function boot() {
-  G.initCanvas($('#cv')); makeFog(); const L = { world: 'assets/world.webp', people: 'assets/people.webp', things: 'world/art/things.webp', clash: 'world/art/clash.webp', dock: 'dock/art/dock.webp', watermask: 'dock/art/water.webp' }; let n = 0; const all = Object.entries(L), step = () => { $('#load-b').style.width = 4 + ++n / (all.length + 1) * 96 + '%'; };
+  G.initCanvas($('#cv')); makeFog(); const L = { world: 'assets/world.webp', people: 'assets/people.webp', things: 'world/art/things.webp', clash: 'world/art/clash.webp', dock: 'world/art/lake/dock.webp', watermask: 'world/art/lake/water.webp' }; let n = 0; const all = Object.entries(L), step = () => { $('#load-b').style.width = 4 + ++n / (all.length + 1) * 96 + '%'; };
   await Promise.all(all.map(([k, u]) => image(u).then(i => { G.img[k] = i; step(); }))); pointers(); title(); zoomTo(false); centre(true); await Promise.all(near(0).map(([i, j]) => chunks[`${i}${j}`]?.p || chunk(i, j))); step(); $('#load').style.opacity = 0; setTimeout(() => $('#load').remove(), 400); requestAnimationFrame(tick);
 }
 addEventListener('resize', () => { G.resize(); if (s) { zoomTo(mode === 'battle'); if (bt) orders(); centre(true); } });

@@ -4,10 +4,11 @@ import { Shared, route, hash, pick, ABC, newKey } from './basin.mjs';
 import S from '../js/social.js';
 import W from '../world/rules.js';
 import Z from '../world/basin/rules.js';
+import L from '../world/lake/rules.js';
 import PACK from './pack/files.bin';
 import { rev, html, list, basin } from './pack/index.json';
 
-S.world = W.clean; S.basin = Z.clean;                                    // เซฟของแผนที่เปิดกับลุ่มน้ำตรวจด้วยกติกาของมันเอง
+S.world = W.clean; S.basin = Z.clean; S.lake = L.clean;                  // เซฟของแผนที่เปิด ลุ่มน้ำ และทะเลสาบตรวจด้วยกติกาของมันเอง
 const newCode = () => pick(12, ABC), newMove = () => pick(8, ABC);
 
 export class Village extends Shared {
