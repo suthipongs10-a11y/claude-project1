@@ -6,6 +6,8 @@ COPY index.html somsee.html ./
 COPY src ./src
 COPY assets ./assets
 COPY vendor ./vendor
+COPY lang ./lang
+COPY web ./web
 COPY server ./server
 # PROXY=private: a proxy in the same private network is believed about the players' addresses
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=8080 DATA=/data ROOT=/game PROXY=private MAXP=500

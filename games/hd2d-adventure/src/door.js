@@ -19,7 +19,7 @@ export class Door {
   /** before the world is there. It does not wait for ever */
   async first(local) { if (!served) return local; const none = { me: null, seats: null, lab: local.lab || null }; if (!account.known) return none; const r = await Promise.race([pull(), new Promise(f => setTimeout(() => f(null), 9000))]); if (r?.ok) return this.mix(local, r); this.blind = true; return none; }
   /** the game can be played now */
-  ready() { if (!served) return; this.live = true; if (this.blind) this.fetch(); }
+  ready() { if (!served) return; this.live = true; if (this.blind) this.fetch(); /* from the button on the web site */ const u = new URL(location.href); if (u.searchParams.has('join')) { u.searchParams.delete('join'); history.replaceState(null, '', u); if (!account.name) this.win.show('new'); } }
   /** asks the server for the traveller once more. false = there is no line. other = it is somebody else's turn: who was here before is not his */
   async fetch(other) { const r = account.known ? await pull() : { ok: true, saves: { me: null, lab: null }, seats: null }; if (!r.ok) { if (other && !this.o.playing()) this.o.adopt({ me: null, seats: null, lab: this.o.saves().lab }); this.o.hint(r.why, 7); return false; } this.blind = false; if (!this.o.playing()) this.o.adopt(this.mix(this.o.saves(), r)); return true; }
   /** one of the four is let go. Resolves with why it did not work, or null */

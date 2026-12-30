@@ -18,6 +18,7 @@
 // The trades (net.js) write into the same presence: v s id name sex job adv lv wear land at busy ask no deal past. Use other names in patch(); where both say
 // something under the same name, the trades' word counts, and when they take it back, yours is there again.
 import { later, every, drop } from './clock.js';
+import { heard } from './tongue.js';
 export const served = typeof document !== 'undefined' && !!document.querySelector('meta[name="phasai-server"]');
 
 const KEEP = 15000 /* ms for which people stay when the line is down */, DEAD = 70000 /* the server says something every 25 s */, MOST = 32000, LINES = 60;
@@ -49,7 +50,7 @@ export class Online {
   open() {
     if (this.ws || this.left) return; drop(this.again); let ws; try { ws = new WebSocket(at('ws', true)); } catch { return this.retry(20000); } this.ws = ws; this.heard = Date.now(); let hiT = 0;
     ws.onopen = () => { hiT = Date.now(); const p = this.want(); this.told = new Map(Object.entries(p).map(([k, v]) => [k, JSON.stringify(v)])); const q = { t: 'hi', v: 1, p }, token = this.token = my.token; if (token) q.token = token; if (this.key) { q.peer = this.peer; q.key = this.key; q.last = this.toAt; } ws.send(JSON.stringify(q)); };
-    ws.onmessage = e => { if (this.ws !== ws || typeof e.data !== 'string') return; this.heard = Date.now(); let q; try { q = JSON.parse(e.data); } catch { return; } if (q?.t === 'hi') this.welcome(q, hiT); else if (this.up) this.hear(q); };
+    ws.onmessage = e => { if (this.ws !== ws || typeof e.data !== 'string') return; this.heard = Date.now(); let q; try { q = heard(JSON.parse(e.data)); } catch { return; } if (q?.t === 'hi') this.welcome(q, hiT); else if (this.up) this.hear(q); };
     ws.onclose = e => { if (this.ws === ws) this.lost(e.code); }; }
   /** ends the line on our side, at once: a dead one would take its time */
   drop(code) { const ws = this.ws; if (!ws) return; try { ws.close(code); } catch { /* it was not even open */ } this.lost(code); }
@@ -122,7 +123,7 @@ export const crests = async ids => { if (!served) return {}; try { const r = awa
 const NET = 'ติดต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่', OUT = 'ยังไม่ได้เข้าสู่ระบบ', NONE = 'หน้านี้ไม่มีเซิร์ฟเวอร์ จึงยังใช้บัญชีไม่ได้';
 async function ask(method, path, body, o = {}) {
   if (!served) return { ok: false, why: NONE }; const stop = new AbortController(), t = setTimeout(() => stop.abort(), 25000), token = o.token ?? my.token, h = {}; if (token) h.Authorization = 'Bearer ' + token; if (body !== undefined) h['Content-Type'] = 'application/json';
-  try { const r = await fetch(at('api/' + path), { method, headers: h, body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body), keepalive: !!o.keepalive, cache: 'no-store', credentials: 'omit', signal: stop.signal }); let q = null; try { q = await r.json(); } catch { /* not from our server: a proxy that finds nobody behind it */ } if (r.ok && isObj(q)) return { ...q, ok: true, status: r.status }; return { ...(isObj(q) ? q : {}), ok: false, status: r.status, why: q?.why || (r.status >= 500 ? 'เซิร์ฟเวอร์ยังไม่พร้อม รอสักครู่แล้วลองใหม่' : NET) }; } catch { return { ok: false, status: 0, why: NET }; } finally { clearTimeout(t); } }
+  try { const r = await fetch(at('api/' + path), { method, headers: h, body: body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body), keepalive: !!o.keepalive, cache: 'no-store', credentials: 'omit', signal: stop.signal }); let q = null; try { q = heard(await r.json()); } catch { /* not from our server: a proxy that finds nobody behind it */ } if (r.ok && isObj(q)) return { ...q, ok: true, status: r.status }; return { ...(isObj(q) ? q : {}), ok: false, status: r.status, why: q?.why || (r.status >= 500 ? 'เซิร์ฟเวอร์ยังไม่พร้อม รอสักครู่แล้วลองใหม่' : NET) }; } catch { return { ok: false, status: 0, why: NET }; } finally { clearTimeout(t); } }
 /** as if this browser had just been opened with that key. The token is written last: other windows read the rest as soon as it changes */
 const turn = (token, name) => { my.token = token; account.name = name; my.stored = ''; my.rev = 0; write('name', name); write('token', token); one?.up && one.whoAmI(); };
 const enter = (r, left) => { if (!r.ok) return { ok: false, code: r.code, why: r.why }; write('guest', left); turn(r.token, r.name); tell('in'); return { ok: true, name: r.name }; };

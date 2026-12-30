@@ -11,7 +11,7 @@ import { TALE, stage, taleStep } from './tales.js';
 import { hearths, warpsOf, SQUARE } from './places.js';
 import { TOWN } from './map.js';
 
-const list = (v, n) => Array.isArray(v) && v.length > 0 && v.length <= n, gap = (w, x, z) => Math.hypot(w.x - x, w.z - z), LATE = 4 /* m: the word where somebody is comes a moment later than he does */, STAFF = /ผู้ดูแลคลัง/;
+const list = (v, n) => Array.isArray(v) && v.length > 0 && v.length <= n, gap = (w, x, z) => Math.hypot(w.x - x, w.z - z), LATE = 4 /* m: the word where somebody is comes a moment later than he does */, STAFF = { test: n => n.includes('ผู้ดูแลคลัง') };
 /** every shopkeeper buys what one has */
 export const KEEPERS = new RegExp(`^(${Object.keys(SHOPS).join('|')})$`);
 

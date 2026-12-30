@@ -31,12 +31,17 @@ export async function newKey(A, dir) { const k = pick(16); await A.put(path.join
 export const codeOf = s => typeof s === 'string' && s.length < 100 ? s.normalize('NFC').toUpperCase().replace(/\s+/g, '') : '';
 const CODE = /^[A-Z0-9\u0e01-\u0e3a\u0e40-\u0e4e_-]{4,24}$/, SLOW = 'ถี่เกินไป รอสักครู่', WRONG = 'มีคนใส่กุญแจผิด', AWAY = 'คนนี้ไม่มีอยู่แล้ว', TIGHT = 'ที่เก็บเต็มแล้ว ทำที่ว่างในกระเป๋าหรือคลังก่อน แล้วรับใหม่ได้';
 
+/** a link the owner may put on the site, as the browser would write it, or '' */
+const link = s => { try { const u = new URL(String(s).trim()); return typeof s === 'string' && s.length <= 300 && u.protocol === 'https:' && !u.username && !u.password ? u.href : ''; } catch { return ''; } };
+/** the name of a clip at YouTube, or '' */
+export const tube = s => { const u = new URL(s), h = u.hostname.replace(/^(www|m|music)\./, ''), id = h === 'youtu.be' ? u.pathname.slice(1).split('/')[0] : h === 'youtube.com' ? u.searchParams.get('v') || /^\/(?:shorts|embed|live)\/([\w-]+)/.exec(u.pathname)?.[1] : ''; return /^[\w-]{11}$/.test(id || '') ? id : ''; };
+
 export class Somsee {
   /** o: { dir, accounts, realm, game, hall() , count, tally, log, build, max, stay: tests } */
   constructor(o) { this.o = o; this.file = path.join(o.dir, 'somsee.json'); this.wait = []; this.said = []; this.q = null; this.tells = new Map(); }
   async open() {
     let q = {}; try { q = JSON.parse(await fs.readFile(this.file, 'utf8')); if (!isObj(q)) q = {}; } catch (e) { if (e.code !== 'ENOENT') { this.o.log('somsee.json could not be read and was put aside: ' + e.message); await fs.rename(this.file, `${this.file}.bad-${Date.now()}`); } }
-    const L = k => Array.isArray(q[k]) ? q[k].filter(isObj) : [], O = k => isObj(q[k]) ? q[k] : {}; this.q = { in: L('in'), notes: L('notes'), gifts: L('gifts'), coupons: L('coupons'), log: L('log'), mute: O('mute'), ban: O('ban') }; for (const c of this.q.coupons) c.open = isObj(c.open) ? c.open : {};
+    const L = k => Array.isArray(q[k]) ? q[k].filter(isObj) : [], O = k => isObj(q[k]) ? q[k] : {}; this.q = { in: L('in'), notes: L('notes'), gifts: L('gifts'), coupons: L('coupons'), log: L('log'), mute: O('mute'), ban: O('ban'), /* what the owner put on the web site */ site: { news: [], clips: [], page: '', n: true, ...O('site') } }; for (const k of ['news', 'clips']) if (!Array.isArray(this.q.site[k])) this.q.site[k] = []; for (const c of this.q.coupons) c.open = isObj(c.open) ? c.open : {};
     /* what was due while the machine stood still is not said hours later */ const now = Date.now(); for (const n of this.q.notes) if (!n.off && n.when && now - n.when > 10 * MIN) { if (n.every) n.when = this.next(n, now); else if (n.greet && n.until > now) { n.when = 0; n.said = 1; } else n.off = 'late'; }
     this.timer = setInterval(() => { try { this.tick(); } catch (e) { this.o.log('somsee: ' + e.stack); } }, 1000); this.timer.unref(); return this; }
   keep() { return new Promise((ok, no) => { this.wait.push([ok, no]); this.write(); }); }
@@ -101,6 +106,13 @@ export class Somsee {
   meant(id) { return this.q.gifts.some(g => g.to.ids?.includes(id)) || this.q.coupons.some(c => Object.values(c.open).includes(id)) || own(this.q.mute, id) || own(this.q.ban, id); }
   /** a guest has an account now: what was meant for him still is */
   moved(from, to) { for (const g of this.q.gifts) if (g.to.ids?.includes(from)) g.to.ids = g.to.ids.map(i => i === from ? to : i); for (const c of this.q.coupons) for (const op in c.open) if (c.open[op] === from) c.open[op] = to; for (const M of [this.q.mute, this.q.ban]) if (own(M, from)) { M[to] = M[from]; delete M[from]; } this.later(); }
+
+  // ---- the web site
+  /** what everybody may know, for the front page. Made anew every few seconds at most */
+  site(now = Date.now()) {
+    if (this.siteQ && now - this.siteT < 4000 && now >= this.siteT) return this.siteQ; const S = this.q.site, T = this.o.tongue, name = k => { const [id, , p] = split(k), s = item(k).name; return [s, ...['en', 'zh'].map(l => T?.word(s, l) || s)].map(s => s + (p ? ` +${p}` : '')); }, what = q => ({ items: q.items.filter(([k]) => valid(k)).map(([k, n]) => [name(k), n]), ...(q.gold ? { gold: q.gold } : {}) }), G = this.o.guard;
+    this.siteT = now; return this.siteQ = { shut: !!G?.shut?.on, ...(S.n ? { n: [...this.o.game.heroes.values()].filter(h => h.p && h.t).length } : {}), page: S.page, news: S.news.slice(0, 6).map(({ at, s }) => ({ at, s })), clips: S.clips.slice(0, 12).map(({ yt, url, title }) => ({ yt, url, title })),
+      gifts: this.q.gifts.filter(g => g.to.kind === 'all' && !g.off && now < g.until).slice(-6).reverse().map(g => ({ title: g.title, text: g.text, until: g.until, ...what(g) })), codes: this.q.coupons.filter(c => c.web && c.on && now >= c.from && !(c.until && now > c.until) && !(c.most && c.n >= c.most)).slice(-6).reverse().map(c => ({ code: c.code, title: c.title, until: c.until || 0, min: c.min, ...what(c) })) }; }
 
   // ---- who may not speak, who may not play
   /** is this page's player silent for a while? He is told so, once a minute */
@@ -176,6 +188,14 @@ const DO = {
     if (this.q.coupons.some(c => c.code === code)) throw new No(409, 'taken', 'มีโค้ดนี้อยู่แล้ว'); if (this.q.coupons.length >= 500) { const i = this.q.coupons.findIndex(c => !Object.keys(c.open).length && (!c.on || (c.until && now > c.until))); if (i < 0) bad('มีคูปอง 500 รายการแล้ว ปิดบางรายการก่อน'); this.q.coupons.splice(i, 1); }
     const c = { id: id8(), code, title, ...q, most, each, min, member: b.member !== false, from: from || now, until, at: now, n: 0, last: [], on: true, open: {} }; this.q.coupons.push(c); try { await this.keep(); } catch (e) { this.q.coupons = this.q.coupons.filter(o => o !== c); throw e; } this.note(`สร้างคูปอง ${code} (${this.tale(q)})${most ? ` ใช้ได้ ${num(most)} ครั้ง` : ''}`, ip); return { id: c.id, code }; },
   async 'coupon-on'({ id, on }, ip) { const c = this.q.coupons.find(c => c.id === id); if (!c) throw new No(404, 'gone', 'ไม่มีคูปองนี้แล้ว'); c.on = on === true; this.note(`${c.on ? 'เปิด' : 'ปิด'}คูปอง ${c.code}`, ip); await this.keep(); return {}; },
+
+  /* ---- the web site: news, clips, the link of the page, and which codes stand there for everybody */
+  site() { const S = this.q.site; return { news: S.news, clips: S.clips, page: S.page, n: S.n, codes: this.q.coupons.filter(c => c.web).map(c => c.code) }; },
+  async 'site-news'(b, ip) { const S = this.q.site, s = this.text(b.s, 300, 'ข่าว'); if (S.news.length >= 30) S.news.pop(); S.news.unshift({ id: id8(), at: Date.now(), s }); this.siteQ = null; this.note(`ลงข่าวบนหน้าเว็บ: ${s.slice(0, 60)}`, ip); await this.keep(); return {}; },
+  async 'site-clip'(b, ip) { const S = this.q.site, url = link(b.url), title = this.text(b.title, 80, 'ชื่อคลิป'); if (!url) bad('ลิงก์ไม่ถูกต้อง ใช้ลิงก์ที่ขึ้นต้นด้วย https://'); if (S.clips.length >= 12) bad('มีคลิป 12 คลิปแล้ว ลบบางคลิปก่อน'); S.clips.unshift({ id: id8(), at: Date.now(), url, yt: tube(url), title }); this.siteQ = null; this.note(`ลงคลิปบนหน้าเว็บ: ${title}`, ip); await this.keep(); return {}; },
+  async 'site-off'({ id }, ip) { const S = this.q.site, n = S.news.length + S.clips.length; S.news = S.news.filter(e => e.id !== id); S.clips = S.clips.filter(e => e.id !== id); if (S.news.length + S.clips.length === n) throw new No(404, 'gone', 'รายการนี้ไม่มีแล้ว'); this.siteQ = null; this.note('ลบรายการบนหน้าเว็บ', ip); await this.keep(); return {}; },
+  async 'site-set'(b, ip) { const S = this.q.site; if (b.page !== undefined) { const url = b.page === '' ? '' : link(b.page); if (b.page !== '' && !url) bad('ลิงก์ไม่ถูกต้อง ใช้ลิงก์ที่ขึ้นต้นด้วย https://'); S.page = url; } if (b.n !== undefined) S.n = b.n === true; this.siteQ = null; this.note('เปลี่ยนค่าของหน้าเว็บ', ip); await this.keep(); return {}; },
+  async 'coupon-web'({ id, on }, ip) { const c = this.q.coupons.find(c => c.id === id); if (!c) throw new No(404, 'gone', 'ไม่มีคูปองนี้แล้ว'); c.web = on === true; this.siteQ = null; this.note(`${c.web ? 'แสดง' : 'ซ่อน'}คูปอง ${c.code} บนหน้าเว็บ`, ip); await this.keep(); return {}; },
 
   log() { return { L: this.q.log }; },
   lines({ bad: only }) { const L = [...this.o.count.lines].reverse(); return { L: (only ? L.filter(e => e.bad) : L).map(e => ({ at: e.at, s: e.s, bad: !!e.bad })) }; },

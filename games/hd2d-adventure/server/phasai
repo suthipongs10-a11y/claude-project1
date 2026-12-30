@@ -85,7 +85,7 @@ auto_say() { if systemctl is-active -q phasai-auto.timer 2>/dev/null; then echo 
 auto_run() {
   local new now code=0; now=$(readlink $OPT/game); now="${now#game-}"; new=$(GIT_TERMINAL_PROMPT=0 git ls-remote "$(conf REPO)" "refs/heads/$(conf BRANCH)" 2>/dev/null | cut -c1-40) || true; [[ "$new" =~ ^[0-9a-f]{40}$ ]] || { echo 'ติดต่อ GitHub ไม่ได้ จะลองใหม่รอบหน้า'; return 0; }
   # a version that has failed three times (it would not start, not only a bad line) is not tried again: only the next one
-  if [ "${new:0:${#now}}" = "$now" ] || [ "$(grep -c "$new" $OPT/.auto-bad 2>/dev/null || true)" = 3 ]; then return 0; fi
+  if [ "${new:0:${#now}}" = "$now" ] || [ "$(grep -c "$new" $OPT/.auto-bad 2>/dev/null || true)" = 3 ]; then PHASAI_STAGE=names bash $OPT/install.sh || true; return 0; fi
   printf 'รุ่นใหม่ %s กำลังอัปเดตจาก %s\n' "${new:0:10}" "$now"; if [ -z "$(find $BACK -maxdepth 1 -name 'phasai-*.tar.gz' -mmin -360 2>/dev/null)" ] && [ -d $DATA/accounts ]; then backup || true; fi
   cp $OPT/install.sh $OPT/.update.sh; env -u PHASAI_STAGE bash $OPT/.update.sh '' || code=$?; if [ $code != 0 ]; then echo "$new" >>$OPT/.auto-bad; die "อัปเดตเป็น ${new:0:10} ไม่สำเร็จ" 'เกมรุ่นเดิมยังเปิดอยู่ จะลองรุ่นนี้ไม่เกิน 3 ครั้ง สั่งเองได้ด้วย  phasai update'; fi; }
 

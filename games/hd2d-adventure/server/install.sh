@@ -101,7 +101,7 @@ alive() { systemctl is-active -q "$1" 2>/dev/null; }
 put() { local new old=''; new=$(cat; printf .); if [ -f "$1" ]; then old=$(cat "$1"; printf .); fi; [ "$new" != "$old" ] || return 1; printf %s "${new%.}" >"$1.new"; chmod "${2:-644}" "$1.new"; mv -f "$1.new" "$1"; }
 keep_env() { grep -q "^$1=" $ETC/phasai.env 2>/dev/null || printf '%s=%s\n' "$1" "$2" >>$ETC/phasai.env; }
 release() { # a copy of its own for each version: the running one is not touched, and going back is one link
-  local f; if [ ! -f "$OPT/game-$COMMIT/.version" ]; then mkdir -p $TMP/game; for f in index.html somsee.html src assets vendor server; do cp -R "$OPT/repo/$SUB/$f" $TMP/game/; done; printf 'VERSION=%s\n' "$COMMIT" >$TMP/game/.version; chmod -R u=rwX,go=rX $TMP/game; away "$OPT/game-$COMMIT"; mv -T $TMP/game "$OPT/game-$COMMIT"; fi; point game "game-$COMMIT"; }
+  local f; if [ ! -f "$OPT/game-$COMMIT/.version" ]; then mkdir -p $TMP/game; for f in index.html somsee.html src assets vendor lang web server; do cp -R "$OPT/repo/$SUB/$f" $TMP/game/; done; printf 'VERSION=%s\n' "$COMMIT" >$TMP/game/.version; chmod -R u=rwX,go=rX $TMP/game; away "$OPT/game-$COMMIT"; mv -T $TMP/game "$OPT/game-$COMMIT"; fi; point game "game-$COMMIT"; }
 
 service() {
   step 'ตั้งค่าเกมให้เปิดเองเสมอ'; local mem max prev d; if [ ! -f $ETC/phasai.env ]; then printf '# settings of the game server; after a change:  phasai restart\n' >$ETC/phasai.env; fi
@@ -197,6 +197,10 @@ take_caddy() { chmod 755 "$1" && "$1" version >/dev/null 2>&1 || return 1; insta
 hosts() { local a; printf %s "$DOMAIN"; for a in $ALSO; do [ "$a" = "$DOMAIN" ] || printf ', %s' "$a"; done; }
 # www in front of the name leads to the game, if it points here too. Not a second address: guests have their traveller under one name only
 www() { local w="www.$DOMAIN" at; case "$DOMAIN" in www.* | *.sslip.io) return 0 ;; esac; case " $ALSO " in *" $w "*) return 0 ;; esac; at=$(getent ahostsv4 "$w" 2>/dev/null | awk '{print $1}') || true; if [ -n "$IP" ] && printf '%s\n' "$at" | grep -qxF "$IP"; then printf '\n%s {\n\tredir https://%s{uri}\n}\n' "$w" "$DOMAIN"; fi; }
+# the web site of the game and the address where it is played (web.mjs): each as soon as it points here. A name that is served already stays when the lookup only fails
+SITE=''
+site() { local a at k=''; case "${SITE:=$(sed -n 's/^SITE=//p' $ETC/phasai.env 2>/dev/null | head -n1)}" in '') SITE=godclassonline.com ;; esac; for a in "$SITE" "play.$SITE" "www.$SITE"; do case " $DOMAIN $ALSO $([[ "$DOMAIN" == www.* ]] || echo "www.$DOMAIN") " in *" $a "*) continue ;; esac; at=$(getent ahostsv4 "$a" 2>/dev/null | awk '{print $1}') || true
+  if { [ -n "$IP" ] && printf '%s\n' "$at" | grep -qxF "$IP"; } || { [ -z "$at" ] && grep -qE "^([^{]*, )?${a//./\\.}(,| \{)" $ETC/Caddyfile 2>/dev/null; }; then k="$k $a"; fi; done; [ -z "$k" ] || { k="${k# }"; printf '\n%s {\n\timport game\n}\n' "${k// /, }"; }; }
 caddyfile() { cat <<CONF
 # written by the installer of the game; a change is overwritten by the next update
 {
@@ -226,6 +230,7 @@ $(hosts) {
 	import game
 }
 $(www)
+$(site)
 $([ -z "$IP" ] || printf '\nhttp://%s {\n\timport game\n}\n' "$IP")
 CONF
 }
@@ -326,7 +331,12 @@ server {
 CONF
 }
 
+# a name of the web site points here since a moment ago: only https has to learn it, the game goes on. Called by `phasai auto run`
+names() { settings; PORT=$(sed -n 's/^PORT=//p' $ETC/phasai.env | head -n1); [ -n "$PORT" ] && [ "$(conf FRONT)" = caddy ] || return 0; local n=$ETC/Caddyfile.next; caddyfile >$n; if cmp -s $n $ETC/Caddyfile; then rm -f /etc/phasai/Caddyfile.next; return 0; fi
+  if ! HOME=$OPT XDG_DATA_HOME=$OPT/.caddy XDG_CONFIG_HOME=$OPT/.caddy $OPT/bin/caddy validate --config $n --adapter caddyfile >/dev/null 2>&1; then rm -f /etc/phasai/Caddyfile.next; echo 'ค่าตั้งของ https ไม่ผ่านการตรวจ ใช้ของเดิมต่อ'; return 0; fi; chmod 644 $n; mv -f $n $ETC/Caddyfile; label; systemctl restart phasai-web.service; echo 'เพิ่มชื่อเว็บใหม่เข้า https แล้ว'; }
+
 main() {
+  if [ "${PHASAI_STAGE:-}" = names ]; then names; return; fi
   trap 'oops $LINENO' ERR; exec </dev/null # nothing in here may read the rest of the script
   if [ -z "${PHASAI_STAGE:-}" ]; then check; else check >/dev/null; fi; settings "${1:-}"; mkdir -p $OPT; sweep; mkdir -m 700 $TMP; trap sweep EXIT
   if [ -z "${PHASAI_STAGE:-}" ]; then packages; game # what was just fetched knows best how it wants to be set up

@@ -4,5 +4,7 @@
 !src
 !assets
 !vendor
+!lang
+!web
 !server
 server/data

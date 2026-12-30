@@ -17,7 +17,7 @@ import { pocket } from './trade.js';
 import { mark } from './ledger.js';
 import { gemsOf, pick, dawn, canSwap, WARES, LADY, NEAR, HOLD, IN_CHEST } from './gems.js';
 
-export const GURU = /^ครู(พ่อค้า|นัก(ดาบ|เวทย์|บวช|ธนู|ฆ่า))$/, TALK = 3.6 /* m from which people talk */, SELF = 300 /* seconds between two times somebody calls himself back */;
+export const GURU = { test: n => Object.values(JOBS).some(j => j.teacher === n) }, TALK = 3.6 /* m from which people talk */, SELF = 300 /* seconds between two times somebody calls himself back */;
 /** what comes with a chest */
 export const HOARD = [['berry', 2], ['ore', 4]];
 
