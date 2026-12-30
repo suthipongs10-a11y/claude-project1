@@ -25687,10 +25687,6 @@
 "Earn {0} points per monster. Lv. 10 monsters give {1} points, with 1 extra point every 10 levels after that",
 "每只怪物获得{0}点，10级怪物获得{1}点，之后每提高10级再加1点"
 ],
-"ได้ยินเพลงและเสียงสู้จากแท็บอื่น": [
-"Hear music and battle sounds while on another tab",
-"切换到其他标签页时仍可听到音乐和战斗声"
-],
 "ได้ยินไหม เงียบจริง ๆ แล้ว เป็นครั้งแรกในรอบพันปี ของชิ้นนี้เคยเป็นของแม่ทัพคนสุดท้าย เขาคงอยากให้เจ้าใช้มันต่อ": [
 "Hear that? True silence, for the first time in a thousand years. This belonged to the last general. He'd want you to carry it on",
 "听见了吗？一千年来头一回，真的安静了。这曾属于最后一位将军，他一定希望你接着用"
@@ -27019,16 +27015,20 @@
 "To found a guild you need level 15 or higher and three Oath Crystals. Mini bosses and bosses often carry them. The crest of your guild will fly on the banner right behind me",
 "想创建公会，需要 15 级以上，并带来 3 个誓约水晶，小首领和首领身上常有。公会的徽章会飘扬在我身后的旗帜上"
 ],
-"ไม่วาดภาพระหว่างนั้น จึงกินเครื่องน้อยลงมาก แท็บอาจมีรูปลำโพงทั้งที่เงียบ รูปนี้บอกว่าเกมยังทำงานอยู่": [
-"Nothing is drawn meanwhile, so it asks far less of your device. The tab may show a speaker although it is silent: it means the game is still running",
-"期间不绘制画面，因此占用资源少很多。标签页可能会显示喇叭图标但没有声音，这表示游戏仍在运行"
-],
 "เปิดตอนสลับออก และปิดให้ตอนกลับมา ถ้านั่งพักอยู่จะนั่งต่อ": [
 "Turns on when you leave and off when you return. If you are sitting, you stay seated",
 "切换离开时开启，返回时关闭。若正在坐下休息，则继续坐着"
 ],
-"เกมเล่นต่อโดยไม่วาดภาพ กลับมาแล้วบอกว่าได้อะไรบ้าง ถ้าไม่ได้เปิดออโต้ไว้ เกมจะเปิดให้ตอนสลับออกและปิดให้ตอนกลับมา ถ้าไม่อยากให้ตัวละครออกไปสู้ ให้นั่งพักก่อนสลับออก": [
-"The game plays on without drawing anything and tells you what you gained when you return. If auto mode was off, it is turned on when you leave and off again when you return. If you do not want your character to go and fight, sit down before you leave",
-"游戏继续运行但不绘制画面，返回后会告诉你获得了什么。如果没有开启自动模式，离开时会自动开启，返回时关闭。如果不想让角色出去战斗，请先坐下休息再切换"
+"ได้ยินเพลงและเสียงสู้จากแท็บอื่น ถ้าปิดไว้ เกมยังเล่นต่อแบบเงียบ": [
+"Hear music and battle sounds while on another tab. If off, the game still plays on, silently",
+"切换到其他标签页时仍可听到音乐和战斗声。关闭后游戏仍会静音继续"
+],
+"ไม่วาดภาพระหว่างนั้น จึงกินเครื่องน้อยลงมาก รูปลำโพงบนแท็บบอกว่าเกมยังทำงานอยู่": [
+"Nothing is drawn meanwhile, so it asks far less of your device. The speaker on the tab means the game is still running",
+"期间不绘制画面，因此占用资源少很多。标签页上的喇叭图标表示游戏仍在运行"
+],
+"เกมเล่นต่อโดยไม่วาดภาพ กลับมาแล้วบอกว่าได้อะไรบ้าง ถ้าไม่ได้เปิดออโต้ไว้ เกมจะเปิดให้ตอนสลับออกและปิดให้ตอนกลับมา ถ้าไม่อยากให้ตัวละครออกไปสู้ ให้นั่งพักก่อนสลับออก เสียงเปิดปิดได้ในหน้าต่างเดียวกัน": [
+"The game plays on without drawing anything and tells you what you gained when you return. If auto mode was off, it is turned on when you leave and off again when you return. If you do not want your character to go and fight, sit down before you leave. Sound can be switched on or off in the same window",
+"游戏继续运行但不绘制画面，返回后会告诉你获得了什么。如果没有开启自动模式，离开时会自动开启，返回时关闭。如果不想让角色出去战斗，请先坐下休息再切换。声音可在同一窗口中开关"
 ]
 }
