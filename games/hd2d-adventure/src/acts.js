@@ -37,6 +37,9 @@ export const holds = (t, k, n = 1) => key(k) && Object.hasOwn(t.bag, k) && t.bag
 /** how much of a foe's worth somebody of level lv learns from it */
 export const lesson = (lv, foe, toil) => Math.min(1, toil(lv + 5) / toil(foe)) * Math.min(1, Math.max(0.12, 1.6 - (lv - foe) * 0.12));
 /** o = { lv, exp } learns e. Returns how many levels it went up */
+/** what it costs to lose the last HP: this share of the bar of the level, from this level on. No level is ever lost for it, and at the top there is nothing left to lose */
+export const LAPSE = 0.01, FRAIL = 20;
+export const lapse = (lv, exp) => lv < FRAIL || lv >= TOP ? 0 : Math.min(Math.max(0, exp), Math.round(climb(lv) * LAPSE));
 export function grow(o, e) { if (!(e > 0)) return 0; if (o.lv >= TOP) { o.exp = 0; return 0; } let n = 0; o.exp += e; while (o.lv < TOP && o.exp >= climb(o.lv)) { o.exp -= climb(o.lv); o.lv++; n++; } if (o.lv >= TOP) o.exp = 0; return n; }
 
 // ---- the bag

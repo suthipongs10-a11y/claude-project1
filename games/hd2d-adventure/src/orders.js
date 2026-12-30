@@ -1,6 +1,7 @@
 // What the auto mode is told: which foes, where, and how it may use the skills. Rules only: the window for it is duty.js, who obeys is auto.js.
 import { BEASTS, BEAST } from './bestiary.js';
 import { ids } from './ways.js';
+import { ITEMS } from './wares.js';
 
 /** how it fights: the name and what that means */
 export const WAYS = { full: ['จัดเต็ม', 'ใช้ทุกสกิลทันทีที่พร้อม ล้มไวที่สุด แต่ SP หมดเร็ว'], wise: ['ตามจังหวะ', 'เก็บสกิลไว้ใช้กับตัวแข็งแรงหรือตอนโดนรุม'], hand: ['ตีธรรมดา', 'ไม่ใช้สกิลและท่าไม้ตายเลย เก็บไว้ให้คุณกดเอง'] };
@@ -15,14 +16,23 @@ export const ease = a => 1 - (1 - LAZY) * Math.min(1, Math.max(0, a || 0));
 export const SLOTS = ['s1', 's2', 's3', 'ult', ...[1, 2, 3, 4, 5].flatMap(b => ids(b).slice(1))];
 const JOBS = ['novice', 'knight', 'mage', 'archer', 'priest', 'assassin', 'merchant'], LAND = [...new Set(BEAST.map(k => BEASTS[k].land))], own = (o, k) => !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);
 
-/** as it was before anybody asked for something: way, off = { job: [skills it leaves alone] }, back = hits back at others, gems = picks up crystals, sip = drinks its own bottles of SP,
+/** as it was before anybody asked for something: way, off = { job: [skills it leaves alone] }, back = hits back at others, gems = picks up crystals,
+ *  hp, sp = below how many percent it takes something for them (0 = never), only = nothing but what lies in the quick slots, k = those slots, which are his own whether the auto mode is on or not,
  *  l = { land: { t: [kinds, none = all], a: [x, z, metres] or null } } */
-export const usual = () => ({ way: 'wise', off: {}, back: true, gems: true, sip: false, l: {} });
+export const QUICK = 4;
+export const usual = () => ({ way: 'wise', off: {}, back: true, gems: true, hp: 0, sp: 0, only: false, k: Array(QUICK).fill(''), l: {} });
+/** what can lie in a quick slot: whatever a traveller uses up by himself */
+export const handy = id => { const I = typeof id === 'string' && own(ITEMS, id) ? ITEMS[id] : null; return !!I && !!(I.eat || I.dish || I.coat || I.tonic); };
+/** the shares it may be told, in steps of five; and what is offered first */
+export const SHARE = { min: 10, max: 90, step: 5, hp: 50, sp: 35 };
+const share = v => Number.isFinite(v) && v > 0 ? Math.min(SHARE.max, Math.max(SHARE.min, Math.round(v / SHARE.step) * SHARE.step)) : 0;
+/** puts something into a slot, or nothing. What already lies in another one changes places with it */
+export function lay(k, i, id) { const L = [...k], j = id ? L.indexOf(id) : -1; if (j >= 0) L[j] = L[i]; L[i] = id || ''; return L; }
 export const isUsual = o => JSON.stringify(o) === JSON.stringify(usual());
 export const zone = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite) && Math.abs(a[0]) < 2000 && Math.abs(a[1]) < 2000 && a[2] >= 6 && a[2] <= 40 ? a.map(v => Math.round(v * 10) / 10) : null;
 /** what a save says, or whatever else lies there, made into something that can be used */
 export function clean(q) {
-  const o = usual(); if (!q || typeof q !== 'object') return o; if (typeof q.way === 'string' && own(WAYS, q.way)) o.way = q.way; if (q.back === false) o.back = false; if (q.gems === false) o.gems = false; if (q.sip === true) o.sip = true;
+  const o = usual(); if (!q || typeof q !== 'object') return o; if (typeof q.way === 'string' && own(WAYS, q.way)) o.way = q.way; if (q.back === false) o.back = false; if (q.gems === false) o.gems = false; o.hp = share(q.hp); o.sp = share(q.sp === undefined && q.sip === true ? SHARE.sp /* that is how it was said before there was a choice */ : q.sp); if (q.only === true) o.only = true; if (Array.isArray(q.k)) o.k = o.k.map((_, i) => handy(q.k[i]) && q.k.indexOf(q.k[i]) === i ? q.k[i] : '');
   for (const j of JOBS) { const L = own(q.off, j) && Array.isArray(q.off[j]) ? SLOTS.filter(s => q.off[j].includes(s)) : []; if (L.length) o.off[j] = L; }
   for (const id of LAND) { const p = own(q.l, id) ? q.l[id] : null, t = Array.isArray(p?.t) ? BEAST.filter(k => BEASTS[k].land === id && p.t.includes(k)) : [], a = zone(p?.a); if (t.length || a) o.l[id] = { t, a }; } return o; }
 

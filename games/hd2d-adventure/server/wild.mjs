@@ -53,7 +53,7 @@ import { REALMS } from '../src/realms.js';
 import { AWAY, placeOf } from '../src/minis.js';
 import { PLAY } from '../src/lessons.js';
 import { Deeds, LEAST, LEARN, LIFE, MORE, present } from '../src/deeds.js';
-import { lesson } from '../src/acts.js';
+import { lesson, lapse } from '../src/acts.js';
 import { pockets } from '../src/acts_pets.js';
 import { toil } from '../src/jobs.js';
 import { stats, roll, beaten, item } from '../src/items.js';
@@ -137,9 +137,11 @@ export class Wild {
   spot(x, z, r) { const a = this.rnd() * 6.2832, d = Math.sqrt(this.rnd()) * r; return [r2(x + Math.sin(a) * d), r2(z + Math.cos(a) * d)]; }
   drop(L, f) { L.all.delete(f.i); L.hot.delete(f); L.moved.delete(f); f.gone = true; f.camp?.live.delete(f); if (f.lair?.f === f) f.lair.f = null; if (L.golem?.f === f) L.golem.f = null; if (L.new) L.new = L.new.filter(q => q !== f); }
   vanish(L, L1) { if (!L1.length) return; for (const f of L1) this.drop(L, f); this.mail(L, { t: 'wv', m: L1.map(f => f.i) }); }
+  /** somebody has lost the last HP: once for each time he falls. Whoever goes to another land, or begins to play again where he lies, has paid already (hero.mjs) */
+  lapse(h) { h.fell = true; h.w.f = 1; /* so that he lies there, too, if his page is gone before it says so */ const e = lapse(h.lv, h.exp); if (!e) return; h.exp -= e; h.dirty = true; h.push(); }
   /** twice a second: who comes, who goes, who leads whom, who mends */
   care(L, now) {
-    const men = [...L.men], P = men.map(s => s.h), gone = []; for (const s of men) { const was = s.down; s.down = s.h.p?.m?.[5] === 0 ? s.down || now : 0; if (s.down && !was) { this.game.o.count?.add('dead'); this.feed(L, s, now); } this.walked(s, now); } const near = (x, z) => { let b = 1e9; for (const h of P) { const d = (h.x - x) ** 2 + (h.z - z) ** 2; if (d < b) b = d; } return Math.sqrt(b); };
+    const men = [...L.men], P = men.map(s => s.h), gone = []; for (const s of men) { const was = s.down; s.down = s.h.p?.m?.[5] === 0 ? s.down || now : 0; if (s.h.p?.m?.[5] > 0) s.h.fell = false; else if (s.down && !s.h.fell) this.lapse(s.h); if (s.down && !was) { this.game.o.count?.add('dead'); this.feed(L, s, now); } this.walked(s, now); } const near = (x, z) => { let b = 1e9; for (const h of P) { const d = (h.x - x) ** 2 + (h.z - z) ** 2; if (d < b) b = d; } return Math.sqrt(b); };
     for (const c of L.camps) { const d = near(c.x, c.z), rare = KINDS[c.kind].rare; if (d > WILD.lose) { if (c.live.size) for (const f of [...c.live]) if (!f.tg && !f.held) gone.push(f); continue; /* what fell here comes back in its own time, wherever its hunter goes meanwhile */ } if (c.live.size >= c.n || d > WILD.see) continue; if (now < c.due + (c.fill || d > WILD.crowd ? 0 : 5000)) continue; c.fill = true; while (c.live.size < c.n) c.live.add(this.born(L, c.kind, c.lv, ...this.spot(c.x, c.z, 3.2), c.no, { camp: c })); }
     for (const l of L.lairs) { if (l.f) { const f = l.f, d = near(f.x, f.z); if (!f.tg && !f.held && (d > WILD.loseGreat || (l.mini && d > 50 && (([x, z]) => x !== l.x || z !== l.z)(l.at[placeOf(l.kind, now)])))) gone.push(f); continue; } let d = near(l.x, l.z); if (l.mini && d > 50) { this.settle(l, now); d = near(l.x, l.z); } if (d < WILD.seeGreat && now >= l.due + (l.mini && d < 14 ? 20000 : 0)) { l.f = this.born(L, l.kind, l.lv, l.x, l.z, 'L' + l.no, { lair: l }); if (KINDS[l.kind].god && !l.told) { l.told = true; const s = [...L.men].reduce((a, b) => !a || dist(l, b.h) < dist(l, a.h) ? b : a, null); s?.h.world.cry('woke', l.kind); } } }
     const g = L.golem; if (g?.f) { if (near(g.f.x, g.f.z) > 75 && !g.f.tg) { gone.push(g.f); g.due = now + 45000; } } else if (g && (now >= g.due || L.kills >= g.need)) { /* it wakes where somebody is who can stand up to it, and never beside a beginner */ let b = null, bd = 75; for (const a of g.at) { let d = 1e9, no = false; for (const h of P) { const q = Math.hypot(h.x - a[0], h.z - a[1]); if (h.lv < WAKE || !(h.t?.quest?.[0] >= PLAY)) { if (q < 30) no = true; } else d = Math.min(d, q); } if (!no && d < bd) { bd = d; b = a; } } if (b) g.f = this.born(L, 'golem', KINDS.golem.lv, ...this.spot(...b, 2), 'G', { fl: 20 }); }
