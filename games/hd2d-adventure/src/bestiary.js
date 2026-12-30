@@ -53,7 +53,7 @@ for (const k in WHO) { const [lv, name, land, drops] = WHO[k]; BEASTS[k] = { ...
 /** what only bosses had before, some of the mini-bosses carry, too: the card of the thing says so */
 for (const id in ITEMS) { const L = MINI.filter(k => WHO[k][3].some(q => q[0] === id)); if (L.length && ITEMS[id].slot && !ITEMS[id].cls && ITEMS[id].from) ITEMS[id].from += ` และมินิบอส${L.map(k => `${WHO[k][1]} เลเวล ${WHO[k][0]}`).join(' กับ')}`; }
 /** armour and the like: who carries it is written beside the thing itself */
-const SOLD = { smith: 'ช่างตีเหล็กในเมืองธารศิลา', house: 'ห้องเสื้อแพรพลอยในเมืองธารศิลา' };
+const SOLD = { smith: 'ช่างตีเหล็กในเมืองธารศิลา', house: 'ห้องเสื้อแพรพลอยในเมืองธารศิลา', guild: 'ร้านกิลด์ ใช้เหรียญกิลด์แลก' };
 for (const id in GEAR) { const { drops, shop } = GEAR[id]; for (const [k, p, sure] of drops) BEASTS[k].drops.push(sure ? [id, p, sure] : [id, p]); const L = drops.map(([k]) => `${BEASTS[k].name} เลเวล ${BEASTS[k].lv}`); ITEMS[id].from = [shop && SOLD[shop], ...L].filter(Boolean).reduce((s, q, i, A) => s + (!i ? '' : i === A.length - 1 ? ' และ' : ' ') + q, ''); }
 /** the oil that gives a weapon an element comes from creatures of that element */
 for (const id in COATS) for (const k in BEASTS) if (kindOf(k).el === COATS[id] || (COATS[id] === 'holy' && kindOf(k).race === 'undead')) BEASTS[k].drops.push([id, BEASTS[k].boss ? 0.5 : BEASTS[k].mini ? 0.3 : 0.02]);
@@ -85,6 +85,9 @@ for (const k in BEASTS) { const { lv, boss, mini, drops } = BEASTS[k]; if (boss 
 /** what heals: a bottle of the kind that is made for somebody of that level, a little nectar from the stronger ones, and what gives back half or all of both bars only from the great ones, or once in a long while */
 export const CURE = { cureleaf: [25, 0.05], cureroot: [60, 0.04], curebloom: [90, 0.03], nectar: [60, 0.04], dew: 0.003 };
 for (const k in BEASTS) { const { lv, boss, mini, drops } = BEASTS[k]; if (boss || mini) { if (lv >= 40) drops.push(boss ? ['dew', 1, 0, 2] : ['dew', 0.25]); if (lv >= 60) drops.push(['moonfruit', boss ? 0.35 : 0.04]); continue; } if (lv < 25) continue; const id = lv < 60 ? 'cureleaf' : lv < 90 ? 'cureroot' : 'curebloom'; drops.push([id, CURE[id][1]]); if (lv >= 60) drops.push(['nectar', CURE.nectar[1] * (lv < 90 ? 1 : 1.5)], ['dew', CURE.dew]); }
+/** what a guild is founded with and what helps it most: now and then from an ordinary foe, often from the great ones */
+export const OATH = { from: 10, foe: 0.002, mini: 0.25, boss: 0.5 };
+for (const k in BEASTS) { const { lv, boss, mini, drops } = BEASTS[k]; if (lv >= OATH.from) drops.push(['oath', boss ? OATH.boss : mini ? OATH.mini : OATH.foe]); }
 /** and every one of them its own soul crystal, all but never */
 for (const k in BEASTS) { const { lv, name, boss, mini } = BEASTS[k], id = soul(k); BEASTS[k].drops.push([id, SOUL_RATE]); Object.assign(ITEMS[id], { name: 'ผลึกวิญญาณ' + name, tag: name, great: boss ? 2 : mini ? 1 : 0, from: `${name} เลเวล ${lv} โอกาส ${+(SOUL_RATE * 100).toFixed(3)}% ต่อตัว`, worth: Math.round((20000 + lv * 1200) * (boss ? 5 : mini ? 3 : 1)) }); }
 export const BEAST = Object.keys(BEASTS), REST = [['ore', 0.28], ['berry', 0.12], ['grape', 0.3], ['flask', 0.2]].map(lean), LAIR = [['ore', 1, 0, 8], ['honey', 1, 0, 2], ['core', 1]].map(lean);

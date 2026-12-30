@@ -10,6 +10,7 @@ import { vals } from './ways.js';
 import { TALE, stage, taleStep } from './tales.js';
 import { hearths, warpsOf, SQUARE } from './places.js';
 import { TOWN } from './map.js';
+import { trade } from './bond.js';
 
 const list = (v, n) => Array.isArray(v) && v.length > 0 && v.length <= n, gap = (w, x, z) => Math.hypot(w.x - x, w.z - z), LATE = 4 /* m: the word where somebody is comes a moment later than he does */, STAFF = { test: n => n.includes('ผู้ดูแลคลัง') };
 /** every shopkeeper buys what one has */
@@ -54,6 +55,10 @@ add({
 add({
   /** n bottles of SP at a stove. true = done */
   brew: (w, id, n = 1) => own(BREWS, id) && int(n, 1, FULL) && hearths(w.land).some(h => gap(w, h[0], h[1]) <= h[2] + LATE) && brew(w.t, id, n),
+});
+add({
+  /** n portions of something in the shop of the guild; c = the guild coins it was said to cost. The coins it took, 0 = no */
+  guildbuy: (w, id, n, c) => typeof id === 'string' && int(n, 1, 20) && int(c, 1, 1e7) ? trade(w.t, id, n, c) : 0,
 });
 /** what a new level in the kitchen opens */
 export const opens = (lv, was = lv - 1) => DISH.filter(k => DISHES[k].lv > was && DISHES[k].lv <= lv);

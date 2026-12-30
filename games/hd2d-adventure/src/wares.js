@@ -248,6 +248,7 @@ export const ITEMS = {
   godassassinwing: pinion('assassin', 'ปีกเทพรัตติกาล', '#a88cff', { haste: 0.06, flee: 0.06 }),
   godmerchantwing: pinion('merchant', 'ปีกเทพค้อนสวรรค์', '#ffa04c', { hearts: 4, craft: 0.12, luck: 0.25 }),
   // for the anvil, and the crystals of all creatures (their names come from bestiary.js). Pictures: assets/wear/souls.png
+  oath: { name: 'ผลึกพันธสัญญา', from: 'มอนสเตอร์เลเวล 10 ขึ้นไป มินิบอส และบอส', worth: 1500, pact: true },
   bronze: orb('แร่สัมฤทธิ์', 60, 'มอนสเตอร์เลเวล 1 ถึง 17 ช่างตีเหล็ก และหลอมจากวัสดุ', { ore: ['1'] }),
   lunar: orb('แร่จันทรา', 350, 'มอนสเตอร์เลเวล 12 ถึง 39 ช่างตีเหล็ก และหลอมจากแร่สัมฤทธิ์', { ore: ['2'] }),
   stellar: orb('แร่ดารา', 1400, 'มอนสเตอร์เลเวล 36 ขึ้นไป บอส และหลอมจากแร่จันทรา', { ore: ['3', '4'] }),
@@ -314,13 +315,13 @@ export const item = key => ITEMS[split(key)[0]];
 /** of the shop for diamonds, and new with it */
 const fresh = i => !!ITEMS[i].cash && i !== 'aurorawing';
 /** what came later stands at the end of assets/wear/icons.png, all others in the order of ITEMS */
-export const LATE = ['fang', 'tyrant', 'weaver', 'sirocco', 'talon', 'stinger', 'lotus', 'seraph', 'silken', 'requiem', 'paw', 'colossus', 'stripes', 'regal', 'eyes', 'veil', ...IDS.filter(i => ITEMS[i].wing && !ITEMS[i].legend && !ITEMS[i].god && !fresh(i)), ...IDS.filter(i => ITEMS[i].fashion && !fresh(i)), ...IDS.filter(i => ITEMS[i].way), ...IDS.filter(i => ITEMS[i].legend)], NEW = [...IDS.filter(i => ITEMS[i].ore || ITEMS[i].boost || ITEMS[i].soul), ...IDS.filter(i => ITEMS[i].gear && !ITEMS[i].god), ...IDS.filter(i => ITEMS[i].god), ...IDS.filter(fresh), ...IDS.filter(i => ITEMS[i].pro), ...IDS.filter(i => ITEMS[i].brew && !ITEMS[i].cure), ...IDS.filter(i => ITEMS[i].cure)], ICONS = [...IDS.filter(i => !LATE.includes(i) && !NEW.includes(i)), ...LATE];
+export const LATE = ['fang', 'tyrant', 'weaver', 'sirocco', 'talon', 'stinger', 'lotus', 'seraph', 'silken', 'requiem', 'paw', 'colossus', 'stripes', 'regal', 'eyes', 'veil', ...IDS.filter(i => ITEMS[i].wing && !ITEMS[i].legend && !ITEMS[i].god && !fresh(i)), ...IDS.filter(i => ITEMS[i].fashion && !fresh(i)), ...IDS.filter(i => ITEMS[i].way), ...IDS.filter(i => ITEMS[i].legend)], NEW = [...IDS.filter(i => ITEMS[i].ore || ITEMS[i].boost || ITEMS[i].soul), ...IDS.filter(i => ITEMS[i].gear && !ITEMS[i].god && !ITEMS[i].pact), ...IDS.filter(i => ITEMS[i].god), ...IDS.filter(fresh), ...IDS.filter(i => ITEMS[i].pro), ...IDS.filter(i => ITEMS[i].brew && !ITEMS[i].cure), ...IDS.filter(i => ITEMS[i].cure), ...IDS.filter(i => ITEMS[i].gear && ITEMS[i].pact), 'oath'], ICONS = [...IDS.filter(i => !LATE.includes(i) && !NEW.includes(i)), ...LATE];
 /** its place in assets/wear/icons.png, or, for whatever is in NEW (fresh), in assets/wear/souls.png */
 export const recent = key => NEW.includes(split(key)[0]), icon = key => (recent(key) ? NEW : ICONS).indexOf(split(key)[0]);
 export const label = key => { const [id, , p, S] = split(key); return id ? ITEMS[id].name + (p ? ` +${p}` : '') + (S.length ? ` ผลึก${S.length > 1 ? ' ' + S.length : ''}` : '') : ''; };
 export const tint = key => GRADES[shade(key)].css;
 /** the number of the colour a thing is shown in: its grade; crystals and what is meant for the anvil have none, but some of them are rarer than any grade */
-export const shade = key => { const [id, g] = split(key), I = ITEMS[id]; return !I ? 0 : I.soul ? 4 : I.boost ? (I.boost > 0.15 ? 3 : 2) : I.ore ? Math.min(2, ['bronze', 'lunar', 'stellar'].indexOf(id) + (id === 'aegis' ? 2 : 0)) : I.tonic ? I.size : g; };
+export const shade = key => { const [id, g] = split(key), I = ITEMS[id]; return !I ? 0 : I.soul ? 4 : I.boost ? (I.boost > 0.15 ? 3 : 2) : I.ore ? Math.min(2, ['bronze', 'lunar', 'stellar'].indexOf(id) + (id === 'aegis' ? 2 : 0)) : I.tonic ? I.size : id === 'oath' ? 3 : g; };
 /** a number of a thing with its grade in it, and what its maker adds (ward and the like stay what they are). The bonus attributes, a plus and crystals are the same for everybody's work */
 export const gives = (key, k) => { const I = item(key); return I && I[k] ? I[k] * (k === 'ward' || k === 'twin' ? 1 : GRADES[grade(key)].k * (1 + bonus(key))) : 0; };
 

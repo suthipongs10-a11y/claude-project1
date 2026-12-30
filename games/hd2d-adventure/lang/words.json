@@ -19283,10 +19283,6 @@
 "To control which bottles are used, tick “Only use items in quick slots”. Auto stops once the slots run out",
 "想自己决定用哪种药水，就勾选“只使用快捷栏中的物品”，栏里用完后自动战斗就不再喝"
 ],
-"อยากตั้งกิลด์ต้องเลเวล 15 ขึ้นไป ตราของกิลด์จะขึ้นบนผืนธงด้านหลังข้านี่แหละ": [
-"You need Lv. 15 or higher to found a guild. Your guild emblem will appear on that banner behind me",
-"达到15级才能创建公会。公会徽章就会出现在我身后的旗帜上"
-],
 "อยากมีร้านของตัวเองไหมจ๊ะ ใครก็เปิดได้ ไม่ต้องเป็นพ่อค้า แต่เจ๊ต้องดูก่อนว่าเอาจริง ก๊อบลินเพิ่งขโมยผ้าปูร้านเจ๊ไป ไปเอาคืนมาให้ที": [
 "Want a shop of your own? Anyone can open one, even without being a Merchant. Show me you're serious first. Goblins just stole my stall cloth. Fetch it back for me",
 "想开家自己的店吗？人人都能摆摊，不必是商人。不过先让大姐看看你的决心。哥布林刚偷走我的摊布，帮我拿回来吧"
@@ -26742,5 +26738,317 @@
 "ตัวละครแบบเกสต์อยู่ในเบราว์เซอร์นี้เท่านั้น สมัครบัญชีก่อน แล้วเข้าสู่ระบบด้วยบัญชีเดิมหลังเปิดจากไอคอน": [
 "Guest characters exist in this browser only. Create an account first, then log in with it after opening the game from the icon.",
 "游客角色只保存在此浏览器中。请先注册账号，从图标打开后再用该账号登录。"
+],
+"{0} เหรียญกิลด์": [
+"{0} guild coins",
+"{0} 公会币"
+],
+"ร้านกิลด์": [
+"Guild Shop",
+"公会商店"
+],
+"สกิลกิลด์ {0} สูงขึ้นแล้ว {1}": [
+"Guild skills of {0} have grown: {1}",
+"公会 {0} 的技能提升了：{1}"
+],
+"วันนี้บริจาคของครบแล้ว": [
+"You have donated the most for today",
+"今日捐献已达上限"
+],
+"ของไม่พอแล้ว": [
+"Not enough items left",
+"物品不足了"
+],
+"บริจาค{0} {1} ชิ้นแล้ว ได้ {2} เหรียญกิลด์": [
+"Donated {1} {0} and received {2} guild coins",
+"捐献了 {1} 个{0}，获得 {2} 公会币"
+],
+"เลเวล {0} ขึ้นไป ตอนนี้เลเวล {1}": [
+"Level {0} or higher, you are level {1}",
+"{0} 级以上，当前 {1} 级"
+],
+"ผลึกพันธสัญญา {0} ชิ้น มี {1}": [
+"{0} Oath Crystals, you have {1}",
+"誓约水晶 {0} 个，持有 {1}"
+],
+"ผลึกพันธสัญญาดรอปจากมอนสเตอร์เลเวล 10 ขึ้นไป มินิบอสและบอสดรอปบ่อยกว่ามาก ซื้อขายกันได้": [
+"Oath Crystals drop from monsters of level 10 and up, far more often from mini bosses and bosses. They can be traded",
+"誓约水晶由 10 级以上的怪物掉落，小首领和首领掉落几率高得多，可以交易"
+],
+"สกิลกิลด์ {0}": [
+"Guild skills: {0}",
+"公会技能：{0}"
+],
+"ยังไม่มีสกิลกิลด์ บริจาคของเพื่อสะสมพลังกิลด์ แล้วหัวหน้ากดอัพในแท็บสกิล": [
+"No guild skills yet. Donate items to gather guild power, then the master raises them in the Skills tab",
+"还没有公会技能。捐献物品积累公会之力，再由会长在技能页提升"
+],
+"เหรียญกิลด์ของคุณ ": [
+"Your guild coins ",
+"你的公会币 "
+],
+"วันนี้ให้ได้อีก {0} จาก {1} แต้ม": [
+"You can still give {0} of {1} points today",
+"今日还可捐献 {0} / {1} 点"
+],
+"ให้ของกับกิลด์ พลังกิลด์เพิ่มเท่าแต้ม หัวหน้าใช้อัพสกิล ส่วนคุณได้เหรียญกิลด์เท่ากันไว้แลกของในร้านกิลด์": [
+"Give items to the guild: guild power grows by their points and the master spends it on skills. You get as many guild coins for the Guild Shop",
+"向公会捐献物品，公会之力按点数增加，由会长用来提升技能，你获得等量公会币，可在公会商店兑换"
+],
+"{0} {1} แต้ม มี {2}": [
+"{0} {1} points, you have {2}",
+"{0} {1} 点，持有 {2}"
+],
+"ชิ้นละ": [
+"each",
+"每个"
+],
+"ให้ {0}": [
+"Give {0}",
+"捐 {0}"
+],
+"บริจาคเหรียญ": [
+"Donate coins",
+"捐献金币"
+],
+"{0} เหรียญเท่ากับ 1 แต้มกิลด์ ช่วยให้เลเวลกิลด์ขึ้น ไม่ได้พลังกิลด์และเหรียญกิลด์ การล้มมอนสเตอร์ก็ได้แต้มเอง ของคุณ {1} แต้ม": [
+"{0} coins make 1 guild point and help the guild level up, but give no guild power or guild coins. Defeating monsters earns points by itself. Yours: {1} points",
+"{0} 金币等于 1 公会点数，可提升公会等级，但不增加公会之力和公会币。击败怪物也会自动获得点数。你的贡献：{1} 点"
+],
+"พลังกิลด์ {0}": [
+"Guild power {0}",
+"公会之力 {0}"
+],
+"ได้มาจากของที่สมาชิกบริจาค ทุกคนในกิลด์ได้ผลของสกิลทันที": [
+"It comes from items the members donate. Everyone in the guild gets the skills at once",
+"来自成员捐献的物品，技能对全体成员立即生效"
+],
+"ได้มาจากของที่สมาชิกบริจาค หัวหน้ากิลด์เป็นคนกดอัพ ทุกคนในกิลด์ได้ผลทันที": [
+"It comes from items the members donate. The guild master raises the skills and everyone gets them at once",
+"来自成员捐献的物品，由会长提升技能，全体成员立即生效"
+],
+"ยังไม่ได้อัพ": [
+"not learned yet",
+"尚未学习"
+],
+" ระดับหน้า +{0}": [
+", next level +{0}",
+"，下一级 +{0}"
+],
+"ใช้พลังกิลด์ {0}{1}": [
+"Costs {0} guild power{1}",
+"消耗公会之力 {0}{1}"
+],
+" กิลด์ต้องเลเวล {0}": [
+", guild must be level {0}",
+"，公会需达到 {0} 级"
+],
+"อัพ": [
+"Raise",
+"提升"
+],
+"{0} ระดับ {1} แล้ว": [
+"{0} is now level {1}",
+"{0}已提升至 {1} 级"
+],
+"ได้เหรียญกิลด์จากการบริจาคของ ทุกตัวละครในบัญชีใช้ร่วมกัน ออกจากกิลด์แล้วเหรียญไม่หาย": [
+"You get guild coins by donating items. All characters of your account share them, and you keep them when you leave the guild",
+"捐献物品可获得公会币，账号内所有角色共用，退出公会也不会消失"
+],
+"แลก {0}": [
+"Get {0}",
+"兑换 {0}"
+],
+"แลก": [
+"Get",
+"兑换"
+],
+"เลเวล {0} {1} ผูกกับบัญชี": [
+"Level {0} {1} Bound to account",
+"{0} 级 {1} 账号绑定"
+],
+"เลเวล {0} ให้กิลด์ {1} แต้ม{2} {3}": [
+"Level {0}, gave the guild {1} points{2} {3}",
+"{0} 级，为公会贡献 {1} 点{2} {3}"
+],
+" เป็นของ {0}": [
+", {0} of them in items",
+"，其中物品 {0}"
+],
+"ร้านกิลด์ ใช้เหรียญกิลด์แลก": [
+"Guild Shop, for guild coins",
+"公会商店，用公会币兑换"
+],
+"ต้องอยู่ในกิลด์ก่อน": [
+"You must be in a guild first",
+"需要先加入公会"
+],
+"กิลด์ต้องเลเวล {0}": [
+"The guild must be level {0}",
+"公会需达到 {0} 级"
+],
+"เหรียญกิลด์ไม่พอ": [
+"Not enough guild coins",
+"公会币不足"
+],
+"แลกได้": [
+"received",
+"兑换获得"
+],
+"ธงศึก": [
+"War Banner",
+"战旗"
+],
+"สายใยชีวิต": [
+"Bond of Life",
+"生命羁绊"
+],
+"บทสวดร่วมใจ": [
+"Shared Chant",
+"同心祷文"
+],
+"กองไฟพี่น้อง": [
+"Kindred Campfire",
+"手足篝火"
+],
+"โชคหมู่คณะ": [
+"Company's Luck",
+"团队好运"
+],
+"ตำรากิลด์": [
+"Guild Tome",
+"公会典籍"
+],
+"พลังกิลด์ไม่พอ": [
+"Not enough guild power",
+"公会之力不足"
+],
+"ของที่เลือกยังไม่ครบแต้ม": [
+"The chosen items do not make up a full point",
+"所选物品不足一点"
+],
+"คลังพลังกิลด์เต็มแล้ว ให้หัวหน้าอัพสกิลก่อน": [
+"The guild power is full. The master has to raise a skill first",
+"公会之力已满，请会长先提升技能"
+],
+"อัพสกิลกิลด์ได้เฉพาะหัวหน้ากิลด์": [
+"Only the guild master can raise guild skills",
+"只有会长可以提升公会技能"
+],
+"ระดับเปลี่ยนไปแล้ว ดูใหม่อีกครั้ง": [
+"The level has changed. Look again",
+"等级已变化，请重新查看"
+],
+"ผ้าคลุมธงกิลด์": [
+"Guild Banner Cape",
+"公会旗帜披风"
+],
+"ผ้าคลุมพันธสัญญา": [
+"Oath Cape",
+"誓约披风"
+],
+"แหวนภราดร": [
+"Kindred Ring",
+"手足之戒"
+],
+"จี้พันธสัญญา": [
+"Oath Pendant",
+"誓约吊坠"
+],
+"ใช้ตั้งกิลด์ หรือบริจาคให้กิลด์แลกเหรียญกิลด์": [
+"Used to found a guild, or donated to one for guild coins",
+"用于创建公会，或捐献给公会换取公会币"
+],
+"กิลด์คือกลุ่มเพื่อนที่อยู่ด้วยกันยาว ๆ ทุกคนได้ EXP และเหรียญจากมอนสเตอร์เพิ่มตามเลเวลกิลด์ ตั้งใหม่ได้ตั้งแต่เลเวล {0} ใช้ {1} เหรียญ และผลึกพันธสัญญา {2} ชิ้น": [
+"A guild is a group of friends who stay together. Everyone gets more EXP and coins from monsters by guild level. You can found one from level {0} with {1} coins and {2} Oath Crystals",
+"公会是长期相伴的伙伴团体。全体成员按公会等级从怪物获得更多 EXP 和金币。{0} 级起可创建，需要 {1} 金币和 {2} 个誓约水晶"
+],
+"ผลึกพันธสัญญาดรอปจากมอนสเตอร์เลเวล {0} ขึ้นไปนาน ๆ ครั้ง มินิบอสและบอสดรอปบ่อยกว่ามาก ซื้อต่อจากผู้เล่นคนอื่นก็ได้": [
+"Oath Crystals drop now and then from monsters of level {0} and up, far more often from mini bosses and bosses. You can also buy them from other players",
+"誓约水晶偶尔由 {0} 级以上的怪物掉落，小首领和首领掉落几率高得多，也可以向其他玩家购买"
+],
+"บริจาคของ": [
+"Donate items",
+"捐献物品"
+],
+"ได้แต้มกิลด์ พลังกิลด์ และเหรียญกิลด์พร้อมกัน": [
+"Gives guild points, guild power and guild coins at once",
+"同时获得公会点数、公会之力和公会币"
+],
+"เหรียญและของที่บริจาคแล้วเอาคืนไม่ได้ เก็บไว้ซื้อของกินและตีบวกให้พอก่อน": [
+"Coins and items you donate cannot be taken back. Keep enough for food and refining first",
+"捐献的金币和物品无法取回，请先留足购买食物和精炼所需"
+],
+"บริจาคของ แลกเหรียญกิลด์": [
+"Donate items for guild coins",
+"捐献物品换公会币"
+],
+"เปิดแท็บ \"บริจาค\" แล้วเลือกของ กิลด์ได้พลังกิลด์ คุณได้เหรียญกิลด์เท่ากัน ให้ได้วันละ {0} แต้มต่อบัญชี เริ่มนับใหม่ตอนเที่ยงคืน": [
+"Open the \"Donate\" tab and choose items. The guild gets guild power and you get as many guild coins. You can give {0} points a day per account, counted anew at midnight",
+"打开“捐献”页选择物品。公会获得公会之力，你获得等量公会币。每个账号每天最多 {0} 点，午夜重新计算"
+],
+"จำนวน": [
+"Amount",
+"数量"
+],
+"แต้ม": [
+"Points",
+"点数"
+],
+"สกิลกิลด์": [
+"Guild skills",
+"公会技能"
+],
+"หัวหน้ากดอัพในแท็บ \"สกิล\" ด้วยพลังกิลด์ ทุกคนในกิลด์ได้ผลทันทีไม่ว่าอยู่ที่ไหน สกิลละ {0} ระดับ": [
+"The master raises them in the \"Skills\" tab with guild power. Everyone in the guild has them at once, wherever they are. {0} levels each",
+"会长在“技能”页用公会之力提升，全体成员无论身在何处立即生效，每个技能 {0} 级"
+],
+"{0} +{1} ต่อระดับ": [
+"{0} +{1} per level",
+"{0} 每级 +{1}"
+],
+"พลังกิลด์": [
+"Guild power",
+"公会之力"
+],
+"เลเวลกิลด์": [
+"Guild level",
+"公会等级"
+],
+"ใช้เหรียญกิลด์แลกผ้าคลุมและเครื่องประดับที่ไม่มีดรอปที่ไหน กับแร่ตีบวก ของสวมใส่จากร้านกิลด์ผูกกับบัญชี": [
+"Use guild coins for capes and accessories that drop nowhere else, and for refining ore. Gear from the Guild Shop is bound to your account",
+"用公会币兑换别处不会掉落的披风和饰品，以及精炼矿石。公会商店的装备与账号绑定"
+],
+"เหรียญกิลด์": [
+"Guild coins",
+"公会币"
+],
+"เหรียญกิลด์ใช้ร่วมกันทุกตัวละครในบัญชี ออกจากกิลด์แล้วไม่หาย แต่ต้องอยู่ในกิลด์ถึงจะแลกของได้": [
+"All characters of your account share guild coins, and you keep them when you leave, but you must be in a guild to use the shop",
+"公会币由账号内所有角色共用，退出公会也不会消失，但需要在公会中才能兑换"
+],
+"ทำได้ทุกอย่าง ทั้งอัพสกิลกิลด์ เปลี่ยนตรา ตั้งรองหัวหน้า มอบตำแหน่ง และยุบกิลด์": [
+"Can do everything: raise guild skills, change the crest, name vice masters, hand over the lead and disband the guild",
+"可以做任何事：提升公会技能、更换徽章、任命副会长、移交会长和解散公会"
+],
+"ผลึกพันธสัญญา": [
+"Oath Crystal",
+"誓约水晶"
+],
+"มอนสเตอร์เลเวล 10 ขึ้นไป มินิบอส และบอส": [
+"Monsters of level 10 and up, mini bosses and bosses",
+"10 级以上怪物、小首领和首领"
+],
+"{0}ไม่พอ ต้องใช้ {1}": [
+"Not enough {0}, you need {1}",
+"{0}不足，需要 {1}"
+],
+"วันนี้บริจาคของครบแล้ว พรุ่งนี้มาใหม่ได้": [
+"You have donated the most for today. Come back tomorrow",
+"今日捐献已达上限，明天再来吧"
+],
+"อยากตั้งกิลด์ต้องเลเวล 15 ขึ้นไป และนำผลึกพันธสัญญามา 3 ชิ้น มินิบอสกับบอสมักมีติดตัว ตราของกิลด์จะขึ้นบนผืนธงด้านหลังข้านี่แหละ": [
+"To found a guild you need level 15 or higher and three Oath Crystals. Mini bosses and bosses often carry them. The crest of your guild will fly on the banner right behind me",
+"想创建公会，需要 15 级以上，并带来 3 个誓约水晶，小首领和首领身上常有。公会的徽章会飘扬在我身后的旗帜上"
 ]
 }

@@ -6,6 +6,7 @@
 import * as $attr from './attr.js';
 import * as $beasts from './beasts.js';
 import * as $bestiary from './bestiary.js';
+import * as $bond from './bond.js';
 import * as $care from './care.js';
 import * as $clan from './clan.js';
 import * as $craft from './craft.js';
@@ -874,7 +875,7 @@ return [gear, forge, soul, money, store, cash, craft, cook];
 
 // ---- the world and the others in it
 function part_d() {
-  const { ITEMS, GRADES } = $items, { PETS, PET, YARD, STARS, GATE, gate, MOST, HITS, BONDED, HUNGRY, HAPPY, POWERS, GREAT, TRAIT, lure } = $pets, { WARM, NESTS, LAMPS, PITY, need, young, dexGives } = $eggs, { PATS, HELP, BRINGS, EACH, LIKES, LEAVE } = $care, { RIDES, RIDE, WAY, RANKS } = $riding, { TALES, TALE, REFILL } = $tales, { BEASTS, BEAST } = $bestiary, { REALMS, S } = $realms, { AWAY, MINI, SPOTS } = $minis, { PART, LEAST, LEARN, MORE, PEAK } = $deeds, { FRIENDS, SIZE, NEAR, SHARE, BONUS } = $social, { COST, NEED, LONG, RANKS: TITLES, VICES, STEPS, GIFT, SIDE, room, boon, worth } = $clan, { ask, WIDE } = $trade, { FIRST, SECOND } = $jobs, { ELEMENTS, fears, kindOf } = $kinds;
+  const { ITEMS, GRADES, label } = $items, { OATHS, GIFTS, GIFTED, STALL } = $bond, { PETS, PET, YARD, STARS, GATE, gate, MOST, HITS, BONDED, HUNGRY, HAPPY, POWERS, GREAT, TRAIT, lure } = $pets, { WARM, NESTS, LAMPS, PITY, need, young, dexGives } = $eggs, { PATS, HELP, BRINGS, EACH, LIKES, LEAVE } = $care, { RIDES, RIDE, WAY, RANKS } = $riding, { TALES, TALE, REFILL } = $tales, { BEASTS, BEAST, OATH } = $bestiary, { REALMS, S } = $realms, { AWAY, MINI, SPOTS } = $minis, { PART, LEAST, LEARN, MORE, PEAK } = $deeds, { FRIENDS, SIZE, NEAR, SHARE, BONUS } = $social, { COST, NEED, LONG, RANKS: TITLES, VICES, STEPS, GIFT, SIDE, room, boon, worth, ARTS, ART, TOLL, FLOOR, PEAK: TOP5, DAILY } = $clan, { ask, WIDE } = $trade, { FIRST, SECOND } = $jobs, { ELEMENTS, fears, kindOf } = $kinds;
 const HOME = 'แดนผาสายน้ำ', land = id => REALMS[id]?.name || HOME, num = v => Math.round(v).toLocaleString('en-US'), pct = v => `${Math.round(v * 1000) / 10}%`, name = id => ITEMS[id].name, min = s => Math.round(s / 60), km = m => `${m / 1000} กม.`;
 const byLv = PET.slice().sort((a, b) => PETS[a].lv - PETS[b].lv), gear = [['hat', 'หมวก'], ['charm', 'เครื่องราง']].flatMap(([p, t]) => Object.values(ITEMS).filter(i => i.pslot === p).sort((a, b) => a.lv - b.lv).map(i => [t, i.name, i.lv]));
 const taste = k => LIKES[k].map(name).join(' '), errands = TALE.filter(k => !k.startsWith('trial')).sort((a, b) => TALES[a].lv - TALES[b].lv), trial = TALES[TALE.find(k => k.startsWith('trial'))], places = new Set(BEAST.map(k => BEASTS[k].land)).size;
@@ -1039,7 +1040,8 @@ return [
 
   { id: 'guild', name: 'กิลด์', icon: 'regal', line: 'ตั้งบ้านของคุณ ออกแบบตรา แล้วโตไปด้วยกัน', parts: [
     { h: 'ตั้งหรือเข้ากิลด์', b: [
-      `กิลด์คือกลุ่มเพื่อนที่อยู่ด้วยกันยาว ๆ ทุกคนได้ EXP และเหรียญจากมอนสเตอร์เพิ่มตามเลเวลกิลด์ ตั้งใหม่ได้ตั้งแต่เลเวล ${NEED} ใช้ ${num(COST)} เหรียญ`,
+      `กิลด์คือกลุ่มเพื่อนที่อยู่ด้วยกันยาว ๆ ทุกคนได้ EXP และเหรียญจากมอนสเตอร์เพิ่มตามเลเวลกิลด์ ตั้งใหม่ได้ตั้งแต่เลเวล ${NEED} ใช้ ${num(COST)} เหรียญ และผลึกพันธสัญญา ${OATHS} ชิ้น`,
+      `ผลึกพันธสัญญาดรอปจากมอนสเตอร์เลเวล ${OATH.from} ขึ้นไปนาน ๆ ครั้ง มินิบอสและบอสดรอปบ่อยกว่ามาก ซื้อต่อจากผู้เล่นคนอื่นก็ได้`,
       c => ({ steps: [`คุยกับนายทะเบียนกิลด์ในเมือง หรือ${c.touch ? 'เปิดเมนูแล้วแตะกิลด์' : c.key('9', 'ปุ่มกิลด์')}`, `ตั้งชื่อ ยาว 2 ถึง ${LONG} ตัว ห้ามซ้ำกับกิลด์อื่น`, 'กด "แต่งตราเอง" หรือ "สุ่มตรา" แล้วกด "ตั้งกิลด์"'] }),
       'อยากเข้ากิลด์คนอื่น เปิดแท็บ "กิลด์ทั้งหมด" แล้วกด "ขอเข้า" หรือให้หัวหน้าหรือรองหัวหน้าชวนคุณ อยู่ได้ทีละกิลด์',
       { go: [['ไปหานายทะเบียนกิลด์', { npc: 'นายทะเบียนกิลด์' }], ['เปิดหน้าต่างกิลด์', { open: 'guild' }]] } ] },
@@ -1051,11 +1053,22 @@ return [
       { table: { head: ['เลเวล', 'แต้มรวม', 'สมาชิก', 'EXP / เหรียญ'], rows: STEPS.map((x, i) => [i + 1, num(x), room(i + 1), `+${pct(boon(i + 1).exp)} / +${pct(boon(i + 1).gold)}`]) } },
       'โบนัสได้ทุกคนในกิลด์ตลอดเวลา ไม่ต้องอยู่ใกล้กัน' ] },
     { h: 'ช่วยกันเก็บแต้ม', b: [
-      { rows: [['ปราบมอนสเตอร์', `ได้ตัวละ ${worth(1)} แต้ม มอนสเตอร์เลเวล 10 ได้ ${worth(10)} แต้ม และเพิ่มอีก 1 แต้มทุก 10 เลเวล`], ['บริจาค', `ทุก ${GIFT} เหรียญได้ 1 แต้ม กดได้ครั้งละ 1,000 10,000 หรือ 100,000 เหรียญ`]] },
+      { rows: [['ปราบมอนสเตอร์', `ได้ตัวละ ${worth(1)} แต้ม มอนสเตอร์เลเวล 10 ได้ ${worth(10)} แต้ม และเพิ่มอีก 1 แต้มทุก 10 เลเวล`], ['บริจาคเหรียญ', `ทุก ${GIFT} เหรียญได้ 1 แต้ม กดได้ครั้งละ 1,000 10,000 หรือ 100,000 เหรียญ`], ['บริจาคของ', 'ได้แต้มกิลด์ พลังกิลด์ และเหรียญกิลด์พร้อมกัน']] },
       'แต้มจากการล่าเข้ากิลด์เองราวทุกนาที ไม่ต้องกดอะไร',
-      { warn: 'เหรียญที่บริจาคแล้วเอาคืนไม่ได้ เก็บไว้ซื้อของกินและตีบวกให้พอก่อน' } ] },
+      { warn: 'เหรียญและของที่บริจาคแล้วเอาคืนไม่ได้ เก็บไว้ซื้อของกินและตีบวกให้พอก่อน' } ] },
+    { h: 'บริจาคของ แลกเหรียญกิลด์', b: [
+      `เปิดแท็บ "บริจาค" แล้วเลือกของ กิลด์ได้พลังกิลด์ คุณได้เหรียญกิลด์เท่ากัน ให้ได้วันละ ${DAILY} แต้มต่อบัญชี เริ่มนับใหม่ตอนเที่ยงคืน`,
+      { table: { head: ['ของ', 'จำนวน', 'แต้ม'], rows: GIFTED.map(k => [label(k), GIFTS[k][0], GIFTS[k][1]]) } } ] },
+    { h: 'สกิลกิลด์', b: [
+      `หัวหน้ากดอัพในแท็บ "สกิล" ด้วยพลังกิลด์ ทุกคนในกิลด์ได้ผลทันทีไม่ว่าอยู่ที่ไหน สกิลละ ${TOP5} ระดับ`,
+      { rows: ART.map(k => [ARTS[k][0], `${ARTS[k][1]} +${pct(ARTS[k][4])} ต่อระดับ`]) },
+      { table: { head: ['ระดับ', 'พลังกิลด์', 'เลเวลกิลด์'], rows: TOLL.map((n, i) => [i + 1, num(n), FLOOR[i]]) } } ] },
+    { h: 'ร้านกิลด์', b: [
+      'ใช้เหรียญกิลด์แลกผ้าคลุมและเครื่องประดับที่ไม่มีดรอปที่ไหน กับแร่ตีบวก ของสวมใส่จากร้านกิลด์ผูกกับบัญชี',
+      { table: { head: ['ของ', 'เหรียญกิลด์', 'เลเวลกิลด์'], rows: STALL.map(q => [label(q.k) + (q.n > 1 ? ` ${q.n} ชิ้น` : ''), num(q.c), q.l]) } },
+      'เหรียญกิลด์ใช้ร่วมกันทุกตัวละครในบัญชี ออกจากกิลด์แล้วไม่หาย แต่ต้องอยู่ในกิลด์ถึงจะแลกของได้' ] },
     { h: 'ตำแหน่ง', b: [
-      { rows: [[TITLES[0], 'ทำได้ทุกอย่าง ทั้งเปลี่ยนตรา ตั้งรองหัวหน้า มอบตำแหน่ง และยุบกิลด์'], [TITLES[1], `มีได้ ${VICES} คน ชวนคน ตอบคำขอ เขียนประกาศ และให้สมาชิกออกได้`], [TITLES[2], 'เก็บแต้ม บริจาค และคุยในช่องกิลด์']] },
+      { rows: [[TITLES[0], 'ทำได้ทุกอย่าง ทั้งอัพสกิลกิลด์ เปลี่ยนตรา ตั้งรองหัวหน้า มอบตำแหน่ง และยุบกิลด์'], [TITLES[1], `มีได้ ${VICES} คน ชวนคน ตอบคำขอ เขียนประกาศ และให้สมาชิกออกได้`], [TITLES[2], 'เก็บแต้ม บริจาค และคุยในช่องกิลด์']] },
       { warn: 'หัวหน้าออกจากกิลด์เฉย ๆ ไม่ได้ ต้องมอบตำแหน่งให้คนอื่นหรือยุบกิลด์ก่อน และยุบแล้วเอาคืนไม่ได้' } ] },
     { h: 'เล่นแบบมีบัญชีและไม่มีบัญชี', b: [
       { rows: [['เซิร์ฟเวอร์ของเกม', 'กิลด์ผูกกับบัญชี ต้องสมัครบัญชีที่หน้าแรกก่อน เห็นกิลด์ของทั้งเซิร์ฟเวอร์ ขอเข้าและเก็บแต้มได้แม้หัวหน้าไม่อยู่'], ['หน้าเว็บที่แชร์ด้วยลิงก์', 'ไม่ต้องมีบัญชี แต่กิลด์รับได้ 12 คนไม่ว่าเลเวลใด เห็นเฉพาะกิลด์ของคนที่ออนไลน์ และการรับคนกับนับแต้มต้องมีหัวหน้าออนไลน์ กิลด์แบบนี้เป็นของตัวละครตัวเดียว ตัวอื่นของคุณต้องเข้าเอง']] },

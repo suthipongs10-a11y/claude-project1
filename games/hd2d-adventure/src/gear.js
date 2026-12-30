@@ -3,7 +3,8 @@
 const put = slot => (name, lv, o, four, drops, shop) => ({ slot, name, lv, gear: true, four, drops, shop, ...o }), armor = put('armor'), shield = put('shield'), cape = put('cape'), shoes = put('shoes'), ring = put('ring');
 
 /** name, level, what it gives (as in stats() of items.js), its bonus attributes in the better grades, and who carries it:
- *  [creature, chance, sure after so many] before bestiary.js makes it rarer. shop = the smith or the fashion house sells it */
+ *  [creature, chance, sure after so many] before bestiary.js makes it rarer. shop = the smith or the fashion house sells it, or the guild for guild coins (bond.js): that one has
+ *  pact = its picture stands at the end of assets/wear/souls.png */
 export const GEAR = {
   tunic: armor('เสื้อผ้าฝ้ายนักเดินทาง', 1, { hearts: 0.3 }, 'vit agi luk int', [['slime', 0.05]], 'smith'),
   hideplate: armor('เกราะหนังหมูป่า', 8, { hearts: 0.5, def: 0.01 }, 'vit str agi luk', [['boar', 0.05], ['darkboar', 0.3, 4]]),
@@ -29,10 +30,12 @@ export const GEAR = {
 
   roadcape: cape('ผ้าคลุมนักเดินทาง', 5, { speed: 0.01 }, 'agi vit luk dex', [['wasp', 0.04]], 'house'),
   leafcape: cape('ผ้าคลุมใบไม้พงไพร', 14, { flee: 0.012, r_earth: 0.08 }, 'agi int vit luk', [['shroom', 0.05], ['treant', 0.35, 3]]),
+  guildcape: cape('ผ้าคลุมธงกิลด์', 20, { pact: true, bound: true, speed: 0.015, hearts: 0.4 }, 'vit agi str int', [], 'guild'),
   sandcape: cape('ผ้าคลุมพายุทราย', 23, { flee: 0.015, r_wind: 0.1 }, 'agi dex luk vit', [['scorpion', 0.05], ['antlion', 0.22, 5]]),
   furcape: cape('ผ้าคลุมขนหมาป่า', 30, { hearts: 0.4, r_water: 0.1 }, 'vit agi str luk', [['wolf', 0.05], ['alpha', 0.25, 5]]),
   embercape: cape('ผ้าคลุมเถ้าเพลิง', 40, { flee: 0.02, r_fire: 0.12 }, 'agi str int dex', [['imp', 0.04], ['phoenix', 0.22, 5]]),
   duskcape: cape('ผ้าคลุมราตรีกาล', 50, { flee: 0.024, r_shadow: 0.12 }, 'agi luk int str', [['ghost', 0.04], ['lich', 0.35, 3]]),
+  pactcape: cape('ผ้าคลุมพันธสัญญา', 70, { pact: true, bound: true, flee: 0.02, might: 0.02, hearts: 0.5 }, 'str int agi vit', [], 'guild'),
   silkcape: cape('ผ้าคลุมไหมแมงมุม', 75, { flee: 0.028, r_venom: 0.12 }, 'agi dex int luk', [['brood', 0.03], ['arachne', 0.35, 3]]),
   kingcape: cape('ผ้าคลุมราชันอมตะ', 104, { flee: 0.032, might: 0.03 }, 'str int agi vit', [['reaper', 0.025], ['seraph', 0.025], ['boneking', 0.25, 4], ['fallen', 0.2, 6]]),
 
@@ -50,12 +53,14 @@ export const GEAR = {
   beads: ring('สร้อยลูกปัดไม้', 5, { sp: 8 }, 'int vit luk dex', [['crab', 0.03]], 'house'),
   clover: ring('เข็มกลัดใบโคลเวอร์', 11, { luck: 0.04 }, 'luk agi dex int', [['spider', 0.03], ['toad', 0.2, 6]]),
   powerring: ring('แหวนพลังทมิฬ', 20, { atk: 4 }, 'str vit agi luk', [['elephant', 0.03], ['mummy', 0.025], ['lizard', 0.18, 6]]),
+  guildring: ring('แหวนภราดร', 25, { pact: true, bound: true, hearts: 0.3, regen: 0.06 }, 'vit int luk dex', [], 'guild'),
   galering: ring('แหวนวายุ', 27, { haste: 0.018 }, 'agi dex luk str', [['wolf', 0.025], ['alpha', 0.18, 6]]),
   sagering: ring('แหวนปัญญาเหมันต์', 29, { sp: 20, regen: 0.06 }, 'int dex vit luk', [['frost', 0.03], ['walrus', 0.18, 6]]),
   fangring: ring('ต่างหูเขี้ยวแดง', 37, { crit: 0.018 }, 'luk str agi dex', [['salamander', 0.025], ['cerberus', 0.18, 6]]),
   spiritring: ring('จี้วิญญาณ', 45, { flee: 0.012, cdr: 0.015 }, 'dex int agi luk', [['ghost', 0.025], ['mare', 0.025], ['scarecrow', 0.18, 6]]),
   pearlring: ring('สร้อยไข่มุกปะการัง', 52, { sp: 20, regen: 0.1 }, 'int vit dex luk', [['seahorse', 0.025]]),
   jadebeads: ring('ลูกประคำหยก', 57, { hearts: 0.5, heal: 0.05 }, 'int vit dex luk', [['panda', 0.025], ['monkey', 0.02], ['loong', 0.18, 6]]),
+  pactring: ring('จี้พันธสัญญา', 70, { pact: true, bound: true, might: 0.018, hearts: 0.4 }, 'str int dex vit', [], 'guild'),
   webring: ring('แหวนเนตรแมงมุม', 80, { crit: 0.02, cdmg: 0.05 }, 'dex luk agi str', [['mantis', 0.02], ['arachne', 0.25, 4]]),
   deepring: ring('แหวนมุกเลเวียธาน', 97, { might: 0.026, cdr: 0.02 }, 'int str dex vit', [['tidelord', 0.02], ['leviathan', 0.25, 4]]),
   skullring: ring('แหวนกะโหลกราชัน', 98, { might: 0.028, hearts: 0.5 }, 'str int vit dex', [['bonebow', 0.02], ['boneking', 0.25, 4]]),

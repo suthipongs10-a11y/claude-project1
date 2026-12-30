@@ -15,10 +15,10 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { webcrypto } from 'node:crypto';
 import { fitOffer, covers, fitsIn, swap, seal, toSell, toBuy, settled, collectAll, fairOf, word, isBasket, whyBasket, fromStall, whyWant, toStall, total } from '../src/trade.js';
-import { base, give, FULL, RICH } from '../src/items.js';
+import { ITEMS, base, give, FULL, RICH } from '../src/items.js';
 import { COST, GIFT, TAG, THING, rung, worth, feeOf, net } from '../src/clan.js';
+import { OATHS, GIFTED, left, pointsOf, toGuild, fromGuild } from '../src/bond.js';
 import { STORIES } from '../src/acts.js';
-import { mark } from '../src/ledger.js';
 import { idOf, name } from './accounts.mjs';
 import { Bucket } from './limits.mjs';
 
@@ -93,18 +93,18 @@ export class Deals {
     const L = fairOf(h.t).out; if (!L.length) return; const R = this.o.realm; for (const o of [...L]) if (o.do === 'guild') this.settle(h, o, R.clans.all.has(o.op) || [...R.clans.all.values()].some(g => g.gifts.includes(o.op))); else { const r = R.fair.act(this.who(h), o, Date.now(), word); if (r.ok) await R.keep(); settled(h.t, o, r.ok); } h.dirty = true; }
 
   // ---- the guilds
-  settle(h, o, ok) { const F = fairOf(h.t); if (!F.out.some(e => e.op === o.op)) return; F.out = F.out.filter(e => e.op !== o.op); if (!ok) { h.t.gold = Math.min(RICH, h.t.gold + o.c); mark(h.t, 'guild'); } h.dirty = true; }
+  settle(h, o, ok) { if (fromGuild(h.t, o, ok, Date.now())) h.dirty = true; }
   async guild(h, q) {
     const R = this.o.realm, C = R.clans, now = Date.now(), me = this.who(h); if (q.do === 'board') return { ok: true, board: C.board() }; if (!h.name) return no('', { out: true }); const state = () => { const s = C.state(me, now); this.fill(h); return s; }; if (q.do === 'state') return state(); if (q.do === 'work') return no(BAD);
-    const w = { do: q.do }; for (const k of ['g', 'n', 'em', 's', 'id']) if (k in q) w[k] = text(q[k], 600); if ('r' in q) w.r = int(q.r, 0, 9) ? q.r : -1;
+    const w = { do: q.do }; for (const k of ['g', 'n', 'em', 's', 'id', 'k']) if (k in q) w[k] = text(q[k], 600); if ('r' in q) w.r = int(q.r, 0, 9) ? q.r : -1;
     if (w.do === 'invite') { const n = name(q.by), to = n && idOf(n), f = to && await this.o.accounts.read(to); if (!f) return no('คนนี้ไม่ได้เล่นด้วยบัญชี จึงยังเข้ากิลด์ไม่ได้'); w.to = to; }
-    let pay = 0; if (w.do === 'make') pay = COST; if (w.do === 'gift') { if (!int(q.gold, GIFT, 1e9)) return no(`บริจาคอย่างน้อย ${GIFT} เหรียญ`); pay = w.gold = Math.floor(q.gold / GIFT) * GIFT; }
-    let o = null; if (pay) { if (fairOf(h.t).out.length) await this.mend(h); if (h.t.gold < pay) return no(`เหรียญไม่พอ ต้องใช้ ${pay.toLocaleString('en')} เหรียญ`); if (w.do === 'gift' ? !C.mine(h.id) : C.mine(h.id)) return { ...no(w.do === 'gift' ? 'ยังไม่ได้อยู่ในกิลด์' : 'อยู่ในกิลด์อยู่แล้ว'), ...pick(state()) }; o = { op: word(), do: 'guild', c: pay }; h.t.gold -= pay; fairOf(h.t).out.push(o); mark(h.t, 'guild'); w.op = o.op; /* another traveller of his took the place in the meantime: the wish went over to him, and with it the gold comes back (mend) */ if (await this.o.game.store(h, true) === false) return no(BAD); }
+    let pay = 0, L = [], u = 0; if (w.do === 'make') { pay = COST; L = [['oath', OATHS]]; } if (w.do === 'offer') { if (!GIFTED.includes(w.k) || !int(q.x, 1, FULL)) return no(BAD); u = w.x = pointsOf(w.k, q.x); if (!u) return no('ของที่เลือกยังไม่ครบแต้ม'); if (u > left(h.t, now)) return no('วันนี้บริจาคของครบแล้ว พรุ่งนี้มาใหม่ได้'); L = [[w.k, q.x]]; } if (w.do === 'gift') { if (!int(q.gold, GIFT, 1e9)) return no(`บริจาคอย่างน้อย ${GIFT} เหรียญ`); pay = w.gold = Math.floor(q.gold / GIFT) * GIFT; }
+    let o = null; if (pay || u) { if (fairOf(h.t).out.length) await this.mend(h); if (h.t.gold < pay) return no(`เหรียญไม่พอ ต้องใช้ ${pay.toLocaleString('en')} เหรียญ`); for (const [k, n] of L) if ((h.t.bag[k] || 0) < n) return no(`${ITEMS[k].name}ไม่พอ ต้องใช้ ${n}`); if (w.do !== 'make' ? !C.mine(h.id) : C.mine(h.id)) return { ...no(w.do !== 'make' ? 'ยังไม่ได้อยู่ในกิลด์' : 'อยู่ในกิลด์อยู่แล้ว'), ...pick(state()) }; o = toGuild(h.t, { c: pay, L, u }); if (!o) return no(BAD); w.op = o.op; /* another traveller of his took the place in the meantime: the wish went over to him, and with it the gold comes back (mend) */ if (await this.o.game.store(h, true) === false) return no(BAD); }
     const r = C.act(me, w, now); if (r.ok) await R.keep(); if (o) this.settle(h, o, r.ok); if (r.touched) this.touch(r.touched.filter(id => id !== h.id)); if (r.ok) this.o.realm.o.touch([h.id]); return { ...pick(state()), ...(r.ok ? { ok: true, up: r.up } : no(r.why)) }; }
   /** a foe fell: its worth goes to the guild of whoever fought. n = points (worth(lv) of src/clan.js for one foe) */
   points(h, n) { const C = this.o.realm.clans, g = h.name ? C.mine(h.id) : null, m = g?.men.find(m => m.id === h.id); if (!m || !(n > 0)) return 0; n = Math.min(1000, Math.floor(n)); const was = rung(g.x); g.x = Math.min(1e9, g.x + n); m.x = Math.min(1e9, m.x + n); this.o.realm.later(); if (rung(g.x) > was) this.touch(g.men.map(m => m.id)); return n; }
   /** what stands in the traveller's own book about his guild, for his numbers and over his head. Only from here */
-  fill(h) { const g = h.name ? this.o.realm.clans.mine(h.id) : null, m = g?.men.find(m => m.id === h.id), q = m ? { i: g.id, n: g.n, em: g.em, l: rung(g.x), r: m.r } : null, was = h.t.guild; if (JSON.stringify(q) === JSON.stringify(was ?? null)) return false; if (q && was && was.i === q.i) { for (const k in was) if (!(k in q)) delete was[k]; Object.assign(was, q); } else h.t.guild = q; h.dirty = true; return true; }
+  fill(h) { const g = h.name ? this.o.realm.clans.mine(h.id) : null, m = g?.men.find(m => m.id === h.id), q = m ? { i: g.id, n: g.n, em: g.em, l: rung(g.x), r: m.r, ...(Object.keys(g.sk || {}).length ? { sk: { ...g.sk } } : {}) } : null, was = h.t.guild; if (JSON.stringify(q) === JSON.stringify(was ?? null)) return false; if (q && was && was.i === q.i) { for (const k in was) if (!(k in q)) delete was[k]; Object.assign(was, q); } else h.t.guild = q; h.dirty = true; return true; }
   /** these people should look again: their guild is not what it was */
   touch(ids) { const S = [...new Set(ids)]; if (!S.length) return; for (const id of S) { const h = this.o.game.heroes.get(id); if (h?.t && this.fill(h) && h.p) h.push(); } this.o.realm.o.touch(S); }
 
