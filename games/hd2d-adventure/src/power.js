@@ -5,15 +5,16 @@ import { weigh } from './chat.js';
 import { $, el, css, button, Win, named, num } from './ui.js';
 import { clamp } from './util.js';
 import { QUIVER } from './camera.js';
+import { Tidy } from './tidy.js';
 
 const KEEP = 'hd2d-power', HOLD = 700 /* ms a finger lies on the dark screen until it is light again: a pocket does not do that */, LONG = 10 /* s one must have been away to be told what happened */;
 /** ms from one picture to the next (0 = every picture the screen can show), share of the points, share of the grass */
 export const VIEWS = { full: { ms: 0, fine: 1, grass: 1, name: 'ลื่นที่สุด', what: 'ลื่นเท่าที่หน้าจอทำได้' }, mid: { ms: 1000 / 60, fine: 1, grass: 1, name: 'สมดุล', what: 'ราว 60 ภาพต่อวินาที ภาพสวยเท่าเดิม' }, save: { ms: 1000 / 30, fine: 0.8, grass: 0.6, name: 'ประหยัดแบต', what: 'ราว 30 ภาพต่อวินาที ลดความละเอียดและหญ้า' } };
 const DOZE = [[0, 'ไม่ต้อง'], [3, '3 นาที'], [5, '5 นาที'], [10, '10 นาที']];
-/** what was stored, or as it comes: { view, back: goes on in another tab, hand: the auto mode takes over there, loud: with sound, lamp: the screen stays lit during auto, doze: minutes, v }.
+/** what was stored, or as it comes: { view, blur: what is far or near is soft, tidy: few buttons on a phone, told: where the others went, back: goes on in another tab, hand: the auto mode takes over there, loud: with sound, lamp: the screen stays lit during auto, doze: minutes, v }.
  *  A silent tab looks like a game that has stopped, so the sound goes on. Not on a phone: that one stops the page but may leave the song running.
  *  The game simply goes on with whatever is happening: who stands still stays there, and may fall. Until v 4 the auto mode took over by itself; that was how it came, nobody's wish. The same with the silence until v 3 */
-export function settle(q, phone, calm) { const o = { view: 'full', shake: !calm, back: true, hand: false, loud: !phone, lamp: true, doze: 0, v: 4 }; if (q && typeof q === 'object' && q.v !== 4) q = { ...q, hand: false, loud: q.v === 3 ? q.loud : !phone || q.loud }; if (q && typeof q === 'object') { if (Object.hasOwn(VIEWS, q.view)) o.view = q.view; for (const k of ['shake', 'back', 'hand', 'loud', 'lamp']) if (typeof q[k] === 'boolean') o[k] = q[k]; if (DOZE.some(d => d[0] === q.doze)) o.doze = q.doze; } return o; }
+export function settle(q, phone, calm) { const o = { view: 'full', blur: true, tidy: true, told: !phone, shake: !calm, back: true, hand: false, loud: !phone, lamp: true, doze: 0, v: 4 }; if (q && typeof q === 'object' && q.v !== 4) q = { ...q, hand: false, loud: q.v === 3 ? q.loud : !phone || q.loud }; if (q && typeof q === 'object') { if (Object.hasOwn(VIEWS, q.view)) o.view = q.view; for (const k of ['blur', 'tidy', 'told', 'shake', 'back', 'hand', 'loud', 'lamp']) if (typeof q[k] === 'boolean') o[k] = q[k]; if (DOZE.some(d => d[0] === q.doze)) o.doze = q.doze; } return o; }
 /** what came in between two looks at { lv, exp, need }. A level in between counts with what was missing */
 export const gained = (a, b) => b.lv === a.lv ? Math.max(0, b.exp - a.exp) : b.lv > a.lv ? Math.max(0, a.need - a.exp) + b.exp : 0;
 const span = s => s < 60 ? `${Math.floor(s)} วินาที` : s < 3600 ? `${Math.floor(s / 60)} นาที` : `${Math.floor(s / 3600)} ชั่วโมง ${Math.floor(s / 60) % 60} นาที`;
@@ -26,8 +27,8 @@ css('power-css', `#power .pwPick{display:grid;grid-template-columns:repeat(3,1fr
 
 export class Power {
   constructor(h) {
-    this.h = h; let q = null; try { q = JSON.parse(localStorage.getItem(KEEP) || 'null'); } catch { /* as it comes */ } this.on = settle(q, matchMedia('(pointer: coarse)').matches, matchMedia('(prefers-reduced-motion: reduce)').matches); this.still(); this.dark = false; this.lent = false; this.asked = false /* gone away, and the auto mode has not been looked after yet */; this.owes = false /* back, but not yet told what happened */; this.t = 0; this.touched = performance.now(); this.lock = null; this.lockT = 0; this.name = document.title; this.zero();
-    const w = this.w = new Win('power', 'ประหยัดแบต', { fill: () => this.fill() }), go = $('tPow'); this.word = () => { go.lastChild.textContent = this.on.view === 'save' ? 'เปิด' : 'ปิด'; }; this.word(); go.onclick = () => { h.alone('power'); w.show(); };
+    this.h = h; let q = null; try { q = JSON.parse(localStorage.getItem(KEEP) || 'null'); } catch { /* as it comes */ } this.tidy = new Tidy(h); this.on = settle(q, matchMedia('(pointer: coarse)').matches, matchMedia('(prefers-reduced-motion: reduce)').matches); this.still(); this.dark = false; this.lent = false; this.asked = false /* gone away, and the auto mode has not been looked after yet */; this.owes = false /* back, but not yet told what happened */; this.t = 0; this.touched = performance.now(); this.lock = null; this.lockT = 0; this.name = document.title; this.zero();
+    const w = this.w = new Win('power', 'หน้าจอและประหยัดแบต', { fill: () => this.fill() }), go = $('tPow'); this.word = () => { go.lastChild.textContent = this.on.view === 'save' ? 'ประหยัด' : ''; }; this.word(); go.onclick = () => { h.alone('power'); w.show(); };
     const D = this.d = el('div'); D.id = 'dark'; D.setAttribute('role', 'dialog'); D.setAttribute('aria-label', 'พักหน้าจอ'); const box = el('div', 'in'), hp = el('div', 'hp'), run = el('div', 'run'); hp.append(el('i')); run.append(el('i')); this.p = Object.fromEntries(['at', 'who', 'st', 'sum', 'got', 'key'].map(k => [k, el('div', 'pw-' + k)])); box.append(this.p.at, this.p.who, hp, this.p.st, this.p.sum, this.p.got, this.p.key, run); this.hp = hp.firstChild; D.append(box); document.body.append(D);
     const off = () => { clearTimeout(this.holdT); D.classList.remove('on'); }; D.addEventListener('pointerdown', e => { e.preventDefault(); off(); void D.offsetWidth; D.classList.add('on'); this.holdT = setTimeout(() => this.light(), HOLD); }); for (const k of ['pointerup', 'pointercancel', 'pointerleave']) D.addEventListener(k, off); D.addEventListener('contextmenu', e => e.preventDefault());
     /* the keys belong to the dark screen while it is there */ addEventListener('keydown', e => { if (!this.dark) return; e.stopImmediatePropagation(); if (e.ctrlKey || e.metaKey || e.altKey || /^F\d/.test(e.key)) return; e.preventDefault(); if (!e.repeat && ['Escape', 'Enter', ' '].includes(e.key)) this.light(); }, true);
@@ -40,8 +41,8 @@ export class Power {
   /** nobody shall hear it now. The first page does not sing on in another tab */
   get mute() { return document.hidden && !(this.on.back && this.on.loud && this.h.playing); }
   keep() { try { localStorage.setItem(KEEP, JSON.stringify(this.on)); } catch { /* until the page is closed */ } }
-  /** does the view shake? */
-  still() { this.h.cam.quiver = this.on.shake ? QUIVER : 0; }
+  /** does the view shake, and is what lies far away soft? */
+  still() { this.h.pipe.lens = this.on.blur; this.tidy.set(this.on.tidy); this.h.cam.quiver = this.on.shake ? QUIVER : 0; }
   set(k, v) { this.on[k] = v; this.keep(); this.word(); this.still(); if (k === 'view') this.h.tune(); this.lamp(true); this.w.fill(); }
   /** all: back to the first page, not only into another land */
   leave(all) { this.w.close(); if (!all) return; if (document.hidden) this.h.sound.quiet(true); this.light(); this.lent = false; this.zero(); this.lock?.release?.().catch?.(() => { }); this.lock = null; if (document.hidden) document.title = 'หยุดเล่นแล้ว · ' + this.name; }
@@ -56,7 +57,7 @@ export class Power {
 
   // ---- once a second, on whichever clock the game runs
   update() {
-    const now = performance.now(); if (now < this.t) return; this.t = now + 1000; const h = this.h, F = h.F, P = h.P; this.look(); this.lamp(); if (this.owes) this.home(); this.lend();
+    const now = performance.now(); if (now < this.t) return; this.t = now + 1000; const h = this.h, F = h.F, P = h.P; this.look(); this.lamp(); if (this.owes) this.home(); if (!this.on.told && h.playing && h.T && h.touch() && !document.hidden && h.hud.hintT <= 0.4 && !document.querySelector('dialog[open]')) { this.on.told = true; this.keep(); if (this.on.tidy) h.hud.hint('ปุ่มสกิล สมุด คู่หู และเพื่อน อยู่ในเมนูสามขีดมุมขวาบน', 7); } this.lend();
     if (document.hidden) { const s = `${h.cut ? 'สายหลุด' : !P.hearts ? 'หมดสติ!' : h.auto ? 'ออโต้' : 'เล่นอยู่'} Lv ${F.level} HP ${Math.round(clamp(P.hearts / P.max) * 100)}% · ${this.name}`; if (document.title !== s) document.title = s; }
     if (this.dark) this.paint(); else if (this.on.doze && h.auto && !document.hidden && now - this.touched > this.on.doze * 60000 && !document.querySelector('dialog[open]')) this.dim(); }
   /** the screen of a phone stays lit while the auto mode plays: a phone that falls asleep stops the game */
@@ -88,7 +89,8 @@ export class Power {
   // ---- the window
   fill() {
     const h = this.h, o = this.on, b = this.w.body, pick = (L, k, four) => { const r = el('div', 'pwPick' + (four ? ' four' : '')); for (const [v, t] of L) { const c = button(t, () => this.set(k, v)); c.setAttribute('aria-pressed', o[k] === v); r.append(c); } return r; }, row = (k, name, what, off) => { const r = el('label', 'pwRow' + (off ? ' off' : '')), i = document.createElement('input'); i.type = 'checkbox'; i.checked = o[k]; i.disabled = !!off; i.onchange = () => this.set(k, i.checked); r.append(el('b', '', name), el('span', '', what), i); return r; };
-    b.append(el('h3', '', 'ภาพ'), pick(Object.entries(VIEWS).map(([k, v]) => [k, v.name]), 'view'), el('p', 'dim', this.view.what), row('shake', 'จอสั่นตอนสู้', 'สั่นเบา ๆ ตอนโดนท่าหนัก ถ้าตาลายให้ปิด จอจะนิ่งตลอด'));
+    if (h.touch()) b.append(el('h3', '', 'ปุ่มบนจอ'), row('tidy', 'หน้าจอโล่ง', 'เหลือแต่ปุ่มที่ใช้เล่น ปุ่มอื่นและช่องลัดที่ว่างอยู่ในเมนูสามขีดกับกระเป๋า'));
+    b.append(el('h3', '', 'ภาพ'), pick(Object.entries(VIEWS).map(([k, v]) => [k, v.name]), 'view'), el('p', 'dim', this.view.what), row('blur', 'เบลอฉากหลัง', 'ชัดเฉพาะรอบตัวละคร ถ้าดูนานแล้วเวียนหัวให้ปิด ฉากจะชัดทั้งจอ'), row('shake', 'จอสั่นตอนสู้', 'สั่นเบา ๆ ตอนโดนท่าหนัก ถ้าตาลายให้ปิด จอจะนิ่งตลอด'));
     b.append(el('h3', '', 'พักหน้าจอ'), el('p', 'dim', 'จอมืดเหลือแค่สถานะ เกมไม่วาดภาพเลยจึงประหยัดแบตที่สุด ตัวละครยังเล่นต่อ')); const a = el('div', 'acts'), idle = !h.auto && h.playing && h.T && h.P.hearts && !h.stall.grab; if (idle) a.append(button('เปิดออโต้แล้วพักหน้าจอ', () => { h.actions.auto(); this.dim(); }, 'main')); a.append(button('พักหน้าจอ', () => this.dim(), idle ? '' : 'main', !h.playing)); b.append(a, el('p', '', 'พักให้เองเมื่อเปิดออโต้แล้วไม่ได้แตะจอนาน'), pick(DOZE, 'doze', true), row('lamp', 'กันจอดับระหว่างออโต้', 'ถ้าจอมือถือดับ เกมจะหยุดไปด้วย'));
     b.append(el('h3', '', 'ตอนดูแท็บหรือหน้าจออื่น'), row('back', 'เกมเล่นต่อ', 'ไม่วาดภาพระหว่างนั้น จึงกินเครื่องน้อยลงมาก รูปลำโพงบนแท็บบอกว่าเกมยังทำงานอยู่'), row('hand', 'เปิดออโต้ให้เอง', 'เปิดตอนสลับออก และปิดให้ตอนกลับมา ถ้านั่งพักอยู่จะนั่งต่อ', !o.back), row('loud', 'เปิดเสียงไว้', 'ได้ยินเพลงและเสียงสู้จากแท็บอื่น ถ้าปิดไว้ เกมยังเล่นต่อแบบเงียบ', !o.back)); }
 }

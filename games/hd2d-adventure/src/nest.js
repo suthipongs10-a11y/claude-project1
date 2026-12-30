@@ -13,7 +13,7 @@ import { reel } from './errand.js';
 import { clamp, lerp, smooth, damp, rng, TAU } from './util.js';
 import { $, el, css, num, coins, pic, named, button } from './ui.js';
 
-const R = Math.random, calm = matchMedia('(prefers-reduced-motion: reduce)'), PAW = h => h.touch() ? 'แตะปุ่มคู่หู' : 'กด O';
+const R = Math.random, calm = matchMedia('(prefers-reduced-motion: reduce)'), PAW = h => h.touch() ? 'เปิดเมนูสามขีด แล้วแตะ "คู่หู"' : 'กด O';
 /** the light of each grade, in the terms of vfx.js */
 export const SHINE = ['silk', 'heal', 'frost', 'fire', 'foe'], gradeOf = key => GRADES[split(key)[1]];
 /** a time in words: one looks at it to know whether a walk or a boss fits in between */

@@ -471,10 +471,6 @@
 " Chat",
 " 聊天"
 ],
-" แตะรูปดาวเพื่ออัพสกิล": [
-" Tap the star icon to upgrade skills",
-" 点按星形图标升级技能"
-],
 " แต้ม": [
 " points",
 " 点"
@@ -2258,10 +2254,6 @@
 "กดปุ่ม \"คืนแต้มทั้งหมด\" สองครั้งเพื่อเอาแต้มกลับมาครบ ฟรี และทำกี่ครั้งก็ได้ สกิลแรกของอาชีพจะเหลือระดับ 1 ไว้ให้สู้ต่อ": [
 "Press “Refund all points” twice for a full refund, free as often as you like. Your first class skill stays at Lv. 1 so you can keep fighting",
 "按两次“返还全部点数”即可免费全额返还，次数不限。职业首个技能保留1级，让你能继续战斗"
-],
-"กดปุ่มสามขีดแล้วเลือก \"ประหยัดแบต\" ตั้งได้ทั้งหมดในหน้าต่างเดียว": [
-"Open the three-line menu and choose “Battery saver” to adjust everything in one window",
-"打开三横线菜单，选择“省电”即可在同一窗口完成所有设置"
 ],
 "กดปุ่มโจมตี": [
 "Press the attack button",
@@ -11423,10 +11415,6 @@
 "The seated figure button",
 "坐姿人形按钮"
 ],
-"ปุ่มรูปดาว": [
-"The star button",
-"星星按钮"
-],
 "ปุ่มรูปรอยเท้า": [
 "Paw print button",
 "脚印按钮"
@@ -13882,10 +13870,6 @@
 "มีแต้ม ": [
 "Points left ",
 "有点数 "
-],
-"มีแต้มเหลือเมื่อไร จะมีตัวเลขขึ้นที่รูปดาวกับรูปตัวละคร แตะเข้าไปใช้ได้เลย": [
-"Numbers on the star and character icons show unspent points. Tap to spend them",
-"有剩余点数时，星星和角色图标会显示数字，点按即可分配"
 ],
 "มีแร่พอแล้ว โอกาสสำเร็จ {0}%": [
 "You have enough ore. Success chance: {0}%",
@@ -16438,10 +16422,6 @@
 "ล่อให้จักรพรรดิพุ่งชนขอบสังเวียน มันจะมึนอยู่พักหนึ่ง นั่นแหละจังหวะของเรา": [
 "Lure the emperor into charging the arena wall. He'll be stunned for a moment. That's our chance",
 "引大帝冲撞竞技场边缘，他会短暂眩晕。那就是我们的机会"
-],
-"ล่าตัวที่เลเวลใกล้เรา เลขแดงคือเก่งเกินไป มีคู่มือในรูปสมุด": [
-"Hunt monsters near your level. Red numbers mean they're too strong. Tap the book icon for the guide",
-"猎杀等级相近的怪物。红色数字表示对方太强。点按书本图标查看指南"
 ],
 "ล่าตัวเลเวลเท่ากัน": [
 "Hunting monsters at your level",
@@ -21939,10 +21919,6 @@
 "Choose a class to see every skill on all its paths here",
 "选择职业后，这里会列出该职业所有路线的全部技能"
 ],
-"เมื่อทีมงานส่งมา จะมีรูปกล่องของขวัญขึ้นบนจอ": [
-"A gift box icon will appear when the team sends you a gift",
-"官方发放礼物时，屏幕上会出现礼盒图标"
-],
 "เมื่อฟ้าทั้งผืนกลายเป็นสีแดง จงวิ่งไปหาวงแสงสีเขียว มีแค่สามวง และครั้งถัดไปมันจะย้ายที่": [
 "When the whole sky turns red, run for a green circle. There are only three, and next time they'll move",
 "整片天空变红时奔向绿色光圈。只有三个，下次还会换位置"
@@ -23411,10 +23387,6 @@
 "Tap Talk now",
 "点按交谈按钮"
 ],
-"แตะปุ่มคู่หู": [
-"Tap the Companion button",
-"点按伙伴按钮"
-],
 "แตะปุ่มจับ": [
 "Tap the Catch button",
 "点按捕捉按钮"
@@ -23466,18 +23438,6 @@
 "แตะรูปกล่องของขวัญ หรือเปิดเมนูแล้วแตะ \"ของขวัญ / คูปอง\"": [
 "Tap the gift box or open the menu and tap “Gifts / coupons”",
 "点按礼盒图标，或打开菜单点按“礼物与兑换码”"
-],
-"แตะรูปดาว": [
-"Tap the star icon",
-"点按星形图标"
-],
-"แตะรูปดาว อัพสกิลอาชีพได้เลย": [
-"Tap the star icon to upgrade class skills",
-"点按星形图标升级职业技能"
-],
-"แตะรูปดาวที่มีเลขสีแดง แล้วกด +1 ที่สกิลที่ชอบ": [
-"Tap the star icon with the red number, then tap +1 on a skill you like",
-"点按带红色数字的星形图标，再点按喜欢的技能旁的+1"
 ],
 "แตะรูปตัวละคร": [
 "Tap your portrait",
@@ -27258,5 +27218,141 @@
 "ยืนที่สูงแล้วตีมอนสเตอร์ธรรมดาที่อยู่ต่ำกว่า ยังแรงขึ้นเหมือนเดิม ส่วนบอสและมินิบอสไม่ได้โบนัสนี้": [
 "Striking ordinary monsters from higher ground still hits harder, as before. Bosses and mini-bosses no longer give this bonus",
 "从高处攻击低处的普通怪物仍然伤害更高，首领和小首领则没有这个加成"
+],
+"เบลอฉากหลัง": [
+"Background blur",
+"背景虚化"
+],
+"ชัดเฉพาะรอบตัวละคร ถ้าดูนานแล้วเวียนหัวให้ปิด ฉากจะชัดทั้งจอ": [
+"Only the area around your character is sharp. If it makes you dizzy, switch it off and the whole view stays sharp",
+"只有角色周围是清晰的。如果看久了头晕可以关闭，整个画面都会清晰"
+],
+"ปิดได้ถ้าดูนานแล้วเวียนหัว ฉากจะชัดทั้งจอ": [
+"Switch it off if it makes you dizzy. The whole view is then sharp",
+"如果看久了头晕可以关闭，整个画面都会清晰"
+],
+"ประหยัด": [
+"Saving",
+"省电"
+],
+"เปิดเมนูสามขีด แล้วแตะ \"สกิล\"": [
+"Open the three-line menu and tap “Skill”",
+"打开三横线菜单，点按“技能”"
+],
+"เปิดเมนูสามขีด แล้วแตะ \"สกิล\" อัพสกิลอาชีพได้เลย": [
+"Open the three-line menu and tap “Skill” to upgrade class skills",
+"打开三横线菜单，点按“技能”升级职业技能"
+],
+" เปิดเมนูสามขีด แล้วแตะ \"สกิล\" เพื่ออัพ": [
+" Open the three-line menu and tap “Skill” to upgrade",
+" 打开三横线菜单，点按“技能”进行升级"
+],
+"เปิดเมนูสามขีด แล้วแตะ \"สกิล\" แล้วกด +1 ที่สกิลที่ชอบ": [
+"Open the three-line menu, tap “Skill”, then tap +1 on a skill you like",
+"打开三横线菜单，点按“技能”，再点按喜欢的技能旁的+1"
+],
+"\"สกิล\" ในเมนูสามขีด": [
+"“Skill” in the three-line menu",
+"三横线菜单中的“技能”"
+],
+"\"เพื่อนและปาร์ตี้\" ในเมนูสามขีด": [
+"“Friends and party” in the three-line menu",
+"三横线菜单中的“好友与队伍”"
+],
+"อยากลุยคนเดียว {0}{1}แล้วไปที่หน้าปาร์ตี้ แล้วกด \"ให้กลับ\" ที่ชื่อของเขา จะเรียกมาใหม่ก็กด \"ชวน\" ที่หน้าเดียวกัน": [
+"To go alone: {0}{1}, go to the party tab and press “Send back” by their name. To call them back press “Invite” on the same tab",
+"想独自冒险：{0}{1}，进入队伍页，点击其名字旁的“让其返回”。想再叫来时，在同一页点击“邀请”"
+],
+"เมนูสามขีด": [
+"Three-line menu",
+"三横线菜单"
+],
+"ปุ่มสามขีด": [
+"Three-line button",
+"三横线按钮"
+],
+"คืนมุมกล้อง และสลับกลางวันกับกลางคืน": [
+"Reset the camera, and switch day and night",
+"重置视角，切换昼夜"
+],
+"ช่องสี่เหลี่ยม": [
+"Square slots",
+"方形快捷栏"
+],
+"ใช้ของที่วางไว้ ช่องจะขึ้นมาเมื่อวางของจากกระเป๋าแล้ว": [
+"Use the item placed there. A slot appears once you put something into it from the bag",
+"使用放入的物品。从背包放入物品后，格子才会显示"
+],
+"หน้าต่างอื่นทั้งหมด ตัวเลขบนปุ่มบอกว่ามีอะไรรออยู่ เช่น แต้มสกิลหรือของขวัญ": [
+"All other windows. The number on the button tells what is waiting, such as skill points or gifts",
+"其他所有窗口。按钮上的数字表示有待处理的内容，例如技能点或礼物"
+],
+"ในเมนูสามขีดมีสกิล สมุดผจญภัย คู่หู เพื่อนและปาร์ตี้ อาชีพ กิลด์ แลกเปลี่ยน ร้านของฉัน เสียง หน้าจอและแบต ภาษา เต็มจอ และเปลี่ยนตัวละคร": [
+"The three-line menu holds skills, the adventure journal, companions, friends and party, class, guild, trade, my shop, sound, screen and battery, language, full screen and changing character",
+"三横线菜单中有技能、冒险手册、伙伴、好友与队伍、职业、公会、交易、我的商店、声音、画面与电量、语言、全屏和切换角色"
+],
+"อยากให้ปุ่มลัดกลับมาอยู่บนจอ เปิดเมนูสามขีด แตะ \"หน้าจอและแบต\" แล้วปิด \"หน้าจอโล่ง\"": [
+"To have the shortcut buttons back on the screen, open the three-line menu, tap “Screen and battery” and switch off “Clean screen”",
+"想让快捷按钮回到屏幕上，请打开三横线菜单，点按“画面与电量”，关闭“简洁画面”"
+],
+"กดปุ่มสามขีดแล้วเลือก \"หน้าจอและแบต\" ตั้งได้ทั้งหมดในหน้าต่างเดียว": [
+"Open the three-line menu and choose “Screen and battery” to adjust everything in one window",
+"打开三横线菜单，选择“画面与电量”即可在同一窗口完成所有设置"
+],
+"มีแต้มเหลือเมื่อไร จะมีตัวเลขขึ้นที่ปุ่มสามขีดกับรูปตัวละคร แตะเข้าไปใช้ได้เลย": [
+"Numbers on the three-line button and on your portrait show unspent points. Tap to spend them",
+"有剩余点数时，三横线按钮和角色头像会显示数字，点按即可分配"
+],
+"ทีมงานส่งของขวัญมาให้ได้ เป็นจดหมายที่มีของหรือเหรียญอยู่ข้างใน เมื่อมีฉบับที่ยังไม่ได้รับ จะมีตัวเลขขึ้นที่รูปกล่องของขวัญหรือที่ปุ่มสามขีด": [
+"The team can send you mail containing items or Gold. The number of unclaimed messages appears on the gift box or on the three-line button",
+"运营团队可以通过邮件给你发送物品或金币。未领取的邮件数量会显示在礼盒图标或三横线按钮上"
+],
+"เปิดเมนูสามขีด แล้วแตะ \"ของขวัญ / คูปอง\"": [
+"Open the three-line menu and tap “Gifts / coupons”",
+"打开三横线菜单，点按“礼物与兑换码”"
+],
+"เปิดเมนูสามขีด แล้วแตะ \"คู่หู\"": [
+"Open the three-line menu and tap “Companion”",
+"打开三横线菜单，点按“伙伴”"
+],
+"เมื่อทีมงานส่งมา จะมีข้อความบอก และมีตัวเลขขึ้นบนจอ": [
+"When the team sends you a gift, a message tells you and a number appears on the screen",
+"官方发放礼物时会有提示，屏幕上也会显示数字"
+],
+"หน้าจอและประหยัดแบต": [
+"Screen and battery saver",
+"画面与省电"
+],
+"หน้าจอและแบต ": [
+"Screen and battery ",
+"画面与电量 "
+],
+"หน้าจอและแบต": [
+"Screen and battery",
+"画面与电量"
+],
+"ปุ่มสกิล สมุด คู่หู และเพื่อน อยู่ในเมนูสามขีดมุมขวาบน": [
+"Skills, journal, companions and friends are now in the three-line menu at the top right",
+"技能、手册、伙伴和好友都在右上角的三横线菜单里"
+],
+"ปุ่มบนจอ": [
+"Buttons on the screen",
+"屏幕按钮"
+],
+"หน้าจอโล่ง": [
+"Clean screen",
+"简洁画面"
+],
+"เหลือแต่ปุ่มที่ใช้เล่น ปุ่มอื่นและช่องลัดที่ว่างอยู่ในเมนูสามขีดกับกระเป๋า": [
+"Only the buttons you play with stay. The others are in the three-line menu, empty quick slots in the bag",
+"只保留游玩需要的按钮，其他按钮在三横线菜单里，空的快捷栏在背包里"
+],
+"ล่าตัวที่เลเวลใกล้เรา เลขแดงคือเก่งเกินไป มีคู่มือในเมนูสามขีด": [
+"Hunt monsters near your level. Red numbers mean they're too strong. The guide is in the three-line menu",
+"猎杀等级相近的怪物。红色数字表示对方太强。指南在三横线菜单里"
+],
+"กลางวัน / กลางคืน": [
+"Day / night",
+"白天 / 夜晚"
 ]
 }

@@ -13,7 +13,7 @@ const pass = (frag, uniforms, defines = {}) => new THREE.ShaderMaterial({ vertex
 
 export class Pipeline {
   constructor(renderer, q) {
-    this.r = renderer; this.q = q; this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.qs = new THREE.Scene(); this.qs.add(this.quad); this.qc = new THREE.Camera();
+    this.lens = true; /* false: everything is sharp, far and near (power.js) */ this.r = renderer; this.q = q; this.quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); this.quad.frustumCulled = false; this.qs = new THREE.Scene(); this.qs.add(this.quad); this.qc = new THREE.Camera();
     this.sunRT = [shadowTarget(q.shadow), shadowTarget(q.shadow)]; this.sunCam = sunCamera(74); [U.uShadow.value, U.uShadow2.value] = this.sunRT.map(t => t.depthTexture); U.uShadowTexel.value = 1 / q.shadow;
     this.dynRT = shadowTarget(512); this.dynCam = sunCamera(11); U.uDyn.value = this.dynRT.depthTexture; this.dynScene = new THREE.Scene();
     const v = x => ({ value: x }), T = () => v(null);
@@ -23,10 +23,10 @@ export class Pipeline {
     const COC = `uniform float uFocus, uScale; float coc(float d) { float k = d - uFocus; return k > 0. ? clamp((k - 4.5 * uScale) / (18. * uScale), 0., 1.) : clamp((-k - 4. * uScale) / (9. * uScale), 0., 1.) * .8; }`;
     this.mHalf = pass(COC + `uniform sampler2D t; void main() { vec4 c = texture2D(t, vUv); gl_FragColor = vec4(clamp(c.rgb, 0., 6.), coc(c.a)); /* not min(): on some GPUs min(broken, 6) is 6, a white dot */ }`, { t: T(), uFocus: v(30), uScale: v(1) });
     this.mBlur = pass(`uniform sampler2D t; uniform vec2 px; uniform float uR; void main() { vec4 c0 = texture2D(t, vUv); float r = c0.a * uR; vec3 c = c0.rgb; float w = 1.; for (int i = 1; i < TAPS; i++) { float f = sqrt(float(i) / float(TAPS)), a = float(i) * 2.39996; vec4 s = texture2D(t, vUv + vec2(cos(a), sin(a)) * f * uR * px); float k = smoothstep(0., .25, s.a * uR - f * r + .15) * step(.004, s.a) + .0; k *= smoothstep(f * uR - 1.5, f * uR + .5, max(r, s.a * uR)); c += s.rgb * k; w += k; } gl_FragColor = vec4(c / w, c0.a); }`, { t: T(), px: v(new THREE.Vector2()), uR: v(9) }, { TAPS: q.taps });
-    this.mFinal = pass(COC + `uniform sampler2D t, tB, tD; uniform float uTime, uAspect, uFade, uHurt, uNight, uFlash; uniform vec3 uFlashCol; uniform vec2 uSunUv;
+    this.mFinal = pass(COC + `uniform sampler2D t, tB, tD; uniform float uTime, uAspect, uFade, uHurt, uNight, uFlash, uLens; uniform vec3 uFlashCol; uniform vec2 uSunUv;
       vec3 film(vec3 x) { return clamp((x * (2.51 * x + .03)) / (x * (2.43 * x + .59) + .14), 0., 1.); }
       void main() {
-        vec4 s = texture2D(t, vUv); s.rgb = clamp(s.rgb, 0., 60.); vec4 d = texture2D(tD, vUv); float k = smoothstep(.02, .35, max(coc(s.a), d.a * .6)); vec3 c = mix(s.rgb, d.rgb, k);
+        vec4 s = texture2D(t, vUv); s.rgb = clamp(s.rgb, 0., 60.); vec4 d = texture2D(tD, vUv); float k = uLens * smoothstep(.02, .35, max(coc(s.a), d.a * .6)); vec3 c = mix(s.rgb, d.rgb, k);
         c += texture2D(tB, vUv).rgb * (.085 + .03 * uNight);
         vec2 p = (vUv - uSunUv) * vec2(uAspect, 1.); c += vec3(1., .74, .42) * .085 * (1. - uNight) * exp(-dot(p, p) * 1.1); c += uFlashCol * uFlash * (.35 + .65 * exp(-dot(vUv - .5, vUv - .5) * 5.));                       // warm haze from the sun side
         c = film(c * .80);
@@ -36,7 +36,7 @@ export class Pipeline {
         vec2 q = (vUv - .5) * vec2(mix(1., uAspect, .35), 1.); float vg = smoothstep(.98, .28, length(q)); c *= mix(.50, 1., vg);
         c = mix(c, vec3(.55, .05, .06), uHurt * (1. - vg * .85) * .8); c *= uFade;
         c += (fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233)) + uTime) * 43758.5453) - .5) / 255.; gl_FragColor = vec4(c, 1.);
-      }`, { t: T(), tB: T(), tD: T(), uFocus: v(30), uScale: v(1), uTime: U.uTime, uAspect: U.uAspect, uFade: v(1), uHurt: v(0), uNight: U.uNight, uFlash: v(0), uFlashCol: v(new THREE.Vector3(1, 1, 1)), uSunUv: v(new THREE.Vector2(0, 1)) });
+      }`, { t: T(), tB: T(), tD: T(), uFocus: v(30), uScale: v(1), uTime: U.uTime, uAspect: U.uAspect, uFade: v(1), uHurt: v(0), uNight: U.uNight, uFlash: v(0), uLens: v(1), uFlashCol: v(new THREE.Vector3(1, 1, 1)), uSunUv: v(new THREE.Vector2(0, 1)) });
   }
   resize(w, h) {
     this.w = w; this.h = h; for (const t of this.rts || []) t.dispose(); const mk = (w, h, o = {}) => new THREE.WebGLRenderTarget(Math.max(2, w | 0), Math.max(2, h | 0), { type: THREE.HalfFloatType, depthBuffer: false, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, ...o });
@@ -51,8 +51,8 @@ export class Pipeline {
   render(scene, camera, focus, dist) {
     const r = this.r, F = this.mFinal.uniforms; aim(this.dynCam, U.uPlayer.value, U.uDynM.value); r.setRenderTarget(this.dynRT); r.clear(); r.render(this.dynScene, this.dynCam);
     r.setRenderTarget(this.main); r.clear(); r.render(scene, camera);
-    const sc = dist / 28, px = (m, t) => m.uniforms.px.value.set(1 / t.width, 1 / t.height); this.mHalf.uniforms.t.value = this.main.texture; this.mHalf.uniforms.uFocus.value = F.uFocus.value = focus; this.mHalf.uniforms.uScale.value = F.uScale.value = sc; this.draw(this.mHalf, this.half);
-    this.mBlur.uniforms.t.value = this.half.texture; px(this.mBlur, this.half); this.mBlur.uniforms.uR.value = this.h / 1080 * 8.5; this.draw(this.mBlur, this.blur);
+    const sc = dist / 28, px = (m, t) => m.uniforms.px.value.set(1 / t.width, 1 / t.height); this.mHalf.uniforms.t.value = this.main.texture; this.mHalf.uniforms.uFocus.value = F.uFocus.value = focus; this.mHalf.uniforms.uScale.value = F.uScale.value = sc; F.uLens.value = this.lens ? 1 : 0; if (this.lens) { this.draw(this.mHalf, this.half);
+    this.mBlur.uniforms.t.value = this.half.texture; px(this.mBlur, this.half); this.mBlur.uniforms.uR.value = this.h / 1080 * 8.5; this.draw(this.mBlur, this.blur); }
     this.mBright.uniforms.t.value = this.main.texture; px(this.mBright, this.main); this.draw(this.mBright, this.dn[0]);
     for (let i = 1; i < 5; i++) { this.mDown.uniforms.t.value = this.dn[i - 1].texture; px(this.mDown, this.dn[i - 1]); this.draw(this.mDown, this.dn[i]); }
     for (let i = 3; i >= 0; i--) { const src = i === 3 ? this.dn[4] : this.up[i + 1]; this.mUp.uniforms.t.value = src.texture; this.mUp.uniforms.b.value = this.dn[i].texture; px(this.mUp, src); this.draw(this.mUp, this.up[i]); }
