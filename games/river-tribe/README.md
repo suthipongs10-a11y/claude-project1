@@ -189,6 +189,24 @@ node tests/explore.js
 node tests/browser-explore.js 390x844
 ```
 
+## ต้นแบบท่าเรือ
+
+`dock.html` เป็นหน้าทดลองของขั้นที่ 3 แยกจากเกมจริง ใช้เซฟคนละชุด และไม่ถูกแพ็กขึ้นเว็บ
+
+- `dock/rules.js` กติกาท่า แพ เรือใหญ่ น้ำเชี่ยว และเรือโจร ไม่แตะหน้าจอ
+- `dock/dock.js` หน้าจอ กล้อง หมอก เรือ และศึกบนดาดฟ้า
+- `python3 tools/art/lake.py ground` หรือ `props` สร้างทะเลสาบและภาพใหม่
+
+```bash
+node tests/dock.js
+```
+
+```bash
+node tests/browser-dock.js 390x844 a
+```
+
+ชุดหน้าจอแบ่งเป็นสามส่วน `a` `b` `c` รันพร้อมกันได้
+
 ## เล่นแบบมีเพื่อน
 
 เล่นออนไลน์ได้ที่ https://river-tribe.tanakonp99.workers.dev

@@ -1,0 +1,15 @@
+/* ส่วนที่เพิ่มจาก explore/explore.css สำหรับต้นแบบท่าเรือ */
+#party .do{display:flex;gap:8px;justify-content:flex-end}
+#party .boat{display:grid;grid-template-columns:auto auto;gap:2px 10px;align-items:center;font-size:14px;line-height:1.35;font-weight:700}
+#party .boat .hid{color:var(--teald)}
+.pip{display:inline-block;width:12px;height:12px;margin-right:3px;border-radius:2px;background:#6a4a3a55;box-shadow:0 0 0 2px var(--woodx)}.pip.on{background:#8fe07a}
+.ways{display:flex;gap:6px;margin-bottom:6px}
+.ways button,.rows button{font:700 15px/1.25 var(--f);color:var(--ink,#3a2230);background:var(--paper2);border:0;border-radius:4px;padding:5px 12px;min-height:44px;box-shadow:0 0 0 2px var(--woodx);cursor:pointer}
+.ways small{display:block;font-weight:500;font-size:13px}
+.ways [aria-selected=true],.rows [aria-pressed=true]{background:#dff3e2;box-shadow:0 0 0 2px var(--woodx),inset 0 0 0 3px var(--teal)}
+.ways :focus-visible,.rows :focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.rows{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin-top:6px}
+.say.bad{white-space:nowrap}
+@media(max-width:560px){#party{flex-wrap:wrap;row-gap:6px}#party.sea .team img{width:32px;height:30px}#party.sea .team .bar{width:34px}#party .do:empty{display:none}#placebar{bottom:112px}.ways button{flex:1;padding:4px 8px}#party .do{flex:1}}
+@media(max-height:460px){#placebar{bottom:76px}.rows{margin-top:3px}.ways{margin-bottom:2px}}
+@media(min-width:900px) and (min-height:461px){[data-mode=battle] #toasts{top:12px}}
