@@ -56,5 +56,7 @@ export const SOULS = {
   hare: shoes({ speed: 0.03, st: { agi: 1 } }), hedgehog: armor({ hearts: 0.4, r_earth: 0.06 }), mole: ring({ gold: 0.06, st: { dex: 1 } }), meerkat: arm({ atk: 8, hit: 6 }), hyena: arm({ atk: 8, crit: 0.02, v_brute: 0.05 }), ram: hat({ hearts: 0.5, st: { str: 2 } }), hawk: cape({ flee: 0.02, r_wind: 0.1 }),
   otter: arm({ atk: 11, v_fish: 0.08 }), armadillo: shield({ def: 0.035, r_fire: 0.1 }), crow: mask({ crit: 0.025, luck: 0.05 }), charwood: armor({ hearts: 0.8, r_fire: 0.1 }), lampghost: ring({ st: { int: 3 }, sp: 20 }), frogman: arm({ atk: 17, cdmg: 0.08, v_insect: 0.06 }),
   jadelizard: arm({ atk: 19, crit: 0.03, v_stone: 0.08 }), jadelion: shield({ def: 0.045, hearts: 0.4, r_shadow: 0.1 }), vulture: shoes({ speed: 0.04, feast: 2 }), cocoon: armor({ hearts: 1.1, def: 0.02, r_venom: 0.12 }), scarab: ring({ gold: 0.1, luck: 0.08, st: { luk: 3 } }), sandguard: arm({ atk: 25, cdmg: 0.1, v_undead: 0.08 }),
+  // the temple of the golden scales
+  acolyte: ring({ st: { int: 3 }, heal: 0.04 }), arbiter: arm({ atk: 46, might: 0.07, v_demon: 0.15 }),
 };
 export const SOUL = Object.keys(SOULS), soul = kind => 'soul' + kind, isSoul = kind => Object.prototype.hasOwnProperty.call(SOULS, kind);

@@ -28582,5 +28582,377 @@
 "ป้าขายผัก คาราวาน พ่อค้าเร่ และมอนสเตอร์ทั่วไปเลเวล 90 ขึ้นไป": [
 "Vegetable Auntie, Caravan, Traveling Traders and normal monsters Lv. 90 and up",
 "卖菜大婶、商队、行脚商人和90级及以上普通怪物"
+],
+"{0} เฉพาะใน{1}": [
+"{0}, only in {1}",
+"{0}，仅限{1}"
+],
+" หรือนำ{0} {1} ชิ้นไปให้ช่างตีเหล็กในเมืองธารศิลาทำ": [
+", or bring {1} {0} to the Town Smith in Stonebrook Town",
+"，或把{1}个{0}交给石溪镇的铁匠制作"
+],
+"ลานรับอรุณ": [
+"Dawn Court",
+"迎曦庭"
+],
+"เชิงบันไดลานตราชั่ง": [
+"Foot of the Scale Court",
+"天秤庭阶下"
+],
+"ลานตราชั่ง": [
+"Scale Court",
+"天秤庭"
+],
+"เทวทูตตราชั่งทอง เลเวล 112 ลานฝั่งไหนขึ้นวงแดง ให้ข้ามเส้นกลางไปอีกฝั่ง": [
+"Angel of the Golden Scales, Lv. 112. When one side of the court turns red, cross the middle line to the other",
+"金秤天使，112级。庭院哪一侧出现红圈，就越过中线到另一侧"
+],
+"สวนสระสี่ทิศ": [
+"Garden of Four Pools",
+"四方池园"
+],
+"ทูตน้อยถือโคมแสงลอยเล่นอยู่เหนือสระบัว น้ำตื้นเดินลุยได้": [
+"Lantern Acolytes float above the lotus pools. The water is shallow enough to wade",
+"提灯小天使在莲池上飘游，水很浅，可以涉水"
+],
+"ลานระฆังทอง": [
+"Golden Bell Court",
+"金钟庭"
+],
+"ทูตน้อยถือโคมแสงซ้อมตีระฆังรับอรุณ": [
+"Lantern Acolytes practise ringing in the dawn",
+"提灯小天使在练习敲响晨钟"
+],
+"วิหารบนยอดเมฆ": [
+"Temple above the Clouds",
+"云端神殿"
+],
+"ที่ซึ่งทุกดวงวิญญาณถูกชั่งอย่างเงียบงัน": [
+"Where every soul is weighed in silence",
+"所有灵魂在寂静中被称量之处"
+],
+"ตราชั่งทอง": [
+"Golden Scales",
+"金天秤"
+],
+"หอระฆังใหญ่": [
+"Great Bell Tower",
+"大钟楼"
+],
+"ซุ้มเก็บคำอธิษฐาน": [
+"Pavilion of Prayers",
+"祈愿亭"
+],
+"วิหารตราชั่งทอง": [
+"Temple of the Golden Scales",
+"金秤神殿"
+],
+"วิหารหินอ่อนเหนือทะเลเมฆ ที่ซึ่งเทวทูตตราชั่งทองเลเวล 112 ชั่งน้ำหนักดวงวิญญาณ": [
+"A marble temple above the sea of clouds, where the Angel of the Golden Scales, Lv. 112, weighs souls",
+"云海之上的大理石神殿，112级的金秤天使在此称量灵魂"
+],
+"แม่ชีผู้เฝ้าตราชั่ง": [
+"Keeper of the Scales",
+"守秤修女"
+],
+"ยินดีต้อนรับสู่วิหารตราชั่งทองจ้ะ พื้นลานตราชั่งข้างบนมีสองฝั่ง ซีกทองกับซีกเขียว เห็นวงแดงขึ้นฝั่งไหน แปลว่าจานฝั่งนั้นกำลังจม ให้ข้ามเส้นกลางไปอีกฝั่งนะ": [
+"Welcome to the Temple of the Golden Scales, dear. The court above has two sides, a gold half and a green half. The side with red circles is the pan that is sinking, so cross the middle line to the other",
+"欢迎来到金秤神殿。上面的庭院分为金色和绿色两半，哪边出现红圈，就是哪边的秤盘在下沉，请越过中线到另一边"
+],
+"หลวงตาเมฆขาว": [
+"Old Father Whitecloud",
+"白云老师父"
+],
+"เทวทูตองค์นั้นเป็นธาตุแสง อาวุธธาตุเงาจะทำให้ท่านเจ็บกว่าปกติ ส่วนธาตุแสงด้วยกันแทบไม่ระคาย ใครมีของธาตุเงาอยู่ในกระเป๋า วันนี้ได้ใช้แน่": [
+"That angel is of the Holy element. Shadow weapons hurt it more than usual, while Holy ones barely scratch it. If you have anything of Shadow in your bag, today is the day",
+"那位天使是圣属性。暗属性武器伤害更高，圣属性几乎无效。包里若有暗属性的东西，今天就派上用场了"
+],
+"ยามประตูอรุณ": [
+"Dawn Gate Guard",
+"晨门守卫"
+],
+"ขึ้นบันไดกลางตรงไปคือลานตราชั่งครับ ทางตะวันตกเป็นสวนสระสี่ทิศ ทางตะวันออกเป็นลานระฆัง ทูตน้อยถือโคมแสงอยู่สองข้างทางนั้น เดินกลางไว้ก็ไม่รบกวนใคร": [
+"Straight up the middle stairs is the Scale Court. West is the Garden of Four Pools, east is the bell court. Lantern Acolytes keep to both sides, so walk down the middle and you will disturb no one",
+"沿中央阶梯直上就是天秤庭。西边是四方池园，东边是钟庭。两侧都有提灯小天使，走中间就不会惊动它们"
+],
+"หนูระฆังแก้ว": [
+"Little Glassbell",
+"小玻璃铃"
+],
+"ชอบเสียงระฆังที่สุดเลย! หอระฆังใหญ่อยู่มุมตะวันออกเฉียงเหนือโน่นแน่ะ ส่วนมุมตะวันตกเฉียงเหนือมีซุ้มที่คนเอาคำอธิษฐานไปฝากไว้ ได้ยินว่ามีหีบอยู่ด้วยนะ": [
+"I love the sound of the bells most of all! The Great Bell Tower is in the northeast corner. In the northwest there is a pavilion where people leave their prayers, and I heard there is a chest too",
+"我最喜欢钟声了！大钟楼在东北角，西北角有座存放祈愿的亭子，听说那里还有宝箱呢"
+],
+"จี้น้ำผึ้งดอกไม้ป่า": [
+"Wildflower Honey Charm",
+"野花蜜坠"
+],
+"โล่หนังลายสะวันนา": [
+"Savanna Hide Shield",
+"草原斑皮盾"
+],
+"รองเท้าปุยขนไต่ผา": [
+"Woolly Cliff Shoes",
+"绒毛攀岩鞋"
+],
+"เกราะเกล็ดถ่านน้ำพุร้อน": [
+"Hot Spring Coal Mail",
+"温泉炭鳞甲"
+],
+"ผ้าคลุมขนกาเถ้าถ่าน": [
+"Ash Crow Cape",
+"灰烬鸦羽披风"
+],
+"รองเท้ากลีบบัวลอยน้ำ": [
+"Floating Lotus Shoes",
+"浮莲花瓣鞋"
+],
+"เกราะเกล็ดหยกบริสุทธิ์": [
+"Pure Jade Mail",
+"纯玉鳞甲"
+],
+"ผ้าคลุมไหมมังกรขาว": [
+"White Dragon Silk Cape",
+"白龙丝披风"
+],
+"โล่ด้วงทองสุริยะ": [
+"Sun Scarab Shield",
+"日轮圣甲盾"
+],
+"จี้ตราชั่งทอง": [
+"Golden Scales Pendant",
+"金天秤坠"
+],
+"นำ {0} ชิ้นไปให้ช่างตีเหล็กในเมืองธารศิลาทำ{1} หรือให้แบล็กสมิธใช้สร้าง": [
+"Bring {0} to the Town Smith in Stonebrook Town to make {1}, or let a Blacksmith craft with it",
+"把{0}个交给石溪镇的铁匠可制作{1}，也可供铁匠大师制作时使用"
+],
+"คริสตัลสุ่มเกิดตลอดทั้งวันในทุกแผนที่ ยกเว้น{0} {1} แมพเก็บเลเวล และดันเจี้ยนใต้ทะเลทั้ง 5 ชั้น สุ่มทั้งจุดและเวลา แต่ละเม็ดอยู่ราว 1 ชั่วโมงแล้วไปเกิดที่จุดอื่น แดนผาสายน้ำมีพร้อมกันราว 7 เม็ดจาก {2} จุด แผนที่อื่นราว 3 เม็ดจาก {3} จุด": [
+"Crystals appear at random all day on every map except {0}, {1}, the leveling maps and the 5 undersea floors. Both place and time are random. Each stays about 1 hour, then another appears elsewhere. River Cliffs has about 7 at once across {2} spots. Other maps have about 3 across {3} spots",
+"除{0}、{1}、练级地图和5层海底迷宫外，各地图全天随机在不同时间和地点生成水晶。每颗约存在1小时后换地方。流水崖的{2}个位置中同时约有7颗，其他地图的{3}个位置中约有3颗"
+],
+"ของเฉพาะแมพเก็บเลเวล": [
+"Items found only on leveling maps",
+"练级地图专属物品"
+],
+"แมพเก็บเลเวลทุกแมพมีของสวมใส่หนึ่งชิ้นและวัตถุดิบหนึ่งอย่างที่หาจากที่อื่นไม่ได้ ได้จากมอนสเตอร์ประจำแมพนั้นเท่านั้น ตัวที่ตามมาจากแผนที่ข้าง ๆ ไม่มีให้": [
+"Every leveling map has one piece of gear and one material found nowhere else. Only the monsters native to that map drop them, not those that wandered in from the maps beside it",
+"每张练级地图都有一件专属装备和一种专属材料。只有该地图特有的怪物会掉落，从相邻地图来的怪物不会"
+],
+"ลุ้นจากมอนสเตอร์": [
+"Try your luck with monsters",
+"打怪碰运气"
+],
+"ของสวมใส่ตกตรง ๆ และสุ่มระดับสีได้": [
+"The gear drops as it is, and may come in a colored grade",
+"装备直接掉落，品质随机"
+],
+"เก็บวัตถุดิบให้ครบ": [
+"Collect enough material",
+"集齐材料"
+],
+"เอาไปให้ช่างตีเหล็กในเมืองธารศิลาทำ แท็บ \"หลอมแร่\" ทำได้ทุกอาชีพ": [
+"Take it to the Town Smith in Stonebrook Town, Smelt ore tab. Any class can do this",
+"交给石溪镇的铁匠，在“熔炼矿石”页制作，所有职业都可以"
+],
+"สร้างเองได้ ใช้วัตถุดิบไม่ถึงครึ่ง และลุ้นระดับสีได้": [
+"Can craft it with less than half the material, and may get a colored grade",
+"可自行制作，材料不到一半，还有机会获得更高品质"
+],
+"ค่าทำ": [
+"Fee",
+"制作费"
+],
+"ของที่ช่างตีเหล็กทำให้เป็นระดับธรรมดา ถ้าอยากได้ระดับสีให้ล่าจากมอนสเตอร์ หรือหาแบล็กสมิธช่วยสร้าง": [
+"What the Town Smith makes is always Common. For a colored grade, hunt the monsters or ask a Blacksmith to craft it",
+"铁匠制作的都是普通品质。想要更高品质，请打怪或找铁匠大师制作"
+],
+"เทวทูตตราชั่งทอง": [
+"Angel of the Golden Scales",
+"金秤天使"
+],
+"บอสธาตุ{0}เลเวล {1} อยู่กลางลานตราชั่งทางเหนือสุดของ{2} อาวุธและเวทธาตุ{3}ทำให้เจ็บขึ้น ที่นั่นเป็นลานประลองของมันตัวเดียว รอบทางเดินมี{4}ลอยอยู่เป็นกลุ่ม": [
+"A boss of the {0} element, Lv. {1}, in the middle of the Scale Court at the far north of {2}. {3} weapons and magic hurt it more. The court is its own arena. {4} float in groups on both sides of the path",
+"{0}属性首领，{1}级，位于{2}最北端天秤庭中央。{3}属性的武器和魔法伤害更高。那里是它专属的战场，道路两侧有成群的{4}"
+],
+"ลานแบ่งเป็นสองซีกเหมือนจานตราชั่ง ท่าใหญ่ของมันถามแค่ว่าคุณยืนตรงไหน เห็นรอยบนพื้นแล้วย้ายทันที": [
+"The court is split in two like the pans of a scale. Its great moves only ask where you stand. Watch the marks on the ground and move at once",
+"庭院像天秤的两个秤盘分为两半。它的大招只看你站在哪里，看到地面标记就立刻移动"
+],
+"ตราชั่งเอียง": [
+"Tilting Scales",
+"天秤倾斜"
+],
+"พื้นครึ่งลานระเบิด วิ่งไปอีกซีก ช่วงหลังจะสลับซีกต่อทันที": [
+"Half of the court explodes. Run to the other half. Later in the fight it switches sides right after",
+"半个庭院会爆炸，跑到另一半。战斗后期会紧接着换边"
+],
+"ระฆังพิพากษา": [
+"Bell of Judgment",
+"审判之钟"
+],
+"ข้างตัวมันหรือวงนอก อย่างใดอย่างหนึ่งปลอดภัย แล้วสลับกันอีกครั้ง": [
+"Either close to it or the outer ring is safe, then the two swap once",
+"贴近它或外圈，其中一处安全，随后再交换一次"
+],
+"กางเขนแสง": [
+"Cross of Light",
+"光之十字"
+],
+"ลำแสงแตกเป็นแฉกจากตัวมัน ยืนระหว่างแฉก แล้วขยับเมื่อแฉกใหม่ขึ้น": [
+"Beams spread from it like the arms of a cross. Stand between them, and move when new arms appear",
+"光束从它身上呈放射状射出，站在光束之间，新的光束出现时再移动"
+],
+"คำตัดสินสุดท้าย": [
+"Final Verdict",
+"最终裁决"
+],
+"ตอนเลือดเหลือ 60% และ 25% ลานเอียงสามครั้งติดกันแล้วปิดด้วยระฆัง หลบครบแล้วมันจะยืนนิ่ง 3 วินาที เป็นจังหวะตีที่ดีที่สุด": [
+"At 60% and 25% HP the court tilts three times in a row and ends with the bell. Dodge it all and it stands still for 3 seconds, the best time to attack",
+"HP剩60%和25%时，庭院连续倾斜三次并以钟声收尾。全部躲开后它会静止3秒，是最佳的攻击时机"
+],
+"ยืนใกล้เส้นกลางลานไว้ จะข้ามไปซีกไหนก็ทัน": [
+"Stay near the middle line and you can reach either side in time",
+"站在中线附近，去哪边都来得及"
+],
+"{0} มาจาก{1}": [
+"{0} from: {1}",
+"{0}来源：{1}"
+],
+"ให้ช่างทำ": [
+"Have it made",
+"请铁匠制作"
+],
+"เสร็จแล้ว ชิ้นนี้หาจากที่อื่นไม่ได้นะ": [
+"There you go. You won't find another like it",
+"做好了，这件别处可找不到"
+],
+"บอส MVP ธาตุแสงตัวใหม่ และของเฉพาะแมพเก็บเลเวล": [
+"New Holy MVP boss and leveling map gear",
+"新圣属性MVP首领与练级地图专属装备"
+],
+"บอส MVP ตัวใหม่ เทวทูตตราชั่งทอง เลเวล 112 ธาตุแสง มีลานประลองของตัวเองในวิหารตราชั่งทอง": [
+"New MVP boss: Angel of the Golden Scales, Lv. 112, Holy, with its own arena in the Temple of the Golden Scales",
+"新MVP首领：金秤天使，112级，圣属性，在金秤神殿有专属战场"
+],
+"แมพเก็บเลเวลทั้ง 9 แมพมีของสวมใส่ใหม่แมพละ 1 ชิ้น หาได้เฉพาะแมพนั้น": [
+"Each of the 9 leveling maps has 1 new piece of gear found only there",
+"9张练级地图各有1件新装备，仅在该地图可得"
+],
+"มอนสเตอร์ประจำแมพทำวัตถุดิบใหม่ตก เก็บครบแล้วให้ช่างตีเหล็กในเมืองธารศิลาทำของชิ้นนั้นได้ทุกอาชีพ": [
+"Monsters native to each map drop a new material. Collect enough and the Town Smith in Stonebrook Town makes that piece for any class",
+"各地图特有的怪物会掉落新材料，集齐后石溪镇的铁匠可为任何职业制作该装备"
+],
+"ของใหม่ใส่ผลึกวิญญาณได้ และตีบวกได้ยกเว้นเครื่องประดับ ดูรายการในคู่มือ บทตีบวกและแร่": [
+"The new gear can take a Soul Crystal and be refined, except accessories, which cannot be refined. See the list in the guide, chapter Refining and ores",
+"新装备可镶嵌魂晶，也可精炼（饰品不能精炼）。清单见指南“精炼与矿石”一章"
+],
+"ทูตน้อยถือโคมแสง": [
+"Lantern Acolyte",
+"提灯小天使"
+],
+"แสงโคมสามดวง": [
+"Triple Lantern Light",
+"三盏灯光"
+],
+"โคมส่องบาป": [
+"Sin-Seeking Lantern",
+"照罪之灯"
+],
+"ตราชั่งหยุดนิ่ง!": [
+"The scales stand still!",
+"天秤静止了！"
+],
+"ค้อนกวาดบาป": [
+"Sin-Sweeping Hammer",
+"扫罪之锤"
+],
+"เสาแสงไล่รอยเท้า": [
+"Pursuing Pillars of Light",
+"追踪光柱"
+],
+"วงแหวนดวงวิญญาณ": [
+"Ring of Souls",
+"灵魂之环"
+],
+"ก้าวผ่านแสง": [
+"Step through Light",
+"光中漫步"
+],
+"ตราชั่งที่ไม่ยอมนิ่ง": [
+"The Scales That Will Not Rest",
+"不肯静止的天秤"
+],
+"ตราชั่งทองของวิหารนี้เคยชั่งใจคนอย่างเที่ยงธรรม แต่ตั้งแต่สวรรค์ล่มลง เทวทูตผู้ถือมันก็ตัดสินทุกคนว่าผิดหมด ช่วยไปหยุดท่านที": [
+"The golden scales of this temple once weighed every heart fairly. But since heaven fell, the angel who holds them finds everyone guilty. Please go and stop it",
+"这座神殿的金天秤曾公正地称量人心。但自天界陨落后，执秤的天使判定所有人都有罪。请去阻止它"
+],
+"ตราชั่งนิ่งแล้ว ฟังสิ เงียบจนได้ยินเสียงน้ำในสระ ใจของเจ้าหนักแน่นพอดีเลยนะ รับนี่ไปเถิด": [
+"The scales are still. Listen, so quiet you can hear the water in the pools. Your heart weighs just right. Take this",
+"天秤静止了。听，安静得能听见池水声。你的心分量正好，收下这个吧"
+],
+"ค่อย ๆ ไปเถอะ ตราชั่งนั้นไม่หนีไปไหน แต่อย่ายืนข้างที่มันกำลังจมลงนะ": [
+"Take your time. The scales are not going anywhere. Just do not stand on the side that is sinking",
+"慢慢来，天秤不会跑。只是别站在正在下沉的那一边"
+],
+"แสงในวิหารนี้แรงเกินไปสำหรับเจ้าตอนนี้ แกร่งกว่านี้อีกหน่อยแล้วค่อยกลับมาหาข้า": [
+"The light in this temple is too strong for you now. Come back to me when you are a little stronger",
+"这座神殿的光对现在的你太强了。等你再强一些再来找我"
+],
+"ข้าลองชั่งใจตัวเองดูแล้ว เบากว่าที่คิดเยอะเลย": [
+"I weighed my own heart. It is much lighter than I thought",
+"我称了称自己的心，比想象中轻多了"
+],
+"ทูตน้อยถือโคมแสงลอยอยู่ในลานสองข้างทางเดินขึ้นวิหาร": [
+"Lantern Acolytes float in the courts on both sides of the path up to the temple",
+"提灯小天使飘浮在通往神殿道路两侧的庭院里"
+],
+"เทวทูตตราชั่งทองอยู่กลางลานตราชั่งทางเหนือสุด เห็นวงแดงขึ้นครึ่งลานให้วิ่งไปอีกครึ่ง อาวุธธาตุเงาทำให้เจ็บกว่าปกติ": [
+"The Angel of the Golden Scales is in the middle of the Scale Court at the far north. When half of the court turns red, run to the other half. Shadow weapons hurt it more",
+"金秤天使在最北端天秤庭的中央。半个庭院出现红圈时，跑到另一半。暗属性武器伤害更高"
+],
+"กลับไปบอกแม่ชีผู้เฝ้าตราชั่ง": [
+"Return to the Keeper of the Scales",
+"回去告诉守秤修女"
+],
+"แม่ชียืนอยู่ในค่ายทางใต้ของวิหาร": [
+"The Keeper is in the camp south of the temple",
+"修女在神殿南边的营地里"
+],
+"ขี้ผึ้งดอกไม้ป่า": [
+"Wildflower Wax",
+"野花蜂蜡"
+],
+"หนังลายตะวันทอง": [
+"Golden Savanna Hide",
+"金阳斑皮"
+],
+"ปุยขนลมหนาว": [
+"Coldwind Wool",
+"寒风绒毛"
+],
+"เกล็ดกำมะถันอุ่น": [
+"Warm Sulfur Flake",
+"温热硫磺片"
+],
+"เถ้าไม่มอดดับ": [
+"Undying Ash",
+"不灭余烬"
+],
+"ใยบัวเรืองแสง": [
+"Glowing Lotus Silk",
+"荧光莲丝"
+],
+"เกล็ดหยกบริสุทธิ์": [
+"Pure Jade Scale",
+"纯玉鳞片"
+],
+"ไหมมังกรขาว": [
+"White Dragon Silk",
+"白龙丝"
+],
+"เปลือกทองสุริยะ": [
+"Golden Sun Shell",
+"日轮金壳"
 ]
 }

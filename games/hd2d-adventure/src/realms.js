@@ -6,6 +6,7 @@ import webs from './far_webs.js';
 import ossuary from './far_ossuary.js';
 import crimson from './far_crimson.js';
 import pantheon from './far_pantheon.js';
+import sanctum from './far_sanctum.js';
 import reef from './far_reef.js';
 import wreck from './far_wreck.js';
 import sunken from './far_sunken.js';
@@ -24,7 +25,7 @@ import bonedune from './mid_bonedune.js';
 // The lands from level 53 on. Each is a pack in a file of its own: its shape, its light, what grows and stands there, who lives there,
 // what falls from them, and how they fight. realms.js, themes.js, wilds.js, scenery.js, beasts.js, bestiary.js and tales.js take
 // their part out of it. A pack imports nothing (the floors under the sea only undersea.js and
-// undersea_foes.js, those between two lands only middle_foes.js, which import nothing either): what it needs is handed to its functions, so a server can read the tables as well.
+// undersea_foes.js, those between two lands only middle_foes.js, the temple of the scales only sanctum_foes.js, which import nothing either): what it needs is handed to its functions, so a server can read the tables as well.
 //
 //   id (2 to 12 small letters), name, lv [from, to], css, note, stone (the foot of its crystals), dust (colour of the dust)
 //   who: { kind: [level, name, drops (see bestiary.js), boss] }      kinds(k): { kind: the rest of its line in beasts.js }
@@ -35,7 +36,7 @@ import bonedune from './mid_bonedune.js';
 //   gates: [{ land, name, at, to }] = ways on foot into another land (gates.js), to = where one stands who comes back through it
 // The lands between the lands (mid_*.js) are packs like the others, without a boss: MID says behind which land each of them comes
 export const MID = { meadow: 'home', savanna: 'forest', steppe: 'desert', hotspring: 'snow', cinder: 'volcano', lantern: 'graveyard', jade: 'bamboo', remains: 'webs', bonedune: 'ossuary' };
-export const FAR = [bamboo, webs, ossuary, crimson, pantheon, reef, wreck, sunken, trench, abyss, meadow, savanna, steppe, hotspring, cinder, lantern, jade, remains, bonedune];
+export const FAR = [bamboo, webs, ossuary, crimson, pantheon, reef, wreck, sunken, trench, abyss, meadow, savanna, steppe, hotspring, cinder, lantern, jade, remains, bonedune, sanctum];
 export const farOf = id => FAR.find(p => p.id === id);
 
 export const S = -51;

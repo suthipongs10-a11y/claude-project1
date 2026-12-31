@@ -45,6 +45,8 @@ const SHOP = 'ห้องเสื้อแพรพลอยในเมือ
 /** what only the shop for diamonds has (premium.js): it belongs to who bought it. twin = the chance that an ordinary blow lands twice; no grade changes that one */
 const dear = (o) => ({ ...o, cash: true, bound: true });
 const raw = (name, worth, from) => ({ name, from, worth, raw: true });
+/** a spoil of one land only; need = how many of them the smith wants for the piece of that land */
+const spoil = (name, worth, own, need) => ({ name, from: '', worth, own, spoil: true, need });
 /** things a companion wears: atk, quick (less waiting) and perk (how much of what it does for you) */
 const tiny = (pslot, name, lv, from, worth, o) => ({ pslot, name, lv, from, worth, ...o });
 /** what the creatures number a to b cannot resist: only they themselves drop it, or a quest gives it. Never for sale in a shop */
@@ -161,6 +163,9 @@ export const ITEMS = {
   flour: raw('แป้งข้าว', 10, 'ร้านป้าขายผัก'),
   egg: raw('ไข่ไก่', 9, 'ร้านป้าขายผัก'),
   spice: raw('เครื่องเทศ', 15, 'ร้านป้าขายผัก และพ่อค้าคาราวาน'),
+  // what only the creatures of one land between the lands leave behind (own = which; who: bestiary.js): so many of them, and coins, make the piece of that land at the smith's
+  flowerwax: spoil('ขี้ผึ้งดอกไม้ป่า', 6, 'meadow', 20), spothide: spoil('หนังลายตะวันทอง', 9, 'savanna', 25), windwool: spoil('ปุยขนลมหนาว', 12, 'steppe', 30), warmsulfur: spoil('เกล็ดกำมะถันอุ่น', 15, 'hotspring', 35), liveash: spoil('เถ้าไม่มอดดับ', 18, 'cinder', 40),
+  lotussilk: spoil('ใยบัวเรืองแสง', 21, 'lantern', 45), jadescale: spoil('เกล็ดหยกบริสุทธิ์', 26, 'jade', 50), dragonsilk: spoil('ไหมมังกรขาว', 32, 'remains', 55), sunshell: spoil('เปลือกทองสุริยะ', 38, 'bonedune', 60),
   core: { name: 'แก่นธาตุ', from: 'บอสทุกตัว และมอนสเตอร์เลเวล 20 ขึ้นไป (หายาก)', worth: 120, part: true },
   // what comes out of it (what it does is in food.js)
   ...Object.fromEntries(Object.entries(DISHES).map(([id, d]) => [id, { name: d.name, from: `ทำอาหาร ระดับ ${d.lv}`, worth: d.worth, dish: true }])),
@@ -315,7 +320,7 @@ export const item = key => ITEMS[split(key)[0]];
 /** of the shop for diamonds, and new with it */
 const fresh = i => !!ITEMS[i].cash && i !== 'aurorawing';
 /** what came later stands at the end of assets/wear/icons.png, all others in the order of ITEMS */
-export const LATE = ['fang', 'tyrant', 'weaver', 'sirocco', 'talon', 'stinger', 'lotus', 'seraph', 'silken', 'requiem', 'paw', 'colossus', 'stripes', 'regal', 'eyes', 'veil', ...IDS.filter(i => ITEMS[i].wing && !ITEMS[i].legend && !ITEMS[i].god && !fresh(i)), ...IDS.filter(i => ITEMS[i].fashion && !fresh(i)), ...IDS.filter(i => ITEMS[i].way), ...IDS.filter(i => ITEMS[i].legend)], NEW = [...IDS.filter(i => ITEMS[i].ore || ITEMS[i].boost || ITEMS[i].soul), ...IDS.filter(i => ITEMS[i].gear && !ITEMS[i].god && !ITEMS[i].pact), ...IDS.filter(i => ITEMS[i].god), ...IDS.filter(fresh), ...IDS.filter(i => ITEMS[i].pro), ...IDS.filter(i => ITEMS[i].brew && !ITEMS[i].cure), ...IDS.filter(i => ITEMS[i].cure), ...IDS.filter(i => ITEMS[i].gear && ITEMS[i].pact), 'oath'], ICONS = [...IDS.filter(i => !LATE.includes(i) && !NEW.includes(i)), ...LATE];
+export const LATE = ['fang', 'tyrant', 'weaver', 'sirocco', 'talon', 'stinger', 'lotus', 'seraph', 'silken', 'requiem', 'paw', 'colossus', 'stripes', 'regal', 'eyes', 'veil', ...IDS.filter(i => ITEMS[i].wing && !ITEMS[i].legend && !ITEMS[i].god && !fresh(i)), ...IDS.filter(i => ITEMS[i].fashion && !fresh(i)), ...IDS.filter(i => ITEMS[i].way), ...IDS.filter(i => ITEMS[i].legend)], NEW = [...IDS.filter(i => ITEMS[i].ore || ITEMS[i].boost || ITEMS[i].soul), ...IDS.filter(i => ITEMS[i].gear && !ITEMS[i].god && !ITEMS[i].pact && !ITEMS[i].own), ...IDS.filter(i => ITEMS[i].god), ...IDS.filter(fresh), ...IDS.filter(i => ITEMS[i].pro), ...IDS.filter(i => ITEMS[i].brew && !ITEMS[i].cure), ...IDS.filter(i => ITEMS[i].cure), ...IDS.filter(i => ITEMS[i].gear && ITEMS[i].pact), 'oath', ...IDS.filter(i => ITEMS[i].gear && ITEMS[i].own).sort((a, b) => ITEMS[a].lv - ITEMS[b].lv), ...IDS.filter(i => ITEMS[i].spoil)], ICONS = [...IDS.filter(i => !LATE.includes(i) && !NEW.includes(i)), ...LATE];
 /** its place in assets/wear/icons.png, or, for whatever is in NEW (fresh), in assets/wear/souls.png */
 export const recent = key => NEW.includes(split(key)[0]), icon = key => (recent(key) ? NEW : ICONS).indexOf(split(key)[0]);
 export const label = key => { const [id, , p, S] = split(key); return id ? ITEMS[id].name + (p ? ` +${p}` : '') + (S.length ? ` ผลึก${S.length > 1 ? ' ' + S.length : ''}` : '') : ''; };
@@ -372,6 +377,8 @@ export const spare = (t, key) => item(key)?.bound ? 0 : (t.bag[key] || 0) - (wor
 export const legendOf = job => job ? `${job}wing` : null;
 /** the things of the rank of God: [hat, weapon, wings] of a class; all the weapons */
 export const godsOf = job => job ? [...['hat', 'arm'].map(s => IDS.find(i => ITEMS[i].god && ITEMS[i].cls === job && ITEMS[i].slot === s)), `god${job}wing`] : [];
+/** what only one land between the lands has: { land: [the piece, the spoil it is made of] } */
+export const SPOILS = Object.fromEntries(IDS.filter(i => ITEMS[i].spoil).map(i => [ITEMS[i].own, [IDS.find(k => ITEMS[k].gear && ITEMS[k].own === ITEMS[i].own), i]]));
 export const RELICS = IDS.filter(i => ITEMS[i].god && ITEMS[i].slot === 'arm');
 /** every key of an id in the bag, best first */
 export const all = (t, id) => Object.keys(t.bag).filter(k => base(k) === id).sort((a, b) => grade(b) - grade(a) || plus(b) - plus(a));

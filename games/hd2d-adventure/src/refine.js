@@ -1,6 +1,6 @@
 // The anvil: how likely every plus is, which ore it takes, how old scrap becomes ore, and soul crystals that go into a thing for good.
 // Numbers only, like items.js. A blow can miss, and then ore and coins are gone, but nothing ever breaks.
-import { ITEMS, IDS, SLOTS, FULL, item, split, join, give, take, base, valid, price, sockets, souls } from './wares.js';
+import { ITEMS, IDS, SLOTS, FULL, item, split, join, give, take, base, valid, price, sockets, souls, SPOILS } from './wares.js';
 import { SOULS, soul } from './souls.js';
 import { mark } from './ledger.js';
 
@@ -41,7 +41,9 @@ export const canSmelt = (t, id, keep = {}) => { const r = SMELT.find(q => q[0] =
 export function smelt(t, id, n = 1, keep = {}) { n = Math.floor(n); if (!(n > 0) || canSmelt(t, id, keep) < n) return false; const [, from, k] = SMELT.find(q => q[0] === id); let left = n * k; if (from) take(t, from, left); else while (left > 0) { const free = i => (t.bag[i] || 0) - (keep[i] || 0), s = IDS.filter(i => ITEMS[i].stuff && free(i) > 0).sort((a, b) => free(b) - free(a)), m = Math.min(left, Math.max(1, free(s[0]) - (s[1] ? free(s[1]) : 0))); take(t, s[0], m); left -= m; } give(t, id, n); mark(t, 'smelt'); return true; }
 
 // ---- what the smith takes in part exchange: spoils that are good for nothing else by the heap, and coins for the coal
-export const BLEND = { wild: { to: 'aegis', of: ['meat', 'flake', 'honey'], n: 50, gold: 450 }, core: { to: 'stellar', of: ['core'], n: 8, gold: 800 } };
+export const BLEND = { wild: { to: 'aegis', of: ['meat', 'flake', 'honey'], n: 50, gold: 450 }, core: { to: 'stellar', of: ['core'], n: 8, gold: 800 },
+  /* and the piece of a land between the lands, for whoever brings enough of what its creatures leave behind (k = the piece itself). It costs a little more than it is worth: nobody lives on that */
+  ...Object.fromEntries(Object.values(SPOILS).map(([to, of]) => [to, { to, of: [of], n: ITEMS[of].need, gold: Math.ceil((price(to) * 1.05 - ITEMS[of].need * price(of)) / 50) * 50, piece: true }])) };
 const loose = (t, q, keep) => q.of.reduce((s, i) => s + Math.max(0, (t.bag[i] || 0) - (keep[i] || 0)), 0);
 /** how much of what goes into it he has */
 export const blendOf = (t, k, keep = {}) => loose(t, BLEND[k], keep);

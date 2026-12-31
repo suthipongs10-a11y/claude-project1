@@ -2,7 +2,7 @@
 import { KINDS, CREW } from '../src/beasts.js';
 import { SIEGE, beyond } from '../src/siege.js';
 let n = 0, bad = 0; const ok = (c, s, v) => { n++; if (!c) { bad++; console.log('FAIL', s, v ?? ''); } };
-const great = Object.keys(KINDS).filter(k => KINDS[k].boss || KINDS[k].mini); ok(great.length === 39, 'all of them', great.length);
+const great = Object.keys(KINDS).filter(k => KINDS[k].boss || KINDS[k].mini); ok(great.length === 40, 'all of them', great.length);
 for (const k in KINDS) { const K = KINDS[k], L = (K.skills || []).filter(s => s.siege); if (!great.includes(k)) { ok(!L.length, 'nothing for ordinary ones: ' + k); continue; } if (K.mild) { ok(!L.length, 'nor for the mild golem'); continue; }
   ok(L.length >= 1 && K.skills.length <= 31, 'an answer: ' + k, K.skills.length); ok(K.skills.slice(-L.length).every(s => s.siege), 'behind all others, or the numbers on the wire change: ' + k);
   const rain = L.find(s => s.r[1] === 26 && s.cd === 5), crew = L.find(s => s.cd === 30), hop = L.find(s => s.act); ok(rain, 'stones: ' + k); ok(!!crew === !!CREW[k], 'guards for those who have some: ' + k); ok(hop || !K.v, 'whoever walks can leap: ' + k);

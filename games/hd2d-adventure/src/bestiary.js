@@ -1,5 +1,5 @@
 // What is known about every creature: its level, where it lives and what falls from it. Rules only; how it fights is in beasts.js.
-import { GRADES, ITEMS, graded } from './wares.js';
+import { GRADES, ITEMS, SPOILS, graded } from './wares.js';
 import { JOBS, JOB } from './jobs.js';
 import { PETS, lure, tame } from './pets.js';
 import { FAR } from './realms.js';
@@ -49,12 +49,14 @@ export const BEASTS = {
   lich: b(52, 'ราชาลิชผู้ไร้กาล', 'graveyard', [['%1', 0.5, 2], ['&1', 0.25], ['@5', 0.7, 2], ['*5', 0.35], ['halo', 0.4, 3], ['ore', 1, 0, 10], ['honey', 1, 0, 3], ['core', 1, 0, 4], ['emare', 0.06], ['sunlamp', 0.16], ['fallenwing', 0.05, 20]], 1),
 };
 for (const p of FAR) for (const k in p.who) { const [lv, name, drops, boss] = p.who[k]; BEASTS[k] = b(lv, name, p.id, drops, boss); }
+/** the spoil of a land between the lands: every creature that lives nowhere else leaves it behind */
+for (const land in SPOILS) { const p = FAR.find(p => p.id === land), id = SPOILS[land][1]; for (const k in p.who) BEASTS[k].drops.push([id, 0.3]); ITEMS[id].from = `${Object.values(p.who).map(w => `${w[1]} เลเวล ${w[0]}`).join(' ')} เฉพาะใน${p.name}`; }
 for (const k in WHO) { const [lv, name, land, drops] = WHO[k]; BEASTS[k] = { ...b(lv, name, land, drops), mini: true }; }
 /** what only bosses had before, some of the mini-bosses carry, too: the card of the thing says so */
 for (const id in ITEMS) { const L = MINI.filter(k => WHO[k][3].some(q => q[0] === id)); if (L.length && ITEMS[id].slot && !ITEMS[id].cls && ITEMS[id].from) ITEMS[id].from += ` และมินิบอส${L.map(k => `${WHO[k][1]} เลเวล ${WHO[k][0]}`).join(' กับ')}`; }
 /** armour and the like: who carries it is written beside the thing itself */
 const SOLD = { smith: 'ช่างตีเหล็กในเมืองธารศิลา', house: 'ห้องเสื้อแพรพลอยในเมืองธารศิลา', guild: 'ร้านกิลด์ ใช้เหรียญกิลด์แลก' };
-for (const id in GEAR) { const { drops, shop } = GEAR[id]; for (const [k, p, sure] of drops) BEASTS[k].drops.push(sure ? [id, p, sure] : [id, p]); const L = drops.map(([k]) => `${BEASTS[k].name} เลเวล ${BEASTS[k].lv}`); ITEMS[id].from = [shop && SOLD[shop], ...L].filter(Boolean).reduce((s, q, i, A) => s + (!i ? '' : i === A.length - 1 ? ' และ' : ' ') + q, ''); }
+for (const id in GEAR) { const { drops, shop } = GEAR[id]; for (const [k, p, sure] of drops) BEASTS[k].drops.push(sure ? [id, p, sure] : [id, p]); const L = drops.map(([k]) => `${BEASTS[k].name} เลเวล ${BEASTS[k].lv}`); ITEMS[id].from = [shop && SOLD[shop], ...L].filter(Boolean).reduce((s, q, i, A) => s + (!i ? '' : i === A.length - 1 ? ' และ' : ' ') + q, ''); const [to, of] = SPOILS[ITEMS[id].own] || []; if (to === id) ITEMS[id].from += ` หรือนำ${ITEMS[of].name} ${ITEMS[of].need} ชิ้นไปให้ช่างตีเหล็กในเมืองธารศิลาทำ`; }
 /** the oil that gives a weapon an element comes from creatures of that element */
 for (const id in COATS) for (const k in BEASTS) if (kindOf(k).el === COATS[id] || (COATS[id] === 'holy' && kindOf(k).race === 'undead')) BEASTS[k].drops.push([id, BEASTS[k].boss ? 0.5 : BEASTS[k].mini ? 0.3 : 0.02]);
 /** how much rarer than written above the things are that one goes hunting for: [how often, how many misses until it is sure]. What is of use every

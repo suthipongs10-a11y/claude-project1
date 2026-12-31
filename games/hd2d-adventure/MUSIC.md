@@ -148,3 +148,8 @@ Original instrumental background music for a pale plain under the ribs of an anc
 ```
 Original instrumental background music for red dunes swallowing a city of bones, in a fantasy MMORPG, nostalgic early-2000s Korean online RPG style. Scorching, proud and dangerous. 118 BPM, D phrygian. Oud and duduk lead, darbuka and frame drums, low strings, ominous choir, driving bass. Steady volume, no big intro, no fade out, ends the way it begins so it can loop. No vocals.
 ```
+
+## sanctum: วิหารตราชั่งทอง
+```
+Original instrumental background music for a golden temple in the sky at sunset where a winged judge weighs every soul, in a fantasy MMORPG, nostalgic early-2000s Korean online RPG style. Solemn, bright and merciless. 124 BPM, D minor turning to D major. Pipe organ and mixed choir lead, tolling bell, fast strings, brass, strong timpani. Steady volume, no big intro, no fade out, ends the way it begins so it can loop. No vocals.
+```
