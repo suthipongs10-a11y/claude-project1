@@ -12,6 +12,8 @@ usage: pack_icons.py <strip of 61.png> [goods.png] [icons.png]      makes the wh
                                                                     (one strip for every baker, together in the order of ARMORY in src/ways.js), then the 6 wings of legend, in wings.pam the last but the 6 of the Gods
        pack_icons.py --gear <gear.pam> [souls.png]                  puts the armour, shields, cloaks, shoes, rings and oils of bake_gear.cpp behind the ores and crystals of bake_souls.py
        pack_icons.py --guild <guildgear.pam> [souls.png] [n]        what the guild shop has and the crystal of the oath, behind the first n pictures (without n: behind all of them); so also <spoils.pam>, what only one land has
+       pack_icons.py --sets <wings.pam> <editions.pam> [souls.png] [n]   the three sets of the shop for diamonds behind the first n pictures (without n: behind all of them):
+                                                                    bake_wings <dir> icons dawn,dusk,moon and bake_wear <dir> editions
        pack_icons.py --gods <gods.pam> <wings.pam> <godgear.pam> [souls.png]   the 22 things of the Gods at the very end of that strip: 6 hats and 6 weapons (bake_wear <dir> gods),
                                                                     6 pairs of wings (the last of wings.pam), then armour, shoes, ring and eye (bake_gear <dir> gods)
        pack_icons.py --cash <fashion.pam> <wings.pam> <tonics.png> [souls.png]   the 16 things of the shop for diamonds, behind those of the Gods at the very end of that strip:
@@ -70,6 +72,11 @@ if arg[0] == '--cash':
     to = arg[4] if len(arg) > 4 else os.path.join(W, 'souls.png'); old = Image.open(to).convert('RGBA'); h, w, q = (sharp(image(f)) for f in arg[1:4]); assert h.width >= 180 and w.width >= 480 and q.width == 180, (h.size, w.size, q.size)
     n = len(re.findall(r"^  (?!god|guild|pact|.*own: )\w+: (?:armor|shield|cape|shoes|ring)\(", open(os.path.join(W, '../../src/gear.js')).read(), re.M)) + len(re.findall(r'\bcoat\w+:', open(os.path.join(W, '../../src/kinds.js')).read())); KEEP = SOUL + n + 22; assert old.width // 30 in (KEEP, KEEP + CASH), (old.size, KEEP)
     s = Image.new('RGBA', ((KEEP + CASH) * 30, 30)); s.paste(old.crop((0, 0, KEEP * 30, 30)), (0, 0)); s.paste(h.crop((h.width - 180, 0, h.width, 30)), (KEEP * 30, 0)); s.paste(w.crop((w.width - 480, 0, w.width - 360, 30)), ((KEEP + 6) * 30, 0)); s.paste(q, ((KEEP + 10) * 30, 0)); s.save(to, optimize=True); print(s.size); sys.exit()
+if arg[0] == '--sets':   # at the very end; run again it replaces them. A pair of wings and what goes on the face with it, set by set
+    to = arg[3] if len(arg) > 3 else os.path.join(W, 'souls.png'); old = Image.open(to).convert('RGBA'); w, f = (sharp(image(q)) for q in arg[1:3]); wings, faces = ['dawn', 'dusk', 'moon'], ['kitsune', 'whiterose', 'kage']; assert w.width == f.width == 90; ids = re.findall(r'(\w+): rare\(', open(os.path.join(W, '../../src/wares.js')).read()); assert len(ids) == 6, ids
+    n = int(arg[4]) if len(arg) > 4 else old.width // 30; s = Image.new('RGBA', ((n + 6) * 30, 30)); s.paste(old.crop((0, 0, n * 30, 30)), (0, 0))
+    for i, id in enumerate(ids): k = wings.index(id[:-4]) if id.endswith('wing') else faces.index(id); s.paste((w if id.endswith('wing') else f).crop((k * 30, 0, k * 30 + 30, 30)), ((n + i) * 30, 0))
+    s.save(to, optimize=True); print(s.size); sys.exit()
 if arg[0] == '--guild':   # at the very end; run again it replaces them
     to = arg[2] if len(arg) > 2 else os.path.join(W, 'souls.png'); old = Image.open(to).convert('RGBA'); g = sharp(image(arg[1])); n = int(arg[3]) if len(arg) > 3 else old.width // 30; s = Image.new('RGBA', (n * 30 + g.width, 30)); s.paste(old.crop((0, 0, n * 30, 30)), (0, 0)); s.paste(g, (n * 30, 0)); s.save(to, optimize=True); print(s.size); sys.exit()
 if arg[0] == '--gods':

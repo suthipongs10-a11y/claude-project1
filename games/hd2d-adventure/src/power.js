@@ -6,6 +6,7 @@ import { $, el, css, button, Win, named, num } from './ui.js';
 import { clamp } from './util.js';
 import { QUIVER } from './camera.js';
 import { Tidy } from './tidy.js';
+import './low.js';
 import { sizes } from './phone.js';
 
 const KEEP = 'hd2d-power', HOLD = 700 /* ms a finger lies on the dark screen until it is light again: a pocket does not do that */, LONG = 10 /* s one must have been away to be told what happened */;

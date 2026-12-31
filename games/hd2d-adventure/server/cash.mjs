@@ -13,7 +13,7 @@ import { No } from './accounts.mjs';
 import { words } from './hall.mjs';
 import { Bucket } from './limits.mjs';
 import { dayOf } from './count.mjs';
-import { good, costOf, owned, titleOf, MANY } from '../src/premium.js';
+import { good, costOf, owned, torn, parts, titleOf, MANY } from '../src/premium.js';
 
 const own = (o, k) => Object.hasOwn(o, k), isObj = v => typeof v === 'object' && v !== null && !Array.isArray(v), int = (n, a, b) => Number.isSafeInteger(n) && n >= a && n <= b, id8 = () => crypto.randomBytes(8).toString('hex'), num = n => Number(n).toLocaleString('en-US'), bad = s => { throw new No(400, 'bad', s); };
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', CARD = /^[A-HJ-NP-Z2-9]{12}$/, OP = /^[\w-]{8,40}$/, MIN = 60e3, DAY = 864e5, PURSE = 1e7 /* so many somebody can have */, MOST = 1e6 /* of one top-up */, TOPS = 5000, no = why => ({ ok: false, why });
@@ -40,8 +40,8 @@ export class Cash {
   look(h) { const P = h.post; return { ok: true, dia: P.dia, have: P.have, buys: P.buys.slice(-10).reverse(), name: !!h.name, ...(this.q.shut ? { shut: 1 } : {}) }; }
   /** c = what the page said it costs, all together: nobody ever pays more than he was shown */
   buy(h, { id, n = 1, c }) {
-    const P = h.post, t = h.t, q = typeof id === 'string' ? good(id) : null; if (this.q.shut) return no('ร้านเพชรปิดชั่วคราว'); if (!q || !int(n, 1, q.once ? 1 : MANY)) return no('ร้านไม่มีของนี้แล้ว โหลดหน้านี้ใหม่ก่อน'); if (owned(t, q)) return no('มีชิ้นนี้อยู่แล้ว'); const cost = costOf(q, P.have) * n; if (cost !== c) return no('ราคาเปลี่ยนไปแล้ว โหลดหน้านี้ใหม่ก่อน'); if (P.dia < cost) return no('เพชรไม่พอ');
-    const items = q.items.map(([k, m]) => [k, m * n]); if (!this.o.som.room(h, items, 0)) return no('ที่เก็บเต็มแล้ว ทำที่ว่างในกระเป๋าหรือคลังก่อน'); /* from here on nothing can stop it half-way, and the file is written at once (hero.mjs, act) */ P.dia -= cost; if (q.once && !P.have.includes(q.id)) P.have.push(q.id); P.buys.push([Date.now(), q.id, n, cost]); if (P.buys.length > 60) P.buys.shift(); const home = this.o.som.grant(h, items, 0, 'cash');
+    const P = h.post, t = h.t, q = typeof id === 'string' ? good(id) : null; if (this.q.shut) return no('ร้านเพชรปิดชั่วคราว'); if (!q || !int(n, 1, q.once ? 1 : MANY)) return no('ร้านไม่มีของนี้แล้ว โหลดหน้านี้ใหม่ก่อน'); if (owned(t, q)) return no('มีชิ้นนี้อยู่แล้ว'); if (torn(t, q, P.have)) return no('มีบางชิ้นของชุดนี้แล้ว ซื้อเฉพาะชิ้นที่ยังขาดได้'); const cost = costOf(q, P.have) * n; if (cost !== c) return no('ราคาเปลี่ยนไปแล้ว โหลดหน้านี้ใหม่ก่อน'); if (P.dia < cost) return no('เพชรไม่พอ');
+    const items = q.items.map(([k, m]) => [k, m * n]); if (!this.o.som.room(h, items, 0)) return no('ที่เก็บเต็มแล้ว ทำที่ว่างในกระเป๋าหรือคลังก่อน'); /* from here on nothing can stop it half-way, and the file is written at once (hero.mjs, act) */ P.dia -= cost; if (q.once) for (const i of parts(q)) if (!P.have.includes(i)) P.have.push(i); P.buys.push([Date.now(), q.id, n, cost]); if (P.buys.length > 60) P.buys.shift(); const home = this.o.som.grant(h, items, 0, 'cash');
     if (cost) { const s = this.q.sold[q.id] ||= [0, 0]; s[0] += n; s[1] += cost; this.day('out', cost); this.o.count.add('diaout', cost); } this.o.log(`shop: ${h.name || 'guest'} ${h.id.slice(0, 8)} bought ${q.id} x${n} for ${cost}, has ${P.dia}`); return { ok: true, dia: P.dia, have: P.have, items, ...(home ? { home: 1 } : {}) }; }
 
   // ---- how they come to him

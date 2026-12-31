@@ -23,18 +23,18 @@ export const BEASTS = {
   golem: { ...b(10, 'โกเลมผู้พิทักษ์', 'home', [['crystal', 0.25, 4], ['amulet', 0.2, 5], ['*1', 0.35], ['ore', 1, 0, 3], ['core', 0.2], ['ecrab', 0.03], ['lamp', 0.12], ['mechwing', 0.01]]), mini: true },
   monolith: b(15, 'โกเลมบรรพกาล', 'home', [['crystal', 0.6, 2], ['amulet', 0.4, 3], ['*1', 0.6], ['*2', 0.35], ['ore', 1, 0, 6], ['core', 0.7], ['ecrab', 0.12], ['sunlamp', 0.07], ['mechwing', 0.05, 20]], 1),
   shroom: b(11, 'เห็ดพิษเดินดิน', 'forest', [['cap', 0.08, 18], ['fungus', 0.5], ['ore', 0.22], ['frog', 0.006]]),
-  spider: b(13, 'แมงมุมใยมรณะ', 'forest', [['rose', 0.08, 18], ['*2', 0.012], ['herb', 0.35], ['ore', 0.25], ['honey', 0.1], ['lamp', 0.04]]),
+  spider: b(13, 'แมงมุมใยมรณะ', 'forest', [['*2', 0.012], ['herb', 0.35], ['ore', 0.25], ['honey', 0.1], ['lamp', 0.04]]),
   steed: b(14, 'ม้านิลมังกร', 'forest', [['herb', 0.4], ['honey', 0.2], ['ore', 0.2], ['*2', 0.012]]),
   stump: b(15, 'ตอไม้เฝ้าป่า', 'forest', [['@2', 0.06, 22], ['*2', 0.02], ['ore', 0.35], ['fungus', 0.3]]),
   treant: b(18, 'ผู้เฒ่าแห่งพงไพร', 'forest', [['@2', 0.7, 2], ['*2', 0.6], ['ore', 1, 0, 6], ['herb', 1, 0, 4], ['core', 0.8], ['esteed', 0.08], ['sunlamp', 0.08], ['leafwing', 0.05, 20]], 1),
   scorpion: b(19, 'แมงป่องทราย', 'desert', [['shades', 0.08, 18], ['*2', 0.02], ['chili', 0.3], ['ore', 0.28]]),
-  mummy: b(21, 'มัมมี่ผ้าพัน', 'desert', [['ninja', 0.08, 18], ['topper', 0.04], ['*2', 0.022], ['ore', 0.3], ['honey', 0.1], ['core', 0.03], ['lamp', 0.05]]),
+  mummy: b(21, 'มัมมี่ผ้าพัน', 'desert', [['topper', 0.04], ['*2', 0.022], ['ore', 0.3], ['honey', 0.1], ['core', 0.03], ['lamp', 0.05]]),
   cactus: b(23, 'กระบองเพชรคลั่ง', 'desert', [['chili', 0.45], ['*2', 0.024], ['ore', 0.28], ['core', 0.03], ['cowboy', 0.006]]),
   elephant: b(24, 'ช้างศึกทะเลทราย', 'desert', [['berry', 0.4], ['herb', 0.3], ['ore', 0.3], ['core', 0.04], ['*2', 0.024]]),
   worm: b(26, 'ราชันหนอนทราย', 'desert', [['*2', 0.9], ['shades', 0.6, 2], ['meat', 1, 0, 5], ['ore', 1, 0, 8], ['core', 1], ['eelephant', 0.08], ['sunlamp', 0.1], ['clockwing', 0.05, 20]], 1),
   wolf: b(27, 'หมาป่าหิมะ', 'snow', [['wolf', 0.08, 18], ['plume', 0.03], ['meat', 0.4], ['ore', 0.28], ['core', 0.03]]),
   frost: b(29, 'ภูตเหมันต์', 'snow', [['flake', 0.5], ['*3', 0.01], ['ore', 0.25], ['honey', 0.1], ['core', 0.04]]),
-  yeti: b(31, 'เยติ', 'snow', [['fox', 0.08, 18], ['@3', 0.06, 22], ['*3', 0.014], ['viking', 0.03], ['meat', 0.35], ['flake', 0.25], ['ore', 0.3], ['core', 0.05], ['lamp', 0.05]]),
+  yeti: b(31, 'เยติ', 'snow', [['@3', 0.06, 22], ['*3', 0.014], ['viking', 0.03], ['meat', 0.35], ['flake', 0.25], ['ore', 0.3], ['core', 0.05], ['lamp', 0.05]]),
   mammoth: b(34, 'แมมมอธศึก', 'snow', [['@3', 0.7, 2], ['*3', 0.5], ['viking', 0.4, 3], ['meat', 1, 0, 6], ['ore', 1, 0, 8], ['core', 1, 0, 2], ['ewolf', 0.1], ['sunlamp', 0.12], ['frostwing', 0.05, 20]], 1),
   salamander: b(35, 'ซาลาแมนเดอร์', 'volcano', [['fangs', 0.08, 18], ['*3', 0.012], ['chili', 0.4], ['meat', 0.25], ['ore', 0.3], ['core', 0.05]]),
   imp: b(37, 'ภูตเพลิง', 'volcano', [['*3', 0.014], ['chili', 0.35], ['ore', 0.35], ['honey', 0.1], ['core', 0.05], ['devil', 0.003]]),
@@ -90,9 +90,11 @@ for (const k in BEASTS) { const { lv, boss, mini, drops } = BEASTS[k]; if (boss 
 /** what a guild is founded with and what helps it most: now and then from an ordinary foe, often from the great ones */
 export const OATH = { from: 10, foe: 0.002, mini: 0.25, boss: 0.5 };
 for (const k in BEASTS) { const { lv, boss, mini, drops } = BEASTS[k]; if (lv >= OATH.from) drops.push(['oath', boss ? OATH.boss : mini ? OATH.mini : OATH.foe]); }
-/** masks, what is held in the mouth, and wings: as seldom as a soul crystal, from whoever carries them, great or small, and never sure */
-for (const k in BEASTS) BEASTS[k].drops = BEASTS[k].drops.map(d => prized(d[0]) ? [d[0], SOUL_RATE] : d);
-for (const id in ITEMS) if (prized(id)) ITEMS[id].from += ` โอกาส ${+(SOUL_RATE * 100).toFixed(3)}% ต่อตัว`;
+/** masks and what is held in the mouth: as seldom as a soul crystal, from whoever carries them. Wings: only from mini-bosses and bosses, a little more often. None of it is ever sure */
+export const WINGED = { mini: 0.001, boss: 0.002 };
+for (const k in BEASTS) BEASTS[k].drops = BEASTS[k].drops.map(d => prized(d[0]) ? [d[0], ITEMS[d[0]].wing ? BEASTS[k].boss ? WINGED.boss : WINGED.mini : SOUL_RATE] : d);
+const cent = p => +(p * 100).toFixed(3);
+for (const id in ITEMS) if (prized(id)) { const L = Object.values(BEASTS).filter(q => q.drops.some(d => d[0] === id)), I = ITEMS[id]; I.from = !L.length ? 'ผู้เล่นที่มีอยู่แล้ว ตอนนี้ไม่มีมอนสเตอร์ตัวไหนทำตก' : I.from + (I.wing ? ` โอกาส${[['มินิบอส', L.some(q => q.mini), WINGED.mini], ['บอส', L.some(q => q.boss), WINGED.boss]].filter(q => q[1]).map(q => ` ${q[0]} ${cent(q[2])}%`).join('')} ต่อตัว` : ` โอกาส ${cent(SOUL_RATE)}% ต่อตัว`); }
 /** and every one of them its own soul crystal, all but never */
 for (const k in BEASTS) { const { lv, name, boss, mini } = BEASTS[k], id = soul(k); BEASTS[k].drops.push([id, SOUL_RATE]); Object.assign(ITEMS[id], { name: 'ผลึกวิญญาณ' + name, tag: name, great: boss ? 2 : mini ? 1 : 0, from: `${name} เลเวล ${lv} โอกาส ${+(SOUL_RATE * 100).toFixed(3)}% ต่อตัว`, worth: Math.round((20000 + lv * 1200) * (boss ? 5 : mini ? 3 : 1)) }); }
 export const BEAST = Object.keys(BEASTS), REST = [['ore', 0.28], ['berry', 0.12], ['grape', 0.3], ['flask', 0.2]].map(lean), LAIR = [['ore', 1, 0, 8], ['honey', 1, 0, 2], ['core', 1]].map(lean);

@@ -620,7 +620,7 @@ return [level, job, skill, attr, legend, god];
 
 // ---- things and money
 function part_c() {
-  const { REALMS } = $realms, { ITEMS, GRADES, SLOT, SLOTS, SEEN, RATE, SMELT, BLEND, SPOILS, facts, BOOSTS, STEPS_UP, SOUL_RATE, HOLE, FULL, adds, join, label, power, gives, gemFacts, gemPlace, rowName, quote, oreFor, price, extra } = $items, { BEASTS, BEAST, shares, coins } = $bestiary, { SHOPS, ask, bid, ROOM, STORE, PLACES, WANTS, AWAY, WIDE, patience } = $trade, { LOTS, WEEK, boon, feeOf } = $clan, { recipe, odds, oilFor } = $craft, { DISHES, DISH, MENU, dishWords, cookLv, twice } = $food, { COAT_SECS, STRONG } = $kinds, { JOBS, FIRST, SECOND } = $jobs, { TALES } = $tales;
+  const { REALMS } = $realms, { ITEMS, GRADES, SLOT, SLOTS, SEEN, RATE, SMELT, BLEND, SPOILS, facts, BOOSTS, STEPS_UP, SOUL_RATE, HOLE, FULL, adds, join, label, power, gives, gemFacts, gemPlace, rowName, quote, oreFor, price, extra } = $items, { BEASTS, BEAST, WINGED, shares, coins } = $bestiary, { SHOPS, ask, bid, ROOM, STORE, PLACES, WANTS, AWAY, WIDE, patience } = $trade, { LOTS, WEEK, boon, feeOf } = $clan, { recipe, odds, oilFor } = $craft, { DISHES, DISH, MENU, dishWords, cookLv, twice } = $food, { COAT_SECS, STRONG } = $kinds, { JOBS, FIRST, SECOND } = $jobs, { TALES } = $tales;
 const num = n => Math.round(n).toLocaleString('en-US'), pc = (v, d = 1) => `${+(v * 100).toFixed(d)}%`, nm = id => ITEMS[id].name, names = L => L.map(nm).join(' '), gold = id => `${num(ask(id))} เหรียญ`;
 const days = Math.round(WEEK / 86400e3);
 
@@ -653,7 +653,9 @@ const gear = { id: 'gear', name: 'อุปกรณ์และระดับ�
     'เกราะ โล่ ผ้าคลุม รองเท้า และเครื่องประดับ เกือบทั้งหมดนับแบบนี้เฉพาะตอนตกจากบอสและมินิบอส',
     { warn: 'ถ้าล้มบอสกับคนอื่น คนที่ผลงานรองลงมามีโอกาสได้ของน้อยลง เกมยังนับครั้งที่พลาดให้ แต่ชิ้นรับประกันจะได้ตอนล้มคนเดียวหรือได้ผลงานอันดับ 1 เท่านั้น' } ] },
   { h: 'ปีก เครื่องประดับ และของกันธาตุ', b: [
-    `ปีก หน้ากาก และของที่ปากหายากมาก ยกเว้นหญ้าคาบปาก ตกเพียง ${pc(SOUL_RATE, 3)} ต่อตัวเท่ากับผลึกวิญญาณ ค่าโชคไม่ช่วย และเล่นออโต้ก็ไม่ลดลง ไม่มีขายในร้านในเมืองและสร้างเองไม่ได้`,
+    `ปีกตกเฉพาะจากมินิบอส ${pc(WINGED.mini, 3)} และบอส ${pc(WINGED.boss, 3)} ต่อตัว ค่าโชคไม่ช่วย เล่นออโต้จะเหลือ ${pc($orders.LAZY)} ของตัวเลขนี้`,
+    `หน้ากากและของที่ปาก ยกเว้นหญ้าคาบปาก ตกเพียง ${pc(SOUL_RATE, 3)} ต่อตัวเท่ากับผลึกวิญญาณ ค่าโชคไม่ช่วย และเล่นออโต้ก็ไม่ลดลง`,
+    'ปีก หน้ากาก และของที่ปากไม่มีขายในร้านในเมืองและสร้างเองไม่ได้ ร้านเพชรมีแบบพิเศษที่มอนสเตอร์ไม่ทำตก',
     `ปีกใส่ได้ทั้งช่อง${SLOT.mouth}และช่อง${SLOT.mask} แต่ใส่ได้ทีละคู่ ถ้าใส่ของชิ้นใหม่ทับช่องที่มีปีก ปีกจะย้ายไปอีกช่องให้เองเมื่อช่องนั้นว่าง`,
     'เครื่องประดับใส่ได้สองชิ้น แต่ต้องคนละแบบ ใส่แบบเดียวกันซ้อนไม่ได้',
     'เกราะ โล่ และผ้าคลุมหลายชิ้นช่วยลดดาเมจของธาตุหนึ่งได้ เลือกให้ตรงกับมอนสเตอร์ในแผนที่ที่จะไป ดูบท "ธาตุและเผ่า"',
@@ -890,18 +892,21 @@ const cook = { id: 'cook', name: 'ทำอาหาร', icon: 'skewer', line: 
     { go: [['ดูว่าใครทำอะไรตก', { open: 'beasts' }]] } ] } ] };
 /* ---- the shop for diamonds ---- */
 const LEFT = Object.keys($tonic.TONICS), shelf = id => $premium.GOODS.filter(q => q.shelf === id), low = id => Math.min(...shelf(id).map(q => q.price)), high = id => Math.max(...shelf(id).map(q => q.price)), cost = id => low(id) === high(id) ? `${num(low(id))} เพชร` : `${num(low(id))} ถึง ${num(high(id))} เพชร`;
-const cash = { id: 'cash', name: 'ร้านเพชรและบัฟ', icon: 'cobra', line: 'หมวกที่มีความสามารถ ปีกที่ไม่มีดรอป และบัฟเพิ่ม EXP กับของดรอป', parts: [
+const cash = { id: 'cash', name: 'ร้านเพชรและบัฟ', icon: 'cobra', line: 'ชุดสวย หมวก ปีก และหน้ากากที่ไม่มีดรอป กับบัฟเพิ่ม EXP และของดรอป', parts: [
   { h: 'ร้านเพชรมีอะไร', b: [
     'เปิดได้จากเมนู แล้วเลือก "ร้านเพชร" ดูและลองใส่กับตัวละครของคุณได้ทุกชิ้นก่อนซื้อ',
     { rows: $premium.SHELVES.map(([id, name]) => [name, `${shelf(id).length} อย่าง ${cost(id)}`]) },
-    { list: ['ซื้อแล้วเข้ากระเป๋าทันที ถ้ากระเป๋าเต็มจะไปรอในคลัง', 'เป็นของประจำตัว ขาย แลก ฝากขาย หรือวางในร้านไม่ได้', 'หมวกและปีกที่เคยซื้อแล้ว ถ้าสร้างตัวละครใหม่ในบัญชีเดิม กดรับคืนได้ฟรี'] },
+    { list: ['ซื้อแล้วเข้ากระเป๋าทันที ถ้ากระเป๋าเต็มจะไปรอในคลัง', 'เป็นของประจำตัว ขาย แลก ฝากขาย หรือวางในร้านไม่ได้', 'หมวก ปีก และหน้ากากที่เคยซื้อแล้ว ถ้าสร้างตัวละครใหม่ในบัญชีเดิม กดรับคืนได้ฟรี'] },
     'ร้านนี้ไม่ขายเลเวล แร่ตีบวก ผลึกวิญญาณ หรือของระดับ God ของพวกนั้นต้องล่าเอง',
     { go: [['เปิดร้านเพชร', { open: 'cash' }]] } ] },
+  { h: 'ชุดสวย', b: [
+    `ปีกหนึ่งคู่กับของที่ใส่บนหน้าสีเข้ากัน ใส่พร้อมกันได้ทุกอาชีพ ตั้งแต่เลเวล ${ITEMS.moonwing.lv}`, { rows: shelf('set').map(q => [q.name, q.items.map(e => ITEMS[e[0].split('.')[0]].name).join(' · ')]) },
+    'ซื้อทั้งชุดถูกกว่าซื้อแยก ถ้ามีบางชิ้นอยู่แล้วให้ซื้อเฉพาะชิ้นที่ขาด' ] },
   { h: 'หมวกที่มีความสามารถ', b: [
     `ใส่ได้ทุกอาชีพ ตั้งแต่เลเวล ${ITEMS.cobra.lv}`, { rows: shelf('hat').map(q => [ITEMS[q.id].name, facts(q.items[0][0]).map(f => f.join(' ')).join(' · ')]) },
     `${ITEMS.cobra.name}: ตีธรรมดาแล้วมีโอกาส ${pc(ITEMS.cobra.twin)} ที่การโจมตีครั้งนั้นจะโดนอีกหนึ่งที สกิลไม่นับ และโอกาสนี้ไม่เพิ่มตามการตีบวก` ] },
   { h: 'บัฟ EXP และบัฟของดรอป', b: [
-    { rows: [['คัมภีร์เร่ง EXP', `EXP จากมอนสเตอร์เพิ่ม ${pc($tonic.BOOST)}`], ['โคลเวอร์นำโชค', `โอกาสของตกเพิ่ม ${pc($tonic.BOOST)} ยกเว้นผลึกวิญญาณ ปีก หน้ากาก และของที่ปาก ซึ่งเท่ากันทุกคนเสมอ`], ['มีให้เลือก', [...new Set(LEFT.map(id => $tonic.span($tonic.TONICS[id][1])))].join(' ')]] },
+    { rows: [['คัมภีร์เร่ง EXP', `EXP จากมอนสเตอร์เพิ่ม ${pc($tonic.BOOST)}`], ['โคลเวอร์นำโชค', `โอกาสของตกเพิ่ม ${pc($tonic.BOOST)} ยกเว้นผลึกวิญญาณ ปีก หน้ากาก และของที่ปาก ซึ่งโคลเวอร์ไม่ช่วย`], ['มีให้เลือก', [...new Set(LEFT.map(id => $tonic.span($tonic.TONICS[id][1])))].join(' ')]] },
     { steps: ['เปิดกระเป๋า เลือกบัฟ แล้วกด "ใช้"', 'ป้ายใต้หลอด HP จะบอกว่าบัฟไหนทำงานอยู่ และเหลืออีกกี่ชั่วโมงกี่นาที', 'กดที่ป้ายเพื่ออ่านว่าบัฟนั้นเพิ่มอะไร'] },
     `เวลาเดินเฉพาะตอนคุณอยู่ในเกม ออกจากเกมแล้วเวลาหยุดรอ ใช้ซ้ำเวลาจะบวกเพิ่ม สะสมได้ชนิดละ ${$tonic.HOLD / 3600} ชั่วโมง ใช้บัฟสองชนิดพร้อมกันได้`,
     { tip: `บัฟของดรอปทำงานตอนเปิดออโต้ด้วย แต่คิดจากโอกาสของออโต้ซึ่งเหลือ ${pc($orders.LAZY)} เล่นมือจึงคุ้มกว่า` } ] },

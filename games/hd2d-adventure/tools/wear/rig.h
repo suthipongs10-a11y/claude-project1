@@ -84,6 +84,6 @@ struct JobArt { void (*body)(Rig&) = nullptr;   // clothes, arms, legs and head 
   void (*arm)(Rig&, int) = nullptr; std::vector<std::string> arms; // draws weapon number i of the list, in hand or stowed; sets r.mid
   void (*hat)(Rig&) = nullptr; std::string hatName; };             // the headgear of the class
 static JobArt ART[NJOB];
-struct Thing { std::string name; void (*draw)(Rig&); bool fashion = false; };   // full sheet name: "mask_fox", "mouth_rose", "hat_straw"; fashion = one of the hats of the dressmaker, whose pictures for the bag are made apart
+struct Thing { std::string name; void (*draw)(Rig&); bool fashion = false, edition = false; };   // full sheet name: "mask_fox", "mouth_rose", "hat_straw"; fashion = one of the hats of the dressmaker, edition = one of the sets of the shop for diamonds: their pictures for the bag are made apart
 static std::vector<Thing> THINGS;
 struct Enlist { Enlist(void (*f)()) { f(); } };                    // static Enlist x([]{ ART[KNIGHT].body = ...; });

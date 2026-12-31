@@ -8,7 +8,7 @@ const MATS = [null, { ore: 6, core: 1 }, { ore: 12, tusk: 6, core: 1 }, { ore: 2
 /* No recipe is made of what a shop sells alone: each asks for at least one core, and those only creatures leave behind. Else a purse full of coins would become a fuller
  * one at the anvil, for ever and as fast as somebody can ask (r28/t/econ.mjs counts all of them) */
 /** what can be made: weapons of every class, hats, armour and the like, and things for companions. Never what is as rare as a crystal */
-export const MADE = IDS.filter(id => { const I = ITEMS[id]; return !I.god && !I.pro && !(I.own && !SPOILS[I.own]) /* only won or given, never made */ && (I.pslot || I.slot && !I.fashion && !I.wing && !prized(id) && I.cls !== 'novice' && !['straw', 'grass'].includes(id)); });
+export const MADE = IDS.filter(id => { const I = ITEMS[id]; return !I.god && !I.pro && !I.cash && !(I.own && !SPOILS[I.own]) /* only won or given, never made */ && (I.pslot || I.slot && !I.fashion && !I.wing && !prized(id) && I.cls !== 'novice' && !['straw', 'grass'].includes(id)); });
 /** the weapons of the ways, by their step */
 const WAY_MATS = [null, { ore: 45, shard: 20, core: 16 }, { ore: 62, shard: 30, core: 28 }, { ore: 82, shard: 42, core: 42 }, { ore: 104, shard: 54, core: 60 }, { ore: 130, shard: 70, core: 84 }], WAY_COIN = [0, 9500, 20000, 34000, 50000, 76000], WAY_SURE = [1, 0.66, 0.62, 0.58, 0.54, 0.5];
 export const isSmith = t => t.job === 'merchant' && t.adv === true;

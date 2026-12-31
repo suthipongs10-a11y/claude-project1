@@ -3272,7 +3272,7 @@
 "形成8米长的火墙，持续灼烧墙内敌人"
 ],
 "กิน": [
-"Eat",
+"Eat ",
 "食用"
 ],
 "กิน{0}": [
@@ -7200,7 +7200,7 @@
 "HP即将耗尽时把你救回来"
 ],
 "ดื่ม": [
-"drink",
+"Drink ",
 "饮用"
 ],
 "ดื่มต่อกันไม่ได้ รออีก {0} วินาที": [
@@ -21060,7 +21060,7 @@
 "充值成功，获得{0}钻石"
 ],
 "เติมเพชร": [
-"Top up Diamonds",
+"Top up",
 "充值钻石"
 ],
 "เติมได้ทีละคน": [
@@ -21680,7 +21680,7 @@
 "输入1至{0}钻石，扣除时填负数"
 ],
 "เพชรได้จากการเติมกับทีมงาน หรือใส่รหัสบัตรเติมเพชรในร้านเพชร แท็บ \"เติมเพชร\" บัตรหนึ่งใบใช้ได้ครั้งเดียว": [
-"Top up Diamonds through the team or enter a Diamond card code under “Top up Diamonds” in the Diamond Shop. Each card works once",
+"Top up Diamonds through the team or enter a Diamond card code under “Top up” in the Diamond Shop. Each card works once",
 "可联系运营团队充值钻石，或在钻石商店的“充值钻石”页签输入钻石充值卡密码。每张卡只能使用一次"
 ],
 "เพชรไม่พอ": [
@@ -29199,17 +29199,17 @@
 "Lv. 99 boss Leviathan, Lord of the Sea",
 "99级首领海之主·利维坦"
 ],
-"อุปกรณ์ตกได้ 5 ระดับ สีบอกโอกาสของแต่ละระดับ มอนสเตอร์เลเวลสูงให้ระดับดีกว่า บอสให้ดีที่สุด รองลงมาคือมินิบอส ถ้าช่วยกันล้มหลายคน คนที่ทำผลงานมากสุดได้ของเต็มส่วน คนอื่นได้ลดหลั่นลงมา ค่าโชคช่วยเพิ่มโอกาส{0} ถ้าล้มด้วยโหมดออโต้ โอกาสดรอปจะเหลือ {1}% ยกเว้นของที่โอกาสต่ำกว่า {2}% ซึ่งตกเท่าเดิม ส่วนผลึกวิญญาณ ปีก หน้ากาก และของที่ปากตก 0.02% เสมอ ไม่ขึ้นกับค่าโชค": [
-"Gear drops in 5 grades. Colors show each grade's odds. Higher-level monsters yield better grades. Bosses give the best, followed by mini bosses. In shared kills, the top contributor gets full rewards and others progressively less. Luck improves your odds{0}. Auto reduces drop rates to {1}% of normal except items below {2}%, which are unchanged. Soul Crystals, wings, masks and mouth items always drop at 0.02% regardless of luck",
-"装备有5种品质，颜色表示各品质几率。怪物等级越高品质越好，首领最佳，小首领其次。多人击败时贡献最高者获得全部份额，其他人依次递减。幸运可提高几率{0}。自动战斗的掉率降至正常的{1}%，但低于{2}%的物品掉率不变。魂晶、翅膀、面具和嘴叼物的掉率始终为0.02%，不受幸运影响"
+"อุปกรณ์ตกได้ 5 ระดับ สีบอกโอกาสของแต่ละระดับ มอนสเตอร์เลเวลสูงให้ระดับดีกว่า บอสให้ดีที่สุด รองลงมาคือมินิบอส ถ้าช่วยกันล้มหลายคน คนที่ทำผลงานมากสุดได้ของเต็มส่วน คนอื่นได้ลดหลั่นลงมา ค่าโชคช่วยเพิ่มโอกาส{0} ถ้าล้มด้วยโหมดออโต้ โอกาสดรอปจะเหลือ {1}% ยกเว้นของที่โอกาสต่ำกว่า {2}% ซึ่งตกเท่าเดิม ส่วนผลึกวิญญาณ หน้ากาก และของที่ปากตก 0.02% เสมอ และค่าโชคไม่ช่วยทั้งของพวกนี้และปีก": [
+"Gear drops in 5 grades. Colors show each grade's odds. Higher-level monsters yield better grades. Bosses give the best, followed by mini bosses. In shared kills, the top contributor gets full rewards and others progressively less. Luck improves your odds{0}. Auto reduces drop rates to {1}% of normal except items below {2}%, which are unchanged. Soul Crystals, masks and mouth items always drop at 0.02%, and luck helps neither these nor wings",
+"装备有5种品质，颜色表示各品质几率。怪物等级越高品质越好，首领最佳，小首领其次。多人击败时贡献最高者获得全部份额，其他人依次递减。幸运可提高几率{0}。自动战斗的掉率降至正常的{1}%，但低于{2}%的物品掉率不变。魂晶、面具和嘴叼物的掉率始终为0.02%，幸运对它们和翅膀均无加成"
 ],
 "ปีก หน้ากาก และของที่ปากหายากมาก ยกเว้นหญ้าคาบปาก ตกเพียง {0} ต่อตัวเท่ากับผลึกวิญญาณ ค่าโชคไม่ช่วย และเล่นออโต้ก็ไม่ลดลง ไม่มีขายในร้านในเมืองและสร้างเองไม่ได้": [
 "Wings, masks and mouth items are very rare, except Grass Blade in Mouth. They drop at only {0} per kill, the same as a Soul Crystal. Luck does not help and auto does not lower it. Shops in town do not sell them and they can't be crafted",
 "除嘴叼草叶外，翅膀、面具和嘴叼物都非常稀有，每只掉落率仅{0}，与魂晶相同。幸运无加成，自动战斗也不会降低。城镇商店不出售，也无法制作"
 ],
-"โอกาสของตกเพิ่ม {0} ยกเว้นผลึกวิญญาณ ปีก หน้ากาก และของที่ปาก ซึ่งเท่ากันทุกคนเสมอ": [
-"Raises drop rates by {0} except for Soul Crystals, wings, masks and mouth items, which always have the same drop rate for everyone",
-"掉率提高{0}，魂晶、翅膀、面具和嘴叼物除外，它们的掉率对所有人始终相同"
+"โอกาสของตกเพิ่ม {0} ยกเว้นผลึกวิญญาณ ปีก หน้ากาก และของที่ปาก ซึ่งโคลเวอร์ไม่ช่วย": [
+"Raises drop rates by {0} except for Soul Crystals, wings, masks and mouth items, which the clover does not help",
+"掉率提高{0}，但对魂晶、翅膀、面具和嘴叼物无效"
 ],
 "มอนสเตอร์ทำของตกบ่อยขึ้น {0}% ยกเว้นผลึกวิญญาณ ปีก หน้ากาก และของที่ปาก": [
 "Monster drops increase by {0}% except Soul Crystals, wings, masks and mouth items",
@@ -29218,5 +29218,153 @@
 "แมงป่องทราย เลเวล 19 และราชันหนอนทราย เลเวล 26": [
 "Lv. 19 Sand Scorpion and Lv. 26 Sandworm King",
 "19级沙漠蝎和26级沙虫之王"
+],
+"โอกาสต่อหนึ่งตัวเมื่อเล่นมือ ถ้าเปิดออโต้จะเหลือ {0}% ของตัวเลขนี้ และค่าโชคไม่ช่วย": [
+"Chance per kill when playing by hand. On auto it is {0}% of this number, and luck does not help",
+"手动击败时每只的掉落率。自动时为此数值的{0}%，幸运无加成"
+],
+"เลิกตกแล้ว มีเฉพาะชิ้นที่ผู้เล่นมีอยู่ ขอซื้อหรือแลกกันได้": [
+"No longer drops. Only the pieces players already own exist, and they can be bought or traded",
+"已不再掉落，仅存玩家手中已有的，可以购买或交易"
+],
+"ผู้เล่นที่มีอยู่แล้ว ตอนนี้ไม่มีมอนสเตอร์ตัวไหนทำตก": [
+"players who already own one, as no monster drops it now",
+"已拥有的玩家，目前没有怪物掉落"
+],
+" โอกาส{0} ต่อตัว": [
+". Chance per kill:{0}",
+"，每只几率：{0}"
+],
+"ปีกตกเฉพาะจากมินิบอส {0} และบอส {1} ต่อตัว ค่าโชคไม่ช่วย เล่นออโต้จะเหลือ {2} ของตัวเลขนี้": [
+"Wings drop only from mini bosses ({0} per kill) and bosses ({1} per kill). Luck does not help, and on auto the chance is {2} of these numbers",
+"翅膀只由小首领（每只{0}）和首领（每只{1}）掉落。幸运无加成，自动时为此数值的{2}"
+],
+"หน้ากากและของที่ปาก ยกเว้นหญ้าคาบปาก ตกเพียง {0} ต่อตัวเท่ากับผลึกวิญญาณ ค่าโชคไม่ช่วย และเล่นออโต้ก็ไม่ลดลง": [
+"Masks and mouth items, except the Grass Blade in Mouth, drop only {0} per kill, the same as a Soul Crystal. Luck does not help, and auto does not lower it",
+"面具和嘴叼物（嘴叼草叶除外）每只仅{0}掉落，与魂晶相同。幸运无加成，自动也不会降低"
+],
+"ปีก หน้ากาก และของที่ปากไม่มีขายในร้านในเมืองและสร้างเองไม่ได้ ร้านเพชรมีแบบพิเศษที่มอนสเตอร์ไม่ทำตก": [
+"Wings, masks and mouth items are not sold in town shops and cannot be crafted. The Diamond Shop has special ones that no monster drops",
+"翅膀、面具和嘴叼物不在城镇商店出售，也无法制作。钻石商店有怪物不掉落的特别款"
+],
+"ชุดสวย หมวก ปีก และหน้ากากที่ไม่มีดรอป กับบัฟเพิ่ม EXP และของดรอป": [
+"Matching sets, hats, wings and masks that never drop, and buffs for EXP and item drops",
+"怪物不掉落的套装、帽子、翅膀和面具，以及提升EXP和掉率的增益"
+],
+"หมวก ปีก และหน้ากากที่เคยซื้อแล้ว ถ้าสร้างตัวละครใหม่ในบัญชีเดิม กดรับคืนได้ฟรี": [
+"Create a new character on the same account to reclaim previously purchased hats, wings and masks for free",
+"在同一账号下新建角色后，可以免费领回已购的帽子、翅膀和面具"
+],
+"ชุดสวย": [
+"Sets",
+"套装"
+],
+"ปีกหนึ่งคู่กับของที่ใส่บนหน้าสีเข้ากัน ใส่พร้อมกันได้ทุกอาชีพ ตั้งแต่เลเวล {0}": [
+"A pair of wings and a face item in matching colors. Every class can wear both together from level {0}",
+"一对翅膀加一件同色系的面部饰品。所有职业{0}级起可同时穿戴"
+],
+"ซื้อทั้งชุดถูกกว่าซื้อแยก ถ้ามีบางชิ้นอยู่แล้วให้ซื้อเฉพาะชิ้นที่ขาด": [
+"The set costs less than its pieces. If you already have one piece, buy only the missing one",
+"整套比单买便宜。如果已有其中一件，只需购买缺少的那件"
+],
+"ปีกตกง่ายขึ้น และชุดสวยใหม่ในร้านเพชร": [
+"Wings drop more often, and new sets in the Diamond Shop",
+"翅膀更容易掉落，钻石商店新套装上架"
+],
+"ปีกตกจากมินิบอส 0.1% และบอส 0.2% ต่อตัว จากเดิม 0.02% ถ้าล้มด้วยโหมดออโต้จะเหลือ 1 ใน 5": [
+"Wings now drop from mini bosses at 0.1% and bosses at 0.2% per kill, up from 0.02%. Kills on auto give one fifth of that",
+"翅膀现在由小首领0.1%、首领0.2%掉落，原为0.02%。自动击败时为五分之一"
+],
+"มินิบอสและบอสทุกตัวมีปีกให้ลุ้นแล้ว ยกเว้นเซนิธที่ให้ปีกระดับ God": [
+"Every mini boss and boss can now drop wings, except Zenith, who gives the God wings",
+"所有小首领和首领现在都有翅膀可掉落，泽尼斯除外，他给的是神级翅膀"
+],
+"ร้านเพชรมีชุดใหม่ 3 ชุด ซากุระจันทรา เทวทูตรุ่งอรุณ และเซราฟรัตติกาล ลองใส่ดูได้ฟรี": [
+"Three new sets in the Diamond Shop: Moonlit Blossom, Angel of Dawn and Seraph of Night. Trying them on is free",
+"钻石商店上架三款新套装：月下樱、黎明天使、暗夜炽天使，可免费试穿"
+],
+"ปีกซากุระ ปีกเทวทูตสวรรค์ ปีกเซราฟหกปีก หน้ากากจิ้งจอก กุหลาบคาบ และผ้าปิดปากนินจาเลิกตกแล้ว ใครมีอยู่ยังใช้ แลก และขายต่อได้เหมือนเดิม": [
+"Cherry Blossom Wings, Heavenly Angel Wings, Six Wings of the Seraph, Fox Mask, Rose in Mouth and Ninja Face Wrap no longer drop. If you have one, you can still use, trade and sell it",
+"樱花之翼、天界天使之翼、炽天使六翼、狐狸面具、嘴叼玫瑰和忍者面罩不再掉落。已拥有的仍可使用、交易和出售"
+],
+"หน้ากากและของที่ปากอื่น ๆ ยังตกที่ 0.02% เท่าเดิม": [
+"Other masks and mouth items still drop at 0.02%",
+"其他面具和嘴叼物仍为0.02%"
+],
+"ปีกกับของที่ใส่บนหน้าสีเข้ากัน ซื้อทั้งชุดถูกกว่าซื้อแยก": [
+"Wings and a face item in matching colors. The set costs less than its pieces",
+"翅膀与同色系面部饰品，整套比单买便宜"
+],
+"หน้ากากและของที่ปาก มีขายที่นี่ที่เดียว มอนสเตอร์ไม่ทำตก": [
+"Masks and mouth items. Exclusive to this shop. No monster drops",
+"面具和嘴叼物，仅限本店出售，怪物不掉落"
+],
+"ชุดซากุระจันทรา": [
+"Moonlit Blossom Set",
+"月下樱套装"
+],
+"ชุดเทวทูตรุ่งอรุณ": [
+"Angel of Dawn Set",
+"黎明天使套装"
+],
+"ชุดเซราฟรัตติกาล": [
+"Seraph of Night Set",
+"暗夜炽天使套装"
+],
+"มีบางชิ้น": [
+"Partly owned",
+"已有部分"
+],
+"ใส่พร้อมกันได้ทั้งชุด ปีกอยู่ช่องปากหรือหน้ากากก็ได้ ตีบวกได้เหมือนของทั่วไป": [
+"Both can be worn together. Wings fit the mouth or mask slot. Refine normally",
+"可同时穿戴，翅膀可放在口部或面具栏，能正常精炼"
+],
+"ใส่ช่อง{0} ตีบวกได้เหมือนของทั่วไป": [
+"Fits the {0} slot. Refine normally",
+"可装备在{0}栏，能正常精炼"
+],
+"มีชุดนี้ครบแล้ว": [
+"You own the whole set",
+"已拥有整套"
+],
+"คุณมีหรือเคยซื้อบางชิ้นของชุดนี้แล้ว เลือกเฉพาะชิ้นที่ยังขาดได้": [
+"You have or once bought a piece of this set. Choose just the missing piece",
+"你已拥有或曾购买过此套装的部分物品，可只选缺少的那件"
+],
+"มีบางชิ้นของชุดนี้แล้ว ซื้อเฉพาะชิ้นที่ยังขาดได้": [
+"You already have part of this set. Buy only the missing piece",
+"已拥有此套装的部分物品，请只购买缺少的那件"
+],
+"เทวทูตตราชั่งทอง เลเวล 112 และจักรพรรดิแมงป่องโลหิต เลเวล 120": [
+"Lv. 112 Angel of the Golden Scales and Lv. 120 Blood Scorpion Emperor",
+"112级金秤天使和120级血蝎大帝"
+],
+"ปีกซากุระจันทรา": [
+"Moonlit Blossom Wings",
+"月下樱之翼"
+],
+"หน้ากากจิ้งจอกจันทรา": [
+"Moonlit Fox Mask",
+"月狐面具"
+],
+"ปีกเทวทูตรุ่งอรุณ": [
+"Angel of Dawn Wings",
+"黎明天使之翼"
+],
+"กุหลาบขาวรุ่งอรุณ": [
+"White Rose of Dawn",
+"黎明白玫瑰"
+],
+"ปีกเซราฟรัตติกาล": [
+"Seraph of Night Wings",
+"暗夜炽天使之翼"
+],
+"ผ้าปิดปากเงารัตติกาล": [
+"Night Shadow Face Wrap",
+"暗夜影面罩"
+],
+"เล่นบนมือถือแนวนอนจอเตี้ย ปุ่มกับข้อความไม่บังตัวละครและไม่ซ้อนกันแล้ว ปุ่มด้านขวาเล็กลงนิดหน่อย": [
+"On phones held sideways with a low screen, buttons and messages no longer cover your character or each other. The buttons on the right are slightly smaller",
+"横屏且屏幕较矮的手机上，按钮和提示不再遮挡角色，也不再互相重叠，右侧按钮略微缩小"
 ]
 }

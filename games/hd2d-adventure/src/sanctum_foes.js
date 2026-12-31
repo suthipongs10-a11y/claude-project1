@@ -4,7 +4,7 @@
 /** { kind: [level, name, drops (bestiary.js), boss] } */
 export const SANCTUM = {
   acolyte: [110, 'ทูตน้อยถือโคมแสง', [['%5', 0.015, 40], ['honey', 0.35], ['shard', 0.4], ['ore', 0.45], ['core', 0.16], ['*7', 0.006], ['lamp', 0.05]]],
-  arbiter: [112, 'เทวทูตตราชั่งทอง', [['%5', 0.5, 2], ['&5', 0.22], ['@7', 0.7, 2], ['veil', 0.5, 2], ['*7', 0.42], ['honey', 1, 0, 8], ['shard', 1, 0, 10], ['ore', 1, 0, 16], ['core', 1, 0, 11], ['sunlamp', 0.26]], 1],
+  arbiter: [112, 'เทวทูตตราชั่งทอง', [['%5', 0.5, 2], ['&5', 0.22], ['@7', 0.7, 2], ['veil', 0.5, 2], ['*7', 0.42], ['honey', 1, 0, 8], ['shard', 1, 0, 10], ['ore', 1, 0, 16], ['core', 1, 0, 11], ['sunlamp', 0.26], ['garudawing', 0.05]], 1],
 };
 
 /** how they fight. The arbiter's great moves are all about WHERE one stands: on the light side of the scales, near him or far from him, between the arms of the cross. Everything is on the ground before it happens */

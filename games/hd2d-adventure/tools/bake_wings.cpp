@@ -4,7 +4,7 @@
 //   g++ -O3 -march=native -ffast-math -std=c++17 -pthread bake_wings.cpp -o bake_wings
 //   ./bake_wings <outdir> list
 //   ./bake_wings <outdir> <name[,name]|all> [move:frame,..]    -> wing_<name>.pam and .json; with a frame list only those, to look at
-//   ./bake_wings <outdir> icons                                -> wings.pam: a picture of 30 x 30 of every pair for the bag, in the order of the list
+//   ./bake_wings <outdir> icons [name,..]                      -> wings.pam: a picture of 30 x 30 of every pair for the bag, in the order of the list; without names the pairs of wings/editions.h are left out
 // Every picture comes twice: first what lies behind the wearer, and half a sheet further on what lies in front (half in the json).
 // Pixels that shine by themselves have an alpha of 235, all others 255.
 #include <map>
@@ -25,6 +25,7 @@
 #include "wings/premium.h"
 #include "wings/legend.h"
 #include "wings/god.h"
+#include "wings/editions.h"
 #else
 #include WING_SET
 #endif
@@ -43,14 +44,14 @@ static void split(const vector<Model::Seen>& seen, const Flap& f, float yaw, Img
     const bool front = f.kind ? f.kind == 2 : cy > 0.3f ? lp.z > 4 : cy < -0.3f ? lp.z < 3 : -p.x * sy + p.z * cy > 0; if (!q.rim && (shine >> q.mat & 1)) a[3] = 235; if (front) { memcpy(out.at(bx + px, by + py), a, 4); memset(a, 0, 4); } } }
 
 /** the bag: the left wing alone, spread, as large as it fits */
-static void icons(const std::string& out) { const int T = 30, n = PAIRS.size(); Img o(n * T, T); for (int k = 0; k < n; k++) { Flap f; f.lift = 27; f.sweep = 0; f.lean = 0; f.open = 1; Frame F = build(PAIRS[k], f); Model& m = F.m; const V X{1, 0, 0}, Y{0, cosf(CAM_PITCH), -sinf(CAM_PITCH)}; float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f; auto eat = [&](V v, float r) { x0 = std::min(x0, dot(v, X) - r); x1 = std::max(x1, dot(v, X) + r); y0 = std::min(y0, dot(v, Y) - r); y1 = std::max(y1, dot(v, Y) + r); };
+static void icons(const std::string& out, const std::string& only) { const std::vector<Pair> ALL = PAIRS; PAIRS.clear(); for (const Pair& q : ALL) if (only.empty() ? q.name != "moon" && q.name != "dawn" && q.name != "dusk" : only.find("," + q.name + ",") != std::string::npos) PAIRS.push_back(q); const int T = 30, n = PAIRS.size(); Img o(n * T, T); for (int k = 0; k < n; k++) { Flap f; f.lift = 27; f.sweep = 0; f.lean = 0; f.open = 1; Frame F = build(PAIRS[k], f); Model& m = F.m; const V X{1, 0, 0}, Y{0, cosf(CAM_PITCH), -sinf(CAM_PITCH)}; float x0 = 1e9f, x1 = -1e9f, y0 = 1e9f, y1 = -1e9f; auto eat = [&](V v, float r) { x0 = std::min(x0, dot(v, X) - r); x1 = std::max(x1, dot(v, X) + r); y0 = std::min(y0, dot(v, Y) - r); y1 = std::max(y1, dot(v, Y) + r); };
     for (auto& q : m.p) { if (q.type == ROUNDCONE) { eat(q.a, q.ra); eat(q.b, q.rb); } else if (q.type == TRIANGLE) { eat(q.a + q.m.x, q.ra); eat(q.a + q.m.y, q.ra); eat(q.a + q.m.z, q.ra); } else if (q.type == PANEL) for (const V& p : q.flat->pts) eat(q.a + q.m * (p - q.flat->mid), q.ra); else if (q.type == ELLIPSOID) for (int i = 0; i < 12; i++) { const float a = i * PI / 6; eat(q.a + q.m * V{cosf(a) * q.half.x, sinf(a) * q.half.y, 0}, 0.4f); } else eat(q.a, q.type == TORUS ? q.ra + q.rb : len(q.half)); }
     const float g = 28.4f / std::max(x1 - x0, y1 - y0); const V c = X * ((x0 + x1) * 0.5f) + Y * ((y0 + y1) * 0.5f); for (auto& q : m.p) { q.a = (q.a - c) * g; q.ra *= g; q.rb *= g; q.k *= g; if (q.type == ROUNDCONE) { q.b = (q.b - c) * g; q.ra = std::max(q.ra, 0.42f); q.rb = std::max(q.rb, 0.34f); } else if (q.type == TRIANGLE) q.m = {q.m.x * g, q.m.y * g, q.m.z * g}, q.half.x *= g; else if (q.type != TORUS) q.half = q.half * g; }
     for (auto& F2 : F.flats) { for (V& p : F2->pts) p = p * g; F2->mid = F2->mid * g; F2->bend /= g; if (F2->paint) { auto old = F2->paint; F2->paint = [=](float x, float y, float e) { return old(x / g, y / g, e / g); }; } } for (auto& q : m.p) if (q.type == ELLIPSOID) q.half.z = std::max(q.half.z, 0.4f); else if (q.type == PANEL) q.ra = std::max(q.ra, 0.4f);
     renderFrame(m, 0, o, k * T, 0, T, T, T / 2); } writePAM(out + "/wings.pam", o); printf("wings: %d pictures\n", n); }
 
 int main(int argc, char** argv) {
-  const std::string out = argc > 1 ? argv[1] : ".", what = argc > 2 ? argv[2] : "list", which = "," + what + ",", only = argc > 3 ? "," + std::string(argv[3]) + "," : ""; const unsigned nt = getenv("BAKE_THREADS") ? atoi(getenv("BAKE_THREADS")) : std::max(1u, std::thread::hardware_concurrency()); if (what == "icons") { icons(out); return 0; }
+  const std::string out = argc > 1 ? argv[1] : ".", what = argc > 2 ? argv[2] : "list", which = "," + what + ",", only = argc > 3 ? "," + std::string(argv[3]) + "," : ""; const unsigned nt = getenv("BAKE_THREADS") ? atoi(getenv("BAKE_THREADS")) : std::max(1u, std::thread::hardware_concurrency()); if (what == "icons") { icons(out, only); return 0; }
   for (const Pair& w : PAIRS) { if (what == "list") { printf("%s\n", w.name.c_str()); continue; } if (what != "all" && which.find("," + w.name + ",") == std::string::npos) continue;
     std::string js = "{\"fw\":128,\"fh\":112,\"base\":60,\"cols\":16,\"anims\":{"; int total = 0; for (auto& v : MOVES) total += v.frames; struct Job { int F, d, slot; }; vector<Frame> F; vector<Job> jobs; int start = 0; F.reserve(total);
     for (auto& v : MOVES) { char b[160]; snprintf(b, 160, "%s\"%s\":{\"start\":%d,\"frames\":%d,\"fps\":%g,\"loop\":%s}", start ? "," : "", v.name, start, v.frames, v.fps, v.loop ? "true" : "false"); js += b; for (int k = 0; k < v.frames; k++) { if (!only.empty() && only.find("," + std::string(v.name) + ":" + std::to_string(k) + ",") == std::string::npos) continue; const float t = v.loop ? (float)k / v.frames : (float)k / std::max(1, v.frames - 1); Flap f = v.pose(t); f.t = t; f.ph = t; F.push_back(build(w, f)); for (int d = 0; d < 8; d++) jobs.push_back({(int)F.size() - 1, d, (start + k) * 8 + d}); } start += v.frames; }
