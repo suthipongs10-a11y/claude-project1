@@ -27,10 +27,13 @@ export const KIND = {
   // under the sea
   medusa: K('water', 'fish'), puffer: K('water', 'fish'), seahorse: K('water', 'fish'), eel: K('water', 'fish'), pirate: K('water', 'undead'), hermit: K('water', 'fish'), lobster: K('water', 'fish'), siren: K('water', 'demon'), triton: K('water', 'human'),
   angler: K('shadow', 'fish'), shark: K('water', 'fish'), nautilus: K('water', 'fish'), kraken: K('water', 'fish'), tidelord: K('water', 'human'), seadrake: K('water', 'dragon'), leviathan: K('water', 'dragon'),
+  // the lands between the lands
+  hare: K('earth', 'brute'), hedgehog: K('earth', 'brute'), mole: K('earth', 'brute'), meerkat: K('earth', 'brute'), hyena: K('wind', 'brute'), ram: K('earth', 'brute'), hawk: K('wind', 'brute'), otter: K('water', 'brute'), armadillo: K('fire', 'brute'), crow: K('fire', 'brute'), charwood: K('fire', 'plant'),
+  lampghost: K('fire', 'undead'), frogman: K('water', 'human'), jadelizard: K('earth', 'dragon'), jadelion: K('holy', 'stone'), vulture: K('wind', 'brute'), cocoon: K('venom', 'undead'), scarab: K('holy', 'insect'), sandguard: K('earth', 'undead'),
   legion: K('holy', 'human'), skyspear: K('holy', 'human'), skybow: K('holy', 'human'), seraph: K('holy', 'demon'), warden: K('holy', 'human'),
 };
 /** quick on their feet or wings: harder to hit (asks in bout.js) */
-export const NIMBLE = new Set(['wasp', 'steed', 'wolf', 'imp', 'ghost', 'bat', 'mare', 'monkey', 'tigerling', 'eel', 'moth', 'mantis', 'shark', 'bonehound', 'reaper', 'skyspear']);
+export const NIMBLE = new Set(['wasp', 'steed', 'wolf', 'imp', 'ghost', 'bat', 'mare', 'monkey', 'tigerling', 'eel', 'moth', 'mantis', 'shark', 'bonehound', 'reaper', 'skyspear', 'hare', 'hawk', 'crow']);
 const NONE = K('plain', 'stone');
 export const kindOf = k => Object.hasOwn(KIND, k) ? KIND[k] : NONE;
 

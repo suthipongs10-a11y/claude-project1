@@ -11,19 +11,31 @@ import wreck from './far_wreck.js';
 import sunken from './far_sunken.js';
 import trench from './far_trench.js';
 import abyss from './far_abyss.js';
+import meadow from './mid_meadow.js';
+import savanna from './mid_savanna.js';
+import steppe from './mid_steppe.js';
+import hotspring from './mid_hotspring.js';
+import cinder from './mid_cinder.js';
+import lantern from './mid_lantern.js';
+import jade from './mid_jade.js';
+import remains from './mid_remains.js';
+import bonedune from './mid_bonedune.js';
 
 // The lands from level 53 on. Each is a pack in a file of its own: its shape, its light, what grows and stands there, who lives there,
 // what falls from them, and how they fight. realms.js, themes.js, wilds.js, scenery.js, beasts.js, bestiary.js and tales.js take
 // their part out of it. A pack imports nothing (the floors under the sea only undersea.js and
-// undersea_foes.js, which import nothing either): what it needs is handed to its functions, so a server can read the tables as well.
+// undersea_foes.js, those between two lands only middle_foes.js, which import nothing either): what it needs is handed to its functions, so a server can read the tables as well.
 //
 //   id (2 to 12 small letters), name, lv [from, to], css, note, stone (the foot of its crystals), dust (colour of the dust)
 //   who: { kind: [level, name, drops (see bestiary.js), boss] }      kinds(k): { kind: the rest of its line in beasts.js }
 //   realm(k): coast, regions, ramps, paths, camp, warps, zones ... as in realms.js      theme: as in themes.js
 //   grow(k): model, big, small as in wilds.js      ladders, folk, scene(k): as in scenery.js      tale(k): an errand as in tales.js
+//   the lands between two others are packs, too: MID, below
 //   floor: its number, when it is one floor of the dungeon under the sea. realm(k) may leave out the boss, and may have
 //   gates: [{ land, name, at, to }] = ways on foot into another land (gates.js), to = where one stands who comes back through it
-export const FAR = [bamboo, webs, ossuary, crimson, pantheon, reef, wreck, sunken, trench, abyss];
+// The lands between the lands (mid_*.js) are packs like the others, without a boss: MID says behind which land each of them comes
+export const MID = { meadow: 'home', savanna: 'forest', steppe: 'desert', hotspring: 'snow', cinder: 'volcano', lantern: 'graveyard', jade: 'bamboo', remains: 'webs', bonedune: 'ossuary' };
+export const FAR = [bamboo, webs, ossuary, crimson, pantheon, reef, wreck, sunken, trench, abyss, meadow, savanna, steppe, hotspring, cinder, lantern, jade, remains, bonedune];
 export const farOf = id => FAR.find(p => p.id === id);
 
 export const S = -51;
@@ -145,3 +157,6 @@ for (const D of Object.values(REALMS)) place(D);
 /** what a pack (realms.js) needs to write down its shape */
 const kit = { pts, road, box, near, S, curve, noise, fbm, smooth, like: id => REALMS[id] };
 for (const p of FAR) { const D = REALMS[p.id] = { ...p.realm(kit), id: p.id, name: p.name, lv: p.lv, css: p.css, note: p.note, dust: typeof p.dust === 'string' ? [1, 3, 5].map(i => parseInt(p.dust.slice(i, i + 2), 16) / 255) : p.dust, stone: p.stone, ...(p.floor ? { floor: p.floor } : {}) }; if (D.warps[0].x === undefined) place(D); /* some packs have done it themselves */ }
+/** in the order in which one grows into them: those between stand between */
+for (const id of Object.keys(REALMS)) { if (MID[id]) continue; if (id === 'forest') again('home'); const D = REALMS[id]; delete REALMS[id]; REALMS[id] = D; again(id); }
+function again(was) { for (const id in MID) if (MID[id] === was) { const D = REALMS[id]; delete REALMS[id]; REALMS[id] = { ...D, mid: true }; } }

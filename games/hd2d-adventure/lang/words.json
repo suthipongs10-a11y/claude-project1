@@ -27658,5 +27658,929 @@
 "ปรับเอฟเฟกต์สกิลให้เบาลงหรือปิดได้ในหน้าจอและแบต": [
 "Skill effects can be reduced or turned off under Screen and battery",
 "可在“画面与电量”中减弱或关闭技能特效"
+],
+"แมพเก็บเลเวล ไม่มีบอสและมินิบอส": [
+"Leveling maps, no bosses or mini-bosses",
+"练级地图，没有首领和小首领"
+],
+"พ่อค้าเร่": [
+"Traveling Trader",
+"行脚商人"
+],
+"เอามาเลย ข้าแบกไหว": [
+"Hand it over, I can carry it",
+"拿来吧，我扛得动"
+],
+"ใช้ให้คุ้มนะ เลเวลต่อไปรออยู่": [
+"Make good use of it, the next level is waiting",
+"好好用吧，下一级在等着你"
+],
+"ของดีทั้งนั้น ขอบใจ": [
+"All good stuff. Thanks",
+"都是好东西，谢了"
+],
+"เหรียญยังขาด ออกไปอีกรอบเดี๋ยวก็พอ": [
+"Short on coins. One more round out there will do",
+"金币还不够，再出去打一圈就有了"
+],
+"ยังไม่มีอะไรมาขายเลย ข้ารออยู่ตรงนี้แหละ": [
+"Nothing to sell yet? I'll be right here",
+"还没有东西可卖？我就在这里等着"
+],
+"เกวียนพ่อค้าเร่": [
+"Traveling Trader's Cart",
+"行脚商人的货车"
+],
+"เก็บเลเวลอยู่ใช่ไหม ยากับขวดเปล่ามีให้ ของที่เก็บมาก็รับซื้อ": [
+"Leveling up? I have potions and empty bottles, and I buy what you find",
+"在练级吧？我这里有药水和空瓶，也收购你捡到的东西"
+],
+"ยาฟื้นกับของจำเป็นมีครบ ของที่เก็บได้ก็เอามาขายข้าได้เลย": [
+"I have potions and everything you need. Sell me whatever you pick up",
+"药水和必需品都有，捡到的东西也可以卖给我"
+],
+"ทุ่งน้ำผึ้งชายป่า": [
+"Honeywood Meadow",
+"林边蜜野"
+],
+"ทุ่งดอกไม้ก่อนถึงป่าใหญ่ มีแต่มอนสเตอร์ธรรมดา เหมาะกับการเก็บเลเวล": [
+"Flower fields before the great forest. Ordinary monsters only, good for leveling",
+"大森林前的花野，只有普通怪物，适合练级"
+],
+"ค่ายกังหันน้ำผึ้ง": [
+"Honeymill Camp",
+"蜜风车营地"
+],
+"ชายป่าเห็ด": [
+"Mushroom Wood's Edge",
+"蘑菇林边"
+],
+"ทุ่งหญ้าตะวันทอง": [
+"Golden Sun Savanna",
+"金阳草原"
+],
+"ทุ่งหญ้าสูงสีทองกับต้นไม้ร่มแผ่ มีแต่มอนสเตอร์ธรรมดา เหมาะกับการเก็บเลเวล": [
+"Tall golden grass and wide shady trees. Ordinary monsters only, good for leveling",
+"高高的金色草丛与伞形大树，只有普通怪物，适合练级"
+],
+"ค่ายกระโจมริมบึง": [
+"Waterhole Tent Camp",
+"水塘帐篷营地"
+],
+"เนินหินปากทะเลทราย": [
+"Desert Gate Rocks",
+"沙漠口岩丘"
+],
+"ที่ราบสูงลมหนาว": [
+"Coldwind Steppe",
+"寒风高原"
+],
+"ทุ่งหญ้าแห้งบนที่ราบสูง หิมะแรกเพิ่งโปรย มีแต่มอนสเตอร์ธรรมดา เหมาะกับการเก็บเลเวล": [
+"Dry highland grass under the first snow. Ordinary monsters only, good for leveling",
+"高原枯草地，初雪刚落，只有普通怪物，适合练级"
+],
+"ค่ายกระโจมขนสัตว์": [
+"Felt Tent Camp",
+"毛毡帐篷营地"
+],
+"ทางขึ้นเขาหิมะ": [
+"Snow Mountain Trail",
+"雪山登山口"
+],
+"หุบเขาน้ำพุร้อน": [
+"Hot Spring Valley",
+"温泉谷"
+],
+"หิมะละลายรอบบ่อน้ำพุร้อน ไอน้ำลอยอ้อยอิ่ง มีแต่มอนสเตอร์ธรรมดา เหมาะกับการเก็บเลเวล": [
+"Snow melts around steaming hot springs. Ordinary monsters only, good for leveling",
+"温泉四周积雪消融，热气袅袅，只有普通怪物，适合练级"
+],
+"ค่ายบ่อน้ำอุ่น": [
+"Warm Pool Camp",
+"暖池营地"
+],
+"ปากหุบเขาไฟ": [
+"Fire Valley Mouth",
+"火谷入口"
+],
+"ป่าเถ้าถ่าน": [
+"Ashen Woods",
+"灰烬林"
+],
+"ป่าที่ไฟเคยผ่าน เถ้าลอยใต้ฟ้าสีสนธยา มีแต่มอนสเตอร์ธรรมดา เหมาะกับการเก็บเลเวล": [
+"A burnt forest, ash drifting under a dusk sky. Ordinary monsters only, good for leveling",
+"被火烧过的树林，灰烬飘在暮色天空下，只有普通怪物，适合练级"
+],
+"ค่ายคนเผาถ่าน": [
+"Charcoal Burners' Camp",
+"烧炭人营地"
+],
+"ประตูสุสานเก่า": [
+"Old Graveyard Gate",
+"旧墓园大门"
+],
+"บึงโคมลอย": [
+"Lantern Marsh",
+"浮灯沼泽"
+],
+"บึงบัวยามพลบค่ำ โคมกระดาษลอยเหนือน้ำ มีแต่มอนสเตอร์ธรรมดา เหมาะกับการเก็บเลเวล": [
+"A lotus marsh at dusk, paper lanterns floating above the water. Ordinary monsters only, good for leveling",
+"黄昏的莲花沼泽，纸灯笼浮在水面上，只有普通怪物，适合练级"
+],
+"ค่ายศาลาริมบึง": [
+"Marsh Pavilion Camp",
+"沼边亭营地"
+],
+"สะพานสู่ป่าไผ่": [
+"Bridge to the Bamboo Forest",
+"通往竹林的桥"
+],
+"หุบผาหยก": [
+"Jade Cliffs",
+"翡翠崖谷"
+],
+"ผาหินหยกกับเสาผลึกเขียว ธารใสไหลผ่าน มีแต่มอนสเตอร์ธรรมดา เหมาะกับการเก็บเลเวล": [
+"Jade cliffs, green crystal pillars and a clear stream. Ordinary monsters only, good for leveling",
+"翡翠岩壁与绿水晶柱，清溪流过，只有普通怪物，适合练级"
+],
+"ค่ายช่างสลักหยก": [
+"Jade Carvers' Camp",
+"玉雕匠营地"
+],
+"ปากเหวราตรี": [
+"Night Ravine Mouth",
+"夜谷入口"
+],
+"ทุ่งซากมังกร": [
+"Dragon Remains Plain",
+"龙骸原野"
+],
+"ซี่โครงมังกรโบราณพาดเหนือทุ่ง ใยขาวคลุมกระดูก มีแต่มอนสเตอร์ธรรมดา เหมาะกับการเก็บเลเวล": [
+"Ancient dragon ribs arch over the plain, bones veiled in white silk. Ordinary monsters only, good for leveling",
+"远古巨龙的肋骨横跨原野，白丝覆盖骸骨，只有普通怪物，适合练级"
+],
+"ค่ายใต้ซี่โครงมังกร": [
+"Dragon Rib Camp",
+"龙肋营地"
+],
+"ถนนสู่นครอัฐิ": [
+"Road to the Bone City",
+"通往骸骨城的路"
+],
+"เนินทรายอัฐิ": [
+"Bone Dunes",
+"骸骨沙丘"
+],
+"ทรายแดงค่อย ๆ กลืนเมืองกระดูก มีแต่มอนสเตอร์ธรรมดา เหมาะกับการเก็บเลเวล": [
+"Red sand slowly swallows a city of bone. Ordinary monsters only, good for leveling",
+"红沙渐渐吞没骸骨之城，只有普通怪物，适合练级"
+],
+"ค่ายบ่อทรายเย็น": [
+"Cool Sand Well Camp",
+"凉沙井营地"
+],
+"ประตูทะเลทรายโลหิต": [
+"Blood Desert Gate",
+"血色沙漠之门"
+],
+"กระต่ายเขาเดียว": [
+"Unicorn Hare",
+"独角兔"
+],
+"เม่นหนามใบไม้": [
+"Leafspine Hedgehog",
+"叶刺猬"
+],
+"ตุ่นนักขุด": [
+"Digger Mole",
+"矿工鼹鼠"
+],
+"เมียร์แคตหอกไม้": [
+"Spear Meerkat",
+"木矛狐獴"
+],
+"ไฮยีนาลายจุด": [
+"Spotted Hyena",
+"斑鬣狗"
+],
+"แพะภูผาเขาเกลียว": [
+"Spiralhorn Ram",
+"螺角山羊"
+],
+"เหยี่ยวพายุหนาว": [
+"Coldstorm Hawk",
+"寒岚鹰"
+],
+"นากนักรบน้ำพุร้อน": [
+"Hot Spring Otter",
+"温泉水獭战士"
+],
+"อาร์มาดิลโลเกราะถ่าน": [
+"Coalplate Armadillo",
+"炭甲犰狳"
+],
+"อีกาเถ้าถ่าน": [
+"Cinder Crow",
+"灰烬乌鸦"
+],
+"ตอไฟคืนชีพ": [
+"Reborn Ember Stump",
+"复生火树桩"
+],
+"ผีโคมกระดาษ": [
+"Paper Lantern Ghost",
+"纸灯笼鬼"
+],
+"กบดาบบึงหมอก": [
+"Mistmarsh Blade Frog",
+"雾沼剑蛙"
+],
+"กิ้งก่าผลึกหยก": [
+"Jade Crystal Lizard",
+"翡翠晶蜥"
+],
+"สิงโตหยกเฝ้าผา": [
+"Jade Guardian Lion",
+"守崖玉狮"
+],
+"แร้งกินซาก": [
+"Carrion Vulture",
+"食腐秃鹫"
+],
+"อัศวินรังไหม": [
+"Cocoon Knight",
+"茧中骑士"
+],
+"สคารับทองคำ": [
+"Golden Scarab",
+"黄金圣甲虫"
+],
+"ทหารทรายต้องสาป": [
+"Cursed Sand Soldier",
+"诅咒沙兵"
+],
+"กระโจนขวิด": [
+"Leaping Gore",
+"跃顶"
+],
+"ม้วนตัวสะบัดหนาม": [
+"Curl and Quills",
+"卷身甩刺"
+],
+"กลิ้งชน": [
+"Rolling Ram",
+"滚撞"
+],
+"มุดดินโผล่ใต้เท้า": [
+"Burrow Strike",
+"钻地突袭"
+],
+"ขุดหินขว้าง": [
+"Rock Toss",
+"掘石投掷"
+],
+"พุ่งหอกไม้": [
+"Spear Throw",
+"投掷木矛"
+],
+"ตะครุบเหยื่อ": [
+"Pounce",
+"扑食"
+],
+"หัวเราะเย้ย": [
+"Mocking Laugh",
+"嘲笑"
+],
+"ขวิดทะลวงผา": [
+"Cliffbreaker Charge",
+"破崖冲撞"
+],
+"กระทืบหินแยก": [
+"Rocksplit Stomp",
+"裂石践踏"
+],
+"ดิ่งโฉบ": [
+"Diving Swoop",
+"俯冲"
+],
+"ขนนกน้ำแข็ง": [
+"Ice Feathers",
+"冰羽"
+],
+"สาดน้ำพุร้อน": [
+"Hot Spring Splash",
+"温泉泼溅"
+],
+"ใบพายหมุนวน": [
+"Whirling Paddle",
+"旋桨"
+],
+"กลิ้งเกราะเพลิง": [
+"Blazing Roll",
+"炎甲翻滚"
+],
+"ม้วนเกราะคุไฟ": [
+"Ember Curl",
+"余烬卷甲"
+],
+"ขนนกถ่านแดง": [
+"Ember Feathers",
+"红炭羽"
+],
+"กลืนไปกับเถ้า": [
+"Ash Veil",
+"隐入灰烬"
+],
+"รากไฟปะทุ": [
+"Fire Root Eruption",
+"火根爆发"
+],
+"ถ่านคุรอบกาย": [
+"Smoldering Aura",
+"炭火环身"
+],
+"ลูกไฟโคมหลอน": [
+"Haunted Lantern Fire",
+"幽灯火球"
+],
+"ดับแสงหายตัว": [
+"Lights Out",
+"熄灯隐身"
+],
+"ชักดาบผ่าหมอก": [
+"Mistcutter Draw",
+"破雾拔刀"
+],
+"โจนฟันจากบัว": [
+"Lotus Leap Slash",
+"莲跃斩"
+],
+"พ่นสะเก็ดหยก": [
+"Jade Shard Spit",
+"喷射玉屑"
+],
+"ผลึกแทงดิน": [
+"Crystal Spikes",
+"晶刺破土"
+],
+"โจนทับศิลา": [
+"Stone Pounce",
+"巨石扑击"
+],
+"คำรามหยกสะท้าน": [
+"Resounding Jade Roar",
+"震玉咆哮"
+],
+"โฉบฉีกซาก": [
+"Rending Swoop",
+"撕腐俯冲"
+],
+"พัดฝุ่นกระดูก": [
+"Bone Dust Gust",
+"骨尘狂风"
+],
+"ฟันสะบั้นรัง": [
+"Cocoon Cleave",
+"裂茧斩"
+],
+"พ่นใยพันธนาการ": [
+"Binding Silk",
+"缚丝喷吐"
+],
+"รังไหมแตกหน่อ": [
+"Bursting Cocoons",
+"茧爆"
+],
+"กลิ้งตะวันทอง": [
+"Golden Sun Roll",
+"金阳翻滚"
+],
+"ปีกทองสะท้อนแสง": [
+"Gleaming Wings",
+"金翅反光"
+],
+"เคียวทรายคำสาป": [
+"Cursed Sand Khopesh",
+"诅咒沙镰"
+],
+"จมทรายโผล่แทง": [
+"Sandsink Stab",
+"沉沙突刺"
+],
+"ตั้งโล่สุสาน": [
+"Tomb Shield",
+"墓盾"
+],
+"แมพเก็บเลเวลใหม่ 9 แมพ ไม่มีมินิบอสกวน": [
+"9 new leveling maps with no mini-bosses in the way",
+"9张新练级地图，没有小首领打扰"
+],
+"เพิ่มแมพคั่นระหว่างแผนที่เดิม 9 แมพ มีแต่มอนสเตอร์ธรรมดา ไม่มีบอสและมินิบอส": [
+"Added 9 maps between the existing ones, with ordinary monsters only, no bosses or mini-bosses",
+"在原有地图之间新增9张地图，只有普通怪物，没有首领和小首领"
+],
+"มอนสเตอร์ใหม่ 19 ชนิด รวมกับตัวธรรมดาของแผนที่ทั้งสองข้าง": [
+"19 new monsters, together with the ordinary ones of both neighboring maps",
+"19种新怪物，加上两侧地图的普通怪物"
+],
+"ในค่ายของแมพใหม่มีพ่อค้าเร่ขายยาและรับซื้อของ กับผู้ดูแลคลัง": [
+"Each new camp has a Traveling Trader who sells potions and buys items, and a storage keeper",
+"新地图的营地里有出售药水并收购物品的行脚商人，还有仓库管理员"
+],
+"เปิดหน้าแผนที่ แล้วดูแถวแมพเก็บเลเวล ช่วงเลเวลบอกไว้ใต้ชื่อแมพ": [
+"Open the map page and look for the leveling maps. The level range is under each name",
+"打开地图页面查看练级地图，名称下方标有等级范围"
+],
+"โฮ่ง โฮ่ง": [
+"Woof woof",
+"汪汪"
+],
+"คริสตัลสุ่มเกิดตลอดทั้งวันในทุกแผนที่ ยกเว้น{0} แมพเก็บเลเวล และดันเจี้ยนใต้ทะเลทั้ง 5 ชั้น สุ่มทั้งจุดและเวลา แต่ละเม็ดอยู่ราว 1 ชั่วโมงแล้วไปเกิดที่จุดอื่น แดนผาสายน้ำมีพร้อมกันราว 7 เม็ดจาก {1} จุด แผนที่อื่นราว 3 เม็ดจาก {2} จุด": [
+"Crystals appear all day on every map except {0}, the leveling maps and the 5 floors of the Undersea Dungeon, at random times and locations. Each lasts about 1 hour before moving. River Cliffs has about 7 at once across {1} spots. Other maps have about 3 across {2} spots",
+"除{0}、练级地图和5层海底迷宫外，各地图全天随机在不同时间和地点生成水晶。每颗约存在1小时后换地方。流水崖的{1}个位置中同时约有7颗，其他地图的{2}个位置中约有3颗"
+],
+"มีใน {0} แผนที่ แผนที่ละสองถึงสามตัว แมพเก็บเลเวลไม่มีเลย ส่วนดันเจี้ยนใต้ทะเลมีตัวเดียวที่ชั้น {1} เก่งกว่ามอนสเตอร์ทั่วไปมาก บางตัวอึดกว่าบอสใหญ่ของแผนที่เดียวกันด้วย เลขหลังชื่อคือเลเวล": [
+"Across {0} maps you’ll find two or three per map. Leveling maps have none, and the Undersea Dungeon has just one on floor {1}. They’re much stronger than normal monsters. Some even outlast the major boss on their map. Numbers after names indicate levels",
+"分布在{0}张地图，每张有两到三只。练级地图没有，海底迷宫仅第{1}层有一只。它们比普通怪物强得多，有些甚至比同地图的大型首领更耐打。名字后的数字表示等级"
+],
+"สุสานหลังลำธาร": [
+"Graveyard Beyond the Creek",
+"溪后墓园"
+],
+"โครงกระดูก วิญญาณ และค้างคาว เลเวล 43 ถึง 46": [
+"Skeletons, ghosts and bats, levels 43 to 46",
+"骷髅、幽魂和蝙蝠，43至46级"
+],
+"ยักษ์ใหญ่ไหม้ไฟ": [
+"The Burnt Giant",
+"焦黑巨树"
+],
+"เนินเตาเผา": [
+"Kiln Hill",
+"炭窑丘"
+],
+"เนินถ่านคุ": [
+"Ember Hill",
+"余烬丘"
+],
+"ลำธารกั้นไฟ": [
+"Firebreak Creek",
+"隔火溪"
+],
+"สุสานเก่า": [
+"Old Graveyard",
+"旧墓园"
+],
+"ลุงควัน": [
+"Uncle Khwan",
+"宽叔"
+],
+"ฝั่งนี้ของลำธารมีแต่พวกไฟ เอาอาวุธธาตุน้ำไปจะล้มง่ายขึ้น ข้ามลำธารไปแล้วเป็นพวกเงา ต้องใช้ธาตุแสง": [
+"This side of the creek is all fire, so a water weapon brings them down faster. Across the creek they are shadow, and you need holy",
+"溪这边全是火属性，用水属性武器更容易打倒。过了溪就是暗属性，要用圣属性"
+],
+"หนูประกาย": [
+"Little Prakai",
+"小光"
+],
+"ตอไฟคืนชีพเดินช้า แต่ถ้ามันยกแขนรากขึ้นสูง ให้รีบเดินออกด้านข้างนะ ไฟจะผุดเป็นแนวเลย": [
+"Reborn Ember Stumps are slow, but when one lifts its root arms high, step aside quickly. Fire bursts up in a line",
+"复生火树桩走得慢，但它高举根臂时要赶快往旁边躲，火焰会沿一条线喷出来"
+],
+"บันไดน้ำพุขาว": [
+"White Spring Terraces",
+"白泉阶地"
+],
+"ธารน้ำอุ่น": [
+"Warm Stream",
+"暖溪"
+],
+"ม่านน้ำตกไอน้ำ": [
+"Steam Veil Falls",
+"雾帘瀑布"
+],
+"ลานหินถ่าน": [
+"Coalstone Yard",
+"炭石场"
+],
+"ลานเต่าไฟ": [
+"Fire Turtle Yard",
+"火龟场"
+],
+"ป้าไออุ่น": [
+"Auntie Aioun",
+"暖婶"
+],
+"แช่น้ำให้หายเหนื่อยก่อนนะจ๊ะ น้ำที่นี่อุ่นสบายไม่มีอันตราย ออกไปแล้วระวังนากสาดน้ำใส่ เห็นวงแดงให้เดินออกมา": [
+"Have a soak and rest first, dear. The water here is warm and safe. Out there, mind the otters splashing you. When you see a red circle, walk out of it",
+"先泡一泡解解乏吧，这里的水温暖又安全。出去后小心水獭泼水，看到红圈就走出来"
+],
+"ลุงคนตักน้ำแร่": [
+"Mineral Water Man",
+"打矿泉水的大叔"
+],
+"นาก หมาป่า ภูตเหมันต์ และเยติ เป็นธาตุน้ำ แพ้ธาตุลม ส่วนอาร์มาดิลโลกับพวกในหินดำทางเหนือเป็นธาตุไฟ แพ้ธาตุน้ำ": [
+"Otters, wolves, frost spirits and yetis are water and weak to wind. Armadillos and those in the black rocks to the north are fire and weak to water",
+"水獭、狼、霜灵和雪怪是水属性，怕风。犰狳和北边黑岩里的怪物是火属性，怕水"
+],
+"ลานประตูหยก": [
+"Jade Gate Court",
+"玉门广场"
+],
+"หลังประตูบานนี้คือเหวของแมงมุม": [
+"Beyond this gate lies the spiders' ravine",
+"门后就是蜘蛛的深谷"
+],
+"หุบผาชั้นบน": [
+"Upper Cliffs",
+"上层崖谷"
+],
+"สิงโตหยกเลเวล 69 แมงมุมผลึกและผีเสื้อพิษเลเวล 71 ถึง 75": [
+"Jade lions, level 69. Crystal spiders and venom moths, levels 71 to 75",
+"玉狮69级，水晶蜘蛛和毒蛾71至75级"
+],
+"แพนด้า กระเรียน และพยัคฆ์ลายเมฆ ลึกเข้าไปคือกิ้งก่าผลึกหยกเลเวล 67": [
+"Pandas, cranes and clouded tigers. Jade crystal lizards, level 67, live deeper in",
+"熊猫、仙鹤和云纹虎，深处是67级的翡翠晶蜥"
+],
+"ป่าไผ่ริมธาร": [
+"Streamside Bamboo",
+"溪畔竹林"
+],
+"ธารวงหยก": [
+"Jade Ring Stream",
+"玉环溪"
+],
+"ลานผลึกเขียว": [
+"Green Crystal Yard",
+"绿晶场"
+],
+"ลานสิงโตหยก": [
+"Jade Lion Yard",
+"玉狮场"
+],
+"สวนรูปสลัก": [
+"Statue Garden",
+"石雕园"
+],
+"ประตูหยก": [
+"Jade Gate",
+"玉门"
+],
+"ปู่หินเขียว": [
+"Grandpa Greenstone",
+"绿石爷爷"
+],
+"สิงโตหยกบนหุบผาชั้นบนเป็นฝีมือทวดของข้าเอง ธาตุเงาเจ็บที่สุดสำหรับมัน เห็นมันอ้าปากคำรามให้ถอยออกมาก่อนนะ": [
+"My own great-grandfather carved the jade lions on the upper cliffs. Shadow hurts them most. When one opens its mouth to roar, step back first",
+"上层崖谷的玉狮是我曾祖父亲手雕的。暗属性对它们伤害最大，看到它张口咆哮就先退开"
+],
+"มรกต ช่างฝึกหัด": [
+"Morakot, Apprentice Carver",
+"学徒莫拉阁"
+],
+"กิ้งก่าผลึกหยกแพ้ไฟค่ะ มันพ่นสะเก็ดเป็นแผง เดินเลี่ยงไปข้าง ๆ แล้วค่อยเข้าไปตี": [
+"Jade crystal lizards are weak to fire. They spit a fan of shards, so step to the side, then move in",
+"翡翠晶蜥怕火。它会喷出一片玉屑，先往旁边躲，再上去打"
+],
+"บึงบัวกลางโคม": [
+"Lantern Lotus Pond",
+"灯中莲塘"
+],
+"ทางไม้ข้ามบึง ลอยโคมคนละดวงแล้วเดินต่อ": [
+"A boardwalk across the marsh. Float a lantern each, then walk on",
+"横跨沼泽的木栈道，每人放一盏灯再往前走"
+],
+"ชายป่าไผ่": [
+"Bamboo Wood's Edge",
+"竹林边"
+],
+"วานรและแพนด้า เลเวล 54 ถึง 57": [
+"Monkeys and pandas, levels 54 to 57",
+"猿猴和熊猫，54至57级"
+],
+"หลุมศพริมน้ำ": [
+"Waterside Graves",
+"水边坟地"
+],
+"แม่บัวคำ ช่างพับโคม": [
+"Buakham the Lantern Maker",
+"灯笼匠布娃坎"
+],
+"ผีโคมกระดาษชอบโยนลูกไฟมาจากไกล ๆ ลูกไฟจะเลี้ยวตาม แต่ช้ากว่าเราวิ่ง มันเป็นธาตุไฟ ใช้ธาตุน้ำจะล้มไวที่สุดจ้ะ": [
+"Paper lantern ghosts like to throw fireballs from afar. The balls follow you, but slower than you run. They are fire, so water brings them down fastest",
+"纸灯笼鬼喜欢从远处扔火球。火球会追人，但比我们跑得慢。它是火属性，用水属性打倒最快"
+],
+"ลุงแจว คนพายเรือ": [
+"Uncle Jaeo the Boatman",
+"船夫桨叔"
+],
+"กบดาบเป็นธาตุน้ำ กลัวธาตุลม เห็นมันย่อตัวเมื่อไหร่ให้ถอยออกจากวง มันจะกระโดดฟันลงมา ข้ามสะพานแดงไปเจอวานรกับแพนด้า พวกนั้นแพ้ไฟนะ": [
+"Blade frogs are water and fear wind. When one crouches, leave the circle, it will leap and slash down. Over the red bridge you meet monkeys and pandas, which are weak to fire",
+"剑蛙是水属性，怕风。它一蹲下就退出圈外，它会跳起来劈下。过了红桥是猿猴和熊猫，它们怕火"
+],
+"เห็ดพิษ แมงมุม และตอไม้เฝ้าป่า เลเวล 11 ถึง 15": [
+"Toadstools, spiders and guardian stumps, levels 11 to 15",
+"毒菇、蜘蛛和守林树桩，11至15级"
+],
+"เนินโอ๊กน้ำผึ้ง": [
+"Honey Oak Hill",
+"蜜橡丘"
+],
+"ทุ่งกระต่าย": [
+"Hare Field",
+"兔野"
+],
+"ธารดอกไม้": [
+"Flower Brook",
+"花溪"
+],
+"วงเห็ดยักษ์": [
+"Giant Mushroom Ring",
+"巨菇环"
+],
+"ยาฟื้นกับของจำเป็นมีครบ น้ำผึ้งบนเกวียนไม่ขายนะ อันนั้นของข้ากินเอง ส่วนของที่เก็บได้ก็เอามาขายข้าได้เลย": [
+"I have potions and everything you need. The honey on the cart is not for sale, that is mine to eat. But do sell me whatever you pick up",
+"药水和必需品都有。车上的蜂蜜不卖，那是我自己吃的。捡到的东西倒可以卖给我"
+],
+"ป้าผึ้งหวาน": [
+"Auntie Sweetbee",
+"甜蜂婶"
+],
+"กระต่ายเขาเดียวชอบโดดขวิดแบบไม่ให้ตั้งตัว เห็นมันย่อขาเมื่อไรให้ก้าวหลบออกข้าง สัตว์แถวนี้ส่วนใหญ่ธาตุดิน ถ้ามีไฟติดมือก็ใช้เลยจ้ะ": [
+"Unicorn hares love a sudden leaping gore. When one bends its legs, step aside. Most beasts here are earth, so use fire if you have it",
+"独角兔喜欢突然跳起来顶人，看到它屈腿就往旁边躲。这一带的动物大多是土属性，有火就用吧"
+],
+"ลุงกังหัน": [
+"Uncle Kanghan",
+"风车叔"
+],
+"เดินตามทางไปทางเหนือ ข้ามธารตรงที่น้ำตื้น ยิ่งขึ้นไปมอนสเตอร์ยิ่งเก่ง พอถึงชายป่าเห็ดก็ระวังแมงมุมกับตอไม้ให้ดี": [
+"Follow the path north and cross the brook where it is shallow. The farther up, the stronger the monsters. At the mushroom wood, watch out for spiders and stumps",
+"沿路往北走，在水浅处过溪。越往上怪物越强，到了蘑菇林边要小心蜘蛛和树桩"
+],
+"เจ้าถั่วทอง": [
+"Goldbean",
+"金豆"
+],
+"โฮ่ง! ฟุดฟิด... หอมน้ำผึ้งจัง": [
+"Woof! Sniff sniff... smells like honey",
+"汪！嗅嗅……好香的蜂蜜"
+],
+"ใต้ซี่โครงมังกร": [
+"Under the Dragon's Ribs",
+"龙肋之下"
+],
+"ด้วงเขาเหล็กเลเวล 83 กับอัศวินรังไหมเลเวล 87 เดินอยู่ในกรงกระดูก": [
+"Ironhorn beetles, level 83, and cocoon knights, level 87, walk inside the cage of bone",
+"83级的铁角甲虫和87级的茧中骑士在骨笼中游荡"
+],
+"ถนนกระดูก": [
+"Bone Road",
+"骨路"
+],
+"สุนัขล่าวิญญาณ ยมทูต และพลธนูอัฐิ เลเวล 88 ถึง 92": [
+"Soul hounds, reapers and bone archers, levels 88 to 92",
+"猎魂犬、死神和骸骨弓手，88至92级"
+],
+"ผีเสื้อ ตั๊กแตน และแร้งกินซาก เลเวล 79 ถึง 87": [
+"Moths, mantises and carrion vultures, levels 79 to 87",
+"飞蛾、螳螂和食腐秃鹫，79至87级"
+],
+"ปลายหาง": [
+"Tail's End",
+"尾尖"
+],
+"ปีกที่กางค้าง": [
+"The Frozen Wing",
+"展开的翼"
+],
+"กะโหลกมังกร": [
+"Dragon Skull",
+"龙颅"
+],
+"ลุงงา นักขุดกระดูก": [
+"Uncle Nga the Bone Digger",
+"掘骨人牙叔"
+],
+"แร้งกินซากโฉบเป็นเส้นตรง พอมันหุบปีกให้เดินออกข้าง ธาตุดินทำมันเจ็บหนัก ส่วนหมากับยมทูตทางเหนือกลัวธาตุแสง": [
+"Carrion vultures swoop in a straight line. When one folds its wings, step aside. Earth hurts them badly. The hounds and reapers to the north fear holy",
+"食腐秃鹫沿直线俯冲，它一收翅膀就往旁边走。土属性对它伤害很大，北边的猎犬和死神则怕圣属性"
+],
+"สายใย ผู้รอดจากรัง": [
+"Saiyai, Survivor of the Nest",
+"巢穴幸存者赛雅"
+],
+"อัศวินรังไหมพ่นใยให้เราช้าลงแล้วค่อยเดินเข้ามาฟัน เห็นมันยกมือเมื่อไรอย่ายืนอยู่กับที่นะคะ": [
+"Cocoon knights spit silk to slow you, then walk up and cut. When one raises its hand, do not stand still",
+"茧中骑士会先喷丝让人变慢，再走过来砍。看到它抬手就别站在原地"
+],
+"เนินหัวเราะ": [
+"Laughing Hill",
+"笑声丘"
+],
+"ถิ่นไฮยีนาจอมเยาะ เลเวล 18": [
+"Home of the mocking hyenas, level 18",
+"嘲笑鬣狗的地盘，18级"
+],
+"มัมมี่กับกระบองเพชร เลเวล 21 ถึง 23": [
+"Mummies and cacti, levels 21 to 23",
+"木乃伊和仙人掌，21至23级"
+],
+"บึงตะวันลับ": [
+"Sunset Waterhole",
+"落日水塘"
+],
+"ทุ่งยามเมียร์แคต": [
+"Meerkat Watch",
+"狐獴哨野"
+],
+"ต้นเบาบับเฒ่า": [
+"The Old Baobab",
+"老猴面包树"
+],
+"ซากป้อมทราย": [
+"Sand Fort Ruins",
+"沙堡遗迹"
+],
+"น้ำในบึงใสดี ตักไปได้เลยไม่คิดเงิน แต่ยาฟื้นต้องจ่ายนะ ทางเหนือร้อนและไกลร้านค้า ตุนของให้พอก่อนออกเดินทางล่ะ": [
+"The water here is clear, take what you like for free. Potions you pay for. It is hot up north and far from any shop, so stock up before you go",
+"塘水很清，随便打，不收钱，药水可要付钱。北边又热又离商店远，出发前备足东西"
+],
+"น้าตะวัน": [
+"Auntie Tawan",
+"日婶"
+],
+"เมียร์แคตไม่เคยสู้ลำพัง ตีตัวเดียวก็กรูกันมาทั้งฝูง เห็นมันชี้หอกมาตรง ๆ ให้ขยับออกข้างนะจ๊ะ พวกนี้ธาตุดิน แพ้ไฟ": [
+"Meerkats never fight alone. Hit one and the whole pack comes. When it points its spear straight at you, move aside. They are earth, weak to fire",
+"狐獴从不单打独斗，打一只就全群涌来。看到它把矛对准你就往旁边挪。它们是土属性，怕火"
+],
+"จ่าทุ่งทอง": [
+"Sergeant Goldfield",
+"金野军士"
+],
+"บนเนินแดงฝั่งตะวันตกมีไฮยีนา พอมันหัวเราะให้ถอยออกจากวง มันเป็นธาตุลม แพ้ดิน ส่วนแมงป่องทางเหนือธาตุไฟ เตรียมน้ำไว้ แล้วมัมมี่ในซากหินกลัวแสงศักดิ์สิทธิ์": [
+"There are hyenas on the red hill to the west. When one laughs, leave the circle. They are wind, weak to earth. The scorpions up north are fire, so bring water. And the mummies in the ruins fear holy",
+"西边红丘上有鬣狗，它一笑就退出圈外。它们是风属性，怕土。北边的蝎子是火属性，带上水属性。遗迹里的木乃伊怕圣属性"
+],
+"กองหินธงลม": [
+"Wind Flag Cairn",
+"风旗石堆"
+],
+"ทุ่งแพะภูผา": [
+"Ram Pasture",
+"山羊野"
+],
+"ผาหมาป่า": [
+"Wolf Bluff",
+"狼崖"
+],
+"บึงน้ำแข็งน้อย": [
+"Little Ice Tarn",
+"小冰潭"
+],
+"ไหล่เขาเยติ": [
+"Yeti Shoulder",
+"雪怪山肩"
+],
+"ประตูลมเหนือ": [
+"North Wind Gate",
+"北风门"
+],
+"ย่าอุ่นใจ": [
+"Granny Ounjai",
+"暖心奶奶"
+],
+"แพะภูผาก้มเขาเมื่อไร ให้หลบไปด้านข้าง มันพุ่งไกลแล้วจะมึนอยู่พักหนึ่ง แพะเป็นธาตุดิน แพ้ไฟนะหลาน": [
+"When a ram lowers its horns, dodge to the side. It charges far and is dazed for a while after. Rams are earth, weak to fire, my child",
+"山羊一低头就往旁边躲，它会冲很远，然后晕一阵子。山羊是土属性，怕火哦，孩子"
+],
+"พรานธงฟ้า": [
+"Blueflag Hunter",
+"蓝旗猎人"
+],
+"เหยี่ยวพายุหนาวเป็นธาตุลม แพ้ธาตุดิน ถัดขึ้นไปในหิมะ หมาป่า ภูตเหมันต์ และเยติ แพ้ธาตุลมกันทั้งนั้น": [
+"Coldstorm hawks are wind, weak to earth. Farther up in the snow, wolves, frost spirits and yetis are all weak to wind",
+"寒岚鹰是风属性，怕土。再往上的雪地里，狼、霜灵和雪怪全都怕风"
+],
+"เจ้าปุยเมฆ": [
+"Cloudpuff",
+"云团"
+],
+"ประตูตะวันแดง": [
+"Red Sun Gate",
+"赤日门"
+],
+"ทรายแดงจากทะเลทรายโลหิตไหลเข้ามาทางนี้": [
+"Red sand from the Blood Desert flows in through here",
+"血色沙漠的红沙从这里流进来"
+],
+"พักตร์ราชาผู้ถูกลืม": [
+"Face of the Forgotten King",
+"被遗忘君王的面容"
+],
+"ไม่มีใครจำชื่อพระองค์ได้ มีแต่ทรายที่ยังกอดไว้": [
+"Nobody remembers the king's name. Only the sand still holds on",
+"没有人记得君王的名字，只有黄沙仍抱着他"
+],
+"เมืองกลืนทราย": [
+"Sand-Swallowed City",
+"沙吞之城"
+],
+"ทหารทรายเลเวล 103 เดินเวรอยู่ ลึกเข้าไปมีงูเห่ากับสฟิงซ์": [
+"Sand soldiers, level 103, are on patrol. Cobras and sphinxes live deeper in",
+"103级的沙兵在巡逻，深处有眼镜蛇和斯芬克斯"
+],
+"เลเวล 95 ถึง 109 มีแต่มอนสเตอร์ธรรมดา เหมาะกับการเก็บเลเวล": [
+"Levels 95 to 109. Ordinary monsters only, good for leveling",
+"95至109级，只有普通怪物，适合练级"
+],
+"ถนนซี่โครง": [
+"Rib Road",
+"肋骨路"
+],
+"หอคอยเอน": [
+"Leaning Tower",
+"斜塔"
+],
+"ลานตะวันทอง": [
+"Golden Sun Court",
+"金阳广场"
+],
+"หลังคาจมทราย": [
+"Buried Roofs",
+"沙埋屋顶"
+],
+"ยายเม็ดทราย": [
+"Granny Sandgrain",
+"沙粒婆婆"
+],
+"ดื่มน้ำก่อนสิหลาน ทหารทรายกับสฟิงซ์เป็นธาตุดิน ใช้ไฟเผาจะเจ็บที่สุด ถ้าทหารทรายจมหายไป ให้รีบขยับ มันจะโผล่แทงตรงที่หลานยืน": [
+"Drink some water first, my child. Sand soldiers and sphinxes are earth, and fire hurts them most. If a sand soldier sinks away, move at once. It comes up stabbing right where you stand",
+"孩子，先喝口水。沙兵和斯芬克斯是土属性，用火烧最疼。沙兵沉进沙里时赶快移动，它会从你站的地方刺出来"
+],
+"คีริน นักขุดเมือง": [
+"Kirin the City Digger",
+"掘城人麒林"
+],
+"สคารับทองคำแพ้ธาตุเงานะ ตอนมันม้วนกลิ้งมาให้เดินหลบออกข้าง ๆ พอกลิ้งจบมันจะมึนอยู่พักหนึ่ง ตีตอนนั้นคุ้มที่สุด": [
+"Golden scarabs are weak to shadow. When one comes rolling, step aside. It is dazed for a while after the roll, and that is the best time to strike",
+"黄金圣甲虫怕暗属性。它滚过来时往旁边躲，滚完会晕一阵子，那时打最划算"
+],
+"{0}มีขายในเมือง ยาฟื้น HP แบบขวดมีขายที่ป้าขายผัก คาราวาน และพ่อค้าเร่ ยิ่งแรงยิ่งแพงและต้องเลเวลถึง มอนสเตอร์ทำตกบ้าง เว้น {1} วินาทีระหว่างอัน VIT แต้มละ 1 ทำให้ฟื้นมากขึ้น {2}": [
+"{0} is sold in town. Bottled HP potions are sold by the Vegetable Auntie, the Caravan and the Traveling Traders. Stronger ones cost more and need a higher level. Monsters sometimes drop them. Wait {1} sec between uses. Each point of VIT restores {2} more",
+"{0}在城镇有售。瓶装HP药水由卖菜大婶、商队和行脚商人出售，效果越强越贵，且有等级要求。怪物偶尔也会掉落。每次使用间隔{1}秒。每1点VIT使恢复量增加{2}"
+],
+"อยู่ในค่ายของแมพเก็บเลเวลทุกแมพ มี{0}": [
+"In the camp of every leveling map. Sells {0}",
+"在每张练级地图的营地里，出售{0}"
+],
+"สคารับทองคำแพ้ธาตุเงานะ ตอนมันม้วนกลิ้งมาให้เดินหลบออกข้าง ๆ ล่อให้มันกลิ้งชนกำแพงหรือหินได้ มันจะมึนอยู่พักหนึ่ง ตีตอนนั้นคุ้มที่สุด": [
+"Golden scarabs are weak to shadow. When one comes rolling, step aside. Lure it into a wall or a rock and it is dazed for a while, the best time to strike",
+"黄金圣甲虫怕暗属性。它滚过来时往旁边躲，引它撞上墙或石头就会晕一阵子，那时打最划算"
+],
+"วานรและแพนด้า เลเวล 53 ถึง 57": [
+"Monkeys and pandas, levels 53 to 57",
+"猿猴和熊猫，53至57级"
+],
+"ผีเสื้อ ตั๊กแตน และแร้งกินซาก เลเวล 79 ถึง 88": [
+"Moths, mantises and carrion vultures, levels 79 to 88",
+"飞蛾、螳螂和食腐秃鹫，79至88级"
+],
+"แพะภูผาก้มเขาเมื่อไร ให้หลบไปด้านข้าง ถ้ามันพุ่งไปชนหินหรือหน้าผาจะมึนอยู่พักหนึ่ง แพะเป็นธาตุดิน แพ้ไฟนะหลาน": [
+"When a ram lowers its horns, dodge to the side. If it charges into a rock or a cliff, it is dazed for a while. Rams are earth, weak to fire, my child",
+"山羊一低头就往旁边躲，它要是撞上石头或崖壁就会晕一阵子。山羊是土属性，怕火哦，孩子"
+],
+"แผงผักของป้าในเมือง พ่อค้าเร่ สไลม์ หมูป่า และก๊อบลิน": [
+"Auntie's Vegetable Stall in town, Traveling Traders, Slime, Boar and Goblin",
+"城镇里大婶的蔬菜摊、行脚商人、史莱姆、野猪和哥布林"
+],
+"มอนสเตอร์ทั่วไป ป้าขายผัก พ่อค้าคาราวาน และพ่อค้าเร่": [
+"Normal monsters, Vegetable Auntie, the Caravan Merchant and Traveling Traders",
+"普通怪物、卖菜大婶、商队商人和行脚商人"
+],
+"ก๊อบลินปล้น แมงมุมใยมรณะ ร้านป้าขายผัก และพ่อค้าเร่": [
+"Goblin Raider, Deathweb Spider, Vegetable Auntie's shop and Traveling Traders",
+"哥布林强盗、死网蜘蛛、卖菜大婶的店和行脚商人"
+],
+"พ่อค้าคาราวาน และมอนสเตอร์ธาตุเดียวกัน": [
+"Caravan Merchant and monsters of the same element",
+"商队商人和同属性怪物"
+],
+"พ่อค้าคาราวาน ช่างตีเหล็ก พ่อค้าเร่ และมอนสเตอร์ธาตุเดียวกัน": [
+"Caravan Merchant, Town Smith, Traveling Traders and monsters of the same element",
+"商队商人、铁匠、行脚商人和同属性怪物"
+],
+"ป้าขายผัก คาราวาน พ่อค้าเร่ และมอนสเตอร์ทั่วไปเลเวล 25-59": [
+"Vegetable Auntie, Caravan, Traveling Traders and normal monsters Lv. 25-59",
+"卖菜大婶、商队、行脚商人和25-59级普通怪物"
+],
+"ป้าขายผัก คาราวาน พ่อค้าเร่ และมอนสเตอร์ทั่วไปเลเวล 60-89": [
+"Vegetable Auntie, Caravan, Traveling Traders and normal monsters Lv. 60-89",
+"卖菜大婶、商队、行脚商人和60-89级普通怪物"
+],
+"ป้าขายผัก คาราวาน พ่อค้าเร่ และมอนสเตอร์ทั่วไปเลเวล 90 ขึ้นไป": [
+"Vegetable Auntie, Caravan, Traveling Traders and normal monsters Lv. 90 and up",
+"卖菜大婶、商队、行脚商人和90级及以上普通怪物"
 ]
 }

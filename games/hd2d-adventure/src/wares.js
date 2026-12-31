@@ -131,19 +131,19 @@ export const ITEMS = {
   paw: arm('merchant', 6, 'ค้อนอุ้งพยัคฆ์ทอง', 'holy', 1, '#ffd76a'),
   colossus: arm('merchant', 7, 'ค้อนมหากาฬโลหิต', 'fire', 1, '#ff8b3d'),
   jelly: { name: 'เมือกสไลม์', from: 'สไลม์', stuff: true },
-  berry: { name: 'ผลไม้ป่า', from: 'แผงผักของป้าในเมือง สไลม์ หมูป่า และก๊อบลิน', eat: { hp: 90 } },
+  berry: { name: 'ผลไม้ป่า', from: 'แผงผักของป้าในเมือง พ่อค้าเร่ สไลม์ หมูป่า และก๊อบลิน', eat: { hp: 90 } },
   honey: { name: 'น้ำผึ้งป่า', from: 'ต่อเหล็กไน และมอนสเตอร์อีกหลายชนิด', eat: { sp: 45 } },
   // SP: raw from ordinary foes, and more of it out of a bottle that one has brewed (BREWS in food.js). No shop sells it. brew: 1 = goes into a bottle, 2 = came out of the pot
   grape: { name: 'องุ่นป่า', from: 'มอนสเตอร์ทั่วไปเลเวลต่ำกว่า 60', worth: 10, eat: { sp: 20 }, brew: 1 },
   azure: { name: 'สมุนไพรสีคราม', from: 'มอนสเตอร์ทั่วไปเลเวล 25 ขึ้นไป', worth: 24, eat: { sp: 45 }, brew: 1 },
-  flask: { ...raw('ขวดเปล่า', 14, 'มอนสเตอร์ทั่วไป ป้าขายผัก และพ่อค้าคาราวาน'), brew: 1 },
+  flask: { ...raw('ขวดเปล่า', 14, 'มอนสเตอร์ทั่วไป ป้าขายผัก พ่อค้าคาราวาน และพ่อค้าเร่'), brew: 1 },
   vial: { name: 'ยา SP ขวดเล็ก', from: 'ปรุงเองที่เตาหรือกองไฟ', worth: 80, eat: { sp: 90 }, brew: 2 },
   elixir: { name: 'ยา SP ขวดใหญ่', from: 'ปรุงเองที่เตาหรือกองไฟ', worth: 210, eat: { sp: 160 }, brew: 2 },
   draught: { name: 'ยา SP เข้มข้น', from: 'ปรุงเองที่เตาหรือกองไฟ', worth: 480, eat: { sp: 300 }, brew: 2, cure: true },
   // what heals, as in Ragnarok: so much life and no more, for sale in town, the stronger the dearer (hp in points, not in hearts). lv = from which level: at fifteen a strong one would be half of the bar, and a great foe would fall to one man
-  cureleaf: { name: 'ยาใบเขียว', from: 'ป้าขายผัก คาราวาน และมอนสเตอร์ทั่วไปเลเวล 25-59', worth: 20, eat: { hp: 180, lv: 25 }, cure: true },
-  cureroot: { name: 'ยารากทอง', from: 'ป้าขายผัก คาราวาน และมอนสเตอร์ทั่วไปเลเวล 60-89', worth: 46, eat: { hp: 320, lv: 60 }, cure: true },
-  curebloom: { name: 'ยาเกสรแดง', from: 'ป้าขายผัก คาราวาน และมอนสเตอร์ทั่วไปเลเวล 90 ขึ้นไป', worth: 100, eat: { hp: 480, lv: 90 }, cure: true },
+  cureleaf: { name: 'ยาใบเขียว', from: 'ป้าขายผัก คาราวาน พ่อค้าเร่ และมอนสเตอร์ทั่วไปเลเวล 25-59', worth: 20, eat: { hp: 180, lv: 25 }, cure: true },
+  cureroot: { name: 'ยารากทอง', from: 'ป้าขายผัก คาราวาน พ่อค้าเร่ และมอนสเตอร์ทั่วไปเลเวล 60-89', worth: 46, eat: { hp: 320, lv: 60 }, cure: true },
+  curebloom: { name: 'ยาเกสรแดง', from: 'ป้าขายผัก คาราวาน พ่อค้าเร่ และมอนสเตอร์ทั่วไปเลเวล 90 ขึ้นไป', worth: 100, eat: { hp: 480, lv: 90 }, cure: true },
   // and what only hunting brings: a little of both, half of both, all of both
   nectar: { name: 'น้ำหวานเกสรป่า', from: 'มอนสเตอร์ทั่วไปเลเวล 60 ขึ้นไป', worth: 130, eat: { hp: 250, sp: 100, lv: 60 }, cure: true },
   dew: { name: 'หยาดน้ำค้างสวรรค์', from: 'บอสและมินิบอสเลเวล 40 ขึ้นไป นาน ๆ ทีจากมอนสเตอร์ทั่วไปเลเวล 60 ขึ้นไป', worth: 1500, eat: { full: 0.5, lv: 40 }, cure: true },
@@ -155,7 +155,7 @@ export const ITEMS = {
   // what the kitchen needs
   meat: raw('เนื้อสด', 9, 'หมูป่า หมาป่าหิมะ เยติ และสัตว์ใหญ่'),
   fungus: raw('เห็ดหอม', 9, 'เห็ดพิษเดินดิน และตอไม้เฝ้าป่า'),
-  herb: raw('สมุนไพรป่า', 8, 'ก๊อบลินปล้น แมงมุมใยมรณะ และร้านป้าขายผัก'),
+  herb: raw('สมุนไพรป่า', 8, 'ก๊อบลินปล้น แมงมุมใยมรณะ ร้านป้าขายผัก และพ่อค้าเร่'),
   chili: raw('พริกไฟ', 14, 'แมงป่องทราย กระบองเพชร และซาลาแมนเดอร์'),
   flake: raw('เกล็ดน้ำแข็ง', 13, 'ภูตเหมันต์ และเยติ'),
   flour: raw('แป้งข้าว', 10, 'ร้านป้าขายผัก'),
@@ -257,7 +257,7 @@ export const ITEMS = {
   divinite: orb('แร่เทวะ', 42000, 'บอสเลเวล 40 ขึ้นไป มินิบอสเลเวล 60 ขึ้นไป และขุนพลผู้พิทักษ์บัลลังก์ (หายากมาก)', { boost: 0.2 }),
   // what is worn on the body (gear.js; who carries it is written down in bestiary.js), and coats for a weapon
   ...Object.fromEntries(Object.entries(GEAR).map(([id, { four, drops, shop, ...I }]) => [id, { ...I, from: '' }])),
-  ...Object.fromEntries(Object.entries(COATS).map(([id, el]) => [id, { name: `น้ำมันเคลือบธาตุ${ELEMENTS[el].name}`, from: 'พ่อค้าคาราวาน ช่างตีเหล็ก และมอนสเตอร์ธาตุเดียวกัน', worth: el === 'holy' ? 900 : 420, coat: el, gear: true }])),
+  ...Object.fromEntries(Object.entries(COATS).map(([id, el]) => [id, { name: `น้ำมันเคลือบธาตุ${ELEMENTS[el].name}`, from: el === 'holy' ? 'พ่อค้าคาราวาน และมอนสเตอร์ธาตุเดียวกัน' : 'พ่อค้าคาราวาน ช่างตีเหล็ก พ่อค้าเร่ และมอนสเตอร์ธาตุเดียวกัน', worth: el === 'holy' ? 900 : 420, coat: el, gear: true }])),
   ...Object.fromEntries(SOUL.map(k => [soul(k), { name: 'ผลึกวิญญาณ', from: '', soul: k }])),
   // the shop for diamonds: hats with something of their own, wings that nothing drops, and what makes hunting pay more for a while (tonic.js). Their pictures stand at the end of souls.png
   cobra: dear(chic('หมวกงูเห่ามรกต', 10, GEMS, 50000, { twin: 0.15, crit: 0.02 })),

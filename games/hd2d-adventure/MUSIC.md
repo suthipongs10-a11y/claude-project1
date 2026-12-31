@@ -101,3 +101,50 @@ Original instrumental background music for a lightless ocean trench where a gian
 ```
 Original instrumental background music for the throne hall of a sea dragon at the bottom of the ocean, in a fantasy MMORPG, nostalgic early-2000s Korean online RPG style. Grand, stormy and fearless. 132 BPM, E minor. Full strings and French horns lead with a powerful wordless choir, pipe organ, rolling timpani like waves, driving electric bass and fast harp runs. Steady volume, no big intro, no fade out, ends the way it begins so it can loop. No vocals.
 ```
+
+# แมพเก็บเลเวล (คั่นระหว่างแผนที่ใหญ่)
+
+## meadow: ทุ่งน้ำผึ้งชายป่า
+```
+Original instrumental background music for a sunny honey meadow with a windmill between a river town and a mushroom forest, in a fantasy MMORPG, nostalgic early-2000s Korean online RPG style. Light, warm and carefree. 104 BPM, G major. Acoustic guitar and recorder lead, pizzicato strings, soft accordion, light hand percussion, round electric bass. Steady volume, no big intro, no fade out, ends the way it begins so it can loop. No vocals.
+```
+
+## savanna: ทุ่งหญ้าตะวันทอง
+```
+Original instrumental background music for a golden savanna in the late afternoon, in a fantasy MMORPG, nostalgic early-2000s Korean online RPG style. Wide, sunny and rhythmic. 112 BPM, D major. Kalimba and wooden flute lead, hand drums and shakers, warm strings, plucked nylon guitar, soft bass. Steady volume, no big intro, no fade out, ends the way it begins so it can loop. No vocals.
+```
+
+## steppe: ที่ราบสูงลมหนาว
+```
+Original instrumental background music for a wide wind-swept high steppe before the snow mountains, in a fantasy MMORPG, nostalgic early-2000s Korean online RPG style. Open, brave and a little lonely. 108 BPM, A minor. Horse-head fiddle and whistle lead, strummed lute, frame drums like hooves, airy strings. Steady volume, no big intro, no fade out, ends the way it begins so it can loop. No vocals.
+```
+
+## hotspring: หุบเขาน้ำพุร้อน
+```
+Original instrumental background music for a snowy valley of steaming turquoise hot springs, in a fantasy MMORPG, nostalgic early-2000s Korean online RPG style. Cosy, soothing and playful. 92 BPM, F major. Koto and marimba lead with soft flute, music box, warm pads, brushed drums, round bass. Steady volume, no big intro, no fade out, ends the way it begins so it can loop. No vocals.
+```
+
+## cinder: ป่าเถ้าถ่าน
+```
+Original instrumental background music for a burnt forest under a dusk sky where the first green sprouts return, in a fantasy MMORPG, nostalgic early-2000s Korean online RPG style. Melancholic but hopeful. 100 BPM, E minor. Solo cello and clarinet lead, sparse piano, low drums, glowing pads, soft bass. Steady volume, no big intro, no fade out, ends the way it begins so it can loop. No vocals.
+```
+
+## lantern: บึงโคมลอย
+```
+Original instrumental background music for a lotus marsh at dusk full of floating paper lanterns, in a fantasy MMORPG, nostalgic early-2000s Korean online RPG style. Dreamy, mysterious and gentle. 96 BPM, D minor. Erhu and bamboo flute lead, plucked guzheng, small bells, soft hand drum, watery pads. Steady volume, no big intro, no fade out, ends the way it begins so it can loop. No vocals.
+```
+
+## jade: หุบผาหยก
+```
+Original instrumental background music for a valley of jade cliffs guarded by stone lions, in a fantasy MMORPG, nostalgic early-2000s Korean online RPG style. Noble, clear and flowing. 110 BPM, B minor pentatonic. Guzheng and dizi lead, crystal bells, light taiko, strings, electric bass. Steady volume, no big intro, no fade out, ends the way it begins so it can loop. No vocals.
+```
+
+## remains: ทุ่งซากมังกร
+```
+Original instrumental background music for a pale plain under the ribs of an ancient dragon wrapped in spider silk, in a fantasy MMORPG, nostalgic early-2000s Korean online RPG style. Vast, ancient and tense. 106 BPM, C-sharp minor. Low horns and bone flute lead, deep drums, tremolo strings, distant choir, dark bass. Steady volume, no big intro, no fade out, ends the way it begins so it can loop. No vocals.
+```
+
+## bonedune: เนินทรายอัฐิ
+```
+Original instrumental background music for red dunes swallowing a city of bones, in a fantasy MMORPG, nostalgic early-2000s Korean online RPG style. Scorching, proud and dangerous. 118 BPM, D phrygian. Oud and duduk lead, darbuka and frame drums, low strings, ominous choir, driving bass. Steady volume, no big intro, no fade out, ends the way it begins so it can loop. No vocals.
+```

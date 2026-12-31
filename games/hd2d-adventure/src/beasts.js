@@ -193,7 +193,7 @@ for (const k in KINDS) { const K = KINDS[k]; if (K.mild) { K.def = PELT; continu
 /* and what every great one does to whoever shoots at it from where it cannot come (siege.js); behind all others for the same reason */ for (const k in KINDS) { const K = KINDS[k]; if ((K.boss || K.mini) && !K.mild && K.skills) K.skills = [...K.skills, ...answers(K, CREW[k])]; }
 /** how the ordinary ones behave: calm = harms nobody who does not harm it, kin = comes to help when one of its own is beaten close by, sense = goes for whoever uses a skill
  *  near it. Whoever is not calm goes for everybody who comes near. In the first land nearly all are calm; the higher the land, the fewer. The great ones are left out */
-export const HABIT = { calm: 'slime boar wasp crab shroom stump steed cactus elephant frost turtle medusa puffer hermit panda', kin: 'wasp goblin wolf bat seahorse pirate monkey triton brood shark bonehound tidelord anubis', sense: 'mummy frost imp ghost warlock medusa eel siren moth angler reaper djinn' };
+export const HABIT = { calm: 'slime boar wasp crab shroom stump steed cactus elephant frost turtle medusa puffer hermit panda hare hedgehog ram otter armadillo jadelion', kin: 'wasp goblin wolf bat seahorse pirate monkey triton brood shark bonehound tidelord anubis meerkat hyena crow scarab', sense: 'mummy frost imp ghost warlock medusa eel siren moth angler reaper djinn lampghost charwood cocoon' };
 /** metres: so near one hears another of its kind, so near one feels a skill */
 export const AID = 7, SENSE = 10;
 for (const w in HABIT) for (const k of HABIT[w].split(' ')) { if (!KINDS[k] || KINDS[k].boss || KINDS[k].mini) throw new Error('habit: ' + k); KINDS[k][w] = true; }

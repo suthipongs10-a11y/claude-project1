@@ -2,6 +2,7 @@
 import { BEASTS, BEAST } from './bestiary.js';
 import { ids } from './ways.js';
 import { ITEMS } from './wares.js';
+import { REALMS } from './realms.js';
 
 /** how it fights: the name and what that means */
 export const WAYS = { full: ['จัดเต็ม', 'ใช้ทุกสกิลทันทีที่พร้อม ล้มไวที่สุด แต่ SP หมดเร็ว'], wise: ['ตามจังหวะ', 'เก็บสกิลไว้ใช้กับตัวแข็งแรงหรือตอนโดนรุม'], hand: ['ตีธรรมดา', 'ไม่ใช้สกิลและท่าไม้ตายเลย เก็บไว้ให้คุณกดเอง'] };
@@ -17,6 +18,8 @@ export const ease = a => 1 - (1 - LAZY) * Math.min(1, Math.max(0, a || 0));
 export const thrift = a => 1 - (1 - PENNY) * Math.min(1, Math.max(0, a || 0));
 export const SLOTS = ['s1', 's2', 's3', 'ult', ...[1, 2, 3, 4, 5].flatMap(b => ids(b).slice(1))];
 const JOBS = ['novice', 'knight', 'mage', 'archer', 'priest', 'assassin', 'merchant'], LAND = [...new Set(BEAST.map(k => BEASTS[k].land))], own = (o, k) => !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);
+/** who can be met there: those at home in that land, and whoever has come over from next door to live in one of its camps */
+const MET = Object.fromEntries(LAND.map(id => { const guests = (REALMS[id]?.mobs || []).map(c => c[0]); return [id, BEAST.filter(k => BEASTS[k].land === id || guests.includes(k))]; }));
 
 /** as it was before anybody asked for something: way, off = { job: [skills it leaves alone] }, back = hits back at others, gems = picks up crystals,
  *  hp, sp = below how many percent it takes something for them (0 = never), only = nothing but what lies in the quick slots, k = those slots, which are his own whether the auto mode is on or not,
@@ -37,7 +40,7 @@ export const zone = a => Array.isArray(a) && a.length === 3 && a.every(Number.is
 export function clean(q) {
   const o = usual(); if (!q || typeof q !== 'object') return o; if (typeof q.way === 'string' && own(WAYS, q.way)) o.way = q.way; if (q.back === false) o.back = false; if (q.gems === false) o.gems = false; o.hp = share(q.hp); o.sp = share(q.sp === undefined && q.sip === true ? SHARE.sp /* that is how it was said before there was a choice */ : q.sp); if (q.only === true) o.only = true; if (Array.isArray(q.k)) o.k = o.k.map((_, i) => handy(q.k[i]) && q.k.indexOf(q.k[i]) === i ? q.k[i] : '');
   for (const j of JOBS) { const L = own(q.off, j) && Array.isArray(q.off[j]) ? SLOTS.filter(s => q.off[j].includes(s)) : []; if (L.length) o.off[j] = L; const M = own(q.tap, j) && Array.isArray(q.tap[j]) ? SLOTS.filter(s => q.tap[j].includes(s)) : []; if (M.length) o.tap[j] = M; }
-  for (const id of LAND) { const p = own(q.l, id) ? q.l[id] : null, t = Array.isArray(p?.t) ? BEAST.filter(k => BEASTS[k].land === id && p.t.includes(k)) : [], a = zone(p?.a); if (t.length || a) o.l[id] = { t, a }; } return o; }
+  for (const id of LAND) { const p = own(q.l, id) ? q.l[id] : null, t = Array.isArray(p?.t) ? MET[id].filter(k => p.t.includes(k)) : [], a = zone(p?.a); if (t.length || a) o.l[id] = { t, a }; } return o; }
 
 /** the orders for one land in a form that is quick to ask, or null: do as you like */
 export function rule(o, land) { const p = o.l[land]; return p && (p.t.length || p.a) ? { t: p.t.length ? new Set(p.t) : null, a: p.a, back: o.back } : null; }

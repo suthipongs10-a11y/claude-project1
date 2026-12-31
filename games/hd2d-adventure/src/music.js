@@ -7,7 +7,8 @@ import { HAVE } from './tracks.js';
 export const TRACKS = {
   title: ['หน้าแรก', 'town'], town: ['ในเมืองแดนผาสายน้ำ', 'field'], field: ['ทุ่งนอกกำแพงเมือง', 'forest'], forest: ['ป่าเห็ดพันปี', 'field'], desert: ['ทะเลทรายสุริยัน', 'field'], snow: ['ยอดเขาหิมะนิรันดร์', 'field'], volcano: ['หุบเขาไฟอเวจี', 'desert'], graveyard: ['สุสานจันทร์ดับ', 'volcano'],
   bamboo: ['ป่าไผ่พยัคฆ์', 'forest'], webs: ['หุบเหวใยราตรี', 'graveyard'], ossuary: ['นครอัฐิ', 'graveyard'], crimson: ['ทะเลทรายโลหิต', 'desert'], pantheon: ['สรวงสวรรค์ล่มสลาย', 'crimson'],
-  reef: ['ใต้ทะเลชั้น 1 แนวปะการัง', 'snow'], wreck: ['ใต้ทะเลชั้น 2 สุสานเรือจม', 'reef'], sunken: ['ใต้ทะเลชั้น 3 นครบาดาล', 'reef'], trench: ['ใต้ทะเลชั้น 4 เหวไร้แสง', 'abyss'], abyss: ['ใต้ทะเลชั้น 5 บัลลังก์สมุทร', 'graveyard'], boss: ['ศึกบอส', null] };
+  reef: ['ใต้ทะเลชั้น 1 แนวปะการัง', 'snow'], wreck: ['ใต้ทะเลชั้น 2 สุสานเรือจม', 'reef'], sunken: ['ใต้ทะเลชั้น 3 นครบาดาล', 'reef'], trench: ['ใต้ทะเลชั้น 4 เหวไร้แสง', 'abyss'], abyss: ['ใต้ทะเลชั้น 5 บัลลังก์สมุทร', 'graveyard'],
+  meadow: ['ทุ่งน้ำผึ้งชายป่า', 'field'], savanna: ['ทุ่งหญ้าตะวันทอง', 'desert'], steppe: ['ที่ราบสูงลมหนาว', 'snow'], hotspring: ['หุบเขาน้ำพุร้อน', 'snow'], cinder: ['ป่าเถ้าถ่าน', 'volcano'], lantern: ['บึงโคมลอย', 'bamboo'], jade: ['หุบผาหยก', 'bamboo'], remains: ['ทุ่งซากมังกร', 'ossuary'], bonedune: ['เนินทรายอัฐิ', 'crimson'], boss: ['ศึกบอส', null] };
 /** place: what its piece is called */
 export const SONGS = { title: 'Sunlight on the Citadel', town: 'The City of First Light', field: 'Beyond the Green Meadows', pantheon: 'Ascension of the Gods' };
 const FADE = 2.2, TAIL = 3.2 /* seconds before the end the piece begins again over itself */, STEADY = 2.5 /* s in a new place before its piece begins: who walks to and fro in the gateway hears one song */, MEMORY = 300 /* s for which a piece knows where it was left */;

@@ -29,6 +29,7 @@ export const SHOPS = {
   'ช่างเสื้อแพรพลอย': { name: 'ห้องเสื้อแพรพลอย', say: 'เข้ามาลองได้ทุกชิ้นเลยค่ะ ชอบตัวไหนค่อยซื้อ', goods: IDS.filter(id => ITEMS[id].from.includes('ห้องเสื้อ')).sort((a, b) => !!ITEMS[b].wing - !!ITEMS[a].wing) },
   /* the lady who teaches how to keep a shop: hers looks and works like that of a player (shops.js) */ 'เจ๊ทองใบ': { name: 'แผงของเจ๊ทองใบ', basket: true, say: 'หยิบใส่ตะกร้าได้เลยจ้ะ ครบแล้วค่อยกดซื้อทีเดียว', goods: ['berry', 'cureleaf', 'flask', 'herb', 'flour', 'spice', 'lamp', 'ribbon', 'straw'] },
   'ช่างตีเหล็ก': { name: 'โรงตีเหล็ก', say: 'อาวุธพื้น ๆ กับแร่ มีให้ ของดีกว่านี้ต้องไปล่าเอง', goods: ['bronze', 'lunar', 'ore', '@1', 'wrap', 'tunic', 'buckler', 'sandals', 'coatfire', 'coatwater', 'coatwind', 'coatearth'] },
+  /* at the end: pages name a shop by its number. In the camps of the lands between: what one needs to go on */ 'พ่อค้าเร่': { name: 'เกวียนพ่อค้าเร่', say: 'เก็บเลเวลอยู่ใช่ไหม ยากับขวดเปล่ามีให้ ของที่เก็บมาก็รับซื้อ', goods: ['cureleaf', 'cureroot', 'curebloom', 'flask', 'herb', 'berry', 'coatfire', 'coatwater', 'coatwind', 'coatearth'] },
 };
 export const goodsOf = (t, who) => (SHOPS[who]?.goods || []).map(id => id[0] === '@' ? (t.job ? JOBS[t.job].arms[+id[1] - 1] : null) : id).filter(Boolean);
 /** what a shop asks for one */
