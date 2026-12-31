@@ -11,7 +11,7 @@ import { PETS, POWER, YARD, tame, whyThrow, toss, release, starUp, teach, teachA
 import { LAMPS, WARM, warm, ready, brood, unnest, hatch, lay, isEgg } from './eggs.js';
 import { feed, pat, helpSelf, present, find, EACH, BRINGS } from './care.js';
 import { steedOf, saddle, whyRide, rode, rideRank } from './riding.js';
-import { GRADES, FULL, join } from './wares.js';
+import { GRADES, FULL, join, base, prized } from './wares.js';
 import { KINDS, worth } from './beasts.js';
 import { REALMS } from './realms.js';
 import { toil, work } from './jobs.js';
@@ -80,7 +80,7 @@ add({
 }, ['aim', 'throw', 'hatch']);
 
 /** a second look into the pockets of somebody who has just fallen, by the imp that walks along: [[key, n], ...]. riding = he sits on it (never an imp) */
-export function pockets(t, kind, lv, rnd = Math.random, ease = 1) { const p = t.pets[t.pet], v = p?.k === 'imp' ? powerOf(p) : null; if (!v || rnd() > v.p) return []; let d = []; for (let i = 0; i < 2 && !d.length; i++) d = fall({ ...t, pity: { ...t.pity } }, kind, false, rnd, lv); return d.filter(q => !item(q[0])?.soul /* those have one rate for everybody */ && !lost(q[2], ease, rnd)).map(([k, n]) => [k, n]); }
+export function pockets(t, kind, lv, rnd = Math.random, ease = 1) { const p = t.pets[t.pet], v = p?.k === 'imp' ? powerOf(p) : null; if (!v || rnd() > v.p) return []; let d = []; for (let i = 0; i < 2 && !d.length; i++) d = fall({ ...t, pity: { ...t.pity } }, kind, false, rnd, lv); return d.filter(q => !item(q[0])?.soul && !prized(base(q[0])) /* those have one rate for everybody */ && !lost(q[2], ease, rnd)).map(([k, n]) => [k, n]); }
 
 // ---- what the two go through together
 /** n points closer, food points hungrier. What the errands say about a step closer */

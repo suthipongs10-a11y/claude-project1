@@ -7,7 +7,7 @@
 // Keys are explained in wares.js. The level is not in it: whoever asks says at which level.
 import { isGod, green, JOBS, JOB, NOVICE, FIRST, TOP, LEGEND, isJob, isWay, wayNo, tree, rank, perks, purse, spent, forget, spread, keepKeys, keepWays, layKeys, usualKeys } from './jobs.js';
 import { WAYS, ARMORY, SUITS, SECOND, suits, armOf } from './ways.js';
-import { ITEMS, SPOILS, IDS, SLOTS, SLOT, base, grade, plus, split, join, item, gives, valid, graded, give, take, all, has, owns, mine, whose, ownArm, adds, fits, wornAt, wings, don, wayArm, wayFor, serves, godsOf, RELICS, legendOf, price, SEEN, FULL, RICH, maker, madeEl, bonus, PRO } from './wares.js';
+import { ITEMS, SPOILS, IDS, SLOTS, SLOT, base, grade, plus, split, join, item, gives, valid, graded, give, take, all, has, owns, mine, whose, ownArm, adds, fits, wornAt, wings, don, wayArm, wayFor, serves, godsOf, RELICS, legendOf, price, prized, SEEN, FULL, RICH, maker, madeEl, bonus, PRO } from './wares.js';
 import { BEASTS, dropsOf, rollGrade, shares, LOWEST } from './bestiary.js';
 import { RARE } from './orders.js';
 import { hairOf } from './hair.js';
@@ -64,7 +64,7 @@ export function fall(t, kind, boss, rnd = Math.random, lv = BEASTS[kind]?.lv || 
     const id = q[0] === '%' ? wayArm(t, +q[1]) : q[0] === '&' ? ARMORY.filter(a => a[3] === +q[1])[Math.min(14, Math.floor(rnd() * 15))][0] : q[0] === '@' ? ownArm(t, +q[1]) : q[0] === '*' ? JOBS[JOB[Math.min(JOB.length - 1, Math.floor(rnd() * JOB.length))]].arms[+q[1] - 1] : q === '^1' ? godsOf(t.job)[1] : q === '!1' ? RELICS[Math.min(RELICS.length - 1, Math.floor(rnd() * RELICS.length))] : q; if (!id) continue;
     if (ITEMS[id].soul) { if (rnd() < SOUL_RATE * part && !lost(SOUL_RATE, ease, rnd)) out.push([id, 1, SOUL_RATE]); continue; } /* the same for everybody, however lucky */
     if (!graded(id)) { if (rnd() < p * more * (n > 1 ? 1 : part) && !lost(p, ease, rnd)) { const m = part < 1 && n > 1 ? Math.floor(n * part + rnd()) : n; if (m) out.push([id, m, p]); } continue; }
-    const first = sure && mine(t, id) && !owns(t, id); if (first && !lost(p, ease, rnd)) t.pity[id] = (t.pity[id] || 0) + 1; const now = first && part >= 1 && t.pity[id] >= sure; if (rnd() < p * more * part || now) { const g = Math.max(LOWEST[kind] || 0, rollGrade(lv, boss, luck, rnd)), c = G ? p * G[g] : p; if (!now && lost(c, ease, rnd)) continue; delete t.pity[id]; out.push([join(id, g, 0, [], '', rnd() >= HOLE), n, c]); } }
+    const first = sure && mine(t, id) && !owns(t, id); if (first && !lost(p, ease, rnd)) t.pity[id] = (t.pity[id] || 0) + 1; const now = first && part >= 1 && t.pity[id] >= sure; if (rnd() < p * (prized(id) ? 1 : more) /* the rarest, like the crystals: no luck changes it */ * part || now) { const g = Math.max(LOWEST[kind] || 0, rollGrade(lv, boss, luck, rnd)), c = G ? p * G[g] : p; if (!now && lost(c, ease, rnd)) continue; delete t.pity[id]; out.push([join(id, g, 0, [], '', rnd() >= HOLE), n, c]); } }
   return out; }
 /** the auto mode gets it less often, unless it is one of the rare ones. c = how often it falls by hand */
 export const lost = (c, ease, rnd = Math.random) => ease < 1 && c >= RARE && rnd() >= ease;

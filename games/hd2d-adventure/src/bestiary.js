@@ -1,5 +1,5 @@
 // What is known about every creature: its level, where it lives and what falls from it. Rules only; how it fights is in beasts.js.
-import { GRADES, ITEMS, SPOILS, graded } from './wares.js';
+import { GRADES, ITEMS, SPOILS, graded, prized } from './wares.js';
 import { JOBS, JOB } from './jobs.js';
 import { PETS, lure, tame } from './pets.js';
 import { FAR } from './realms.js';
@@ -53,7 +53,7 @@ for (const p of FAR) for (const k in p.who) { const [lv, name, drops, boss] = p.
 for (const land in SPOILS) { const p = FAR.find(p => p.id === land), id = SPOILS[land][1]; for (const k in p.who) BEASTS[k].drops.push([id, 0.3]); ITEMS[id].from = `${Object.values(p.who).map(w => `${w[1]} เลเวล ${w[0]}`).join(' ')} เฉพาะใน${p.name}`; }
 for (const k in WHO) { const [lv, name, land, drops] = WHO[k]; BEASTS[k] = { ...b(lv, name, land, drops), mini: true }; }
 /** what only bosses had before, some of the mini-bosses carry, too: the card of the thing says so */
-for (const id in ITEMS) { const L = MINI.filter(k => WHO[k][3].some(q => q[0] === id)); if (L.length && ITEMS[id].slot && !ITEMS[id].cls && ITEMS[id].from) ITEMS[id].from += ` และมินิบอส${L.map(k => `${WHO[k][1]} เลเวล ${WHO[k][0]}`).join(' กับ')}`; }
+for (const id in ITEMS) { const L = MINI.filter(k => WHO[k][3].some(q => q[0] === id)); if (L.length && ITEMS[id].slot && !ITEMS[id].cls && typeof ITEMS[id].from === 'string') { const who = L.map(k => `${WHO[k][1]} เลเวล ${WHO[k][0]}`).join(' กับ'); ITEMS[id].from += ITEMS[id].from ? ` และมินิบอส${who}` : `มินิบอส${who}`; } }
 /** armour and the like: who carries it is written beside the thing itself */
 const SOLD = { smith: 'ช่างตีเหล็กในเมืองธารศิลา', house: 'ห้องเสื้อแพรพลอยในเมืองธารศิลา', guild: 'ร้านกิลด์ ใช้เหรียญกิลด์แลก' };
 for (const id in GEAR) { const { drops, shop } = GEAR[id]; for (const [k, p, sure] of drops) BEASTS[k].drops.push(sure ? [id, p, sure] : [id, p]); const L = drops.map(([k]) => `${BEASTS[k].name} เลเวล ${BEASTS[k].lv}`); ITEMS[id].from = [shop && SOLD[shop], ...L].filter(Boolean).reduce((s, q, i, A) => s + (!i ? '' : i === A.length - 1 ? ' และ' : ' ') + q, ''); const [to, of] = SPOILS[ITEMS[id].own] || []; if (to === id) ITEMS[id].from += ` หรือนำ${ITEMS[of].name} ${ITEMS[of].need} ชิ้นไปให้ช่างตีเหล็กในเมืองธารศิลาทำ`; }
@@ -61,9 +61,9 @@ for (const id in GEAR) { const { drops, shop } = GEAR[id]; for (const [k, p, sur
 for (const id in COATS) for (const k in BEASTS) if (kindOf(k).el === COATS[id] || (COATS[id] === 'holy' && kindOf(k).race === 'undead')) BEASTS[k].drops.push([id, BEASTS[k].boss ? 0.5 : BEASTS[k].mini ? 0.3 : 0.02]);
 /** how much rarer than written above the things are that one goes hunting for: [how often, how many misses until it is sure]. What is of use every
  *  day, what an errand asks for and what always falls stays as it is */
-const RARER = { foe: [0.5, 2], great: [0.6, 1.7], wing: [0.5, 2], pet: [0.5, 2], core: [0.6, 1] };
+const RARER = { foe: [0.5, 2], great: [0.6, 1.7], pet: [0.5, 2], core: [0.6, 1] };
 for (const k in BEASTS) { const B = BEASTS[k]; B.drops = B.drops.map(([q, p, sure = 0, n = 1]) => {
-  const I = ITEMS[q], w = !I || I.slot ? (I?.wing ? RARER.wing : B.boss || B.mini ? RARER.great : RARER.foe) : I.pslot || I.egg || I.lamp === 2 ? RARER.pet : q === 'core' && p < 1 ? RARER.core : null;
+  const I = ITEMS[q], w = !I || I.slot ? (B.boss || B.mini ? RARER.great : RARER.foe) : I.pslot || I.egg || I.lamp === 2 ? RARER.pet : q === 'core' && p < 1 ? RARER.core : null;
   return w ? [q, Math.round(p * w[0] * 1e5) / 1e5, Math.ceil(sure * w[1]), n] : [q, p, sure, n]; }); }
 /** what the anvil needs falls everywhere, the better the stronger the foe; what makes the anvil kinder only great foes have */
 for (const k in BEASTS) { const { lv, boss, mini, drops } = BEASTS[k], main = lv < 18 ? 'bronze' : lv < 36 ? 'lunar' : 'stellar';
@@ -90,6 +90,9 @@ for (const k in BEASTS) { const { lv, boss, mini, drops } = BEASTS[k]; if (boss 
 /** what a guild is founded with and what helps it most: now and then from an ordinary foe, often from the great ones */
 export const OATH = { from: 10, foe: 0.002, mini: 0.25, boss: 0.5 };
 for (const k in BEASTS) { const { lv, boss, mini, drops } = BEASTS[k]; if (lv >= OATH.from) drops.push(['oath', boss ? OATH.boss : mini ? OATH.mini : OATH.foe]); }
+/** masks, what is held in the mouth, and wings: as seldom as a soul crystal, from whoever carries them, great or small, and never sure */
+for (const k in BEASTS) BEASTS[k].drops = BEASTS[k].drops.map(d => prized(d[0]) ? [d[0], SOUL_RATE] : d);
+for (const id in ITEMS) if (prized(id)) ITEMS[id].from += ` โอกาส ${+(SOUL_RATE * 100).toFixed(3)}% ต่อตัว`;
 /** and every one of them its own soul crystal, all but never */
 for (const k in BEASTS) { const { lv, name, boss, mini } = BEASTS[k], id = soul(k); BEASTS[k].drops.push([id, SOUL_RATE]); Object.assign(ITEMS[id], { name: 'ผลึกวิญญาณ' + name, tag: name, great: boss ? 2 : mini ? 1 : 0, from: `${name} เลเวล ${lv} โอกาส ${+(SOUL_RATE * 100).toFixed(3)}% ต่อตัว`, worth: Math.round((20000 + lv * 1200) * (boss ? 5 : mini ? 3 : 1)) }); }
 export const BEAST = Object.keys(BEASTS), REST = [['ore', 0.28], ['berry', 0.12], ['grape', 0.3], ['flask', 0.2]].map(lean), LAIR = [['ore', 1, 0, 8], ['honey', 1, 0, 2], ['core', 1]].map(lean);

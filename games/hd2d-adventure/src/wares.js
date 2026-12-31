@@ -71,7 +71,7 @@ export const ITEMS = {
   regal: hat('มงกุฎราชันอัฐิ', 99, 'อัศวินมรณะ เลเวล 99 และราชากระดูกอมตะ เลเวล 104', { hearts: 4, might: 0.12 }),
   goggles: mask('แว่นนักสำรวจ', 3, 'ต่อเหล็กไน เลเวล 4', { crit: 0.03 }),
   bandit: mask('ผ้าคาดตาโจร', 8, 'ก๊อบลินปล้น เลเวล 7', { luck: 0.25 }),
-  shades: mask('แว่นดำทะเลทราย', 19, 'แมงป่องทราย เลเวล 19', { def: 0.05 }),
+  shades: mask('แว่นดำทะเลทราย', 19, 'แมงป่องทราย เลเวล 19 และราชันหนอนทราย เลเวล 26', { def: 0.05 }),
   fox: mask('หน้ากากจิ้งจอก', 28, 'เยติ เลเวล 31', { sp: 25, haste: 0.02 }),
   bone: mask('หน้ากากกระดูก', 43, 'โครงกระดูกนักรบ เลเวล 43', { might: 0.06 }),
   eyes: mask('หน้ากากพันตา', 83, 'ด้วงเขาเหล็ก เลเวล 83 และราชินีแมงมุมพันตา เลเวล 87', { sp: 45, crit: 0.05 }),
@@ -80,7 +80,7 @@ export const ITEMS = {
   rose: mouth('กุหลาบคาบ', 13, 'แมงมุมใยมรณะ เลเวล 13', { hearts: 0.5, regen: 0.1 }),
   ninja: mouth('ผ้าปิดปากนินจา', 21, 'มัมมี่ผ้าพัน เลเวล 21', { haste: 0.03 }),
   fangs: mouth('หน้ากากเขี้ยว', 35, 'ซาลาแมนเดอร์ เลเวล 35', { crit: 0.05 }),
-  veil: mouth('ผ้าคลุมหน้าจักรพรรดิทราย', 117, 'องครักษ์อนูบิส เลเวล 117 เสราฟผู้พิพากษา เลเวล 118 และจักรพรรดิแมงป่องโลหิต เลเวล 120', { haste: 0.05, cdmg: 0.12 }),
+  veil: mouth('ผ้าคลุมหน้าจักรพรรดิทราย', 117, 'เทวทูตตราชั่งทอง เลเวล 112 องครักษ์อนูบิส เลเวล 117 เสราฟผู้พิพากษา เลเวล 118 และจักรพรรดิแมงป่องโลหิต เลเวล 120', { haste: 0.05, cdmg: 0.12 }),
   wrap: fist('ผ้าพันมือ', 1, 3, 'ลุงชาวไร่ตอนเริ่มเกม และช่างตีเหล็กในเมืองธารศิลา', 'wood', 0, '#ffd9a0'),
   knuckle: fist('สนับมือก๊อบลิน', 5, 7, 'ก๊อบลินปล้น เลเวล 7', 'earth', 0, '#ffb27a'),
   crystal: fist('สนับมือคริสตัล', 8, 12, 'อัศวินเงา เลเวล 9 โกเลมผู้พิทักษ์ เลเวล 10 และโกเลมบรรพกาล เลเวล 15', 'frost', 1, '#8fdcff'),
@@ -205,23 +205,23 @@ export const ITEMS = {
   devil: chic('เขาปีศาจน้อย', 40, SHOP + ' และภูตเพลิง เลเวล 37', 30000, { cdmg: 0.08, crit: 0.03 }),
   chada: chic('ชฎาทอง', 50, SHOP, 40000, { might: 0.05, hearts: 1.5 }),
   nimbus: chic('วงแหวนเทวทูต', 60, SHOP, 60000, { hearts: 2, regen: 0.15 }),
-  // wings: five pairs can be bought for coins, one only for diamonds, the others are carried by bosses
-  fairywing: wing('ปีกแฟรี่แก้ว', 5, SHOP + ' และราชาสไลม์ เลเวล 5', 15000, '#9fe8ff', { speed: 0.03, sp: 10 }),
+  // wings: some only for diamonds, the others are carried by bosses and mini-bosses, and fall as seldom as a soul crystal (prized)
+  fairywing: wing('ปีกแฟรี่แก้ว', 5, 'ราชาสไลม์ เลเวล 5', 15000, '#9fe8ff', { speed: 0.03, sp: 10 }),
   mechwing: wing('ปีกจักรกล', 10, 'โกเลมบรรพกาล เลเวล 15 และโกเลมผู้พิทักษ์ เลเวล 10', 8000, '#7fe0ff', { speed: 0.03, def: 0.03 }),
   leafwing: wing('ปีกใบไม้พงไพร', 15, 'ผู้เฒ่าแห่งพงไพร เลเวล 18', 10000, '#9be86a', { speed: 0.03, regen: 0.12 }),
-  sakurawing: wing('ปีกซากุระ', 20, SHOP, 30000, '#ffa8cc', { speed: 0.03, luck: 0.2 }),
+  sakurawing: wing('ปีกซากุระ', 20, '', 30000, '#ffa8cc', { speed: 0.03, luck: 0.2 }),
   clockwing: wing('ปีกฟันเฟืองกาลเวลา', 22, 'ราชันหนอนทราย เลเวล 26', 14000, '#ffc864', { speed: 0.03, cdr: 0.04 }),
   frostwing: wing('ปีกผลึกเหมันต์', 30, 'แมมมอธศึก เลเวล 34', 20000, '#a8e8ff', { speed: 0.04, sp: 25 }),
-  oceanwing: wing('ปีกครีบสมุทร', 30, SHOP + ' บอสเลเวียธาน จ้าวสมุทร เลเวล 99', 50000, '#4fd8e0', { speed: 0.04, vigor: 0.25, regen: 0.1 }),
+  oceanwing: wing('ปีกครีบสมุทร', 30, 'บอสเลเวียธาน จ้าวสมุทร เลเวล 99', 50000, '#4fd8e0', { speed: 0.04, vigor: 0.25, regen: 0.1 }),
   dragonwing: wing('ปีกมังกรบรรพกาล', 40, 'มังกรเพลิงนิรันดร์ เลเวล 42', 32000, '#ff6a4a', { speed: 0.04, might: 0.06 }),
   phoenixwing: wing('ปีกหงส์เพลิง', 40, 'มังกรเพลิงนิรันดร์ เลเวล 42', 36000, '#ffa03c', { speed: 0.04, hearts: 1, vigor: 0.3 }),
-  angelwing: wing('ปีกเทวทูตสวรรค์', 40, SHOP, 100000, '#fff0c0', { speed: 0.04, hearts: 1.5, heal: 0.08 }),
+  angelwing: wing('ปีกเทวทูตสวรรค์', 40, '', 100000, '#fff0c0', { speed: 0.04, hearts: 1.5, heal: 0.08 }),
   fallenwing: wing('ปีกเทวดาตกสวรรค์', 50, 'ราชาลิชผู้ไร้กาล เลเวล 52', 50000, '#b08cff', { speed: 0.04, crit: 0.05 }),
   aurorawing: dear(wing('ปีกแสงเหนือ', 60, GEMS, 150000, '#8af0c0', { speed: 0.05, sp: 40, regen: 0.15 })),
   stormwing: wing('ปีกอัสนี', 65, 'พยัคฆ์อัสนีเก้าฟ้า เลเวล 70', 70000, '#ffe45a', { speed: 0.05, haste: 0.04 }),
   bladewing: wing('ปีกพันดาบ', 65, 'พยัคฆ์อัสนีเก้าฟ้า เลเวล 70', 70000, '#d8e4f4', { speed: 0.05, cdmg: 0.12 }),
   butterflywing: wing('ปีกผีเสื้อราชินี', 80, 'ราชินีแมงมุมพันตา เลเวล 87', 90000, '#6aa8ff', { speed: 0.05, flee: 0.05, luck: 0.2 }),
-  seraphwing: wing('ปีกเซราฟหกปีก', 80, SHOP, 500000, '#ffe08a', { speed: 0.05, hearts: 2.5, def: 0.04 }),
+  seraphwing: wing('ปีกเซราฟหกปีก', 80, '', 500000, '#ffe08a', { speed: 0.05, hearts: 2.5, def: 0.04 }),
   bonewing: wing('ปีกกระดูกยมทูต', 95, 'ราชากระดูกอมตะ เลเวล 104', 110000, '#d8f0c8', { speed: 0.05, might: 0.07, def: 0.03 }),
   demonwing: wing('ปีกอสูรราตรี', 99, 'ราชากระดูกอมตะ เลเวล 104', 120000, '#ff5a6a', { speed: 0.05, might: 0.08, crit: 0.03 }),
   garudawing: wing('ปีกพญาครุฑ', 110, 'จักรพรรดิแมงป่องโลหิต เลเวล 120', 160000, '#ffb83c', { speed: 0.06, haste: 0.05, hearts: 2.5 }),
@@ -289,6 +289,8 @@ export const SEEN = { hat: 1, mask: 1, mouth: 1, arm: 1, shield: 1, cape: 1 };
 /** how many crystals fit into a thing */
 const places = (id, I) => I?.pro ? 0 /* a crystal would be lost with it */ : TWO.includes(id) ? 2 : SOCKETS[I?.slot] || 0;
 /** does it come in two kinds, with a hole for a crystal and without? What belongs to one person for good, and what only Gods wear, always has one */
+/** what is worn on the face or on the back, wings included, is as rare as a soul crystal: it falls that seldom (bestiary.js), and nobody sells or makes it. Not the blade of grass that everybody gets from the farmer */
+export const prized = id => { const I = ITEMS[id]; return !!I && (I.slot === 'mask' || I.slot === 'mouth') && !I.bound && id !== 'grass'; };
 export const twofold = id => { const I = ITEMS[id]; return !!I?.slot && places(id, I) > 0 && !I.bound && !I.god && !I.cash; };
 export const wearable = slot => IDS.filter(i => ITEMS[i].slot === slot), ARMS = wearable('arm');
 

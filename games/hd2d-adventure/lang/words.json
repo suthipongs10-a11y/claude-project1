@@ -68,7 +68,7 @@
 " 跳跃"
 ],
 " กับ": [
-" and",
+" and ",
 " 与"
 ],
 " กับ {0} เหรียญ": [
@@ -492,7 +492,7 @@
 " 威力大增"
 ],
 " และ": [
-" and",
+" and ",
 " 和"
 ],
 " และ ": [
@@ -29114,5 +29114,109 @@
 " [มีรู]": [
 " [Socket]",
 " [有孔]"
+],
+"โอกาสต่อหนึ่งตัว เท่ากับผลึกวิญญาณ เล่นมือหรือออโต้ก็เท่ากัน และค่าโชคไม่ช่วย": [
+"Chance per kill, the same as a Soul Crystal. It is the same by hand and on auto, and luck does not help",
+"每只的掉落率，与魂晶相同。手动与自动一样，幸运无加成"
+],
+"มินิบอส{0}": [
+"Mini boss {0}",
+"小首领{0}"
+],
+" โอกาส {0}% ต่อตัว": [
+", {0}% chance per kill",
+"，每只{0}%几率"
+],
+"หมวกแฟชั่น 20 ใบ ลองสวมฟรีที่ห้องเสื้อแพรพลอย ข้างลานน้ำพุในเมืองธารศิลา ส่วนปีกหายากมาก ตกจากบอสและมินิบอสเท่านั้น": [
+"Try on 20 fashion hats for free at Praeploy's Boutique by Fountain Square in Stonebrook Town. Wings are very rare and only drop from bosses and mini bosses",
+"20顶时装帽可在石溪镇喷泉广场旁的佩洛伊服装店免费试穿。翅膀非常稀有，只由首领和小首领掉落"
+],
+"หมวกและอาวุธของอาชีพคุณส่วนใหญ่ ถ้ายังไม่มีทั้งในกระเป๋าและในคลัง เกมจะนับครั้งที่พลาดไว้ให้ พอครบจำนวนก็ได้แน่นอน ยกเว้นปีก หน้ากาก และของที่ปาก ซึ่งไม่มีการันตี": [
+"For most hats and weapons for your class, misses count if you own none in your bag or storage. Reach the limit for a guaranteed drop. Wings, masks and mouth items are never guaranteed",
+"大多数帽子和本职业武器，只要背包和仓库里都没有，就会累计未掉落次数，达到上限必掉。翅膀、面具和嘴叼物没有保底"
+],
+"ไปร้านหมวกแฟชั่น": [
+"Visit the fashion hat shop",
+"前往时装帽子商店"
+],
+"ไม่มีรูทุกชิ้น รวมหมวกแฟชั่น": [
+"Never a socket, fashion hats included",
+"全部无孔，包括时装帽"
+],
+"หมวกแฟชั่นราคาสูง ไม่ต้องรีบ เก็บเงินไว้ตีอาวุธก่อนจะเก็บเลเวลได้ไวกว่า": [
+"Fashion hats are expensive. They can wait. Refining weapons first speeds up leveling",
+"时装帽子价格高，不必着急。先存钱精炼武器，升级会更快"
+],
+"หมวกแฟชั่น {0} แบบ {1} {2}": [
+"{0} fashion hat styles ({1}), {2}",
+"{0}款时装帽子（{1}）、{2}"
+],
+"ของระดับธรรมดาที่ห้องเสื้อแพรพลอยมีขาย เช่น หมวกแฟชั่น ต้องตั้งต่ำกว่าราคาในร้านนั้นรวมกับค่าตีบวก ไม่เช่นนั้นจะไม่มีคนซื้อ": [
+"For Common items sold at Praeploy's Boutique, such as fashion hats, price below the boutique price plus refining costs or no one will buy",
+"佩洛伊服装店有售的普通品质物品，如时装帽子，定价必须低于店价加精炼费的总额，否则无人购买"
+],
+"แบล็กสมิธกด \"สร้างอุปกรณ์\" ข้างช่างตีเหล็ก หรือที่ร้านของตัวเอง สร้างอาวุธได้ทุกอาชีพ หมวก เกราะ โล่ ผ้าคลุม รองเท้า เครื่องประดับ และของคู่หู": [
+"Blacksmiths can select “Craft gear” beside the Town Smith or at their own shop to make weapons for every class, hats, armor, shields, capes, shoes, accessories and companion gear",
+"铁匠大师可在铁匠身旁或自己的摊位选择“制作装备”，制作各职业的武器、帽子、护甲、盾牌、披风、鞋子、饰品和伙伴装备"
+],
+"หมวกแฟชั่น ปีก หน้ากาก และของที่ปาก สร้างไม่ได้": [
+"Fashion hats, wings, masks and mouth items can't be crafted",
+"时装帽子、翅膀、面具和嘴叼物无法制作"
+],
+"พ่อค้าเลเวล 50 ที่ทำครบทุกเงื่อนไข เลื่อนขั้นเป็นแบล็กสมิธได้ แล้วจะสร้างอาวุธ หมวก เกราะ เครื่องประดับ และของคู่หูเองได้": [
+"A Lv. 50 Merchant who meets all requirements can advance to Blacksmith and craft weapons, hats, armor, accessories and companion gear",
+"50级商人满足全部条件后可进阶为铁匠大师，自制武器、帽子、护甲、饰品和伙伴装备"
+],
+"ปีกและหน้ากากเป็นของหายากมากแล้ว": [
+"Wings and masks are now very rare",
+"翅膀和面具变得非常稀有"
+],
+"ปีก หน้ากาก และของที่ปาก ตกยากเท่าผลึกวิญญาณ โอกาส 0.02% ต่อตัว เท่ากันทั้งมอนสเตอร์ มินิบอส และบอส": [
+"Wings, masks and mouth items are now as rare as Soul Crystals: 0.02% per kill, the same from monsters, mini bosses and bosses",
+"翅膀、面具和嘴叼物现在与魂晶一样稀有：每只0.02%，普通怪物、小首领和首领都相同"
+],
+"ห้องเสื้อแพรพลอยเลิกขายปีก และแบล็กสมิธสร้างหน้ากากกับของที่ปากไม่ได้แล้ว": [
+"Praeploy's Boutique no longer sells wings, and Blacksmiths can no longer craft masks or mouth items",
+"佩洛伊服装店不再出售翅膀，铁匠大师也无法再制作面具和嘴叼物"
+],
+"ปีก หน้ากาก และของที่ปากที่ทุกคนมีอยู่แล้วยังอยู่ครบ ใช้ แลก และขายต่อได้เหมือนเดิม": [
+"The wings, masks and mouth items you already own are safe. You can still use, trade and sell them",
+"大家已有的翅膀、面具和嘴叼物全部保留，仍可使用、交易和出售"
+],
+"ปีกตำนานตอนเลเวล 100 และปีกระดับ God ยังได้รับเหมือนเดิม": [
+"You still receive the legendary wings at level 100 and the God wings",
+"100级的传说翅膀和神级翅膀仍会照常获得"
+],
+"หมวกแฟชั่นครบ 20 ใบ ลองสวมฟรีได้ทุกใบเลยค่ะ": [
+"All 20 fashion hats are here. Try any of them on for free",
+"20顶时装帽全部到齐，每一顶都可以免费试穿哦"
+],
+"เทวทูตตราชั่งทอง เลเวล 112 องครักษ์อนูบิส เลเวล 117 เสราฟผู้พิพากษา เลเวล 118 และจักรพรรดิแมงป่องโลหิต เลเวล 120": [
+"Lv. 112 Angel of the Golden Scales, Lv. 117 Anubis Guard, Lv. 118 Seraph Judge and Lv. 120 Blood Scorpion Emperor",
+"112级金秤天使、117级阿努比斯卫士、118级审判炽天使和120级血蝎大帝"
+],
+"บอสเลเวียธาน จ้าวสมุทร เลเวล 99": [
+"Lv. 99 boss Leviathan, Lord of the Sea",
+"99级首领海之主·利维坦"
+],
+"อุปกรณ์ตกได้ 5 ระดับ สีบอกโอกาสของแต่ละระดับ มอนสเตอร์เลเวลสูงให้ระดับดีกว่า บอสให้ดีที่สุด รองลงมาคือมินิบอส ถ้าช่วยกันล้มหลายคน คนที่ทำผลงานมากสุดได้ของเต็มส่วน คนอื่นได้ลดหลั่นลงมา ค่าโชคช่วยเพิ่มโอกาส{0} ถ้าล้มด้วยโหมดออโต้ โอกาสดรอปจะเหลือ {1}% ยกเว้นของที่โอกาสต่ำกว่า {2}% ซึ่งตกเท่าเดิม ส่วนผลึกวิญญาณ ปีก หน้ากาก และของที่ปากตก 0.02% เสมอ ไม่ขึ้นกับค่าโชค": [
+"Gear drops in 5 grades. Colors show each grade's odds. Higher-level monsters yield better grades. Bosses give the best, followed by mini bosses. In shared kills, the top contributor gets full rewards and others progressively less. Luck improves your odds{0}. Auto reduces drop rates to {1}% of normal except items below {2}%, which are unchanged. Soul Crystals, wings, masks and mouth items always drop at 0.02% regardless of luck",
+"装备有5种品质，颜色表示各品质几率。怪物等级越高品质越好，首领最佳，小首领其次。多人击败时贡献最高者获得全部份额，其他人依次递减。幸运可提高几率{0}。自动战斗的掉率降至正常的{1}%，但低于{2}%的物品掉率不变。魂晶、翅膀、面具和嘴叼物的掉率始终为0.02%，不受幸运影响"
+],
+"ปีก หน้ากาก และของที่ปากหายากมาก ยกเว้นหญ้าคาบปาก ตกเพียง {0} ต่อตัวเท่ากับผลึกวิญญาณ ค่าโชคไม่ช่วย และเล่นออโต้ก็ไม่ลดลง ไม่มีขายในร้านในเมืองและสร้างเองไม่ได้": [
+"Wings, masks and mouth items are very rare, except Grass Blade in Mouth. They drop at only {0} per kill, the same as a Soul Crystal. Luck does not help and auto does not lower it. Shops in town do not sell them and they can't be crafted",
+"除嘴叼草叶外，翅膀、面具和嘴叼物都非常稀有，每只掉落率仅{0}，与魂晶相同。幸运无加成，自动战斗也不会降低。城镇商店不出售，也无法制作"
+],
+"โอกาสของตกเพิ่ม {0} ยกเว้นผลึกวิญญาณ ปีก หน้ากาก และของที่ปาก ซึ่งเท่ากันทุกคนเสมอ": [
+"Raises drop rates by {0} except for Soul Crystals, wings, masks and mouth items, which always have the same drop rate for everyone",
+"掉率提高{0}，魂晶、翅膀、面具和嘴叼物除外，它们的掉率对所有人始终相同"
+],
+"มอนสเตอร์ทำของตกบ่อยขึ้น {0}% ยกเว้นผลึกวิญญาณ ปีก หน้ากาก และของที่ปาก": [
+"Monster drops increase by {0}% except Soul Crystals, wings, masks and mouth items",
+"怪物掉率提高{0}%，魂晶、翅膀、面具和嘴叼物除外"
+],
+"แมงป่องทราย เลเวล 19 และราชันหนอนทราย เลเวล 26": [
+"Lv. 19 Sand Scorpion and Lv. 26 Sandworm King",
+"19级沙漠蝎和26级沙虫之王"
 ]
 }
