@@ -5,7 +5,7 @@
 import { AURA } from './vfx.js';
 import { inTown } from './map.js';
 import { FIRST, steps, JOBS } from './jobs.js';
-import { LESSONS, TEACHERS, AT, PLAY, reached, missing } from './lessons.js';
+import { LESSONS, TEACHERS, AT, PLAY, HEAR, reached, missing } from './lessons.js';
 import { clamp } from './util.js';
 
 export { TEACHERS, PLAY };
@@ -18,8 +18,8 @@ const WORDS = [
   { id: 'slay', t: 'ปราบมอนสเตอร์', d: 'เริ่มจากสไลม์ คลิกหรือกด J เพื่อต่อยและเตะ กด G ให้สู้เอง', dt: 'เริ่มจากสไลม์ กดปุ่มใหญ่เพื่อต่อยและเตะ หรือกดออโต้' },
   { id: 'learn', t: 'อัพสกิลแรก', d: 'กด +1 ที่สกิลที่ชอบ ถ้าไม่เห็นหน้าต่างสกิล กด U', dt: 'เปิดเมนูสามขีด แล้วแตะ "สกิล" แล้วกด +1 ที่สกิลที่ชอบ' },
   { id: 'town', t: 'เข้าเมืองธารศิลา', d: 'เดินผ่านประตูเมืองไปที่ลานน้ำพุ' },
-  { id: 'teach', t: 'ดูครูอาชีพ', d: 'เดินเข้าไปหาครูรอบน้ำพุ ดูท่าให้ครบ 3 อาชีพ' },
-  { id: 'forge', t: 'ตีบวกอาวุธครั้งแรก', d: 'ไปหาช่างตีเหล็ก กดปุ่มร้านช่างตีเหล็ก ใช้แร่สัมฤทธิ์ 1 ก้อน แล้วกดตีเป็น +1', dt: 'ไปหาช่างตีเหล็ก แตะปุ่มร้าน ใช้แร่สัมฤทธิ์ 1 ก้อน แล้วแตะตีเป็น +1', say: 'เอาแร่สัมฤทธิ์มาสักก้อน ข้าตีบวกอาวุธให้ ไม่มีแร่ก็เอาวัสดุจากมอนสเตอร์มาหลอมได้' },
+  { id: 'teach', t: 'ดูครูอาชีพ', d: 'เดินไปยืนใกล้ครูรอบน้ำพุทีละคน ให้ครบ 3 คน' },
+  { id: 'forge', t: 'ตีบวกอาวุธครั้งแรก', d: 'ไปหาช่างตีเหล็ก กดปุ่มร้านช่างตีเหล็ก ใช้แร่สัมฤทธิ์ 1 ก้อน แล้วกดตีบวกของชิ้นไหนก็ได้ให้สำเร็จ 1 ครั้ง', dt: 'ไปหาช่างตีเหล็ก แตะปุ่มร้าน ใช้แร่สัมฤทธิ์ 1 ก้อน แล้วแตะตีบวกของชิ้นไหนก็ได้ให้สำเร็จ 1 ครั้ง', say: 'เอาแร่สัมฤทธิ์มาสักก้อน ข้าตีบวกอาวุธให้ ไม่มีแร่ก็เอาวัสดุจากมอนสเตอร์มาหลอมได้' },
   { id: 'train', t: `ฝึกฝนให้ถึงเลเวล ${FIRST}`, d: 'ล่ามอนสเตอร์ที่เลขเลเวลใกล้กับเรา เลขสีแดงคือเก่งกว่ามาก กด L อ่านคู่มือได้', dt: 'ล่าตัวที่เลเวลใกล้เรา เลขแดงคือเก่งเกินไป มีคู่มือในเมนูสามขีด' },
   { id: 'job', t: 'เปลี่ยนอาชีพ', d: 'ไปหาครูรอบน้ำพุ แล้วกด C เลือก 1 ใน 6 อาชีพ', dt: 'ไปหาครูรอบน้ำพุ เปิดหน้าต่างสกิล แล้วกดเลือกอาชีพ' },
   { id: 'adept', t: T => `เส้นทางสู่${T.job ? JOBS[T.job].up : 'อาชีพขั้นสูง'}`, d: (T, lv) => T.job ? miss(T, lv) : '' },
@@ -55,7 +55,7 @@ export class Quest {
     const o = this.o, T = o.T(), P = o.P, s = T && this.step; this.pt = null; if (!s) { if (this.show !== null) { this.show = null; this.e.classList.remove('on'); } return; }
     if (this.wait > 0) { if ((this.wait -= dt) <= 0) this.next(); }
     else { const g = this.pt = this.goal(), c = reached(T, o.F.level), r = c >= s.n || T.quest[1] >= s.n || s.id === 'rise' ? o.act('step', null) : null; this.d = g ? g.d : 0; if (r) this.heard([r]);
-      for (const f of o.home() ? o.folk() : []) { const w = f.name === s.at && s.say || null; if ((f.q || null) !== w && (w || f.near < 0.05)) { /* the words for a step that is over stay until we walk away */ f.q = w; f.lines = null; } if (!f.s || f.d > 3 || f.near < 0.9) continue; if ((s.id === 'guard' || s.id === 'farmer') && f.name === s.at) { if ((this.near = (this.near || 0) + dt) > 1.1) { this.near = 0; this.tell(s.id); } } if (s.id === 'teach' && missing(T, f.name)) this.tell(f.name); }
+      for (const f of o.home() ? o.folk() : []) { const w = f.name === s.at && s.say || null; if ((f.q || null) !== w && (w || f.near < 0.05)) { /* the words for a step that is over stay until we walk away */ f.q = w; f.lines = null; } if (!f.s || f.d > HEAR || f.near < 0.9) continue; if ((s.id === 'guard' || s.id === 'farmer') && f.name === s.at) { if ((this.near = (this.near || 0) + dt) > 1.1) { this.near = 0; this.tell(s.id); } } if (s.id === 'teach' && missing(T, f.name)) this.tell(TEACHERS.indexOf(f.name)); /* by his number: his name is another one in every language, and the server knows only the Thai one */ }
       if (s.id === 'move') { for (const [k, on] of [['run', P.running], ['jump', P.state === 'air' && P.jumped], ['dash', o.F.act?.name === 'dash']]) if (on && missing(T, k)) this.tell(k); }
       if (s.id === 'town' && inTown(P.x, P.z) && P.z < -27) this.tell('town'); }
     const S = this.step, i = this.at, n = this.wait > 0 ? S.n : S ? Math.max(T.quest[1], reached(T, o.F.level)) : 0, say = v => typeof v === 'function' ? v(T, o.F.level) : v, d = S && say(o.touch() && S.dt || S.d), key = `${i}/${n}/${this.wait > 0}/${this.pt ? Math.round(this.pt.d) : ''}/${d}`; if (key !== this.show) { this.show = key; const e = this.e; e.classList.toggle('on', !!S); if (!S) return; e.classList.toggle('ok', this.wait > 0); e.querySelector('b').textContent = say(S.t); e.querySelector('span').textContent = this.wait > 0 ? 'สำเร็จ' : d;

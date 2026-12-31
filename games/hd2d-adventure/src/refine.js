@@ -40,6 +40,16 @@ export const canSmelt = (t, id, keep = {}) => { const r = SMELT.find(q => q[0] =
 /** makes n of them; of scrap it takes what there is most of. false = not possible */
 export function smelt(t, id, n = 1, keep = {}) { n = Math.floor(n); if (!(n > 0) || canSmelt(t, id, keep) < n) return false; const [, from, k] = SMELT.find(q => q[0] === id); let left = n * k; if (from) take(t, from, left); else while (left > 0) { const free = i => (t.bag[i] || 0) - (keep[i] || 0), s = IDS.filter(i => ITEMS[i].stuff && free(i) > 0).sort((a, b) => free(b) - free(a)), m = Math.min(left, Math.max(1, free(s[0]) - (s[1] ? free(s[1]) : 0))); take(t, s[0], m); left -= m; } give(t, id, n); mark(t, 'smelt'); return true; }
 
+// ---- what the smith takes in part exchange: spoils that are good for nothing else by the heap, and coins for the coal
+export const BLEND = { wild: { to: 'aegis', of: ['meat', 'flake', 'honey'], n: 50, gold: 450 }, core: { to: 'stellar', of: ['core'], n: 8, gold: 800 } };
+const loose = (t, q, keep) => q.of.reduce((s, i) => s + Math.max(0, (t.bag[i] || 0) - (keep[i] || 0)), 0);
+/** how much of what goes into it he has */
+export const blendOf = (t, k, keep = {}) => loose(t, BLEND[k], keep);
+/** how many could be made: by the heap, by the purse and by the room there is */
+export const canBlend = (t, k, keep = {}) => { const q = BLEND[k]; return !q ? 0 : Math.max(0, Math.min(FULL - (t.bag[q.to] || 0), Math.floor(loose(t, q, keep) / q.n), Math.floor(t.gold / q.gold))); };
+/** makes n of them, of what there is most of first. false = not possible */
+export function blend(t, k, n = 1, keep = {}) { n = Math.floor(n); if (!(n > 0) || canBlend(t, k, keep) < n) return false; const q = BLEND[k]; let left = n * q.n; while (left > 0) { const have = i => (t.bag[i] || 0) - (keep[i] || 0), s = q.of.filter(i => have(i) > 0).sort((a, b) => have(b) - have(a)), m = Math.min(left, Math.max(1, have(s[0]) - (s[1] ? have(s[1]) : 0))); take(t, s[0], m); left -= m; } t.gold -= n * q.gold; give(t, q.to, n); mark(t, 'smelt'); return true; }
+
 // ---- soul crystals
 /** may this crystal go into this thing: '' = yes, else why not, in words */
 export function whySet(t, key, gem) { const S = SOULS[item(gem)?.soul]; if (!S || !sockets(key)) return 'ใส่ไม่ได้'; if (S.slot !== item(key).slot) return 'คนละช่องสวมใส่'; if (souls(key).length >= sockets(key)) return 'ช่องผลึกเต็มแล้ว'; return !t.bag[key] || !t.bag[gem] ? 'ไม่มีในกระเป๋า' : ''; }

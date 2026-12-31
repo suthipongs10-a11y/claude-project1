@@ -27,6 +27,8 @@
 //            { id: peer (bots: peer + ':b'), peer, name, lv, bot, rank, mvp, share, part, dmg, heal, guard }; back = ms until the next one
 //   { t: 'wv', m: [i, ...] }                                 gone without a fall (nobody is near, given up, its master fell, caught)
 //   { t: 'wz', i, x, z }                                     put back there at once (told places nobody can reach); to all within 73 m, the owner too
+//   { t: 'wj', i, k: 1 broken into its big move, 2 rolled through its blow, 3 the last blow while it lies there, p: peer who did it, r: 1 it counts, 2 and it falls, 3 a friend was faster, v: how full the bar is, n: its falls }
+//            to all within 73 m; r 0 = it did not count, w = ms until it can be broken into again: only to him
 //   reward, in `ev` of a 'd' message, after T has it:
 //   { t: 'won', i, kind, lv, x, z, exp, loot: [[key, n], ...] (money as ['gold', n]), part (1 = all, 0 = only learned from it), best (MVP of a boss), minion?, learn? (exp the MVP
 //            learned on top, already in exp), present?: [[key, n]...] (part of loot), pocket?: [[key, n]...] (part of loot: what the imp found), share? (party friend: only learned),
@@ -36,6 +38,7 @@
 //   { t: 'wo', m: [[i, x, z, h, target 0/1], ...] }          the owner: where my foes are and whether they are after one of MY fighters. Up to 8/s, only what moved, each at least once
 //            a second (more than 1.5 s without a word and somebody else gets it). At most 60 rows
 //   { t: 'ws', i, s, h, x, z, d?: [at most 6 numbers] }      my foe begins skill s (0...31 = index in KINDS[kind].skills; 32...63 moves of slime, shade, golem as the page likes)
+//   { t: 'wj', i, k: 1, 2 or 3 }                              what I did by hand against a great one: see above
 //   { t: 'wc', i, k: kind, n }                               my foe calls helpers (answer: `wb`)
 //   { t: 'wu', i, k }                                        my foe has given itself back the share k of its life (bat .25, manticore-likes .17 at most; others: nothing)
 //   { t: 'wd', n, m: [[i, damage, by, how, vx, vy, vz, stun], ...], f?: [[i, effect, k, seconds], ...] }      my blows of the last ~100 ms, n counts up from 1 for each page.
@@ -59,7 +62,8 @@ import { toil } from '../src/jobs.js';
 import { stats, roll, beaten, item } from '../src/items.js';
 import { coins } from '../src/bestiary.js';
 import { pocket } from '../src/trade.js';
-import { ease } from '../src/orders.js';
+import { ease, thrift } from '../src/orders.js';
+import { FOIL, Poise, shaky, sign } from '../src/poise.js';
 import { earn } from '../src/wares.js';
 import { mark } from '../src/ledger.js';
 import { UNHOLY, BLESS } from '../src/ways.js';
@@ -73,6 +77,7 @@ import { Might } from './might.mjs';
 import { frame } from './ws.mjs';
 
 export const WIRE = 1;
+const FAR_OFF = 6 /* m the places of page and server may differ in the middle of a fight */, GIFT = 0.5 /* of all he can do at once: for the last blow on one that lies there */;
 const TICK = 100, CARE = 500 /* ms between two looks at who is where */, SEE = 73, REACH = 28 /* m a blow may come from, and the size of the foe on top */, TALK = 1500 /* ms an owner may be silent */, KEEP = 64 /* m: further away nobody is hunted, and nobody leads it */, HOME = 60, PACE = 14, LEAP = 26 /* m a second, and at once: a jump of a boss, a hard push */,
   REST = 4000 /* ms without a blow until it mends */, CREW = 10000, DOWN = 20000 /* ms somebody who has fallen still counts */, LAG = 131072, HELP = 5, LENT = 0.35, BACK = 300000 /* ms somebody who has gone is remembered */, HELD = 5000 /* ms of a line that stood still which may be made up for at once */, CROWD = [1.5, 1.8] /* so many times what one foe can get, at once and a second, all foes together: skills that roll over a crowd hit now this one, now that one */, TOUCH = 5000 /* ms a blow goes on throwing it about */, ENDS = 16 /* foes one last stroke fells */, WORD = 1200 /* ms a word of somebody who has just lost the lead may still be on its way */,
   /** where an ordinary foe may be that nobody has struck: in its camp (a slime hops about in a wider one), or after somebody. At once: a charge or a leap (18), or a few steps round a stone (6). Measured on
@@ -147,12 +152,12 @@ export class Wild {
     const g = L.golem; if (g?.f) { if (near(g.f.x, g.f.z) > 75 && !g.f.tg) { gone.push(g.f); g.due = now + 45000; } } else if (g && (now >= g.due || L.kills >= g.need)) { /* it wakes where somebody is who can stand up to it, and never beside a beginner */ let b = null, bd = 75; for (const a of g.at) { let d = 1e9, no = false; for (const h of P) { const q = Math.hypot(h.x - a[0], h.z - a[1]); if (h.lv < WAKE || !(h.t?.quest?.[0] >= PLAY)) { if (q < 30) no = true; } else d = Math.min(d, q); } if (!no && d < bd) { bd = d; b = a; } } if (b) g.f = this.born(L, 'golem', KINDS.golem.lv, ...this.spot(...b, 2), 'G', { fl: 20 }); }
     /* the helpers go when their master gives up */ if (![...L.all.values()].some(f => f.great && f.tg)) for (const f of L.all.values()) if (f.minion && !f.tg && now - f.ownT > 4000) gone.push(f);
     this.vanish(L, [...new Set(gone)].filter(f => !f.gone));
-    for (const f of L.all.values()) { if (f.held && now > f.held.till) this.loose(L, f); if (f.K.heart && f.hits.size && f.hp > 0 && f.hp < f.max) { f.hp = Math.min(f.max, f.hp + f.max * f.K.heart * CARE / 1000); L.hot.add(f); } if (f.owner && now - Math.max(f.talk, f.ownT) > TALK) f.mute = { s: f.owner, till: now + 3000 }; this.crew(L, f, now); this.watch(L, f, now); this.lead(L, f, now); if (!f.tg && !f.held && f.hp < f.max && now - f.hurtT > REST) { f.hp = Math.min(f.max, f.hp + f.max * (f.great ? 0.06 : 0.05) * CARE / 1000); L.hot.add(f); } if (f.hp >= f.max && !f.tg && f.hits.size && now - f.hurtT > REST) this.forget(L, f); }
+    for (const f of L.all.values()) { if (f.held && now > f.held.till) this.loose(L, f); if (f.K.heart && f.hits.size && f.hp > 0 && f.hp < f.max) { f.hp = Math.min(f.max, f.hp + f.max * f.K.heart * CARE / 1000); L.hot.add(f); } if (f.owner && now - Math.max(f.talk, f.ownT) > TALK) f.mute = { s: f.owner, till: now + 3000 }; this.crew(L, f, now); this.watch(L, f, now); this.lead(L, f, now); if (!f.tg && !f.held && f.hp < f.max && now - f.hurtT > REST) { f.hp = Math.min(f.max, f.hp + f.max * (f.great ? 0.06 : 0.05) * CARE / 1000); L.hot.add(f); } if (f.hp >= f.max && !f.tg && (f.hits.size || f.poise) && now - f.hurtT > REST) this.forget(L, f); }
     for (const s of men) if (s.cared?.length) this.cared(L, s, now);
     /* somebody has come close to one whose place and life he has not heard of for a while */ for (const s of men) { const N = new Set(), a = [], b = []; for (const f of L.all.values()) if (dist(f, s.h) < SEE) { N.add(f); if (!s.near.has(f) && !L.new?.includes(f)) { a.push(this.at(f)); b.push(this.life(f)); } } s.near = N; if (a.length) this.push(s, buf(`{"t":"wm","m":[${a}]}`)); if (b.length) { this.push(s, buf(`{"t":"wh","n":${s.n},"m":[${b}]}`)); s.told = s.n; } if (s.lag && s.h.p?.line && !(s.h.p.line.wire?.waiting > LAG / 4)) this.all(s); }
     const [n, at] = this.great(L, now), key = JSON.stringify([L.lairs.map(l => [l.f ? 0 : l.due, l.x, l.z]), g && [g.f ? 0 : g.due]]); if (key !== L.key) { if (L.key) this.mail(L, { t: 'wk', n, at }); L.key = key; } }
   /** nobody fights it any more and it is whole again: as if nothing had been */
-  forget(L, f) { f.deeds = new Deeds(); f.who.clear(); f.hits.clear(); f.push = null; f.mended = 0; f.called = 0; for (const i in f.casts) f.casts[i].n = 0; f.max = f.hp = f.base; L.hot.add(f); if (f.fl & 4 && f.great) this.flag(L, f, f.fl & ~4); }
+  forget(L, f) { f.deeds = new Deeds(); f.who.clear(); f.hits.clear(); f.push = null; f.mended = 0; f.called = 0; for (const i in f.casts) f.casts[i].n = 0; f.poise = null; f.max = f.hp = f.base; L.hot.add(f); if (f.fl & 4 && f.great) this.flag(L, f, f.fl & ~4); }
   flag(L, f, fl) { if (f.fl === fl) return; f.fl = fl; this.mail(L, { t: 'wf', i: f.i, f: fl }); }
   /** the more fight it, the more life it has; the share of what is left stays the same. Everybody counts by what he brings: whoever does a third of what the strongest does is a whole
    *  fighter, who only tickles it is none. Made-up companions count only against the great ones: with them at your side a boar is a boar */
@@ -198,7 +203,7 @@ export class Wild {
     const s = h.wild, L = s?.L, now = this.now(); if (typeof q.t !== 'string' || q.t[0] !== 'w' || q.t.length !== 2) return null; if (!L) return 0.2; switch (q.t) {
       case 'wo': return this.where(L, s, q, now); case 'wd': return this.blows(L, s, q, now); case 'ws': return this.skill(L, s, q, now); case 'wg': return this.deeds(L, s, q, now);
       case 'wt': { const f = L.all.get(q.i), t = h.t, most = (Object.hasOwn(TAUNTS, t.job || '') ? TAUNTS[t.job] : []).reduce((a, [k, n]) => t.sk?.[k] > 0 ? Math.max(a, n) : a, 0); if (!f || !isNum(q.s) || q.s <= 0) return 0; if (!most) return this.no(s, 'a taunt he has not learned', now); if (!this.fit(L, s, f, now) || !this.reach(s, f, now) || !draw(s.taunt, 1, now)) return 0; f.lure = { s, till: now + Math.min(most, q.s) * 1000 }; this.lead(L, f, now); return 0; }
-      case 'wc': return this.call(L, s, q, now);
+      case 'wc': return this.call(L, s, q, now); case 'wj': return this.duel(L, s, q, now);
       case 'wu': { const f = L.all.get(q.i), m = f && Object.hasOwn(MENDS, f.kind) && MENDS[f.kind]; if (!m || f.owner !== s || !(q.k > 0) || !isNum(q.k) || now - f.mendT < m[1] || f.hp <= 0) return 0.5; const k = Math.min(q.k, m[0], m[2] - f.mended); if (k <= 0) return 0.5; f.mendT = now; f.mended += k; f.hp = Math.min(f.max, f.hp + f.max * k); L.hot.add(f); return 0; }
       case 'wy': s.party = new Set((Array.isArray(q.p) ? q.p : []).slice(0, SIZE - 1).filter(p => typeof p === 'string' && p.length === 8 && p !== s.peer)); s.bots = Number.isInteger(q.b) ? Math.max(0, Math.min(2, q.b)) : 0; return 0.5;
       case 'wq': if (now - s.askT > 2000) { s.askT = now; this.all(s); } return 2; } return null; }
@@ -233,6 +238,12 @@ export class Wild {
     const K = f.K, own = Object.hasOwn(MOVES, f.kind) ? MOVES[f.kind][i] : null, m = own || (i < 32 ? K.skills?.[i] : null); if (!m) return false; if (d?.length > 3 && !own && Math.hypot(d[0] - q.x, d[1] - q.z) > (m.hp ? 45 : (m.r?.[1] ?? 9) + 6)) return false;
     const c = (f.casts ||= {})[i] ||= { n: 0, at: -1e9, b: m.hp ? null : purse((chains(K) ? 3.4 : 1.15) / (own ? own[1] : often(m, K)), chains(K) ? 4 : 2, now) }, busy = f.busy ||= purse(1, 6 /* the longest of all takes 4.2 */, now), cost = Array.isArray(own) ? own[0] : ((m.w || 0) + (m.run ? 0 : m.act || 0) + (own ? 0 : m.rec ?? 0.4)) / 1.6 / quick(K) /* as fast as anger makes it; a charge may end at the first wall */;
     if (m.hp && c.n >= this.hurtBy(f, m.hp) + this.ahead(c.n, c.at, now)) return false; if (c.b && !draw({ ...c.b }, 1, now)) return false; if (!draw(busy, cost, now)) return false; if (c.b) draw(c.b, 1, now); c.n++; c.at = now; return true; }
+  /** by hand against a great one (src/poise.js): k 1 = broke into its big move, 2 = rolled through a blow at the last moment, 3 = the last blow while it lies there. Everybody near hears what came of it; what did not count only he himself */
+  duel(L, s, q, now) {
+    const f = L.all.get(q.i), k = q.k; if (!f || f.hp <= 0 || !f.great || f.minion || !shaky(f.K) || s.down || f.held || ![1, 2, 3].includes(k) || !draw(s.foils ||= purse(1.5, 5, now), 1, now) || !this.fit(L, s, f, now)) return 0.5; const P = f.poise ||= new Poise(), d = dist(f, s.h) - f.size; let r = 0;
+    /* the move he speaks of must have been begun a moment ago: as long as its sign lasts at the most, frozen as it may be, and the word on its way */ const cast = (big, more) => { let at = 0; for (const i in f.casts) { const c = f.casts[i], m = f.K.skills?.[i]; if (c.at > at && now - c.at < more + (big ? sign(f.kind, +i) * 2000 : m ? Math.min(6000, ((m.w || 0) + (m.act || 0)) * 1500 + 2500) : 5000) && (!big || sign(f.kind, +i))) at = c.at; } return at; };
+    if (k === 1) { if (d <= FOIL.near + FAR_OFF && cast(true, 1200)) r = P.foil(s.key, now, 1500); } else if (k === 2) { const at = d <= FOIL.near + 2 * FAR_OFF && cast(false, 0), y = at && P.row(s.key); if (at && !(y.cast === at && y.twice > 1) /* one move has two blows to roll through at the most */) { r = P.dodge(s.key, now); if (r) { y.twice = y.cast === at ? y.twice + 1 : 1; y.cast = at; } } } else if (d <= FOIL.reach + FAR_OFF && P.finish(s.key, now, 1500)) { r = 1; /* more than he can do at once by himself: his purse gets it beforehand */ this.pay(f, s, 0, now, {}); const g = f.pay.get(s); g.v = Math.min(1, g.v + GIFT); s.purse.v = Math.min(CROWD[0], s.purse.v + GIFT); }
+    if (r) this.around(L, f, buf({ t: 'wj', i: f.i, k, p: s.peer, r, v: r3(P.share), n: P.falls })); else if (k === 1) this.push(s, buf({ t: 'wj', i: f.i, k, r: 0, w: Math.max(0, Math.round(FOIL.wait * 1000 - (now - P.foilT))) })); return 0; }
   hurtBy(f, hp) { return hp.filter(k => f.hp < f.max * k).length; }
   /** one before its time, but not again and again by letting it heal in between */
   ahead(n, at, now) { return n || now - at > AGAIN ? 1 : 0; }
@@ -306,9 +317,9 @@ export class Wild {
   wage(s, f, men, now) { return f.minion || draw(f.great ? s.prize ||= purse(PRIZE[1], PRIZE[0], now) : s.wage ||= purse(WAGE[1], WAGE[0], now), price(s.h.lv, f.lv) / (f.great ? 1 : men), now) || !!this.no(s, `a wage for ${f.kind}: more than anybody can fell`, now); }
   /** what one who took part wins */
   reward(s, f, exp, { part, share, best }, n) {
-    const h = s.h, w = h.world, t = h.t, { K } = f, lv = h.lv, H = f.hits.get(s), lazy = ease(H?.own ? (H.auto || 0) / H.own : +h.auto) /* the auto mode did it */, S = stats(t), trial = Math.max(this.lent(h), f.deeds.loan?.get(s) || 0) /* a loan that has helped against it counts to the end */, kind = f.kind, boss = K.boss || (K.mini && 'mini'), rnd = w.rnd, ev = { t: 'won', i: f.i, kind, lv: f.lv, x: r2(f.x), z: r2(f.z), exp: 0, loot: [], part: r3(part), best, L: [] }; if (f.minion) ev.minion = 1;
-    let e = exp * lazy * (trial ? LENT : 1) * lesson(lv, f.lv, toil) * (part > 0 || share >= LEAST ? 1 : Math.max(0.05, share / LEAST)) * (1 + n * BONUS) * (1 + (S.exp || 0) + lift(t, 'exp') + tutor(t, lv)); const lent = trial > lv && lv + 8 < f.lv;
-    if (part > 0 && !f.minion) { const keep = ([id]) => { const I = item(id); return !(I.slot || I.pslot || I.egg || I.lamp === 2 || I.soul || I.boost); }; let d = roll(lent ? { ...t, pity: { ...t.pity } } : t, kind, boss, rnd, f.lv, part, lazy); if (lent) d = d.filter(keep); const [lo, hi] = coins(f.lv, boss), c = Math.round((lo + rnd() * (hi - lo)) * part * (1 + (S.gold || 0)) * (lent ? 0.2 : 1));
+    const h = s.h, w = h.world, t = h.t, { K } = f, lv = h.lv, H = f.hits.get(s), idle = H?.own ? (H.auto || 0) / H.own : +h.auto, lazy = ease(idle) /* the auto mode did it */, play = f.poise?.bonus(s.key) || 0 /* and this is for what his own hands did */, S = stats(t), trial = Math.max(this.lent(h), f.deeds.loan?.get(s) || 0) /* a loan that has helped against it counts to the end */, kind = f.kind, boss = K.boss || (K.mini && 'mini'), rnd = w.rnd, ev = { t: 'won', i: f.i, kind, lv: f.lv, x: r2(f.x), z: r2(f.z), exp: 0, loot: [], part: r3(part), best, L: [] }; if (f.minion) ev.minion = 1;
+    let e = exp * lazy * (trial ? LENT : 1) * lesson(lv, f.lv, toil) * (part > 0 || share >= LEAST ? 1 : Math.max(0.05, share / LEAST)) * (1 + n * BONUS) * (1 + (S.exp || 0) + lift(t, 'exp') + tutor(t, lv)) * (1 + play); if (play) ev.play = play; const lent = trial > lv && lv + 8 < f.lv;
+    if (part > 0 && !f.minion) { const keep = ([id]) => { const I = item(id); return !(I.slot || I.pslot || I.egg || I.lamp === 2 || I.soul || I.boost); }; let d = roll(lent ? { ...t, pity: { ...t.pity } } : t, kind, boss, rnd, f.lv, part, lazy); if (lent) d = d.filter(keep); const [lo, hi] = coins(f.lv, boss), c = Math.round((lo + rnd() * (hi - lo)) * part * (1 + (S.gold || 0)) * (lent ? 0.2 : 1) * thrift(idle) * (1 + play));
       if (!lent && !boss) { const q = pockets(t, kind, f.lv, rnd, lazy); if (q.length) { d.push(...q); ev.pocket = q; } } if (best && !lent) { const q = present(f.lv, rnd); d.push(...q); ev.present = q; }
       if (c > 0) { earn(t, c); d.push(['gold', c]); } for (const [id, m] of d) { if (id === 'gold') continue; if (pocket(t, id, m)) (ev.full ||= []).push(id); } ev.loot = d; }
     w.grow(e); if (!f.minion && (part > 0 || share >= LEAST)) { beaten(t, kind); this.tell(ev, h, { do: 'slay', kind, lv: f.lv }); } else if (f.minion) this.tell(ev, h, { do: 'fell', kind, lv: f.lv }); for (const [id] of ev.loot) { if (id === 'gold') continue; const I = item(id); if (I.soul || I.boost || I.pslot || I.lure || I.egg || I.lamp === 2) this.tell(ev, h, { do: 'get', id }); if (I.soul) w.cry('soul', I.soul); }

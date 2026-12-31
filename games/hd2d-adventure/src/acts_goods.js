@@ -2,7 +2,8 @@
 import { add, TICKS, own, int, key, holds, SMITH } from './acts.js';
 import { ITEMS, FULL, RICH, base, spare, stats } from './items.js';
 import { SHOPS, STORE, buy, sell, stash, fetchBack, canStall, openStall, offer, recall, want, unwant, aside, serve, catchUp, collect, closeStall, signed, fromShop, isBasket, SIT, visitor, judge, fitOffer, covers, fitsIn, swap } from './trade.js';
-import { SMELT, smelt } from './refine.js';
+import { SMELT, smelt, BLEND, blend } from './refine.js';
+import { SCHOLAR, deliver } from './cargo.js';
 import { MADE, isSmith, make, choices } from './craft.js';
 import { DISHES, DISH, cook, cookLv, twice, BREWS, brew } from './food.js';
 import { tree } from './jobs.js';
@@ -38,6 +39,10 @@ add({
   /** a whole heap: L = [[key, how many], ...]. { got: coins, n: pieces } */
   dump: (w, L) => { if (!list(L, 200) || !w.near(KEEPERS, 4)) return null; const g = stats(w.t).gold, o = { got: 0, n: 0 }; for (const q of L) if (Array.isArray(q) && holds(w.t, q[0]) && int(q[1], 1, FULL)) { const c = sell(w.t, q[0], q[1], g); if (c) { o.got += c; o.n += q[1]; } } return o.n ? o : null; },
   smelt: (w, id, n) => SMELT.some(q => q[0] === id) && int(n, 1, FULL) && w.near(SMITH, 4) && smelt(w.t, id, n, wanted(w.t, w.lv)),
+  /** part exchange at the smith's: spoils and coins for ore */
+  blend: (w, k, n) => own(BLEND, k) && int(n, 1, FULL) && w.near(SMITH, 4) && blend(w.t, k, n, wanted(w.t, w.lv)),
+  /** number i of the orders of the week (cargo.js); week and band are what the page showed */
+  deliver: (w, i, week, band) => { if (!int(i, 0, 2) || !int(week, 1, 99999) || !int(band, 0, 20) || !w.near(SCHOLAR, 4)) return null; const r = deliver(w.t, w.lv, w.now(), i, week, band, wanted(w.t, w.lv)); if (r?.xp) w.grow(r.xp); return r; },
   /** at the smith's, or at one's own stall. el = the element that is forged into a weapon, '' = none. Whose mark it bears is not asked: it is his own name, as his traveller has it here */
   make: (w, id, hot, el = '') => { const { t } = w, S = t.stall; return own(ITEMS, id) && MADE.includes(id) && (el === '' || choices(id).includes(el)) && isSmith(t) && (w.near(SMITH, 5.5) || (S?.open && S.land === w.land && gap(w, S.at[0], S.at[1]) < 4 + LATE)) && (!w.server || pace(ANVIL, w, HIT, 8)) ? make(t, id, craftOf(t, hot), w.rnd, el) : null; },
 }, ['make']);

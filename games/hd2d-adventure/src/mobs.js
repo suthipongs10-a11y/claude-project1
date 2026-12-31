@@ -11,7 +11,8 @@ import { AURA, T, crumb } from './vfx.js';
 import { KINDS, lifeOf, worth, AID } from './beasts.js';
 import { holds } from './orders.js';
 import { SIEGE } from './siege.js';
-import { SWIFT, GANG, BREATH, NOTICE, MUD, HUNT } from './bout.js';
+import { SWIFT, GANG, BREATH, NOTICE, MUD, HUNT, OPEN } from './bout.js';
+import { FOIL, shaky } from './poise.js';
 import { AWAY, NEAR, placeOf } from './minis.js';
 import { WILD, quietSpot } from './places.js';
 import { clamp, lerp, damp, angDiff, TAU } from './util.js';
@@ -29,7 +30,7 @@ export class Mob {
   spawn(x, z, lv = this.K.lv, minion = false, row = null) {
     Object.assign(this, { x, z, y: heightAt(x, z, 1e9) /* on a bridge rather than under it */, hx: x, hz: z, vx: 0, vy: 0, vz: 0, h: R() * TAU, t: R() * 9, st: 'idle', wait: 0.4 + R() * 1.4, air: false, from: 0, stun: 0, flash: 0, kick: 1, seen: 0, target: null, struck: null, riled: 0, mark: null, fuse: 0, burn: 0, burnT: 0, chill: 0, arcT: 0, phase: R(), blink: 2, sq: 0, dead: 0, alive: true, gone: false, thrown: null, cool: 1, lost: 0, lv, minion, sk: null, nextSk: null, ph: 0, w: 0, rate: 1, fury: 0, bored: 0, risen: 0, rising: 0, met: false, roars: 0, did: {}, wounds: null, crackT: 0, boundT: 0, lureT: 0, proudT: 0, nerve: 0, near: 99, tired: false, again: false, head: 0, whim: 0, deeds: null, tug: null, held: 0, lowT: undefined, side: R() < 0.5 ? 1 : -1, sideT: 1, wx: x, wz: z, row, gv: 0, gm: 0, shoveT: 0, shove0: 0, fallT: 0, wet: false, own: 0, auto: 0, baffled: 0, sore: -99, hpWas: 0, bx: x, bz: z });
     if (HUES[this.kind]) { /* its colour says how strong it is */ this.hue = hueOf(this.kind, lv); this.name = this.hue?.name || this.K.name; this.scale = (this.K.scale || 1) * (this.hue?.big || 1); this.sprite.u.tSheet.value = coat(this.kind, lv, this.tex); }
-    this.gen++; this.loose(); this.cds.length = 0; this.max0 = this.max = this.hp = lifeOf(this.K, lv) * (this.K.skills ? 1 + (this.arena.fighters.length - 1) * (this.boss ? 0.4 : this.mini ? 0.3 : 0.2) : 1); /* a team meets tougher foes */ if (row) { this.max0 = this.max = row.max; this.hp = row.hp; } this.grit = this.reel = 0; this.exp = worth(this.K, lv) * (minion ? 0.3 : 1); this.sprite.u.uSolve.value = 0; this.sprite.aura(this.au, 0); this.birth = 0.6; const V = this.arena.vfx; if (this.fly) this.y = this.floor(x, z); if (this.tame || (row && !row.born) /* it was there before I came */) { this.birth = 0; return this; } V.beam(x, this.y, z, Math.min(this.size, 0.8), this.tall * 2.4, AURA.foe, 0.6, 0.7); V.ring(x, this.y, z, 1.4 + this.size, AURA.foe, 0.5, 0.8); return this; }
+    this.gen++; this.loose(); this.poise = null; this.lyingT = -1; this.cds.length = 0; this.max0 = this.max = this.hp = lifeOf(this.K, lv) * (this.K.skills ? 1 + (this.arena.fighters.length - 1) * (this.boss ? 0.4 : this.mini ? 0.3 : 0.2) : 1); /* a team meets tougher foes */ if (row) { this.max0 = this.max = row.max; this.hp = row.hp; } this.grit = this.reel = 0; this.exp = worth(this.K, lv) * (minion ? 0.3 : 1); this.sprite.u.uSolve.value = 0; this.sprite.aura(this.au, 0); this.birth = 0.6; const V = this.arena.vfx; if (this.fly) this.y = this.floor(x, z); if (this.tame || (row && !row.born) /* it was there before I came */) { this.birth = 0; return this; } V.beam(x, this.y, z, Math.min(this.size, 0.8), this.tall * 2.4, AURA.foe, 0.6, 0.7); V.ring(x, this.y, z, 1.4 + this.size, AURA.foe, 0.5, 0.8); return this; }
   push(x, y, z, by) { this.vx = x; this.vz = z; if (y > 0 && !this.fly) { this.vy = y; this.air = true; this.from = this.y; } this.thrown = by; this.st = this.st === 'idle' ? 'hunt' : this.st; }
   die() { this.arena.sound.say(this, 'die'); if (this.free) { this.free = false; this.air = true; this.vy = 0; } /* felled on the wing: down it comes */ this.alive = false; this.dead = 0.001; this.hp = 0; this.stopWarn(); this.loose(); this.sk = null; }
   /** away without a trace: the land changes, or the hero is far off */
@@ -105,8 +106,18 @@ export class Mob {
   get armor() { return !!(this.sk && this.ph < 2 && (this.sk.armor || this.grit > this.arena.time)); }
   solve(v) { this.sprite.u.uSolve.value = clamp(v) * 0.98; }
   queue(i) { this.nextSk = i; }
-  daze(t, say = 'มึน!') { if (this.puppet && !this.busy) this.arena.wild.shove(this, 0, 0, 0, t); /* my blow did that: its owner has to know */ this.stun = t; /* whoever ran itself dizzy does not go on at once */ this.drop(); this.stun = t; this.arena.overlay.text(this.x, this.y + this.tall * 2 + 0.5, this.z, say, '#ffe27a', 1); }
-  later(t, fn) { const g = this.gen, o = this.org || this.sk; this.arena.vfx.after(t, () => { if (this.gen === g && this.alive) this.as(o, fn); }); }
+  /** the big move it is drawing back for: { all, left: s of its sign }, or null. That is what one can break into (poise.js) */
+  get wound() { if (!this.alive || this.lying || !shaky(this.K)) return null; const s = this.sk, k = this.kind === 'golem' ? this.st === 'wind' && [this.wd, this.w, 1] : s && this.ph === 0 && !s.plain && s.w >= FOIL.least && [s.w, this.w, this.rate]; return k ? { all: k[0] / k[2], left: Math.max(0, k[0] - k[1]) / k[2] } : null; }
+  /** somebody broke into it: nothing comes of the move, and for a moment it stands there */
+  undo() { const o = this.sk; this.nix = { o, t: this.arena.time }; this.arena.hush(this, o); this.drop(); }
+  foiled() { if (this.kind === 'golem') { if (this.st === 'wind') { this.stopWarn(); this.st = 'hunt'; this.w = 0; this.cue(63); } } else if (this.sk && this.hard) this.undo(); this.nextSk = null; this.cool = Math.max(this.cool, FOIL.open); this.stun = Math.max(this.stun, 0.45); this.expose(OPEN.t); }
+  /** off its feet for t seconds: it lies there, whatever it was about to do */
+  topple(t) { if (this.kind === 'golem') { this.stopWarn(); this.st = 'hunt'; this.w = 0; } else if (this.sk) { const was = this.busy; this.busy = true; /* what the end of its move does to it is nobody's blow */ this.undo(); this.busy = was; } this.loose(); this.nextSk = null; this.lyingT = this.arena.time + t; this.stun = t; this.cool = Math.max(this.cool, t + 0.4); this.expose(t); }
+  get lying() { return this.lyingT > this.arena.time; }
+  /** for so long every blow does more to it */
+  expose(t) { const n = this.arena.time; this.crackK = this.crackT > n ? Math.max(this.crackK, OPEN.k) : OPEN.k; this.crackT = Math.max(this.crackT || 0, n + t); }
+  daze(t, say = 'มึน!') { if (this.puppet && !this.busy) this.arena.wild.shove(this, 0, 0, 0, t); /* my blow did that: its owner has to know */ t = Math.max(t, (this.lyingT || 0) - this.arena.time); /* it does not get up any sooner for it */ this.stun = t; /* whoever ran itself dizzy does not go on at once */ this.drop(); this.stun = t; this.arena.overlay.text(this.x, this.y + this.tall * 2 + 0.5, this.z, say, '#ffe27a', 1); }
+  later(t, fn) { const g = this.gen, o = this.org || this.sk, at = this.arena.time; this.arena.vfx.after(t, () => { if (this.gen === g && this.alive && !(o && this.nix?.o === o && at <= this.nix.t) /* somebody has broken into that move */) this.as(o, fn); }); }
   /** what comes of a move later on is still that move: seen or unseen, light or heavy, whatever he has begun meanwhile (org) */
   as(o, fn) { const was = this.org; this.org = o; try { return fn(); } finally { this.org = was; } }
   aim(x, z) { this.h = Math.atan2(x - this.x, z - this.z); }
@@ -211,7 +222,7 @@ export class Mob {
     if (v && !this.air) { const ok = this.walk(dx, dz, v, dt); this.lost = ok ? 0 : this.lost + dt; this.phase = (this.phase + v * dt / 1.6) % 1; return f('walk', this.phase); } return f('idle', this.t % 1); }
 
   golem(dt) {
-    const A = this.meta.anims, f = (n, u) => A[n].start + clamp(Math.floor(u * A[n].frames), 0, A[n].frames - 1), g = this.toTarget(), V = this.arena.vfx, S = this.arena.sound, rage = this.hp < this.max * 0.4; this.sprite.aura(rage ? AURA.fire : AURA.foe, this.st === 'wind' || this.st === 'roar' ? 1.0 : rage ? 0.7 : 0.4); if (R() < dt * (rage ? 26 : 9)) V.motes(this.x, this.y + 0.6, this.z, 1.2, rage ? AURA.fire : AURA.foe, 1, 2.4);
+    const A = this.meta.anims, f = (n, u) => A[n].start + clamp(Math.floor(u * A[n].frames), 0, A[n].frames - 1), g = this.toTarget(), V = this.arena.vfx, S = this.arena.sound, rage = this.hp < this.max * 0.4; if (this.lying) { this.sprite.aura(AURA.foe, 0.2); return f('slam', 0.72); } this.sprite.aura(rage ? AURA.fire : AURA.foe, this.st === 'wind' || this.st === 'roar' ? 1.0 : rage ? 0.7 : 0.4); if (R() < dt * (rage ? 26 : 9)) V.motes(this.x, this.y + 0.6, this.z, 1.2, rage ? AURA.fire : AURA.foe, 1, 2.4);
     const near0 = Math.hypot(this.arena.hero.P.x - this.x, this.arena.hero.P.z - this.z) < 16, quake = k => near0 && (this.arena.cam.shake = Math.max(this.arena.cam.shake, k));
     if (this.st === 'wind') { this.w += dt; const u = this.w / this.wd; if (u >= 1) { this.st = 'slam'; this.w = 0; this.stopWarn(); const x = this.cx, z = this.cz, y = groundAt(x, z, this.y + 0.6).h, au = rage ? AURA.fire : AURA.foe; V.blast(x, y, z, 4.4, au, 1.3); this.arena.fx.dust(x, y, z, 24, 2.4); S.boom(1.1); quake(1.0); this.arena.smash(this, x, y, z, 4.0, 1); if (rage || R() < 0.5) this.fissure(au); } return f('slam', Math.min(0.56, u * 0.6)); }
     if (this.st === 'slam') { this.w += dt; if (this.w > 0.95) { this.st = 'hunt'; this.cool = rage ? 0.8 : 1.5; } return f('slam', clamp(0.64 + this.w * 0.38)); }

@@ -7,12 +7,14 @@ import { ITEMS } from './wares.js';
 export const WAYS = { full: ['จัดเต็ม', 'ใช้ทุกสกิลทันทีที่พร้อม ล้มไวที่สุด แต่ SP หมดเร็ว'], wise: ['ตามจังหวะ', 'เก็บสกิลไว้ใช้กับตัวแข็งแรงหรือตอนโดนรุม'], hand: ['ตีธรรมดา', 'ไม่ใช้สกิลและท่าไม้ตายเลย เก็บไว้ให้คุณกดเอง'] };
 /** how far around the middle it goes, in metres */
 export const SIZES = [['แคบ', 10], ['กลาง', 18], ['กว้าง', 30]];
-/** what the auto mode costs: things fall only so often from a foe that it has beaten, and it teaches only so much. Whoever plays by hand gets on five times as fast, so what he finds is worth something. Coins and presents stay as they are */
-export const LAZY = 0.2;
+/** what the auto mode costs: things fall only so often from a foe that it has beaten, and it teaches only so much. Whoever plays by hand gets on five times as fast, so what he finds is worth something. Of the coins it brings half, so that they stay worth something, too. Presents stay as they are */
+export const LAZY = 0.2, PENNY = 0.5;
 /** but what falls more seldom than this by hand (as the books show it: of a thing to wear every grade for itself) falls as often as ever */
 export const RARE = 0.0005;
 /** how often things fall, and how much one learns, when the share a (0..1) of one's own blows was dealt while the auto mode was on */
 export const ease = a => 1 - (1 - LAZY) * Math.min(1, Math.max(0, a || 0));
+/** and so much of the coins */
+export const thrift = a => 1 - (1 - PENNY) * Math.min(1, Math.max(0, a || 0));
 export const SLOTS = ['s1', 's2', 's3', 'ult', ...[1, 2, 3, 4, 5].flatMap(b => ids(b).slice(1))];
 const JOBS = ['novice', 'knight', 'mage', 'archer', 'priest', 'assassin', 'merchant'], LAND = [...new Set(BEAST.map(k => BEASTS[k].land))], own = (o, k) => !!o && typeof o === 'object' && Object.prototype.hasOwnProperty.call(o, k);
 

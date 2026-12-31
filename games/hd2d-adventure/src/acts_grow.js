@@ -11,7 +11,7 @@ import { JOBS, KEYS, FIRST, tree, rank, learn, spread, forget, setKey, layKeys, 
 import { WAYS } from './ways.js';
 import { ATTR, raise, attrReset, attrSpread } from './attr.js';
 import { TALES, DONE, REFILL, isTale, stage, taleStep, accept, drop, refill, hear, reward } from './tales.js';
-import { LESSONS, count, turn, missing } from './lessons.js';
+import { LESSONS, TEACHERS, HEAR, count, turn, missing } from './lessons.js';
 import { left, meter } from './quota.js';
 import { chestOf, isLand } from './places.js';
 import { pocket } from './trade.js';
@@ -37,7 +37,7 @@ const at = (w, land, who) => (!land || w.land === land) && w.near(who, TALK);
 STORIES.push((w, ev) => ev.do === 'talk' ? null : hear(w.t, ev) /* to talk is an act of its own, which looks who stands there */);
 STORIES.push((w, ev) => { const id = LESSONS[w.t.quest[0]]?.id; return (id === 'slay' && (ev.do === 'slay' || ev.do === 'fell')) || (id === 'forge' && ev.do === 'forge') ? [count(w)] : null; });
 /** may this part of the first errands count, from where he stands */
-const told = (w, part) => { const s = LESSONS[w.t.quest[0]]; if (!s || w.land !== 'home') return false; switch (s.id) { case 'guard': case 'farmer': return part === s.id && w.near(s.at, 3); case 'move': return missing(w.t, part); case 'teach': return missing(w.t, part) && w.near(part, 3); case 'town': return part === 'town' && Math.abs(w.x + 110) < 37 && w.z < (w.server ? -23 : -27); } return false; };
+const told = (w, part) => { const s = LESSONS[w.t.quest[0]]; if (!s || w.land !== 'home') return false; switch (s.id) { case 'guard': case 'farmer': return part === s.id && w.near(s.at, HEAR); case 'move': return missing(w.t, part); case 'teach': return missing(w.t, part) && w.near(part, HEAR); case 'town': return part === 'town' && Math.abs(w.x + 110) < 37 && w.z < (w.server ? -23 : -27); } return false; };
 
 /** whoever has no book of the crystals yet gets one */
 TICKS.push(w => !!w.server && !!w.t && dawn(w.t, w.g));
@@ -55,7 +55,8 @@ add({
   choose: (w, job) => { const { t, lv } = w; if (t.job || lv < FIRST || !own(JOBS, job) || !w.near(GURU, 15)) return null; const got = choose(t, job, lv); if (got) risen(w); return got; },
   rise: w => { const { t, lv } = w; if (!ready(t, lv) || !w.near(GURU, 15) || !rise(t, lv, true)) return false; if (base(t.hat) === JOBS[t.job].hat) t.hat = null; /* let the new hair be seen */ const top = best(t, lv); if (top && item(top).adv) t.arm = top; risen(w); return true; },
 
-  step: (w, part = null) => part === null ? turn(w) : typeof part === 'string' && w.t.quest[1] < LESSONS[w.t.quest[0]]?.n && told(w, part) ? count(w, part) : null,
+  /** part = a word, or the number of a teacher (pages before that said his name) */
+  step: (w, part = null) => { if (Number.isInteger(part)) part = TEACHERS[part]; return part === null ? turn(w) : typeof part === 'string' && w.t.quest[1] < LESSONS[w.t.quest[0]]?.n && told(w, part) ? count(w, part) : null; },
   accept: (w, id) => stage(w.t, id, w.lv) === 'new' && at(w, TALES[id].land, TALES[id].who) && accept(w.t, id, w.lv),
   /** says that a step is done, or hands over what was asked for. The last word pays */
   talk: (w, id) => {

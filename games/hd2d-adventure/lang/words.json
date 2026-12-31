@@ -20967,10 +20967,6 @@
 "Approach another player and select “Greet”, or {0} their name in chat to see their card. From here you can also invite them to your party or request a trade",
 "靠近其他玩家选择“打招呼”，或在聊天中{0}对方的名字查看名片。也可以在这里邀请对方加入队伍或发起交易"
 ],
-"เดินเข้าไปหาครูรอบน้ำพุ ดูท่าให้ครบ 3 อาชีพ": [
-"Approach the trainers around the fountain and watch moves from 3 classes",
-"走近喷泉周围的导师，观看3种职业的招式"
-],
 "เดินเข้าไปหายามที่ถนนหน้าประตูเมือง": [
 "Approach the guard on the road outside the town gate",
 "走近城门外路上的卫兵"
@@ -25887,17 +25883,9 @@
 "Go to the Town Smith",
 "前往铁匠处"
 ],
-"ไปหาช่างตีเหล็ก กดปุ่มร้านช่างตีเหล็ก ใช้แร่สัมฤทธิ์ 1 ก้อน แล้วกดตีเป็น +1": [
-"Visit the Town Smith. Press the smithy button, use 1 Bronze Ore and select Refine to +1",
-"找到铁匠，按下铁匠铺按钮，使用1块青铜矿，选择“精炼至+1”"
-],
 "ไปหาช่างตีเหล็ก ตีบวกอาวุธเป็น +1 ด้วย{0} 1 ก้อน": [
 "Visit the Town Smith and refine your weapon to +1 with 1 piece of {0}",
 "找铁匠用1块{0}把武器精炼到+1"
-],
-"ไปหาช่างตีเหล็ก แตะปุ่มร้าน ใช้แร่สัมฤทธิ์ 1 ก้อน แล้วแตะตีเป็น +1": [
-"Visit the Town Smith. Tap Shop, use 1 Bronze Ore and tap Refine to +1",
-"找到铁匠，点按“商店”，使用1块青铜矿，再点按“精炼至+1”"
 ],
 "ไปหาช่างตีเหล็กในเมืองธารศิลา หรือที่ค่ายช่างตีเหล็กบนภูเขาไฟ": [
 "Visit the Town Smith in Stonebrook Town or at the Town Smith's Camp on the volcano",
@@ -27386,5 +27374,289 @@
 "เลือกได้ว่าเต็ม เบา หรือปิด และเลือกลดเฉพาะของคนอื่นได้ วงแดงเตือนท่าใหญ่ ท่าของมอนสเตอร์ และตัวเลขดาเมจยังเห็นเหมือนเดิมเสมอ": [
 "Choose full, light or off, or reduce only those of others. Red warning circles, monsters' moves and damage numbers are always shown",
 "可选完整、柔和或关闭，也可只减弱他人的特效。红色大招预警圈、怪物的招式和伤害数字始终正常显示"
+],
+"{0} วัน {1} ชั่วโมง": [
+"{0}d {1}h",
+"{0} 天 {1} 小时"
+],
+"ใบสั่งของประจำสัปดาห์": [
+"Weekly Orders",
+"每周订单"
+],
+"ส่งครบแล้ว": [
+"All delivered",
+"已全部交付"
+],
+"ใบสั่งของเริ่มมีให้ตั้งแต่เลเวล {0} เก็บของจากมอนสเตอร์ไว้ก่อนได้เลย": [
+"Orders start at level {0}. Save up monster drops in the meantime.",
+"订单从 {0} 级开始，可以先把怪物掉落的材料攒起来。"
+],
+"เอาของที่เก็บได้จากมอนสเตอร์มาส่ง สัปดาห์ละ 3 ใบ ใบสั่งใหม่ในอีก {0}": [
+"Bring monster drops here. 3 orders each week. New orders in {0}.",
+"把怪物掉落的材料送来，每周 3 张订单。新订单将在 {0} 后到来。"
+],
+"ส่งแล้ว": [
+"Delivered",
+"已交付"
+],
+"สัปดาห์นี้ส่งครบแล้ว": [
+"All done for this week",
+"本周已全部完成"
+],
+"ส่งครบ 3 ใบ ได้เพิ่มอีก": [
+"Bonus for all 3 orders",
+"完成 3 张可额外获得"
+],
+"ใบสั่งคิดเป็นบัญชี ทุกตัวละครใช้ชุดเดียวกัน ความยากดูจากเลเวลของตัวที่ส่งใบแรก": [
+"Orders belong to the account and are shared by all its characters. Difficulty follows the level of the character who delivers first.",
+"订单属于账号，所有角色共用一套。难度取决于第一个交付的角色等级。"
+],
+"ได้ตอบแทน": [
+"You receive",
+"可获得"
+],
+"เก็บ{0} {1} ชิ้นไว้ให้เควสที่ทำอยู่": [
+"Keeping {1} {0} for your current quest",
+"为当前任务保留 {1} 个{0}"
+],
+"ส่งของ": [
+"Deliver",
+"交付"
+],
+"ขาดอีก {0} ชิ้น": [
+"{0} more needed",
+"还差 {0} 个"
+],
+"ครบทั้งสัปดาห์ ขอบใจมาก เจอกันวันจันทร์หน้า": [
+"That is all for this week. Thank you! See you on Monday.",
+"这周的都齐了，多谢！下周一见。"
+],
+"ขอบใจมาก ของดีทั้งนั้น": [
+"Thank you, these are all good.",
+"多谢，都是好东西。"
+],
+"ส่งใบสั่งของ": [
+"Order delivered",
+"交付订单"
+],
+"เร็วไป!": [
+"Too early!",
+"太早了！"
+],
+"ขัดท่าได้!": [
+"Interrupted!",
+"打断成功！"
+],
+"เสียหลักแล้ว!": [
+"Knocked down!",
+"失去平衡！"
+],
+"ปิดฉาก!": [
+"Finish!",
+"终结！"
+],
+"{0}กำลังง้างท่าใหญ่ {1} ตอนวงเป็นสีทอง": [
+"{0} is winding up a big move. {1} when the ring turns gold.",
+"{0}正在蓄力大招，圆环变成金色时{1}。"
+],
+"แตะปุ่มขัดท่า": [
+"Tap Interrupt",
+"点按打断按钮"
+],
+"กด R": [
+"Press R",
+"按 R"
+],
+"ขัดท่า": [
+"Interrupt",
+"打断"
+],
+"สู้ด้วยมือเอง ได้ EXP และเหรียญเพิ่ม {0}%": [
+"Manual play bonus: +{0}% EXP and coins",
+"手动战斗奖励：经验和金币 +{0}%"
+],
+"R หรือคลิกปุ่มล้อเมาส์": [
+"R or middle click",
+"R 或鼠标中键"
+],
+"ขัดท่าหรือปิดฉากบอส ถ้าไม่มีให้กดคือคืนมุมกล้อง": [
+"Interrupt or finish a boss. With nothing to interrupt it resets the camera.",
+"打断或终结 Boss，没有可打断的招式时则重置视角"
+],
+"ตั้งแต่เลเวล {0} {1}ข้างน้ำพุในเมืองธารศิลารับของที่ตกจากมอนสเตอร์สัปดาห์ละ 3 ใบ ใบสั่งใหม่มาทุกวันจันทร์": [
+"From level {0}, {1} beside the fountain in Stonebrook Town takes monster drops: 3 orders a week, with new ones every Monday.",
+"从 {0} 级起，石溪镇喷泉旁的{1}每周收 3 张怪物材料订单，每周一更新。"
+],
+"ใบละ": [
+"Per order",
+"每张订单"
+],
+"ส่งครบได้เพิ่ม": [
+"Bonus for all 3",
+"全部完成额外获得"
+],
+"{0} {1} ก้อน": [
+"{0} x{1}",
+"{0} x{1}"
+],
+"ทุกใบได้แร่ คริสตัล {0} เม็ด และ EXP ราว {1}% ของหลอด ใบสุดท้ายได้คริสตัลเพิ่มอีก {2} เม็ด": [
+"Each order gives ore, {0} crystals and about {1}% of your EXP bar. The last one gives {2} more crystals.",
+"每张订单可获得矿石、{0} 颗水晶和约 {1}% 经验条。最后一张再额外获得 {2} 颗水晶。"
+],
+"ใบสั่งเป็นของบัญชี ทุกตัวละครใช้ชุดเดียวกัน ความยากดูจากเลเวลของตัวที่ส่งใบแรกของสัปดาห์ ของในคลังต้องถอนออกมาก่อนส่ง": [
+"Orders belong to the account and are shared by all its characters. Difficulty follows the level of the character who makes the first delivery of the week. Take things out of storage before delivering.",
+"订单属于账号，所有角色共用一套。难度取决于本周第一个交付的角色等级。仓库里的物品要先取出才能交付。"
+],
+"ขัดท่าและปิดฉากบอส": [
+"Interrupting and finishing bosses",
+"打断与终结 Boss"
+],
+"พอบอสหรือมินิบอสง้างท่าใหญ่และคุณอยู่ในระยะ {0} เมตร จะมี{1} วงรอบปุ่มจะหดลงเรื่อย ๆ": [
+"When a boss or mini boss winds up a big move and you are within {0} m, {1} The ring around the button keeps shrinking.",
+"当 Boss 或小 Boss 蓄力大招且你在 {0} 米内时，{1}按钮外的圆环会不断缩小。"
+],
+"ปุ่ม \"ขัดท่า\" ขึ้นมาให้แตะ": [
+"an \"Interrupt\" button appears for you to tap.",
+"会出现可点按的“打断”按钮。"
+],
+"ปุ่ม \"ขัดท่า\" ขึ้นมา กด {0}": [
+"an \"Interrupt\" button appears. Press {0}.",
+"会出现“打断”按钮，按 {0}。"
+],
+"รอจนปุ่มเป็นสีทอง แล้วกดทันที ท่านั้นจะหยุดกลางคัน กดก่อนเวลาคือพลาด และแก้ตัวในท่าเดียวกันไม่ได้": [
+"Wait until the button turns gold, then press at once and the move stops. Pressing early is a miss, and you get no second try on the same move.",
+"等按钮变成金色后立刻按下，招式就会中断。按早了算失误，同一招没有第二次机会。"
+],
+"หลอดใต้ HP ของบอสจะเพิ่ม หลบพอดีจังหวะก็เพิ่มด้วย ช่วยกันได้ทั้งทีม": [
+"The bar under the boss's HP fills up. Perfect dodges fill it too, and the whole team can help.",
+"Boss 血条下方的槽会增加，完美闪避也会增加，全队可以一起推进。"
+],
+"หลอดเต็มเมื่อไรบอสเสียหลักล้มลง {0} วินาที ปุ่มจะเปลี่ยนเป็น \"ปิดฉาก!\" กดได้คนละครั้ง": [
+"When it is full the boss is knocked down for {0} seconds and the button turns into \"Finish!\". Everyone can press it once.",
+"槽满后 Boss 会倒地 {0} 秒，按钮变为“终结！”，每人可按一次。"
+],
+"ท่าปิดฉากแรงมากและไม่มีวันพลาด ขัดท่าได้ทุก {0} วินาทีต่อบอสหนึ่งตัว และบอสจะล้มยากขึ้นทุกครั้งที่ล้ม": [
+"The finishing blow is very strong and never misses. A boss can be interrupted once every {0} seconds, and each fall makes the next one harder.",
+"终结一击非常强力且必定命中。同一 Boss 每 {0} 秒可打断一次，每次倒地后会更难再次击倒。"
+],
+"คนที่ขัดท่า ปิดฉาก หรือหลบสวยด้วยมือเอง ได้ EXP และเหรียญจากบอสตัวนั้นเพิ่ม สูงสุด {0}% ออโต้กดปุ่มนี้ให้ไม่ได้": [
+"Interrupting, finishing or dodging perfectly by hand earns up to {0}% more EXP and coins from that boss. Auto cannot press this button for you.",
+"手动打断、终结或完美闪避，可从该 Boss 多获得最多 {0}% 的经验和金币。自动模式不会帮你按这个按钮。"
+],
+"ท่าที่ง้างเร็วมากจะไม่มีปุ่มขึ้น ต้องหลบอย่างเดียว": [
+"Very fast moves show no button. You can only dodge those.",
+"蓄力极快的招式不会出现按钮，只能闪避。"
+],
+"{0} {1} ชิ้น กับ {2} เหรียญ": [
+"{0} x{1} and {2} coins",
+"{0} x{1} 加 {2} 金币"
+],
+"ใช้ของป่าคละกัน {0} ชิ้น และ ": [
+"{0} mixed wild goods and ",
+"混合野外材料 {0} 个和 "
+],
+"ใช้{0} {1} ชิ้น และ ": [
+"{1} {0} and ",
+"{0} {1} 个和 "
+],
+"{0} ชิ้น (มี {1})": [
+"{0} (have {1})",
+"{0} 个（持有 {1}）"
+],
+"ค่าถ่านและค่าแรง": [
+"Coal and labour",
+"炭火和工钱"
+],
+"คละกันได้ ใช้ชนิดที่มีมากที่สุดก่อน": [
+"Can be mixed. The kind you have most of goes first.",
+"可以混合，优先使用数量最多的种类。"
+],
+"ของพวกนี้ข้าเอาไปใช้ต่อได้อีกเยอะ": [
+"I can make good use of these.",
+"这些东西我用处多着呢。"
+],
+"ข้ารับของจากมอนสเตอร์ทุกแดน มีใบสั่งใหม่ทุกวันจันทร์ ส่งครบแล้วได้แร่ดี ๆ กลับไป": [
+"I collect monster drops from every land. New orders come each Monday, and good ore is yours once you deliver them all.",
+"我收集各地怪物的材料，每周一有新订单，全部交齐就送你上好的矿石。"
+],
+"ระหว่างเปิดออโต้ EXP และโอกาสดรอปไอเท็มเหลือ {0}% ของการเล่นมือ ยกเว้นของหายากที่โอกาสต่ำกว่า {1}% เช่น ผลึกวิญญาณ ซึ่งตกเท่าเดิม เหรียญเหลือ {2}% ส่วนของขวัญ MVP ได้เท่าเดิม ถ้าตัวเดียวกันตีทั้งมือและออโต้ จะลดตามสัดส่วนดาเมจที่ออโต้ทำ": [
+"While auto is on, EXP and drop chances are {0}% of manual play, except for rare things below {1}% such as soul crystals, which drop as usual. Coins are {2}% and MVP gifts stay the same. If you fight the same monster both by hand and on auto, the loss follows the share of damage auto dealt.",
+"开启自动时，经验和掉落几率为手动的 {0}%，但低于 {1}% 的稀有物品（如灵魂水晶）不变。金币为 {2}%，MVP 礼物不变。若同一只怪物既手动又自动攻击，则按自动造成的伤害比例降低。"
+],
+"ปุ่มขัดท่า": [
+"Interrupt button",
+"打断按钮"
+],
+"ขึ้นมาเองตอนบอสง้างท่าใหญ่ แตะเมื่อเป็นสีทอง": [
+"Appears when a boss winds up a big move. Tap it when it turns gold.",
+"Boss 蓄力大招时自动出现，变成金色时点按。"
+],
+"ระหว่างเปิดออโต้ EXP และโอกาสดรอปไอเท็มเหลือ {0}% ของการเล่นมือ ยกเว้นของหายากที่โอกาสต่ำกว่า {1}% ซึ่งตกเท่าเดิม เหรียญเหลือ {2}%": [
+"While auto is on, EXP and drop chances are {0}% of manual play, except for rare things below {1}%, which drop as usual. Coins are {2}%.",
+"开启自动时，经验和掉落几率为手动的 {0}%，但低于 {1}% 的稀有物品不变。金币为 {2}%。"
+],
+"เดินไปยืนใกล้ครูรอบน้ำพุทีละคน ให้ครบ 3 คน": [
+"Walk up close to 3 different trainers around the fountain, one at a time",
+"走到喷泉周围的导师身边，逐一靠近3位不同的导师"
+],
+"ไปหาช่างตีเหล็ก กดปุ่มร้านช่างตีเหล็ก ใช้แร่สัมฤทธิ์ 1 ก้อน แล้วกดตีบวกของชิ้นไหนก็ได้ให้สำเร็จ 1 ครั้ง": [
+"Visit the Town Smith, open the smith's shop, use 1 Bronze Ore and refine any item successfully once",
+"前往城镇铁匠处，打开铁匠铺，使用1块青铜矿，成功精炼任意装备1次"
+],
+"ไปหาช่างตีเหล็ก แตะปุ่มร้าน ใช้แร่สัมฤทธิ์ 1 ก้อน แล้วแตะตีบวกของชิ้นไหนก็ได้ให้สำเร็จ 1 ครั้ง": [
+"Visit the Town Smith, tap Shop, use 1 Bronze Ore and refine any item successfully once",
+"前往城镇铁匠处，点击商店，使用1块青铜矿，成功精炼任意装备1次"
+],
+"มีอะไรใหม่": [
+"What's new",
+"更新内容"
+],
+"อัปเดตเกมแล้ว {0}": [
+"Game updated: {0}",
+"游戏已更新：{0}"
+],
+"โหลดเกมรุ่นใหม่": [
+"Load the new version",
+"载入新版本"
+],
+"ปุ่มใหม่ตอนสู้บอส และแก้ภารกิจที่ 8 กับ 9": [
+"New boss fight button, and missions 8 and 9 fixed",
+"首领战新按钮，并修复目标8和9"
+],
+"แก้ภารกิจหลักที่ 8 และ 9 ที่ทำครบแล้วไม่ผ่าน คนที่ค้างอยู่ทำต่อได้เลย": [
+"Fixed main missions 8 and 9 not completing. If you were stuck, you can now carry on",
+"修复主线目标8和9完成后无法结算的问题。卡住的玩家现在可以继续"
+],
+"สู้บอสมีปุ่มขัดท่า กดตอนบอสเตรียมท่าใหญ่ให้มันเสียหลัก แล้วกดปิดฉากซ้ำ": [
+"Boss fights have an Interrupt button. Press it while the boss prepares a big move to break its stance, then land the finisher",
+"首领战新增“打断”按钮。首领准备大招时按下可破坏其架势，然后使出终结技"
+],
+"สู้บอสด้วยมือได้ EXP และเหรียญเพิ่มสูงสุด 30%": [
+"Fighting bosses by hand gives up to 30% more EXP and Gold",
+"手动挑战首领最多可多得30%经验和金币"
+],
+"มีงานส่งของทุกสัปดาห์กับปราชญ์นักเดินทางในเมืองธารศิลา รับได้ตั้งแต่เลเวล 10": [
+"The Wandering Sage in Stonebrook Town has weekly delivery orders from Lv. 10",
+"石溪镇的云游贤者每周发布交货委托，10级起可接"
+],
+"ช่างตีเหล็กรับแลกวัตถุดิบที่เหลือใช้เป็นแร่พิเศษ": [
+"The Town Smith trades leftover materials for special ore",
+"城镇铁匠可将多余材料兑换为特殊矿石"
+],
+"เปิดออโต้ได้เหรียญจากมอนสเตอร์ 50% เล่นมือได้เต็มเหมือนเดิม": [
+"Auto mode now earns 50% Gold from monsters. Playing by hand still earns all of it",
+"自动模式从怪物处获得50%金币，手动游玩仍可获得全部"
+],
+"มอนสเตอร์เกิดไวขึ้น และปรับเอฟเฟกต์ได้": [
+"Faster monster respawns and adjustable effects",
+"怪物重生更快，特效可调节"
+],
+"มอนสเตอร์ทั่วไปกลับมาทีละตัว ไม่ต้องรอให้หมดทั้งฝูง": [
+"Common monsters return one by one. No need to clear the whole group first",
+"普通怪物会逐个重生，无需清空整群"
+],
+"ปรับเอฟเฟกต์สกิลให้เบาลงหรือปิดได้ในหน้าจอและแบต": [
+"Skill effects can be reduced or turned off under Screen and battery",
+"可在“画面与电量”中减弱或关闭技能特效"
 ]
 }

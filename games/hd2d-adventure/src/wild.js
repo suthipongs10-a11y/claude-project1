@@ -10,6 +10,7 @@ import { NEAR } from './minis.js';
 import { FLIGHT, rested } from './mobs.js';
 import { WILD } from './places.js';
 import { MUD, MANA } from './bout.js';
+import { FOIL } from './poise.js';
 import { gift } from './mvp.js';
 import { clamp, TAU } from './util.js';
 
@@ -24,7 +25,7 @@ const dice = n => () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>>
 export class Wild {
   constructor(h, link) {
     Object.assign(this, { h, link, rows: new Map(), l: null, now: sec(), blows: [] /* told, not yet counted: [n, Map(foe -> life)] */, heap: new Map(), marks: [], deeds: new Map(), n: 0, blowT: 0, sayT: 0, askT: 0, next: {}, at: {}, crew: '', crewT: 0, falls: new Map() });
-    /* somebody else as a target while his body is still being dressed */ this.stub = { far: true, P: { x: 0, y: 0, z: 0, vx: 0, vz: 0, hearts: 1, max: 1, state: 'ground' } }; for (const t of ['wl', 'wk', 'wb', 'wm', 'wh', 'ws', 'wp', 'wn', 'wf', 'wr', 'wx', 'wv', 'wz', 'won']) link.listen(t, q => this[t](q)); }
+    /* somebody else as a target while his body is still being dressed */ this.stub = { far: true, P: { x: 0, y: 0, z: 0, vx: 0, vz: 0, hearts: 1, max: 1, state: 'ground' } }; for (const t of ['wl', 'wk', 'wb', 'wm', 'wh', 'ws', 'wp', 'wn', 'wf', 'wr', 'wx', 'wv', 'wz', 'wj', 'won']) link.listen(t, q => this[t](q)); }
   /** the foes of this land are those of the server */
   get on() { return !!(this.h.led && this.h.playing); }
   get me() { return this.link.net.peer; }
@@ -48,7 +49,7 @@ export class Wild {
   settle(r) { if (!(r.f & 16) || this.l !== this.h.land.id) return; const s = String(r.home)[0]; if (s !== 'L') { const [x, z] = this.h.director.spot(r.x, r.z, s === 'G' ? 2 : s === 'M' ? 2.6 : 3.2, dice(r.i)); r.x = r.told.x = x; r.z = r.told.z = z; r.hx = x; r.hz = z; } }
   wm(q) { const t = sec(); for (const [i, x, z, h] of q.m) { const r = this.rows.get(i); if (!r || r.mine) continue; r.x = x; r.z = z; r.f &= ~16; Object.assign(r.told, { x, z, h, at: t }); } }
   wh(q) {
-    if (q.n !== undefined) this.blows = this.blows.filter(b => b[0] > q.n); for (const [i, hp, max] of q.m) { const r = this.rows.get(i); if (!r) continue; const less = r.hp - hp; r.hp = hp; r.max = max; const m = r.m; if (!m?.alive) continue; const was = m.hp; this.life(r); if (less > 0 && was - m.hp > 0.5) { /* that was somebody else */ m.seen = 4; m.flash = Math.max(m.flash, 0.1); m.kick = Math.min(m.kick, 0.86); } if (hp >= max && !m.target) { m.did = {}; m.roars = 0; } }
+    if (q.n !== undefined) this.blows = this.blows.filter(b => b[0] > q.n); for (const [i, hp, max] of q.m) { const r = this.rows.get(i); if (!r) continue; const less = r.hp - hp; r.hp = hp; r.max = max; const m = r.m; if (!m?.alive) continue; const was = m.hp; this.life(r); if (less > 0 && was - m.hp > 0.5) { /* that was somebody else */ m.seen = 4; m.flash = Math.max(m.flash, 0.1); m.kick = Math.min(m.kick, 0.86); } if (hp >= max && !m.target) { m.did = {}; m.roars = 0; m.poise = null; } }
     if (q.n !== undefined) /* what was not worth so much there */ for (const r of this.rows.values()) if (r.m?.alive && r.m.hp < r.hp) this.life(r); }
   /** the life to show: the server's, less my own blows he has not counted yet */
   life(r) { const m = r.m; let v = this.heap.get(r.i)?.life || 0; for (const [, b] of this.blows) v += b.get(r.i) || 0; m.max = r.max; if (!(m.fallT > 0 && r.hp - v <= 0)) { m.hp = r.hp - v; if (m.hp > 0) { m.fallT = 0; m.wet = false; } else if (r.hp > 0 && !(m.fallT > 0)) m.hp = Math.min(r.hp, m.max * 0.01); } }
@@ -71,6 +72,12 @@ export class Wild {
     else if (was) { Object.assign(r.told, { x: m.x, z: m.z, h: m.h, at: 0 }); m.gv = 0; Object.assign(r.did, m.did); } }
   wf(q) { const r = this.rows.get(q.i); if (r) r.f = q.f; }
   wr(q) { const r = this.rows.get(q.i); if (!r) return; r.hp = q.hp; r.max = q.max; r.f |= 2; for (const [, b] of this.blows) b.delete(r.i); this.heap.delete(r.i); const m = r.m; if (!m?.alive) return; m.risen = 1; m.max = q.max; m.hp = q.hp; m.fallT = 0; m.wet = false; m.drop(); m.rising = 1.3; m.stun = 0; m.air = false; m.arena.overlay.text(m.x, m.y + 1.9, m.z, 'ลุกขึ้นอีกครั้ง', '#c8e6ff', 0.95); m.arena.vfx.motes(m.x, m.y, m.z, 0.5, AURA.frost, 14, 2); }
+  /** somebody has broken into its big move (k 1), rolled through its blow (2) or dealt the last one while it lay there (3); r: 0 = that did not count, 2 = it falls. v = how full the bar is, n = its falls so far */
+  wj(q) {
+    const m = this.rows.get(q.i)?.m, A = this.h.arena; if (!m?.alive) return; const S = A.steady(m), t = A.beat, own = q.p === this.me; if (!q.r) { if (q.w > 0) S.foilT = t - FOIL.wait * 1000 + q.w; return; } S.falls = q.n; if (q.r !== 2) S.v = q.v * S.need;
+    const f = own ? A.hero : this.h.crowd.men.get(q.p)?.f; if (q.k === 1) { const late = t - S.foilT < 900 /* here it is broken already */; if (q.r !== 3) S.foilT = t; if (!own && !late) { if (f) A.broken(m, f); m.foiled(); } else if (m.mine && m.wound) m.foiled(); } else if (q.k === 3 && !own) { const y = m.y + m.tall * m.scale; A.vfx.star(m.x, y, m.z, 1.4, f?.aura || AURA.gold, 0.2); A.vfx.ring(m.x, m.y, m.z, 1.6 + m.size, f?.aura || AURA.gold, 0.35); }
+    if (q.r === 2) { S.v = 0; S.end = t + FOIL.down * 1000; S.done.clear(); A.topple(m); } }
+  duel(m, k) { this.out({ t: 'wj', i: m.row.i, k }); }
   /** it fell */
   wx(q) {
     const r = this.rows.get(q.i), K = KINDS[q.k]; if (!K) return; this.rows.delete(q.i); for (const [, b] of this.blows) b.delete(q.i); this.heap.delete(q.i); const h = this.h, A = h.arena, m = r?.m && r.m.row === r ? r.m : null, mine = q.p === this.me, great = !!(K.boss || K.mini), L = (q.r || []).map(e => ({ ...e, id: String(e.id), me: e.peer === this.me && !e.bot })), part = mine || L.some(e => e.peer === this.me);
@@ -88,7 +95,7 @@ export class Wild {
   won(q) {
     const h = this.h, A = h.arena, K = KINDS[q.kind], P = h.P; if (!K || !this.on) return; if (q.share) { h.people.shared = (h.people.shared || 0) + q.exp; h.show?.({ do: 'slay', kind: q.kind, lv: q.lv, share: 1 }, q.L || []); return; }
     const { x, z } = q, y = heightAt(x, z) + 0.5, n = q.part || q.best ? K.boss ? 26 : K.mini ? 14 : 4 : 2; for (let i = 0; i < n; i++) { const a = R() * TAU, v = 1.5 + R() * 2.5; A.orbs.push({ x, y, z, vx: Math.cos(a) * v, vy: 3 + R() * 2.5, vz: Math.sin(a) * v, t: 0, heal: K.boss || K.mini ? i < (K.boss ? 3 : 2) : i === 0 && R() < 0.22, exp: 0 }); }
-    if (q.present?.length && h.mvp) { const s = gift(q.lv, q.present).say; h.mvp.say = h.mvp.say ? `${h.mvp.say} และ ${s.replace(/^.*?: /, '')}` : s; } if (q.loot?.length) h.loot.drop(x, y - 0.5, z, q.loot); if (q.best) h.crowd?.herald?.mine('mvp', q.kind); if ((K.boss || K.mini) && h.F.trial > h.F.level && h.F.level + 8 < q.lv && q.part) h.hud.hint(`ใช้เลเวลยืมอยู่ จึงยังไม่ได้อุปกรณ์จาก${K.boss ? 'บอส' : 'มินิบอส'}ตัวนี้`, 5);
+    if (q.present?.length && h.mvp) { const s = gift(q.lv, q.present).say; h.mvp.say = h.mvp.say ? `${h.mvp.say} และ ${s.replace(/^.*?: /, '')}` : s; } if (q.loot?.length) h.loot.drop(x, y - 0.5, z, q.loot); if (q.best) h.crowd?.herald?.mine('mvp', q.kind); h.foil?.thanks(q.play); if ((K.boss || K.mini) && h.F.trial > h.F.level && h.F.level + 8 < q.lv && q.part) h.hud.hint(`ใช้เลเวลยืมอยู่ จึงยังไม่ได้อุปกรณ์จาก${K.boss ? 'บอส' : 'มินิบอส'}ตัวนี้`, 5);
     if (q.pocket?.length) h.pets?.picked({ x, y: y - 0.5, z, tall: K.tall || 0.8 }); if (q.full?.length && !(h.fullT > performance.now())) { h.fullT = performance.now() + 90000; h.hud.hint('กระเป๋าเต็มแล้ว ของใหม่ที่เก็บได้ส่งเข้าคลังให้เอง', 6); } h.show?.({ do: 'slay', kind: q.kind, lv: q.lv }, q.L || []); }
 
   // ---- what I do
