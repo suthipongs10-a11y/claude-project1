@@ -7,7 +7,8 @@ import { heightAt } from './map.js';
 import { groundAt } from './player.js';
 import { AURA, T } from './vfx.js';
 import { NEAR } from './minis.js';
-import { FLIGHT } from './mobs.js';
+import { FLIGHT, rested } from './mobs.js';
+import { WILD } from './places.js';
 import { MUD, MANA } from './bout.js';
 import { gift } from './mvp.js';
 import { clamp, TAU } from './util.js';
@@ -73,7 +74,7 @@ export class Wild {
   /** it fell */
   wx(q) {
     const r = this.rows.get(q.i), K = KINDS[q.k]; if (!K) return; this.rows.delete(q.i); for (const [, b] of this.blows) b.delete(q.i); this.heap.delete(q.i); const h = this.h, A = h.arena, m = r?.m && r.m.row === r ? r.m : null, mine = q.p === this.me, great = !!(K.boss || K.mini), L = (q.r || []).map(e => ({ ...e, id: String(e.id), me: e.peer === this.me && !e.bot })), part = mine || L.some(e => e.peer === this.me);
-    if (q.back !== undefined) this.next[q.k] = Date.now() + q.back; const c = typeof r?.home === 'number' ? h.director.camps[r.home] : null; if (c) c.t = K.rare || 17; this.falls.set(q.i, this.now); if (this.falls.size > 60) this.falls.delete(this.falls.keys().next().value);
+    if (q.back !== undefined) this.next[q.k] = Date.now() + q.back; const c = typeof r?.home === 'number' ? h.director.camps[r.home] : null; if (c) c.back.push(h.arena.time + (K.rare || WILD.camp)); this.falls.set(q.i, this.now); if (this.falls.size > 60) this.falls.delete(this.falls.keys().next().value);
     const y = m ? m.y : heightAt(q.x, q.z), near = Math.hypot(h.P.x - q.x, h.P.z - q.z) < 40, f = mine ? m?.felledBy || A.hero : h.crowd.men.get(q.p)?.f || this.stub; if (part) { A.kills++; if (mine) { f.charge?.(7); f.refund?.((f.thrifty ? MANA.kill : 5) + (f.gear?.feast || 0)); } }
     if (m) { m.fallT = 0; m.felledBy = null; m.die(); if (near) { const V = h.vfx; V.motes(m.x, m.y, m.z, 0.6, AURA.foe, 16, 2.6); V.burst(m.x, y + 0.5, m.z, f.aura || AURA.foe, 16, 5); if (f.soft !== undefined) A.soundOf(f).pop(); } }
     if (!great) return; const l = h.director.lairs.find(l => l.kind === q.k); if (l) l.goal = null; if (part) { if (K.mini) { h.hud.banner(`ล้ม${K.name}ได้แล้ว`, '#ffb45a', 2.4); h.sound.chest(); A.slow = 0.4; } else { h.hud.banner(`ปราบ${K.name}สำเร็จ`, AURA.gold.css, 2.8); h.sound.win(); A.slow = 0.7; } } if (L.length && near) h.mvp?.over({ kind: q.k, name: K.name, boss: !!K.boss, mini: !!K.mini, great: true, x: q.x, y, z: q.z }, L); }
@@ -139,7 +140,7 @@ export class Wild {
   /** the camps and lairs of the Director, for the auto mode, the maps, the errands */
   places(dt) {
     const h = this.h, D = h.director, A = h.arena, P = h.P, at = new Map(), now = Date.now(), same = this.l === h.land.id; D.boss = null; const den = new Map(); if (same) for (const r of this.rows.values()) { const k = r.home; if (typeof k === 'number') { const L = at.get(k) || []; L.push(r); at.set(k, L); } else if (k === 'G') { D.boss = r.m?.alive ? r.m : null; den.set('G', r); } else if (k[0] === 'L') den.set(r.kind, r); }
-    D.camps.forEach((c, i) => { const L = at.get(i) || []; c.live = L.map(r => r.m).filter(m => m?.alive); c.t = L.length ? Math.min(c.t - dt, 0) : c.t - dt; if (!L.length && c.t <= 0 && KINDS[c.kind].rare) c.t = 1; if (Math.hypot(P.x - c.x, P.z - c.z) < 9) c.seen = A.time; });
+    D.camps.forEach((c, i) => { const L = at.get(i) || []; c.live = L.map(r => r.m).filter(m => m?.alive); rested(c, A.time); if (!L.length && c.t <= 0 && KINDS[c.kind].rare) c.t = 1; if (Math.hypot(P.x - c.x, P.z - c.z) < 9) c.seen = A.time; });
     for (const l of D.lairs) { const r = den.get(l.kind), q = same && this.at[l.kind]; if (q && (q[0] !== l.x || q[1] !== l.z)) { l.x = q[0]; l.z = q[1]; l.goal = null; } l.m = r?.m?.alive ? r.m : null; l.t = r ? 0 : Math.max(0.5, ((this.next[l.kind] || 0) - now) / 1000); if (l.mini) { if (r) D.away.delete(l.kind); else if (this.next[l.kind] > now) D.away.set(l.kind, this.next[l.kind]); if (l.m && l.m.birth <= 0 && Math.hypot(P.x - l.x, P.z - l.z) < NEAR) D.near?.(l); } }
     if (D.golemAt) { const w = den.get('G'); D.golemOn = w && this.at.golem || null; /* awake, though too far away for a body here */ D.bossT = w ? 0 : Math.max(1, ((this.next.golem || 0) - now) / 1000); D.bossK = A.kills + 999; } }
   /** who plays with me, for what friends learn from each other. Counts only when the others say so, too */

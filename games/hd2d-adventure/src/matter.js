@@ -33,6 +33,9 @@ void main() {
   c *= mix(L, vec3(1.), max(vC.w, step(4.5, tone) * .8)); gl_FragColor = vec4(c * vC.y, vC.y);
 }`;
 
+/** what flies, falls or stands there by itself (rock, stuck, bird, wings, coin, sledge, cart, orb): one wants to know where it is */
+const thing = ([x, y]) => x >= 512 && x < 928 || x === 352 && y === 64 || x >= 448 && x < 512 && y >= 288, FOE = 3 /* AURA.foe */;
+
 export class Matter {
   constructor(scene, tex, ramp, max = 420) {
     const g = this.g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(2, 2); g.setAttribute('position', q.attributes.position); g.setIndex(q.index); this.a = {}; for (const [k, n] of [['iA', 4], ['iB', 4], ['iC', 4], ['iD', 2]]) { this.a[k] = new THREE.InstancedBufferAttribute(new Float32Array(max * n), n); this.a[k].setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, this.a[k]); } g.instanceCount = 0;
@@ -40,14 +43,14 @@ export class Matter {
     /* the same pieces once more, only for the lens: what is drawn there says how far away it is itself, or the blur of the hills behind it would lie on everything that stands high */
     const w = new THREE.Mesh(g, material({ vert: VERT, frag: FRAG.replace('gl_FragColor = vec4(c * vC.y, vC.y);', 'if (vC.y < .45) discard; gl_FragColor = vec4(0., 0., 0., vDepth);'), uniforms: m.material.uniforms, side: THREE.DoubleSide, ...ADD_BLEND, blendSrc: THREE.ZeroFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.ZeroFactor })); w.frustumCulled = false; w.renderOrder = 9.6; scene.add(w); this.max = max; this.list = []; this.at = 0; }
   /** cell [x,y,w,h] in the sheet; frames run once over its life, at `fps` (round and round with `loop`), or at random when `flick`; turn = spins, follow = sticks to someone, trail(b, dt) = leaves something behind; row = colour ramp, em = how much it shines by itself, grow = pushes out of the ground and sinks back */
-  add(o) { const b = { t: -(o.delay || 0), life: 0.5, vx: 0, vy: 0, vz: 0, drag: 0, rot: 0, base: 0, frames: 1, row: 0, em: 1, a: 1, flip: 1, seed: R(), ...o }; if (this.list.length < this.max) this.list.push(b); else this.list[this.at = (this.at + 1) % this.max] = b; return b; }
+  add(o) { const b = { t: -(o.delay || 0), life: 0.5, vx: 0, vy: 0, vz: 0, drag: 0, rot: 0, base: 0, frames: 1, row: 0, em: 1, a: 1, flip: 1, seed: R(), ...o }; const V = this.V, D = V?.mode ? V.dim() : null; b.who = V?.owner; b.k = D && b.row !== FOE ? thing(b.cell) ? D.thing : D.bits : 1; if (this.list.length < this.max) this.list.push(b); else this.list[this.at = (this.at + 1) % this.max] = b; return b; }
   clear() { this.list.length = 0; }
   update(dt) {
     const { iA, iB, iC, iD } = this.a, L = this.list; let n = 0, w = 0;
     for (let i = 0; i < L.length; i++) { const b = L[i]; b.t += dt; if (b.t >= b.life) continue; L[w++] = b; if (b.t < 0) continue;
-      if (b.drag) { const k = Math.exp(-b.drag * dt); b.vx *= k; b.vy *= k; b.vz *= k; } b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; if (b.turn) b.rot += b.turn * dt; if (b.follow) { b.x = b.follow.x; b.y = b.follow.y + (b.dy || 0); b.z = b.follow.z; } b.trail?.(b, dt);
+      if (b.drag) { const k = Math.exp(-b.drag * dt); b.vx *= k; b.vy *= k; b.vz *= k; } b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; if (b.turn) b.rot += b.turn * dt; if (b.follow) { b.x = b.follow.x; b.y = b.follow.y + (b.dy || 0); b.z = b.follow.z; } if (b.trail) { if (this.V) this.V.who = b.who; b.trail(b, dt); if (this.V) this.V.who = null; } if (!b.k) continue;
       const [x, y, cw, ch] = b.cell, f = b.flick ? Math.floor((b.t * 17 + b.seed * 97) * 7.13) % b.frames : b.fps ? (b.loop ? Math.floor(b.t * b.fps) % b.frames : Math.min(b.frames - 1, Math.floor(b.t * b.fps))) : Math.min(b.frames - 1, Math.floor(b.t / b.life * b.frames)); let rise = 1; if (b.grow) { const q = clamp(b.t / 0.09); rise = b.t < 0.09 ? q * (2.1 - 1.1 * q) : clamp((b.life - b.t) / 0.14); }
-      iA.array.set([b.x, b.y, b.z, b.rot], n * 4); iB.array.set([x + f * cw, y, cw, ch], n * 4); iC.array.set([b.row, b.a, rise, b.em], n * 4); iD.array.set([b.base, b.flip], n * 2); n++; }
+      iA.array.set([b.x, b.y, b.z, b.rot], n * 4); iB.array.set([x + f * cw, y, cw, ch], n * 4); iC.array.set([b.row, b.a * b.k, rise, b.em], n * 4); iD.array.set([b.base, b.flip], n * 2); n++; }
     L.length = w; this.g.instanceCount = n; for (const k in this.a) { const a = this.a[k]; a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; } }
 }
 

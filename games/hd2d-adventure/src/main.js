@@ -308,7 +308,7 @@ async function boot() {
     if (away) return; const { flora, grass } = land;
     const C = cam.cam; vp.multiplyMatrices(C.projectionMatrix, C.matrixWorldInverse); fr.setFromProjectionMatrix(vp); flora.update(fr, P, Q.reach + 30 * cam.dist / 28); grass.update(cam.t, grassD * lean, Q.reach * Math.max(1, cam.dist / 26));
     v3.set(P.x, P.y + 0.85, P.z).applyMatrix4(C.matrixWorldInverse); const dep = -v3.z; U.uCamDist.value = cam.D;
-    v3.copy(SUN).applyQuaternion(C.quaternion.clone().invert()); pipe.mFinal.uniforms.uSunUv.value.set(0.5 + v3.x * 0.75, 0.62 + v3.y * 0.45); pipe.mFinal.uniforms.uFade.value = fade; pipe.mFinal.uniforms.uHurt.value = hurt; pipe.mFinal.uniforms.uFlash.value = vfx.flash; pipe.mFinal.uniforms.uFlashCol.value.set(...vfx.flashCol); pipe.render(scene, C, dep, cam.D); }
+    v3.copy(SUN).applyQuaternion(C.quaternion.clone().invert()); pipe.mFinal.uniforms.uSunUv.value.set(0.5 + v3.x * 0.75, 0.62 + v3.y * 0.45); pipe.mFinal.uniforms.uFade.value = fade; pipe.mFinal.uniforms.uHurt.value = hurt; pipe.mFinal.uniforms.uFlash.value = vfx.glare; pipe.mFinal.uniforms.uFlashCol.value.set(...vfx.flashCol); pipe.render(scene, C, dep, cam.D); }
   // Drop resolution and grass while frames are late. If three cuts bring nothing, the display itself is capped (battery saver runs at 30 Hz): go back to full quality.
   function adapt(fps) { if (settled || fps > (power.on.view === 'save' ? 22 : 44) || scale <= 0.55) { slowT = 0; return; } if (++slowT < 2) return; slowT = 0; if (!cuts) fps0 = fps; if (++cuts > 3 && fps < fps0 * 1.12) { scale = 1; grassD = Q.grass; settled = true; } else { scale = Math.max(0.55, scale * 0.85); grassD = Math.max(0.3, grassD * 0.85); } resize(); }
   /** another way to draw was chosen (power.js) */

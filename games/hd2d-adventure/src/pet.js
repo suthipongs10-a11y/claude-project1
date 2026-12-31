@@ -243,7 +243,7 @@ export class Pets {
   greet() { const p = this.pal; if (!p || p.away || p.act) return; p.turn(this.h.P); p.act = p.hops(2); if (bondLv(p.rec) > 1) { /* it knows you: it runs up to you first */ const a = R() * TAU, x = this.h.P.x + Math.sin(a) * 3.4, z = this.h.P.z + Math.cos(a) * 3.4; if (p.free(x, z, this.h.P.y) && p.straight(x, z, this.h.P.x, this.h.P.z)) { p.x = x; p.z = z; p.y = p.ground(x, z, this.h.P.y); p.turn(this.h.P); p.act = p.dashTo(); } } for (let i = 0; i < 3; i++) this.heart(p, i * 0.22); }
   heart(p, wait = 0) { this.love.push({ p, t: -wait, dx: (R() - 0.5) * 26 }); }
   update(g, dt) {
-    this.tend(g); const p = this.pal; for (const q of this.love) q.t += dt; if (this.love.length) this.love = this.love.filter(q => q.t < 1.1 && q.p === p); if (!p) return; const V = this.h.vfx; V.gain = 0.5; V.ctx = null; p.step(g); V.gain = 1; V.ctx = null; p.paint(); }
+    this.tend(g); const p = this.pal; for (const q of this.love) q.t += dt; if (this.love.length) this.love = this.love.filter(q => q.t < 1.1 && q.p === p); if (!p) return; const V = this.h.vfx; V.gain = 0.5; V.ctx = null; V.who = this.h.F; p.step(g); V.gain = 1; V.ctx = V.who = null; p.paint(); }
 
   // ---- its power, as long as the two are together. The one he rides has other gifts (mount.js)
   /** the one that is with him, on the screen or not */

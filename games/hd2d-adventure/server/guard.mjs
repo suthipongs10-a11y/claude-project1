@@ -76,7 +76,7 @@ export class Guard {
   /** once a minute, for everybody who plays */
   minute(now = this.now()) {
     const on = new Set(); for (const h of this.o.game()?.heroes.values() || []) { if (!h.p || !h.t) continue; on.add(h.id); const t = this.pace(h); t.L.push([now, t.kill, t.gain, t.exp]); while (t.L.length > 61) t.L.shift(); const ten = t.L.at(-11), n = ten ? t.kill - ten[1] : 0;
-      /* a God who goes round the best camps fells about 50 a minute; so many for ten minutes on end needs help */ if (n > 700) this.mark('reap', { h, by: 2, what: `${num(n)} ตัวใน 10 นาที` });
+      /* a God who goes round the best camps fells about 70 a minute; so many for ten minutes on end needs help */ if (n > 900) this.mark('reap', { h, by: 2, what: `${num(n)} ตัวใน 10 นาที` });
       if (h.auto || (ten && !n)) t.run = 0; else if (n) { t.run++; if (t.run >= 360 && t.run % 15 === 0) this.mark('bot', { h, what: `${Math.floor(t.run / 60)} ชั่วโมงติดกัน` }); } }
     for (const [id, t] of this.tmp) if (!on.has(id)) { t.off ||= now; if (now - t.off > 20 * MIN) this.tmp.delete(id); } else t.off = 0; }
   /** the last hour of somebody: { min, kill, gain, exp } */

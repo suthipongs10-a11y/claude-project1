@@ -21080,8 +21080,8 @@
 "全屏 "
 ],
 "เต็มที่": [
-"Max",
-"最大"
+"Full",
+"完整"
 ],
 "เต็มส่วน": [
 "Full share",
@@ -27362,5 +27362,29 @@
 "จอ {0}×{1} หน้าเกม {2}×{3} พื้นที่ {4} ภาพ {5}": [
 "Screen {0}×{1} page {2}×{3} area {4} picture {5}",
 "屏幕 {0}×{1} 页面 {2}×{3} 区域 {4} 画面 {5}"
+],
+"เอฟเฟกต์สกิล": [
+"Skill effects",
+"技能特效"
+],
+"เบา": [
+"Light",
+"柔和"
+],
+"วงแดงเตือนท่าใหญ่ ท่าของมอนสเตอร์ และตัวเลขดาเมจยังเห็นเหมือนเดิมเสมอ": [
+"Red warning circles, monsters' moves and damage numbers are always shown",
+"红色大招预警圈、怪物的招式和伤害数字始终正常显示"
+],
+"ลดเฉพาะของคนอื่น": [
+"Only reduce others'",
+"只减弱他人的特效"
+],
+"สกิลของเรายังสวยเต็มเหมือนเดิม ลดเฉพาะของผู้เล่นอื่นและเพื่อนร่วมทาง": [
+"Your own skills stay in full; only those of other players and companions are reduced",
+"自己的技能保持完整，只减弱其他玩家和同伴的特效"
+],
+"เลือกได้ว่าเต็ม เบา หรือปิด และเลือกลดเฉพาะของคนอื่นได้ วงแดงเตือนท่าใหญ่ ท่าของมอนสเตอร์ และตัวเลขดาเมจยังเห็นเหมือนเดิมเสมอ": [
+"Choose full, light or off, or reduce only those of others. Red warning circles, monsters' moves and damage numbers are always shown",
+"可选完整、柔和或关闭，也可只减弱他人的特效。红色大招预警圈、怪物的招式和伤害数字始终正常显示"
 ]
 }
