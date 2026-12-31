@@ -2,6 +2,7 @@
 // the camera are left out, and so are quick slots in which nothing lies: all of that stands in the menu, and what waits there is counted on its button.
 // It can be switched off in the window of the picture (power.js); the class `tidy` on the page does the rest.
 import { $, el, css } from './ui.js';
+import './signs.js';
 
 css('tidy-css', `#menu .far{display:none}.touch #menu .far{display:flex}
 .touch.tidy.me :is(#bSk,#bLog,#bPet,#bPal),.touch.tidy.gifts #tools #bGift,.touch.tidy #tools :is(#tCam,#tNight),.touch.tidy :is(#bL,#bR),.touch.tidy #quick button.void{display:none}
@@ -13,7 +14,7 @@ css('tidy-css', `#menu .far{display:none}.touch #menu .far{display:flex}
 const PAIRS = { bSk: 'tSk', bLog: 'tLog', bPet: 'tPet', bPal: 'tPal' };
 export class Tidy {
   constructor(h) {
-    this.h = h; const M = $('menu'), add = (t, f) => { const b = el('button', 'far', t); b.type = 'button'; b.onclick = f; M.insertBefore(b, $('tSnd')); }; add('คืนมุมกล้อง', () => { $('tCam').click(); h.alone(); }); add('กลางวัน / กลางคืน', () => $('tNight').click());
+    this.h = h; const M = $('menu'), add = (id, t, f) => { const b = el('button', 'far', t); b.id = id; b.type = 'button'; b.onclick = f; M.insertBefore(b, $('tSnd')); }; add('tTurn', 'คืนมุมกล้อง', () => { $('tCam').click(); h.alone(); }); add('tDay', 'กลางวัน / กลางคืน', () => $('tNight').click());
     /* the round buttons know best what waits: they are still there, only not seen */ const o = new MutationObserver(() => this.count()); for (const id of [...Object.keys(PAIRS), 'bGift']) o.observe($(id), { attributes: true, attributeFilter: ['class'], childList: true, characterData: true, subtree: true }); this.count(); }
   /** what waits behind the button of the menu, and behind each of its lines */
   count() {

@@ -6,8 +6,13 @@ import { $, el, css, button, Win } from './ui.js';
 const A = navigator.userAgent, D = document, IPHONE = /iPhone|iPod/.test(A), IOS = IPHONE || /iPad/.test(A) || (/Macintosh/.test(A) && navigator.maxTouchPoints > 1);
 /** browsers inside other apps: Google lets nobody in there, and they can put nothing on the home screen */ export const INSIDE = /FBAN|FBAV|FB_IAB|Instagram|\bLine\/|TikTok|musical_ly|BytedanceWebview|MicroMessenger/i;
 /** opened from its icon */ export const HOME = !!navigator.standalone || ['standalone', 'fullscreen'].some(k => matchMedia(`(display-mode:${k})`).matches);
-/** how high the picture is. An iPhone that opened the page from its icon says the height without the strip of the clock, though the page begins behind it: a dark band stayed at the bottom */
-export const tall = (home = !!navigator.standalone, h = innerHeight, w = innerWidth, s = screen) => { const all = Math.max(s.width, s.height), gap = all - h; return home && h > w && gap > 0 && gap <= 70 ? all : h; };
+/** how high the picture is. An iPhone that opened the page from its icon lays it out without the strip of the clock, though the page begins behind it: a dark band stayed at the bottom.
+ *  What it says of its own height is not to be trusted (it may even name the whole screen while everything on the page ends above): held upright, the picture is as high as the screen */
+export const tall = (home = HOME && IPHONE, h = innerHeight, w = innerWidth, s = screen) => { const all = Math.max(s.width, s.height), gap = all - h; return home && h > w && gap >= 0 && gap <= 70 ? all : h; };
+/** the page itself is made that long, and the picture lies on it instead of hanging in the window, which ends too early */
+export const lay = () => { const H = tall(), S = D.documentElement.style, up = HOME && IPHONE && H > innerWidth && H === Math.max(screen.width, screen.height); if (up) { S.setProperty('--all', H + 'px'); S.setProperty('--laid', 'absolute'); } else { S.removeProperty('--all'); S.removeProperty('--laid'); } return H; };
+/** what this telephone says of itself: to be read out when something does not fit */
+export const sizes = () => HOME && IPHONE ? `จอ ${screen.width}×${screen.height} หน้าเกม ${innerWidth}×${innerHeight} พื้นที่ ${D.documentElement.clientHeight} ภาพ ${Math.round($('view').getBoundingClientRect().height)}` : '';
 const TOUCH = matchMedia('(any-pointer:coarse)').matches, CAN = !IPHONE && !!(D.fullscreenEnabled || D.webkitFullscreenEnabled), whole = () => !!(D.fullscreenElement || D.webkitFullscreenElement);
 /** the browser's own offer to put the icon there (Android) */ let offer = null;
 

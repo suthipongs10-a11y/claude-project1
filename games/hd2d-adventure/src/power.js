@@ -6,6 +6,7 @@ import { $, el, css, button, Win, named, num } from './ui.js';
 import { clamp } from './util.js';
 import { QUIVER } from './camera.js';
 import { Tidy } from './tidy.js';
+import { sizes } from './phone.js';
 
 const KEEP = 'hd2d-power', HOLD = 700 /* ms a finger lies on the dark screen until it is light again: a pocket does not do that */, LONG = 10 /* s one must have been away to be told what happened */;
 /** ms from one picture to the next (0 = every picture the screen can show), share of the points, share of the grass */
@@ -92,5 +93,5 @@ export class Power {
     if (h.touch()) b.append(el('h3', '', 'ปุ่มบนจอ'), row('tidy', 'หน้าจอโล่ง', 'เหลือแต่ปุ่มที่ใช้เล่น ปุ่มอื่นและช่องลัดที่ว่างอยู่ในเมนูสามขีดกับกระเป๋า'));
     b.append(el('h3', '', 'ภาพ'), pick(Object.entries(VIEWS).map(([k, v]) => [k, v.name]), 'view'), el('p', 'dim', this.view.what), row('blur', 'เบลอฉากหลัง', 'ชัดเฉพาะรอบตัวละคร ถ้าดูนานแล้วเวียนหัวให้ปิด ฉากจะชัดทั้งจอ'), row('shake', 'จอสั่นตอนสู้', 'สั่นเบา ๆ ตอนโดนท่าหนัก ถ้าตาลายให้ปิด จอจะนิ่งตลอด'));
     b.append(el('h3', '', 'พักหน้าจอ'), el('p', 'dim', 'จอมืดเหลือแค่สถานะ เกมไม่วาดภาพเลยจึงประหยัดแบตที่สุด ตัวละครยังเล่นต่อ')); const a = el('div', 'acts'), idle = !h.auto && h.playing && h.T && h.P.hearts && !h.stall.grab; if (idle) a.append(button('เปิดออโต้แล้วพักหน้าจอ', () => { h.actions.auto(); this.dim(); }, 'main')); a.append(button('พักหน้าจอ', () => this.dim(), idle ? '' : 'main', !h.playing)); b.append(a, el('p', '', 'พักให้เองเมื่อเปิดออโต้แล้วไม่ได้แตะจอนาน'), pick(DOZE, 'doze', true), row('lamp', 'กันจอดับระหว่างออโต้', 'ถ้าจอมือถือดับ เกมจะหยุดไปด้วย'));
-    b.append(el('h3', '', 'ตอนดูแท็บหรือหน้าจออื่น'), row('back', 'เกมเล่นต่อ', 'ไม่วาดภาพระหว่างนั้น จึงกินเครื่องน้อยลงมาก รูปลำโพงบนแท็บบอกว่าเกมยังทำงานอยู่'), row('hand', 'เปิดออโต้ให้เอง', 'เปิดตอนสลับออก และปิดให้ตอนกลับมา ถ้านั่งพักอยู่จะนั่งต่อ', !o.back), row('loud', 'เปิดเสียงไว้', 'ได้ยินเพลงและเสียงสู้จากแท็บอื่น ถ้าปิดไว้ เกมยังเล่นต่อแบบเงียบ', !o.back)); }
+    b.append(el('h3', '', 'ตอนดูแท็บหรือหน้าจออื่น'), row('back', 'เกมเล่นต่อ', 'ไม่วาดภาพระหว่างนั้น จึงกินเครื่องน้อยลงมาก รูปลำโพงบนแท็บบอกว่าเกมยังทำงานอยู่'), row('hand', 'เปิดออโต้ให้เอง', 'เปิดตอนสลับออก และปิดให้ตอนกลับมา ถ้านั่งพักอยู่จะนั่งต่อ', !o.back), row('loud', 'เปิดเสียงไว้', 'ได้ยินเพลงและเสียงสู้จากแท็บอื่น ถ้าปิดไว้ เกมยังเล่นต่อแบบเงียบ', !o.back)); const z = sizes(); if (z) b.append(el('p', 'dim', z)); }
 }
