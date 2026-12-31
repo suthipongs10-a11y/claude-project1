@@ -12,6 +12,7 @@ import { TALE, stage, taleStep } from './tales.js';
 import { hearths, warpsOf, SQUARE } from './places.js';
 import { TOWN } from './map.js';
 import { trade } from './bond.js';
+import { isBox, unbox, grand, AT_ONCE } from './chest.js';
 
 const list = (v, n) => Array.isArray(v) && v.length > 0 && v.length <= n, gap = (w, x, z) => Math.hypot(w.x - x, w.z - z), LATE = 4 /* m: the word where somebody is comes a moment later than he does */, STAFF = { test: n => n.includes('ผู้ดูแลคลัง') };
 /** every shopkeeper buys what one has */
@@ -30,6 +31,8 @@ export const craftOf = (t, hot) => stats(t).craft + (hot === true && t.job === '
 /** who keeps the shop. He is called something else in every language, so a page says which one of SHOPS he is; an older page says his name */
 export const keeper = name => Object.keys(SHOPS).indexOf(name); const shopOf = who => Number.isInteger(who) ? Object.keys(SHOPS)[who] : who;
 add({
+  /** opens n boxes of a kind: { id, L: [{ kind, key, n, home }, ...] }. What is in them only the server knows */
+  unbox: (w, id, n = 1) => { if (!isBox(id) || !int(n, 1, AT_ONCE) || !holds(w.t, id, n)) return null; const L = unbox(w.t, id, n, w.lv, w.rnd); if (!L) return null; for (const q of L) { /* on a page the window tells it, when the lid is open */ if (w.server && grand(q.key)) w.cry('box', `${id}/${q.key}`); const I = ITEMS[base(q.key)]; if (I.boost || I.pslot || I.lure || I.egg || I.lamp === 2) w.tell({ do: 'get', id: q.key }); } return { id, L }; },
   /** the coins it took, 0 = no */
   buy: (w, who, id, n) => { who = shopOf(who); const c = own(SHOPS, who) && valid(id) && int(n, 1, FULL) && w.near(who, 4) ? buy(w.t, who, id, n) : 0; if (c) w.tell({ do: 'get', id: base(id) }); return c; },
   /** a whole basket at a shop of the town: L = [[key, how many, the price that was seen], ...]. The coins it took, 0 = no */
@@ -45,7 +48,7 @@ add({
   deliver: (w, i, week, band) => { if (!int(i, 0, 2) || !int(week, 1, 99999) || !int(band, 0, 20) || !w.near(SCHOLAR, 4)) return null; const r = deliver(w.t, w.lv, w.now(), i, week, band, wanted(w.t, w.lv)); if (r?.xp) w.grow(r.xp); return r; },
   /** at the smith's, or at one's own stall. el = the element that is forged into a weapon, '' = none. Whose mark it bears is not asked: it is his own name, as his traveller has it here */
   make: (w, id, hot, el = '') => { const { t } = w, S = t.stall; return own(ITEMS, id) && MADE.includes(id) && (el === '' || choices(id).includes(el)) && isSmith(t) && (w.near(SMITH, 5.5) || (S?.open && S.land === w.land && gap(w, S.at[0], S.at[1]) < 4 + LATE)) && (!w.server || pace(ANVIL, w, HIT, 8)) ? make(t, id, craftOf(t, hot), w.rnd, el) : null; },
-}, ['make']);
+}, ['make', 'unbox']);
 
 // ---- the kitchen
 const PANS = new WeakMap(), POT = 1.3 /* s that one pot over the fire takes at the very least */;

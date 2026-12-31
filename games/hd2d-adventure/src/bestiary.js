@@ -93,6 +93,13 @@ for (const k in BEASTS) { const { lv, boss, mini, drops } = BEASTS[k]; if (lv >=
 /** masks and what is held in the mouth: as seldom as a soul crystal, from whoever carries them. Wings: only from mini-bosses and bosses, a little more often. None of it is ever sure */
 export const WINGED = { mini: 0.001, boss: 0.002 };
 for (const k in BEASTS) BEASTS[k].drops = BEASTS[k].drops.map(d => prized(d[0]) ? [d[0], ITEMS[d[0]].wing ? BEASTS[k].boss ? WINGED.boss : WINGED.mini : SOUL_RATE] : d);
+/** the boxes that nobody can look into (chest.js): from some of the ordinary foes, from every mini-boss and from every boss; the stronger a great foe, the more often. It is the same for everybody by hand; a clover helps */
+export const BOXED = { foe: 0.003, most: 0.01, mini: [0.05, 0.15], boss: [0.15, 0.45] };
+export const CARRIERS = ['goblin', 'hare', 'steed', 'meerkat', 'mummy', 'yeti', 'otter', 'imp', 'crow', 'seahorse', 'warlock', 'lampghost', 'monkey', 'pirate', 'hermit', 'jadelizard', 'siren', 'moth', 'angler', 'cocoon', 'reaper', 'seadrake', 'scarab', 'djinn', 'acolyte', 'skybow'];
+/** what is in a box goes by who opens it, so somebody far above the foe finds one less often: all of the chance up to `from` levels above it, then less by `by` a level, never under `least` */
+export const BELOW = { from: 15, by: 0.036, least: 0.1 }, boxShare = (lv, foe) => Math.max(BELOW.least, Math.min(1, 1 - (lv - foe - BELOW.from) * BELOW.by));
+const boxRate = ([a, b], lv) => Math.round((a + (b - a) * lv / 120) * 100) / 100;
+for (const k in BEASTS) { const { lv, boss, mini, drops } = BEASTS[k]; if (boss) drops.push(['boxviolet', boxRate(BOXED.boss, lv)]); else if (mini) drops.push(['boxblue', boxRate(BOXED.mini, lv)]); else if (CARRIERS.includes(k)) drops.push(['boxgift', k === 'hermit' ? BOXED.most /* it lives in a treasure chest */ : BOXED.foe]); }
 const cent = p => +(p * 100).toFixed(3);
 for (const id in ITEMS) if (prized(id)) { const L = Object.values(BEASTS).filter(q => q.drops.some(d => d[0] === id)), I = ITEMS[id]; I.from = !L.length ? 'ผู้เล่นที่มีอยู่แล้ว ตอนนี้ไม่มีมอนสเตอร์ตัวไหนทำตก' : I.from + (I.wing ? ` โอกาส${[['มินิบอส', L.some(q => q.mini), WINGED.mini], ['บอส', L.some(q => q.boss), WINGED.boss]].filter(q => q[1]).map(q => ` ${q[0]} ${cent(q[2])}%`).join('')} ต่อตัว` : ` โอกาส ${cent(SOUL_RATE)}% ต่อตัว`); }
 /** and every one of them its own soul crystal, all but never */

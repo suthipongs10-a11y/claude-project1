@@ -14,7 +14,7 @@ const HOURS = 1440, DAYS = 800, MINS = 1440, LINES = 400, z = ms => new Promise(
 export const dayOf = t => Math.floor((t + ZONE) / DAY) * DAY - ZONE, hourOf = t => Math.floor(t / HOUR) * HOUR;
 /** coins that only go from one player to another, or from his till into his purse: no more and no fewer of them in the world */
 export const MOVES = new Set(['swap', 'shopbuy', 'shopsold', 'fairbuy', 'fairsold', 'fairback', 'want', 'wantback', 'wantgot', 'wantsell', 'till']);
-const KEYS = ['top', 'in', 'neu', 'neug', 'min', 'kill', 'boss', 'mini', 'dead', 'exp', 'gain', 'spent', 'say', 'deal', 'shop', 'fair', 'soul', 'plus10', 'god', 'gift', 'cup', 'diain', 'diaout', 'err'];
+const KEYS = ['top', 'in', 'neu', 'neug', 'min', 'kill', 'boss', 'mini', 'dead', 'exp', 'gain', 'spent', 'say', 'deal', 'shop', 'fair', 'soul', 'plus10', 'god', 'box', 'gift', 'cup', 'diain', 'diaout', 'err'];
 const blank = t => ({ t, ...Object.fromEntries(KEYS.map(k => [k, 0])), os: 0, oc: 0, act: 0 }), stage = lv => lv >= 120 ? 120 : Math.floor((Math.max(1, lv) - 1) / 10) * 10 + 1 /* 1, 11, 21 ... 111; and 120 for itself */;
 /** what a line of the log has to have in it to be a problem */
 const BAD = /uncaught|unhandled|\b\w*Error\b|\n\s+at |ENOSPC|EACCES|EIO|EMFILE|damaged|cannot |could not|^(store|sweep|realm|warm|hall|game|deal|go|http|upgrade|press|who|greet|somsee|api|act)\b.*: /i;
@@ -56,7 +56,7 @@ export class Count {
   book(L) { for (const e of L) { const g = e.gold; if (!g) continue; const w = e.why === 'sold' && e.who ? 'shopsold' /* by another player: his coins, not new ones */ : e.why === 'shopsold' && !e.who ? 'sold' /* and nobody stands behind a customer without a name */ : String(e.why || 'other').slice(0, 16), move = MOVES.has(w); if (!move) this.add(g > 0 ? 'gain' : 'spent', Math.abs(g)); else this.roll(); const M = this.d.why ||= {}, q = own(M, w) ? M[w] : M[w] = [0, 0, 0, 0], i = g > 0 ? 0 : 2; q[i] += Math.abs(g); q[i + 1]++; } }
   money(days) { this.roll(); const o = { into: {}, out: {}, moved: {} }, from = dayOf(Date.now()) - (days - 1) * DAY, put = (O, w, n, c) => { const q = O[w] ||= [0, 0]; q[0] += n; q[1] += c; }; for (const r of this.days) if (r.t >= from && r.why) for (const [w, [a, an, b, bn]] of Object.entries(r.why)) if (MOVES.has(w)) { if (a) put(o.moved, w, a, an); } else { if (a) put(o.into, w, a, an); if (b) put(o.out, w, b, bn); } return Object.fromEntries(Object.entries(o).map(([k, O]) => [k, Object.entries(O).map(([w, [n, c]]) => [w, Math.round(n), c]).sort((a, b) => b[1] - a[1])])); }
   /** something that everybody hears of (hall.cry), or that an errand may be waiting for (game.story) */
-  cry(k, v) { if (k === 'soul') this.add('soul'); else if (k === 'plus') this.add('plus10'); else if (k === 'god') this.add('god'); else if (k === 'mvp') this.add(BEASTS[v]?.mini ? 'mini' : 'boss'); }
+  cry(k, v) { if (k === 'soul') this.add('soul'); else if (k === 'plus') this.add('plus10'); else if (k === 'god') this.add('god'); else if (k === 'box') this.add('box'); else if (k === 'mvp') this.add(BEASTS[v]?.mini ? 'mini' : 'boss'); }
   story(ev) { if (ev.do === 'slay') this.add('kill'); }
 
   // ---- the log

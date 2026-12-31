@@ -60,7 +60,7 @@ import { lesson, lapse } from '../src/acts.js';
 import { pockets } from '../src/acts_pets.js';
 import { toil } from '../src/jobs.js';
 import { stats, roll, beaten, item } from '../src/items.js';
-import { coins } from '../src/bestiary.js';
+import { coins, boxShare } from '../src/bestiary.js';
 import { pocket } from '../src/trade.js';
 import { ease, thrift } from '../src/orders.js';
 import { FOIL, Poise, shaky, sign } from '../src/poise.js';
@@ -319,7 +319,7 @@ export class Wild {
   reward(s, f, exp, { part, share, best }, n) {
     const h = s.h, w = h.world, t = h.t, { K } = f, lv = h.lv, H = f.hits.get(s), idle = H?.own ? (H.auto || 0) / H.own : +h.auto, lazy = ease(idle) /* the auto mode did it */, play = f.poise?.bonus(s.key) || 0 /* and this is for what his own hands did */, S = stats(t), trial = Math.max(this.lent(h), f.deeds.loan?.get(s) || 0) /* a loan that has helped against it counts to the end */, kind = f.kind, boss = K.boss || (K.mini && 'mini'), rnd = w.rnd, ev = { t: 'won', i: f.i, kind, lv: f.lv, x: r2(f.x), z: r2(f.z), exp: 0, loot: [], part: r3(part), best, L: [] }; if (f.minion) ev.minion = 1;
     let e = exp * lazy * (trial ? LENT : 1) * lesson(lv, f.lv, toil) * (part > 0 || share >= LEAST ? 1 : Math.max(0.05, share / LEAST)) * (1 + n * BONUS) * (1 + (S.exp || 0) + lift(t, 'exp') + tutor(t, lv)) * (1 + play); if (play) ev.play = play; const lent = trial > lv && lv + 8 < f.lv;
-    if (part > 0 && !f.minion) { const keep = ([id]) => { const I = item(id); return !(I.slot || I.pslot || I.egg || I.lamp === 2 || I.soul || I.boost); }; let d = roll(lent ? { ...t, pity: { ...t.pity } } : t, kind, boss, rnd, f.lv, part, lazy); if (lent) d = d.filter(keep); const [lo, hi] = coins(f.lv, boss), c = Math.round((lo + rnd() * (hi - lo)) * part * (1 + (S.gold || 0)) * (lent ? 0.2 : 1) * thrift(idle) * (1 + play));
+    if (part > 0 && !f.minion) { const keep = ([id]) => { const I = item(id); return !(I.slot || I.pslot || I.egg || I.lamp === 2 || I.soul || I.boost || I.box); }; let d = roll(lent ? { ...t, pity: { ...t.pity } } : t, kind, boss, rnd, f.lv, part, lazy); d = d.filter(([id]) => !item(id).box || rnd() < boxShare(h.lv, f.lv)); if (lent) d = d.filter(keep); const [lo, hi] = coins(f.lv, boss), c = Math.round((lo + rnd() * (hi - lo)) * part * (1 + (S.gold || 0)) * (lent ? 0.2 : 1) * thrift(idle) * (1 + play));
       if (!lent && !boss) { const q = pockets(t, kind, f.lv, rnd, lazy); if (q.length) { d.push(...q); ev.pocket = q; } } if (best && !lent) { const q = present(f.lv, rnd); d.push(...q); ev.present = q; }
       if (c > 0) { earn(t, c); d.push(['gold', c]); } for (const [id, m] of d) { if (id === 'gold') continue; if (pocket(t, id, m)) (ev.full ||= []).push(id); } ev.loot = d; }
     w.grow(e); if (!f.minion && (part > 0 || share >= LEAST)) { beaten(t, kind); this.tell(ev, h, { do: 'slay', kind, lv: f.lv }); } else if (f.minion) this.tell(ev, h, { do: 'fell', kind, lv: f.lv }); for (const [id] of ev.loot) { if (id === 'gold') continue; const I = item(id); if (I.soul || I.boost || I.pslot || I.lure || I.egg || I.lamp === 2) this.tell(ev, h, { do: 'get', id }); if (I.soul) w.cry('soul', I.soul); }

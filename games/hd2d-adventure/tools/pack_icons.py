@@ -11,7 +11,7 @@ usage: pack_icons.py <strip of 61.png> [goods.png] [icons.png]      makes the wh
        pack_icons.py --ways <strip> <strip> ... --legend <wings.pam> [--to icons.png]   keeps the first 177 as they are and puts the 75 weapons of the ways behind them
                                                                     (one strip for every baker, together in the order of ARMORY in src/ways.js), then the 6 wings of legend, in wings.pam the last but the 6 of the Gods
        pack_icons.py --gear <gear.pam> [souls.png]                  puts the armour, shields, cloaks, shoes, rings and oils of bake_gear.cpp behind the ores and crystals of bake_souls.py
-       pack_icons.py --guild <guildgear.pam> [souls.png] [n]        what the guild shop has and the crystal of the oath, behind the first n pictures (without n: behind all of them); so also <spoils.pam>, what only one land has
+       pack_icons.py --guild <guildgear.pam> [souls.png] [n]        what the guild shop has and the crystal of the oath, behind the first n pictures (without n: behind all of them); so also <spoils.pam>, what only one land has, and the icons.png of bake_boxes.py (n = 270)
        pack_icons.py --sets <wings.pam> <editions.pam> [souls.png] [n]   the three sets of the shop for diamonds behind the first n pictures (without n: behind all of them):
                                                                     bake_wings <dir> icons dawn,dusk,moon and bake_wear <dir> editions
        pack_icons.py --event <wings.pam> <editions.pam> [souls.png] [n]  the wings and the hat of the closed beta behind those: bake_wings <dir> icons drake and bake_wear <dir> editions

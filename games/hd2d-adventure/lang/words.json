@@ -14371,10 +14371,6 @@
 "Concentrated SP Potion",
 "浓缩SP药水"
 ],
-"ยา SP แบบขวดไม่มีขายในร้านของเมือง ต้องปรุงเอง ทุกคนปรุงได้เลย ไม่ต้องเรียนทำอาหารก่อน": [
-"Town shops don't sell bottled SP potions. You brew them yourself. Anyone can, with no need to learn cooking first",
-"城镇商店不出售瓶装SP药水，需自行调制。人人都能调，无需先学烹饪"
-],
 "ยามประตูใน": [
 "Inner Gate Guard",
 "内门卫兵"
@@ -29243,10 +29239,6 @@
 "Masks and mouth items, except the Grass Blade in Mouth, drop only {0} per kill, the same as a Soul Crystal. Luck does not help, and auto does not lower it",
 "面具和嘴叼物（嘴叼草叶除外）每只仅{0}掉落，与魂晶相同。幸运无加成，自动也不会降低"
 ],
-"ปีก หน้ากาก และของที่ปากไม่มีขายในร้านในเมืองและสร้างเองไม่ได้ ร้านเพชรมีแบบพิเศษที่มอนสเตอร์ไม่ทำตก": [
-"Wings, masks and mouth items are not sold in town shops and cannot be crafted. The Diamond Shop has special ones that no monster drops",
-"翅膀、面具和嘴叼物不在城镇商店出售，也无法制作。钻石商店有怪物不掉落的特别款"
-],
 "ชุดสวย หมวก ปีก และหน้ากากที่ไม่มีดรอป กับบัฟเพิ่ม EXP และของดรอป": [
 "Matching sets, hats, wings and masks that never drop, and buffs for EXP and item drops",
 "怪物不掉落的套装、帽子、翅膀和面具，以及提升EXP和掉率的增益"
@@ -29634,5 +29626,277 @@
 "คัมภีร์และโคลเวอร์เป็นของประจำตัว ขายหรือแลกไม่ได้": [
 "The scrolls and clovers are bound and can't be sold or traded",
 "卷轴和三叶草为绑定物品，无法出售或交易"
+],
+"กล่องโบว์นำโชค": [
+"Lucky Ribbon Box",
+"幸运缎带盒"
+],
+"หีบครามโบราณ": [
+"Ancient Azure Chest",
+"古代蔚蓝宝箱"
+],
+"หีบม่วงราชันย์": [
+"Royal Violet Chest",
+"王者紫晶宝箱"
+],
+"มอนสเตอร์ธรรมดาบางชนิด": [
+"some normal monsters",
+"部分普通怪物"
+],
+"มินิบอสทุกตัว": [
+"every Mini Boss",
+"所有小首领"
+],
+"บอส MVP ทุกตัว": [
+"every MVP boss",
+"所有MVP首领"
+],
+"กล่องสุ่ม เปิดแล้วได้ของ 1 อย่าง": [
+"Mystery box. Open it to get 1 item",
+"神秘箱，打开后获得1种物品"
+],
+"เปิดกล่อง": [
+"Open box",
+"打开箱子"
+],
+"กล่องสุ่ม": [
+"Mystery box",
+"神秘箱"
+],
+"หน้ากากและของที่ปาก": [
+"Masks and mouth items",
+"面具和嘴叼物"
+],
+"หมวก เกราะ โล่ ผ้าคลุม รองเท้า และเครื่องประดับ": [
+"Hats, armor, shields, capes, shoes and accessories",
+"头饰、铠甲、盾牌、披风、鞋子和饰品"
+],
+"ไข่คู่หู": [
+"Companion eggs",
+"伙伴蛋"
+],
+"อุปกรณ์คู่หูและตะเกียง": [
+"Companion gear and lamps",
+"伙伴装备和灯"
+],
+"ยาและอาหาร": [
+"Potions and food",
+"药水和食物"
+],
+"เปิดกล่องสุ่ม": [
+"Open mystery boxes",
+"打开神秘箱"
+],
+"เปิด 1 ใบ": [
+"Open 1",
+"打开1个"
+],
+"เปิด {0} ใบ": [
+"Open {0}",
+"打开{0}个"
+],
+"มี {0} ใบ": [
+"You have {0}",
+"拥有{0}个"
+],
+"กระเป๋าเต็ม ของบางชิ้นส่งเข้าคลังให้แล้ว": [
+"Bag full. Some items were sent to storage",
+"背包已满，部分物品已送入仓库"
+],
+"กำลังเปิด": [
+"Opening",
+"正在打开"
+],
+"ได้ของ {0} อย่าง": [
+"Items received: {0}",
+"获得{0}种物品"
+],
+"กล่องละ 1 อย่าง เปิดแล้วของเข้ากระเป๋าทันที": [
+"1 item per box. It goes straight into your bag",
+"每箱1种物品，打开后直接进入背包"
+],
+"ยังไม่มีกล่องนี้ ได้จาก{0}": [
+"You have none of these. Source: {0}",
+"还没有这种箱子，来源：{0}"
+],
+" อยู่ในคลัง": [
+" · in storage",
+" · 在仓库"
+],
+"อยู่ในคลัง": [
+"In storage",
+"在仓库"
+],
+"ในกล่องนี้มีอะไรบ้าง": [
+"What can be inside",
+"箱内可能有什么"
+],
+"กล่องละ 1 อย่าง อาวุธและของสวมใส่เลือกตามเลเวล {0} ของคุณ เป็นของอาชีพไหนก็ได้": [
+"1 item per box. Weapons and gear are chosen around your level {0} and can be for any class",
+"每箱1种物品。武器和装备按你的等级{0}选取，可能属于任何职业"
+],
+"ระดับของอาวุธและของสวมใส่": [
+"Grade of weapons and gear",
+"武器和装备的品质"
+],
+"มีรูใส่ผลึกวิญญาณ {0} ของชิ้นที่ได้": [
+"{0} of these items have a Soul Crystal socket",
+"其中{0}带有魂晶孔"
+],
+"กล่องนี้ได้จาก": [
+"Where to get this box",
+"这种箱子的来源"
+],
+"เปิดแล้วได้ของ 1 อย่าง จะเป็นอะไรไม่มีใครรู้จนกว่าจะเปิด อาวุธและของสวมใส่ใกล้เคียงกับเลเวลของคนเปิด กล่องที่ยังไม่เปิดขาย แลก และเก็บเข้าคลังได้": [
+"Open it to get 1 item. Nobody knows what it is until then. Weapons and gear are close to the opener's level. Unopened boxes can be sold, traded and stored",
+"打开后获得1种物品，打开前没人知道是什么。武器和装备接近开箱者的等级。未打开的箱子可以出售、交易和存入仓库"
+],
+"{0} แท็บของใช้ แล้วกดเปิดกล่องได้เลย": [
+"{0}, choose Consumables and open the box there",
+"{0}，在“消耗品”中即可打开箱子"
+],
+"ปีก หน้ากาก และของที่ปากไม่มีขายในร้านในเมืองและสร้างเองไม่ได้ ร้านเพชรมีแบบพิเศษที่มอนสเตอร์ไม่ทำตก และมีโอกาสได้จากกล่องสุ่มนิดหน่อย": [
+"Wings, masks and mouth items are not sold in town shops and cannot be crafted. The Diamond Shop has special ones that monsters do not drop. Mystery boxes hold a small chance of the others",
+"翅膀、面具和嘴叼物不在城镇商店出售，也不能制作。钻石商店有怪物不掉落的特别款式，其他款式有很小的几率从神秘箱中获得"
+],
+"กล่องสามแบบ ใครทำตก ในกล่องมีอะไร และโอกาสเท่าไหร่": [
+"The three boxes, who drops them, what is inside and the chances",
+"三种箱子、由谁掉落、里面有什么以及几率"
+],
+"กล่องสามแบบ": [
+"Three kinds of boxes",
+"三种箱子"
+],
+"กล่องหนึ่งใบมีของ 1 อย่าง จะเป็นอะไรไม่มีใครรู้จนกว่าจะเปิด ยิ่งได้จากตัวที่เก่ง ของดียิ่งมีมาก": [
+"Each box holds 1 item, and nobody knows what it is until it is opened. The stronger the monster it came from, the more good things it can hold",
+"每个箱子有1种物品，打开前没人知道是什么。掉落它的怪物越强，好东西越多"
+],
+"มอนสเตอร์ธรรมดาบางชนิด {0}": [
+"some normal monsters, {0}",
+"部分普通怪物 {0}"
+],
+"มินิบอสทุกตัว {0} ถึง {1}": [
+"every Mini Boss, {0} to {1}",
+"所有小首领 {0}至{1}"
+],
+"บอส MVP ทุกตัว {0} ถึง {1}": [
+"every MVP boss, {0} to {1}",
+"所有MVP首领 {0}至{1}"
+],
+"เปิดกระเป๋า แท็บของใช้ แล้วเลือกกล่อง": [
+"Open your bag, choose Consumables and select the box",
+"打开背包，在“消耗品”中选择箱子"
+],
+"กด \"เปิดกล่อง\" เปิดทีละใบ หรือครั้งละไม่เกิน {0} ใบ": [
+"Press \"Open box\". Open them one by one or up to {0} at a time",
+"点“打开箱子”，可以逐个打开，也可以一次最多打开{0}个"
+],
+"ของเข้ากระเป๋าทันที ถ้ากระเป๋าเต็มจะไปรอในคลัง": [
+"Items go straight into your bag, or into storage if the bag is full",
+"物品直接进入背包，背包满时存入仓库"
+],
+"กล่องที่ยังไม่เปิดขาย แลก ฝากขาย และเก็บในคลังได้เหมือนของอื่น ไม่มีขายในร้านในเมืองและร้านเพชร": [
+"Unopened boxes can be sold, traded, listed on the market and stored like anything else. Town shops and the Diamond Shop do not sell them",
+"未打开的箱子可以像其他物品一样出售、交易、上架市场和存入仓库。城镇商店和钻石商店都不出售"
+],
+"ในกล่องมีอะไร": [
+"What is inside",
+"箱内物品"
+],
+"ของที่ได้": [
+"Item",
+"物品"
+],
+"อาวุธและของสวมใส่เลือกตามเลเวลของคนเปิด และเป็นของอาชีพไหนก็ได้ ใช้เองไม่ได้ก็เอาไปแลกหรือขายได้": [
+"Weapons and gear are chosen by the opener's level and can be for any class. Trade or sell what you cannot use",
+"武器和装备按开箱者的等级选取，可能属于任何职业。自己用不了可以交易或出售"
+],
+"ในกล่องไม่มีผลึกวิญญาณ ของระดับ God ปีกตำนาน ของเฉพาะแมพ และของจากร้านเพชร": [
+"Boxes never hold Soul Crystals, God items, Legendary Wings, items exclusive to one map, or Diamond Shop items",
+"箱内不会有魂晶、God级物品、传说翅膀、地图专属物品和钻石商店物品"
+],
+"ระดับและรูของที่ได้": [
+"Grade and sockets",
+"品质和孔"
+],
+"ตอนเลเวล {0}": [
+"At level {0}",
+"等级{0}时"
+],
+"มีรูใส่ผลึกวิญญาณ": [
+"With a Soul Crystal socket",
+"带有魂晶孔"
+],
+"มอนสเตอร์ที่มีกล่องโบว์นำโชค": [
+"Monsters that carry the Lucky Ribbon Box",
+"掉落幸运缎带盒的怪物"
+],
+"กล่องสุ่ม 3 แบบ ตกจากมอนสเตอร์ มินิบอส และบอส": [
+"3 mystery boxes from monsters, Mini Bosses and bosses",
+"3种神秘箱，由怪物、小首领和首领掉落"
+],
+"กล่องโบว์นำโชค ตกจากมอนสเตอร์ธรรมดาบางชนิด": [
+"Lucky Ribbon Box: dropped by some normal monsters",
+"幸运缎带盒：部分普通怪物掉落"
+],
+"หีบครามโบราณ ตกจากมินิบอสทุกตัว และหีบม่วงราชันย์ ตกจากบอส MVP ทุกตัว": [
+"Ancient Azure Chest: dropped by every Mini Boss. Royal Violet Chest: dropped by every MVP boss",
+"古代蔚蓝宝箱：所有小首领掉落。王者紫晶宝箱：所有MVP首领掉落"
+],
+"ในกล่องมีตั้งแต่ยาและวัสดุ ไปจนถึงอาวุธ ของสวมใส่แบบมีรู หน้ากาก และปีก ของดีได้ยาก กล่องยิ่งดีโอกาสยิ่งมาก": [
+"Inside is anything from potions and materials to weapons, gear with sockets, masks and wings. The best things are rare, and a better box gives a better chance",
+"箱内从药水、材料到武器、有孔装备、面具和翅膀都有。好东西很稀有，箱子越好几率越高"
+],
+"เปิดจากกระเป๋า แท็บของใช้ ครั้งละไม่เกิน 10 ใบ หน้าต่างเปิดกล่องบอกโอกาสของทุกอย่าง": [
+"Open them from your bag under Consumables, up to 10 at a time. The window shows the chance of everything",
+"在背包的“消耗品”中打开，一次最多10个。开箱窗口会显示所有几率"
+],
+"กล่องที่ยังไม่เปิดขาย แลก และเก็บในคลังได้": [
+"Unopened boxes can be sold, traded and stored",
+"未打开的箱子可以出售、交易和存入仓库"
+],
+" จากการเปิด": [
+" from ",
+" 来自"
+],
+"บอสและมินิบอสยิ่งเลเวลสูง โอกาสที่กล่องจะตกยิ่งมาก เล่นออโต้จะเหลือ {0} ของตัวเลขนี้": [
+"The higher the level of a boss or Mini Boss, the better the chance of a box. On auto you get {0} of these rates",
+"首领和小首领等级越高，箱子掉率越高。自动战斗时只有上述几率的{0}"
+],
+"ถ้าคุณเลเวลสูงกว่าตัวที่ล้มเกิน {0} ระดับ โอกาสได้กล่องจะค่อย ๆ ลดลง จนเหลือ {1} ของตัวเลขนี้": [
+"If you are more than {0} levels above the monster, the chance of a box shrinks step by step, down to {1} of these rates",
+"如果你的等级比击败的怪物高出{0}级以上，箱子掉率会逐渐降低，最低为上述几率的{1}"
+],
+"ยา SP แบบขวดไม่มีขายในร้านของเมือง ต้องปรุงเองหรือลุ้นจากกล่องสุ่ม ทุกคนปรุงได้เลย ไม่ต้องเรียนทำอาหารก่อน": [
+"Town shops don't sell bottled SP potions. Brew them yourself or try your luck with mystery boxes. Anyone can brew, with no need to learn cooking first",
+"城镇商店不出售瓶装SP药水，可自行调制，也可从神秘箱中碰运气。人人都能调，无需先学烹饪"
+],
+"ได้ของหายากมากจากกล่องสุ่ม": [
+"Got a very rare item from a mystery box",
+"从神秘箱中获得极稀有物品"
+],
+"ปีก หน้ากาก ของที่ปาก แร่เทวะ อาวุธและของสวมใส่ระดับตำนานที่ได้จากกล่อง เกมจะประกาศให้ทั้งเซิร์ฟเวอร์เห็น": [
+"Wings, masks, mouth items, Divine Ore and Legendary weapons and gear from a box are announced to the whole server",
+"从箱中获得翅膀、面具、嘴叼物、神圣矿，或传说武器和装备时，会向全服公告"
+],
+"ได้จากกล่องสุ่ม": [
+"From mystery boxes",
+"来自神秘箱"
+],
+"มีรู {0} ตามแบบของกล่อง": [
+"{0} have a socket, depending on the box",
+"{0}有孔，取决于箱子种类"
+],
+"สายหลุดอยู่ รอสักครู่แล้วลองใหม่": [
+"The connection is down. Wait a moment and try again",
+"连接已断开，请稍后再试"
+],
+"ยังไม่รู้ผล ดูจำนวนกล่องแล้วลองใหม่อีกครั้ง": [
+"No result yet. Check how many boxes you have, then try again",
+"尚无结果，请查看箱子数量后再试"
+],
+"สายช้า ผลจะขึ้นเองเมื่อมาถึง": [
+"The connection is slow. The result will appear when it arrives",
+"网络较慢，结果到达后会自动显示"
 ]
 }

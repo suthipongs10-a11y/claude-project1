@@ -10,6 +10,7 @@
 import { BEASTS } from './bestiary.js';
 import { JOBS, isJob } from './jobs.js';
 import { SOUL_RATE, soul } from './souls.js';
+import { isBox, grand } from './chest.js';
 import { GRADES, item, split, valid, label, graded, handOf } from './items.js';
 
 export const LIFE = { heal: 0.06, healed: 20 /* no more than so many: what another page believes ends there, too */, guard: 0.04, most: 0.2 };
@@ -53,6 +54,7 @@ const own = k => typeof k === 'string' && k.length < 40 && Object.hasOwn(BEASTS,
   god: j => isJob(j) && [['', ' ก้าวข้ามขีดจำกัด กลายเป็นระดับ God '], ['foe', JOBS[j].god]],
   woke: k => own(k) && !!BEASTS[k].boss && [['', ' ปลุก'], ['foe', BEASTS[k].name], ['', ' ให้ตื่นแล้ว']],
   mvp: k => own(k) && !!BEASTS[k].boss && [['', ' กำจัดบอส'], ['foe', BEASTS[k].name], ['', ' ได้เป็น MVP']],
+  box: v => { const [b, k, more] = typeof v === 'string' && v.length < 90 ? v.split('/') : []; if (more !== undefined || !isBox(b) || !k || !valid(k) || !grand(k)) return null; const g = split(k)[1]; return [['', ' ได้รับ '], ['it', k], ['', g ? ` ระดับ${GRADES[g].name}` : ''], ['', ' จากการเปิด'], ['it', b]]; },
   say: s => typeof s === 'string' && s.length <= 2 * SAID && !!s.trim() && [...s].length <= SAID && [['', s.trim()]] };
 /** what comes after the name: [[kind, text or key], ...], '' = words, it = a thing, foe = the name of a boss. null = no such news */
 export const parts = (k, v) => { const L = typeof k === 'string' && Object.hasOwn(of, k) && of[k](v); return L ? L.filter(p => p[1]) : null; };
