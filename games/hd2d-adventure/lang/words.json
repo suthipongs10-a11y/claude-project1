@@ -28954,5 +28954,165 @@
 "เปลือกทองสุริยะ": [
 "Golden Sun Shell",
 "日轮金壳"
+],
+"ยังไม่มีอุปกรณ์แบบมีรูที่ว่างอยู่สำหรับผลึกนี้": [
+"You have no gear with a free socket for this crystal yet",
+"还没有带空孔的装备可以镶嵌这颗魂晶"
+],
+"โอกาสได้แบบมีรูใส่ผลึกวิญญาณ {0}": [
+"Chance of a socket for a Soul Crystal: {0}",
+"带孔（可镶嵌魂晶）的概率：{0}"
+],
+"มีรู ใส่ผลึกวิญญาณได้": [
+"Has a socket: takes a Soul Crystal",
+"有孔：可镶嵌魂晶"
+],
+"ช่องยังว่างอยู่": [
+"The socket is empty",
+"孔位空着"
+],
+"มีรู ใส่ผลึกแล้ว": [
+"Has a socket: crystal set",
+"有孔：已镶嵌魂晶"
+],
+"ผลึกติดไปกับของชิ้นนี้": [
+"The crystal stays with this item",
+"魂晶随这件装备一起转移"
+],
+"ไม่มีรู": [
+"No socket",
+"无孔"
+],
+"ใส่ผลึกวิญญาณไม่ได้": [
+"Cannot take a Soul Crystal",
+"无法镶嵌魂晶"
+],
+"มีสองแบบ": [
+"Comes in two kinds",
+"有两种"
+],
+"ไม่มีรู และมีรูใส่ผลึกได้ ของที่ดรอปมีรู {0}%": [
+"No socket, or with a socket for a crystal. {0}% of dropped pieces have a socket",
+"无孔和有孔（可镶嵌魂晶）。掉落的装备中{0}%有孔"
+],
+"ใส่ลง{0}แบบมีรูที่ยังว่าง ชิ้นละหนึ่งดวง ได้ผลตลอดเวลาที่สวมใส่ ใส่แล้วถอดออกไม่ได้": [
+"Goes into {0} with a free socket, one crystal per item. Works as long as the item is worn. Cannot be removed",
+"镶嵌到有空孔的{0}，每件一颗。穿戴期间一直有效，镶嵌后无法取下"
+],
+"ของมีรูและไม่มีรู": [
+"Socketed and unsocketed gear",
+"有孔与无孔装备"
+],
+"ผลึกใส่ได้เฉพาะของสวมใส่แบบมีรู ชิ้นที่ไม่มีรูใส่ผลึกไม่ได้และเจาะรูเพิ่มไม่ได้ ค่าพลังอย่างอื่นเท่ากันทุกอย่าง": [
+"Crystals only go into gear with a socket. A piece without a socket cannot take a crystal, and a socket can never be added. All other stats are the same",
+"魂晶只能镶嵌到有孔的装备。无孔的装备不能镶嵌，也无法打孔。其他属性完全相同"
+],
+"ดรอปจากมอนสเตอร์": [
+"Dropped by monsters",
+"怪物掉落"
+],
+"มีรู {0} หรือราว 1 ใน {1} ชิ้นที่ตก ทั้งมอนสเตอร์ธรรมดาและบอส ค่าโชคไม่ช่วย": [
+"{0} have a socket, about 1 in {1} pieces dropped, from ordinary monsters and bosses alike. Luck does not help",
+"{0}有孔，大约每掉落{1}件有1件，普通怪物和首领都一样。幸运不影响"
+],
+"แบล็กสมิธสร้าง": [
+"Made by a Blacksmith",
+"铁匠大师打造"
+],
+"มีรู {0} เท่ากัน": [
+"{0} have a socket, the same as drops",
+"同样有{0}有孔"
+],
+"ซื้อจากร้านในเมือง": [
+"Bought from shops in town",
+"在城镇商店购买"
+],
+"ไม่มีรูทุกชิ้น รวมปีกและหมวกแฟชั่น": [
+"Never a socket, wings and fashion hats included",
+"全部无孔，包括翅膀和时装帽"
+],
+"ของรางวัลเควส ของกิลด์ ร้านเพชร และของระดับ God": [
+"Quest rewards, guild items, the Diamond Shop and God gear",
+"任务奖励、公会物品、钻石商店和神级装备"
+],
+"มีรูทุกชิ้น ยกเว้นชุดนักเดินทางมืออาชีพ": [
+"Always a socket, except the welcome set",
+"全部有孔，新手套装除外"
+],
+"ของที่มีอยู่ก่อนแยกเป็นสองแบบ": [
+"Gear from before there were two kinds",
+"分为两种之前就有的装备"
+],
+"มีรูทุกชิ้นเหมือนเดิม": [
+"Always a socket, as before",
+"和以前一样全部有孔"
+],
+"ดูป้ายสีเหลือง \"มีรู\" บนรูปของและข้างชื่อ ถ้าใส่ผลึกไปแล้วเป็นป้ายสีฟ้า \"ใส่ผลึกแล้ว\" ป้ายนี้ขึ้นเหมือนกันในกระเป๋า หน้าต่างแลกของ ร้านผู้เล่น ตลาดกลาง และคลัง เกมเป็นคนติดให้ ผู้เล่นแก้ไม่ได้": [
+"Look for the yellow label \"Socket\" on the picture and beside the name. Once a crystal is set the label is blue and says \"Crystal set\". You see the same labels in the bag, the trade window, player shops, the market and storage. The game puts them there and no player can change them",
+"注意图标上和名字旁的黄色标签“有孔”。镶嵌魂晶后变成蓝色标签“已镶嵌”。背包、交易窗口、玩家商店、市场和仓库里显示的标签都一样，由游戏自动标注，玩家无法修改"
+],
+"ก่อนซื้อหรือแลก ดูป้ายในหน้าต่างซื้อขายเสมอ อย่าเชื่อแค่คำพูดในแชทหรือชื่อป้ายร้าน": [
+"Before you buy or trade, always check the label in the window. Do not rely on what is said in chat or written on a shop sign",
+"购买或交易前，务必查看窗口里的标签，不要只相信聊天内容或店铺招牌"
+],
+"ผลึกทำงานตลอดเวลาที่สวมชิ้นนั้นอยู่ และใส่ได้กับของแบบมีรูทุกระดับ ปีกใช้ผลึกของช่อง{0}เสมอ แม้สวมปีกไว้ที่ช่อง{1}": [
+"A crystal works as long as you wear the item, and fits socketed gear of every grade. Wings always take crystals for the {0} slot, even when worn in the {1} slot",
+"穿戴装备期间魂晶一直有效，任何品质的有孔装备都能镶嵌。翅膀始终使用{0}栏位的魂晶，即使装在{1}栏位"
+],
+"ของที่ตรงคือชิ้นเดียวกัน แบบมีรูหรือไม่มีรูตามที่ร้านเลือก ตีบวกเท่ากัน ระดับเท่ากันหรือดีกว่า ใครสร้างก็ได้ ชิ้นที่ใส่ผลึกวิญญาณแล้วขายไม่ได้": [
+"A match is the same item, with or without a socket as the shop asks, refined the same, of the same grade or better, whoever made it. Items with a Soul Crystal set cannot be sold this way",
+"符合条件的是同一件物品：有孔或无孔按店铺要求，精炼等级相同，品质相同或更高，制作者不限。已镶嵌魂晶的物品不能这样出售"
+],
+"ของแบบมีรู ใส่ผลึกวิญญาณได้": [
+"This one has a socket and takes a Soul Crystal",
+"这件有孔，可镶嵌魂晶"
+],
+"ชิ้นนี้มีรูว่างอยู่ ใส่ผลึกวิญญาณได้จากในกระเป๋า": [
+"This item has a free socket. You can set a Soul Crystal from your bag",
+"这件装备有空孔，可在背包中镶嵌魂晶"
+],
+"ของสวมใส่มีสองแบบ มีรูและไม่มีรู": [
+"Gear now comes with or without a socket",
+"装备分为有孔和无孔两种"
+],
+"ของสวมใส่ที่ดรอปหลังจากนี้มีสองแบบ แบบมีรูใส่ผลึกวิญญาณได้ และหายากกว่าแบบไม่มีรูมาก": [
+"Gear that drops from now on comes in two kinds. Pieces with a socket take a Soul Crystal and are much rarer than pieces without",
+"今后掉落的装备分为两种。有孔的可以镶嵌魂晶，比无孔的稀有得多"
+],
+"มีป้ายสีเหลือง \"มีรู\" บนรูปและข้างชื่อของทุกชิ้นที่ใส่ผลึกได้ ทั้งในกระเป๋า หน้าต่างแลกของ ร้านผู้เล่น และตลาดกลาง": [
+"A yellow \"Socket\" label marks every item that takes a crystal, on its picture and beside its name: in the bag, the trade window, player shops and the market",
+"所有可镶嵌魂晶的装备，图标上和名字旁都有黄色标签“有孔”，背包、交易窗口、玩家商店和市场里都能看到"
+],
+"ของที่ทุกคนมีอยู่แล้วยังใส่ผลึกได้เหมือนเดิม": [
+"Everything you already own still takes a crystal as before",
+"大家已有的装备仍然可以镶嵌魂晶"
+],
+"ของสวมใส่จากร้านในเมืองไม่มีรู ก่อนซื้อหรือแลกกับผู้เล่นอื่น ดูป้ายให้แน่ใจทุกครั้ง": [
+"Gear from the shops in town has no socket. Always check the label before you buy from or trade with another player",
+"城镇商店出售的装备没有孔。与其他玩家买卖或交易前，请务必确认标签"
+],
+"ชิ้นนี้ไม่มีรูใส่ผลึก": [
+"This item has no socket for a crystal",
+"这件装备没有镶嵌魂晶的孔"
+],
+"มีรู ใส่ผลึกได้": [
+"Socket, takes a crystal",
+"有孔，可镶嵌"
+],
+"แบบที่รับ": [
+"Which kind",
+"收购类型"
+],
+"มีรู": [
+"Socket",
+"有孔"
+],
+"ใส่ผลึกแล้ว": [
+"Crystal set",
+"已镶嵌"
+],
+" [มีรู]": [
+" [Socket]",
+" [有孔]"
 ]
 }

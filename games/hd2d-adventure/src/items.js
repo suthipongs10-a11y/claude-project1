@@ -22,7 +22,7 @@ import { ask, keepStall, keepFair, signed } from './trade.js';
 import { boon, aid, steps as learned, tidy as tidyGuild, title as guildName, isCrest, TAG } from './clan.js';
 import { mark } from './ledger.js';
 import { extra } from './refine.js';
-import { SOULS, SOUL_RATE } from './souls.js';
+import { SOULS, SOUL_RATE, HOLE } from './souls.js';
 import { GUARDS, FEUDS, sayKind, ELEMENTS, COATS, COAT_SECS } from './kinds.js';
 import { GEAR_IDS } from './gear.js';
 import { TONICS, HOLD, keepTonic, tonicWords, lift } from './tonic.js';
@@ -30,7 +30,7 @@ import { keepGems } from './gems.js';
 import { ATTR, ATTRS, plain, worth, bodyOf, attrReset, attrSpread, keepAttr } from './attr.js';
 export * from './wares.js';
 export * from './refine.js';
-export { SOULS, SOUL, soul, SOUL_RATE } from './souls.js';
+export { SOULS, SOUL, soul, SOUL_RATE, HOLE } from './souls.js';
 
 // ---- who may wear what
 /** why it cannot be worn, in words; '' = it can */
@@ -53,7 +53,7 @@ export const petGear = p => ['hat', 'charm'].filter(s => p[s]).map(s => ({ atk: 
 export const pal = t => t.pets[t.pet] || null;
 
 /** what falls from one foe of level lv: [[key, n], ...]. rnd gives 0..1. Something to wear comes in a random grade; the first of its kind is
- *  sure to come after so many misses. part < 1: the share of somebody who only helped (deeds.js): less often, fewer of a heap, and what is sure
+ *  sure to come after so many misses. One in ten has a hole for a crystal (HOLE), and no luck changes that. part < 1: the share of somebody who only helped (deeds.js): less often, fewer of a heap, and what is sure
  *  after so many misses goes on being counted, but is handed over only to the one who did the most
  *  ease < 1: beaten by the auto mode (orders.js): all but the rare things fall less often, and only so many misses are counted */
 export const roll = (...a) => fall(...a).map(([key, n]) => [key, n]);
@@ -64,7 +64,7 @@ export function fall(t, kind, boss, rnd = Math.random, lv = BEASTS[kind]?.lv || 
     const id = q[0] === '%' ? wayArm(t, +q[1]) : q[0] === '&' ? ARMORY.filter(a => a[3] === +q[1])[Math.min(14, Math.floor(rnd() * 15))][0] : q[0] === '@' ? ownArm(t, +q[1]) : q[0] === '*' ? JOBS[JOB[Math.min(JOB.length - 1, Math.floor(rnd() * JOB.length))]].arms[+q[1] - 1] : q === '^1' ? godsOf(t.job)[1] : q === '!1' ? RELICS[Math.min(RELICS.length - 1, Math.floor(rnd() * RELICS.length))] : q; if (!id) continue;
     if (ITEMS[id].soul) { if (rnd() < SOUL_RATE * part && !lost(SOUL_RATE, ease, rnd)) out.push([id, 1, SOUL_RATE]); continue; } /* the same for everybody, however lucky */
     if (!graded(id)) { if (rnd() < p * more * (n > 1 ? 1 : part) && !lost(p, ease, rnd)) { const m = part < 1 && n > 1 ? Math.floor(n * part + rnd()) : n; if (m) out.push([id, m, p]); } continue; }
-    const first = sure && mine(t, id) && !owns(t, id); if (first && !lost(p, ease, rnd)) t.pity[id] = (t.pity[id] || 0) + 1; const now = first && part >= 1 && t.pity[id] >= sure; if (rnd() < p * more * part || now) { const g = Math.max(LOWEST[kind] || 0, rollGrade(lv, boss, luck, rnd)), c = G ? p * G[g] : p; if (!now && lost(c, ease, rnd)) continue; delete t.pity[id]; out.push([join(id, g), n, c]); } }
+    const first = sure && mine(t, id) && !owns(t, id); if (first && !lost(p, ease, rnd)) t.pity[id] = (t.pity[id] || 0) + 1; const now = first && part >= 1 && t.pity[id] >= sure; if (rnd() < p * more * part || now) { const g = Math.max(LOWEST[kind] || 0, rollGrade(lv, boss, luck, rnd)), c = G ? p * G[g] : p; if (!now && lost(c, ease, rnd)) continue; delete t.pity[id]; out.push([join(id, g, 0, [], '', rnd() >= HOLE), n, c]); } }
   return out; }
 /** the auto mode gets it less often, unless it is one of the rare ones. c = how often it falls by hand */
 export const lost = (c, ease, rnd = Math.random) => ease < 1 && c >= RARE && rnd() >= ease;
@@ -116,7 +116,7 @@ export const eat = (t, id) => ITEMS[id]?.eat && take(t, id) ? (mark(t, 'eat'), I
 
 /** become one of the classes. The teacher gives the first weapon and the hat, and the best refinement of your fists goes into the new
  *  weapon. Returns what you got: [keys] */
-export function choose(t, job, lv) { if (t.job || !isJob(job) || lv < FIRST) return null; const J = JOBS[job]; let p = 0, from = null; for (const k in t.bag) if (ITEMS[base(k)].cls === 'novice' && plus(k) > p) { p = plus(k); from = k; } if (from) { take(t, from); if (!item(from).pro) give(t, join(base(from), grade(from), 0, split(from)[3])); if (t.arm === from) t.arm = null; } for (const k in t.bag) if (item(k).pro && item(k).cls) { /* the knuckles of the welcome set have done what they were for */ delete t.bag[k]; if (t.arm === k) t.arm = null; }
+export function choose(t, job, lv) { if (t.job || !isJob(job) || lv < FIRST) return null; const J = JOBS[job]; let p = 0, from = null; for (const k in t.bag) if (ITEMS[base(k)].cls === 'novice' && plus(k) > p) { p = plus(k); from = k; } if (from) { take(t, from); if (!item(from).pro) give(t, join(base(from), grade(from), 0, split(from)[3], split(from)[4], split(from)[5])); if (t.arm === from) t.arm = null; } for (const k in t.bag) if (item(k).pro && item(k).cls) { /* the knuckles of the welcome set have done what they were for */ delete t.bag[k]; if (t.arm === k) t.arm = null; }
   const got = [join(J.arms[0], 0, p), J.hat]; if (t.kit) t.kit.forEach((q, i) => i && got.push(J.arms[i] + (q || ''))); t.job = job; delete t.god; t.adv = (t.kit?.length || 0) > 5; for (const k of got) give(t, k); t.keys = usualKeys(); delete t.armed; forget(t); attrReset(t); /* a mage has no use for the arms of a brawler: all points back */ shed(t, lv); t.show = null; t.hat = J.hat; t.arm = best(t, lv) || got[0]; if (t.adv) { t.hat = 'regal'; t.mask = 'eyes'; t.mouth = lv >= ITEMS.galaxywing.lv ? 'galaxywing' : 'demonwing'; for (const k of ['regal.3', 'eyes.3', 'veil.3', t.mouth + '.3']) give(t, k); for (const s of ['hat', 'mask', 'mouth']) if (t[s] && t.bag[t[s] + '.3']) t[s] += '.3'; for (const id of GEAR_IDS) if (ITEMS[id].lv <= lv && ITEMS[id].lv > lv - 30) give(t, id + '.3'); dressUp(t, lv); if (t.kit) for (const [id, cls, , step] of ARMORY) if (cls === job && ITEMS[id].lv <= lv) { const k = id + ['', '.1+4', '.2+6', '.3+7', '.3+8', '.4+10'][step]; give(t, k); got.push(k); } spread(t, lv); layKeys(t); attrSpread(t, lv); t.arm = best(t, lv, wayFor(t)) || t.arm; mark(t, 'job'); const W = winged(t, lv); if (W) t.mouth = W; if (godly(t, lv)) { /* whoever tries the last level out has the best there is */ const W = godsOf(t.job)[1] + '.4+10'; give(t, W); t.arm = W; dressUp(t, lv); } } mark(t, 'job'); return got; }
 /** the first skill of a way was learned: once for every way the teacher has its first weapon for you. Returns its key, or null */
 export function armed(t, n) { if (!isWay(n) || !t.adv || !rank(t, n)) return null; const b = wayNo(n); if (t.armed?.includes(b)) return null; const id = armOf(WAYS[t.job][b - 1], 1); t.armed = [...(t.armed || []), b]; give(t, id); mark(t, 'gift'); return id; }

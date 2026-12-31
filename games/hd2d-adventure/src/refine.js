@@ -1,6 +1,6 @@
 // The anvil: how likely every plus is, which ore it takes, how old scrap becomes ore, and soul crystals that go into a thing for good.
 // Numbers only, like items.js. A blow can miss, and then ore and coins are gone, but nothing ever breaks.
-import { ITEMS, IDS, SLOTS, FULL, item, split, join, give, take, base, valid, price, sockets, souls, SPOILS } from './wares.js';
+import { ITEMS, IDS, SLOTS, FULL, item, split, join, give, take, base, valid, price, sockets, souls, shut, SPOILS } from './wares.js';
 import { SOULS, soul } from './souls.js';
 import { mark } from './ledger.js';
 
@@ -26,7 +26,7 @@ export function whyForge(t, key, boost = null) { const q = quote(t, key, boost);
 /** one of these becomes something else, and where it is worn that is worn from now on */
 function become(t, key, up) { take(t, key); give(t, up); for (const s of SLOTS) if (t[s] === key) t[s] = up; return up; }
 /** { ok, key: what it is now, sure: it could not have failed }, or null = not possible */
-export function forge(t, key, boost = null, rnd = Math.random) { if (whyForge(t, key, boost)) return null; const [id, g, p, S, m] = split(key), up = join(id, g, p + 1, S, m); if ((t.bag[up] || 0) >= FULL) return null; const q = quote(t, key, boost); take(t, q.ore, q.cost); if (boost && q.base < 1) take(t, boost); t.gold -= q.gold;
+export function forge(t, key, boost = null, rnd = Math.random) { if (whyForge(t, key, boost)) return null; const [id, g, p, S, m, no] = split(key), up = join(id, g, p + 1, S, m, no); if ((t.bag[up] || 0) >= FULL) return null; const q = quote(t, key, boost); take(t, q.ore, q.cost); if (boost && q.base < 1) take(t, boost); t.gold -= q.gold;
   if (rnd() >= q.luck) { mark(t, 'miss'); return { ok: false, key }; } become(t, key, up); mark(t, 'forge'); return { ok: true, key: up }; }
 
 /** what a plus gives to something that is not a weapon (a weapon: four in a hundred more attack, see power): HP and a harder skin */
@@ -44,17 +44,19 @@ export function smelt(t, id, n = 1, keep = {}) { n = Math.floor(n); if (!(n > 0)
 export const BLEND = { wild: { to: 'aegis', of: ['meat', 'flake', 'honey'], n: 50, gold: 450 }, core: { to: 'stellar', of: ['core'], n: 8, gold: 800 },
   /* and the piece of a land between the lands, for whoever brings enough of what its creatures leave behind (k = the piece itself). It costs a little more than it is worth: nobody lives on that */
   ...Object.fromEntries(Object.values(SPOILS).map(([to, of]) => [to, { to, of: [of], n: ITEMS[of].need, gold: Math.ceil((price(to) * 1.05 - ITEMS[of].need * price(of)) / 50) * 50, piece: true }])) };
+/** the key of what comes out of it: the smith in town never makes a piece with a hole */
+export const madeOf = k => shut(BLEND[k].to);
 const loose = (t, q, keep) => q.of.reduce((s, i) => s + Math.max(0, (t.bag[i] || 0) - (keep[i] || 0)), 0);
 /** how much of what goes into it he has */
 export const blendOf = (t, k, keep = {}) => loose(t, BLEND[k], keep);
 /** how many could be made: by the heap, by the purse and by the room there is */
-export const canBlend = (t, k, keep = {}) => { const q = BLEND[k]; return !q ? 0 : Math.max(0, Math.min(FULL - (t.bag[q.to] || 0), Math.floor(loose(t, q, keep) / q.n), Math.floor(t.gold / q.gold))); };
+export const canBlend = (t, k, keep = {}) => { const q = BLEND[k]; return !q ? 0 : Math.max(0, Math.min(FULL - (t.bag[madeOf(k)] || 0), Math.floor(loose(t, q, keep) / q.n), Math.floor(t.gold / q.gold))); };
 /** makes n of them, of what there is most of first. false = not possible */
-export function blend(t, k, n = 1, keep = {}) { n = Math.floor(n); if (!(n > 0) || canBlend(t, k, keep) < n) return false; const q = BLEND[k]; let left = n * q.n; while (left > 0) { const have = i => (t.bag[i] || 0) - (keep[i] || 0), s = q.of.filter(i => have(i) > 0).sort((a, b) => have(b) - have(a)), m = Math.min(left, Math.max(1, have(s[0]) - (s[1] ? have(s[1]) : 0))); take(t, s[0], m); left -= m; } t.gold -= n * q.gold; give(t, q.to, n); mark(t, 'smelt'); return true; }
+export function blend(t, k, n = 1, keep = {}) { n = Math.floor(n); if (!(n > 0) || canBlend(t, k, keep) < n) return false; const q = BLEND[k]; let left = n * q.n; while (left > 0) { const have = i => (t.bag[i] || 0) - (keep[i] || 0), s = q.of.filter(i => have(i) > 0).sort((a, b) => have(b) - have(a)), m = Math.min(left, Math.max(1, have(s[0]) - (s[1] ? have(s[1]) : 0))); take(t, s[0], m); left -= m; } t.gold -= n * q.gold; give(t, madeOf(k), n); mark(t, 'smelt'); return true; }
 
 // ---- soul crystals
 /** may this crystal go into this thing: '' = yes, else why not, in words */
-export function whySet(t, key, gem) { const S = SOULS[item(gem)?.soul]; if (!S || !sockets(key)) return 'ใส่ไม่ได้'; if (S.slot !== item(key).slot) return 'คนละช่องสวมใส่'; if (souls(key).length >= sockets(key)) return 'ช่องผลึกเต็มแล้ว'; return !t.bag[key] || !t.bag[gem] ? 'ไม่มีในกระเป๋า' : ''; }
+export function whySet(t, key, gem) { const S = SOULS[item(gem)?.soul]; if (!S || !item(key)?.slot) return 'ใส่ไม่ได้'; if (!sockets(key)) return 'ชิ้นนี้ไม่มีรูใส่ผลึก'; if (S.slot !== item(key).slot) return 'คนละช่องสวมใส่'; if (souls(key).length >= sockets(key)) return 'ช่องผลึกเต็มแล้ว'; return !t.bag[key] || !t.bag[gem] ? 'ไม่มีในกระเป๋า' : ''; }
 /** sets it; returns the new key of the thing, or null */
 export function setSoul(t, key, gem) { if (whySet(t, key, gem)) return null; const [id, g, p, S, m] = split(key), up = join(id, g, p, [...S, item(gem).soul].sort(), m); if (!valid(up) || (t.bag[up] || 0) >= FULL) return null; take(t, gem); become(t, key, up); mark(t, 'set'); return up; }
 /** A crystal stays where it was set. The smith knows how to get one out unharmed, but he does not do it: true here opens that again, at his anvil too */

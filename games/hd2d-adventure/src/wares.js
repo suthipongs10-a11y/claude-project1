@@ -288,6 +288,8 @@ export const WARDROBE = [['arm', SLOT.arm], ['wing', 'ปีก', 'ใส่ช�
 export const SEEN = { hat: 1, mask: 1, mouth: 1, arm: 1, shield: 1, cape: 1 };
 /** how many crystals fit into a thing */
 const places = (id, I) => I?.pro ? 0 /* a crystal would be lost with it */ : TWO.includes(id) ? 2 : SOCKETS[I?.slot] || 0;
+/** does it come in two kinds, with a hole for a crystal and without? What belongs to one person for good, and what only Gods wear, always has one */
+export const twofold = id => { const I = ITEMS[id]; return !!I?.slot && places(id, I) > 0 && !I.bound && !I.god && !I.cash; };
 export const wearable = slot => IDS.filter(i => ITEMS[i].slot === slot), ARMS = wearable('arm');
 
 // ---- keys
@@ -303,17 +305,22 @@ const unwrap = s => { try { return [...atob(s.replace(/-/g, '+').replace(/_/g, '
 export const markOf = (name, el = '') => (Object.keys(FORGED).find(k => FORGED[k] === el) || 'n') + wrap(signable(name));
 /** is that a mark as markOf would write it? One name has only one way to be written */
 const isMark = (m, I) => { const s = unwrap(m.slice(1)); return !!(I.slot || I.pslot) && (m[0] === 'n' || I.slot === 'arm') && signable(s) === s && wrap(s) === m.slice(1); };
-const seen = new Map(), NONE = [null, 0, 0, [], ''];
-/** a key taken apart: [id, grade, plus, [kinds whose crystals sit in it], the mark of its maker or '']; [null, 0, 0, [], ''] if it means nothing */
-export function split(key) { let q = seen.get(key); if (q) return q; const m = typeof key === 'string' && key.length < 64 ? /^([a-z]+)(?:\.([1-4]))?(?:\+(10|[1-9]))?((?:~[a-z]+)*)(?:-([nfwieh][A-Za-z0-9_-]{2,19}))?$/.exec(key) : null; if (!m || !own(ITEMS, m[1])) return NONE; const I = ITEMS[m[1]]; if ((m[2] && !graded(m[1])) || (m[3] && !I.slot)) return NONE; const S = m[4] ? m[4].slice(1).split('~') : []; if (S.length > Math.max(places(m[1], I), ONCE[I.slot] || 0) || !S.every(k => isSoul(k) && (SOULS[k].slot === I.slot || SOULS[k].was === I.slot))) return NONE; if (m[5] && !isMark(m[5], I)) return NONE; q = [m[1], +m[2] || 0, +m[3] || 0, S, m[5] || '']; if (seen.size > 20000 /* every maker has keys of his own */) seen.clear(); seen.set(key, q); return q; }
-export const join = (id, grade = 0, plus = 0, souls = [], mark = '') => id + (grade ? '.' + grade : '') + (plus ? '+' + plus : '') + souls.map(k => '~' + k).join('') + (mark ? '-' + mark : '');
+const seen = new Map(), NONE = [null, 0, 0, [], '', false];
+/** a key taken apart: [id, grade, plus, [kinds whose crystals sit in it], the mark of its maker or '', true = it has no hole]; [null, 0, 0, [], '', false] if it means nothing */
+export function split(key) { let q = seen.get(key); if (q) return q; const m = typeof key === 'string' && key.length < 64 ? /^([a-z]+)(?:\.([1-4]))?(?:\+(10|[1-9]))?(_)?((?:~[a-z]+)*)(?:-([nfwieh][A-Za-z0-9_-]{2,19}))?$/.exec(key) : null; if (!m || !own(ITEMS, m[1])) return NONE; const I = ITEMS[m[1]]; if ((m[2] && !graded(m[1])) || (m[3] && !I.slot)) return NONE; const S = m[5] ? m[5].slice(1).split('~') : []; if (m[4] && (S.length || !twofold(m[1]))) return NONE; if (S.length > Math.max(places(m[1], I), ONCE[I.slot] || 0) || !S.every(k => isSoul(k) && (SOULS[k].slot === I.slot || SOULS[k].was === I.slot))) return NONE; if (m[6] && !isMark(m[6], I)) return NONE; q = [m[1], +m[2] || 0, +m[3] || 0, S, m[6] || '', !!m[4]]; if (seen.size > 20000 /* every maker has keys of his own */) seen.clear(); seen.set(key, q); return q; }
+/** shut = it has no hole; for whatever does not come in two kinds that is left out */
+export const join = (id, grade = 0, plus = 0, souls = [], mark = '', shut = false) => id + (grade ? '.' + grade : '') + (plus ? '+' + plus : '') + (shut && !souls.length && twofold(id) ? '_' : '') + souls.map(k => '~' + k).join('') + (mark ? '-' + mark : '');
 /** whose hands made it: the name, or ''. Names nobody can write in a key belong to a smith without a name */
 export const maker = key => { const m = split(key)[4], s = m && unwrap(m.slice(1)); return s === NOBODY ? 'ช่างนิรนาม' : s; };
 /** the element that was forged into a weapon, or null */
 export const madeEl = key => FORGED[split(key)[4][0]] || null;
 /** how much more a thing with a maker gives than the same one without: three to five in a hundred, by its grade */
 export const CRAFTED = [0.03, 0.035, 0.04, 0.045, 0.05], bonus = key => { const [, g, , , m] = split(key); return m ? CRAFTED[g] : 0; };
-export const base = key => split(key)[0], grade = key => split(key)[1], plus = key => split(key)[2], souls = key => split(key)[3], sockets = key => places(split(key)[0], item(key)), valid = key => split(key)[0] !== null;
+export const base = key => split(key)[0], grade = key => split(key)[1], plus = key => split(key)[2], souls = key => split(key)[3], sockets = key => split(key)[5] ? 0 : places(split(key)[0], item(key)), valid = key => split(key)[0] !== null;
+/** the same thing without a hole: what the shops sell, and whatever is made without dice */
+export const shut = key => { const [id, g, p, S, m] = split(key); return id === null ? key : join(id, g, p, S, m, true); };
+/** 'open' = there is a place for a crystal in it, 'set' = and one sits there, 'shut' = it has no hole, '' = it never has one (herbs, eggs, the welcome set) */
+export const hole = key => { const [id, , , S, , no] = split(key); return !id || !ITEMS[id].slot ? '' : S.length ? 'set' : no ? 'shut' : places(id, ITEMS[id]) ? 'open' : ''; };
 /** things to wear and eggs come in grades; the rest does not */
 export const graded = id => !!(ITEMS[id]?.slot || ITEMS[id]?.pslot || ITEMS[id]?.egg);
 export const item = key => ITEMS[split(key)[0]];
@@ -323,7 +330,9 @@ const fresh = i => !!ITEMS[i].cash && i !== 'aurorawing';
 export const LATE = ['fang', 'tyrant', 'weaver', 'sirocco', 'talon', 'stinger', 'lotus', 'seraph', 'silken', 'requiem', 'paw', 'colossus', 'stripes', 'regal', 'eyes', 'veil', ...IDS.filter(i => ITEMS[i].wing && !ITEMS[i].legend && !ITEMS[i].god && !fresh(i)), ...IDS.filter(i => ITEMS[i].fashion && !fresh(i)), ...IDS.filter(i => ITEMS[i].way), ...IDS.filter(i => ITEMS[i].legend)], NEW = [...IDS.filter(i => ITEMS[i].ore || ITEMS[i].boost || ITEMS[i].soul), ...IDS.filter(i => ITEMS[i].gear && !ITEMS[i].god && !ITEMS[i].pact && !ITEMS[i].own), ...IDS.filter(i => ITEMS[i].god), ...IDS.filter(fresh), ...IDS.filter(i => ITEMS[i].pro), ...IDS.filter(i => ITEMS[i].brew && !ITEMS[i].cure), ...IDS.filter(i => ITEMS[i].cure), ...IDS.filter(i => ITEMS[i].gear && ITEMS[i].pact), 'oath', ...IDS.filter(i => ITEMS[i].gear && ITEMS[i].own).sort((a, b) => ITEMS[a].lv - ITEMS[b].lv), ...IDS.filter(i => ITEMS[i].spoil)], ICONS = [...IDS.filter(i => !LATE.includes(i) && !NEW.includes(i)), ...LATE];
 /** its place in assets/wear/icons.png, or, for whatever is in NEW (fresh), in assets/wear/souls.png */
 export const recent = key => NEW.includes(split(key)[0]), icon = key => (recent(key) ? NEW : ICONS).indexOf(split(key)[0]);
-export const label = key => { const [id, , p, S] = split(key); return id ? ITEMS[id].name + (p ? ` +${p}` : '') + (S.length ? ` ผลึก${S.length > 1 ? ' ' + S.length : ''}` : '') : ''; };
+export const bare = key => { const [id, , p, S] = split(key); return id ? ITEMS[id].name + (p ? ` +${p}` : '') + (S.length ? ` ผลึก${S.length > 1 ? ' ' + S.length : ''}` : '') : ''; };
+/** the name with the word that there is a hole in it. Nobody can write that word into anything himself: it comes from the key alone */
+export const label = key => bare(key) + (hole(key) === 'open' ? ' [มีรู]' : '');
 export const tint = key => GRADES[shade(key)].css;
 /** the number of the colour a thing is shown in: its grade; crystals and what is meant for the anvil have none, but some of them are rarer than any grade */
 export const shade = key => { const [id, g] = split(key), I = ITEMS[id]; return !I ? 0 : I.soul ? 4 : I.boost ? (I.boost > 0.15 ? 3 : 2) : I.ore ? Math.min(2, ['bronze', 'lunar', 'stellar'].indexOf(id) + (id === 'aegis' ? 2 : 0)) : I.tonic ? I.size : id === 'oath' ? 3 : g; };
@@ -343,7 +352,7 @@ const FOUR = { straw: 'vit luk agi dex', prohat: 'vit luk agi dex', prosuit: 'vi
 export const adds = key => { const [id, g] = split(key), I = ITEMS[id]; return !g || !I.slot ? [] : I.gear ? lines(GEAR[id].four.split(' '), I.lv, g).map(([k, n]) => [k, Math.ceil(n / 2)]) /* there are many places on a body */ : lines(I.slot === 'arm' ? ofArm(I.cls, I.aura) : FOUR[id].split(' '), I.lv, g); };
 
 /** what a class may own: things for everybody, and its own */
-export const mine = (t, id) => { const c = ITEMS[id].cls; return !c || c === (t.job || 'novice'); };
+export const mine = (t, id) => { const c = item(id).cls; return !c || c === (t.job || 'novice'); };
 export const whose = c => c === 'novice' ? 'มือใหม่' : JOBS[c]?.name || '';
 /** the weapon of a tier for this traveller, or null */
 export const ownArm = (t, tier) => t.job ? JOBS[t.job].arms[tier - 1] || null : null;
@@ -387,7 +396,7 @@ export const has = (t, id) => Object.keys(t.bag).some(k => base(k) === id);
 /** the same with what lies in the storehouse */
 export const owns = (t, id) => has(t, id) || Object.keys(t.store || {}).some(k => base(k) === id);
 /** the order of a tidy bag */
-export const order = (a, b) => { const [i, g, p] = split(a), [j, h, q] = split(b); return IDS.indexOf(i) - IDS.indexOf(j) || h - g || q - p || (a < b ? -1 : a > b ? 1 : 0); };
+export const order = (a, b) => { const [i, g, p, , , n] = split(a), [j, h, q, , , m] = split(b); return IDS.indexOf(i) - IDS.indexOf(j) || h - g || q - p || n - m || (a < b ? -1 : a > b ? 1 : 0); };
 
 // ---- worth
 const TAG = [0, 260, 900, 2800, 7200, 18000, 52000, 140000];

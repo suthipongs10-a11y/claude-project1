@@ -1,6 +1,7 @@
 // The blacksmith's own work: every weapon and most things to wear can be made from ore, cores and coins. Rules only.
 import { ITEMS, IDS, GRADES, join, give, price, markOf, SPOILS } from './wares.js';
 import { COATS, elementOf } from './kinds.js';
+import { HOLE } from './souls.js';
 import { mark } from './ledger.js';
 
 const MATS = [null, { ore: 6, core: 1 }, { ore: 12, tusk: 6, core: 1 }, { ore: 20, flake: 6, core: 4 }, { ore: 30, shard: 10, core: 8 }, { ore: 45, shard: 20, core: 16 }, { ore: 70, shard: 35, core: 34 }, { ore: 110, shard: 60, core: 70 }], COIN = [0, 330, 420, 1300, 3400, 8500, 24000, 64000], SURE = [1, 1, 0.92, 0.84, 0.75, 0.66, 0.58, 0.5];
@@ -26,4 +27,4 @@ export function whyMake(t, id, craft = 0, el = '') { if (!isSmith(t)) return 'à¸
 /** makes one, and puts the maker's mark on it: the only place where one is written. { ok, key, back } ; a piece that cracks gives half of the material back. null = not possible */
 export function make(t, id, craft = 0, rnd = Math.random, el = '') { if (whyMake(t, id, craft, el)) return null; const r = recipe(id, craft, el); t.gold -= r.gold; for (const k in r.need) if (!(t.bag[k] -= r.need[k])) delete t.bag[k];
   if (rnd() >= r.sure) { const back = {}; for (const k in r.need) { const n = Math.floor(r.need[k] / 2); if (n) { give(t, k, n); back[k] = n; } } mark(t, 'crack'); return { ok: false, back }; }
-  const o = odds(craft); let q = rnd(), g = 0; for (let i = GRADES.length - 1; i > 0; i--) if ((q -= o[i]) < 0) { g = i; break; } const key = join(id, g, 0, [], markOf(t.name, el)); give(t, key); mark(t, 'make'); return { ok: true, key }; }
+  const o = odds(craft); let q = rnd(), g = 0; for (let i = GRADES.length - 1; i > 0; i--) if ((q -= o[i]) < 0) { g = i; break; } const key = join(id, g, 0, [], markOf(t.name, el), rnd() >= HOLE); give(t, key); mark(t, 'make'); return { ok: true, key }; }

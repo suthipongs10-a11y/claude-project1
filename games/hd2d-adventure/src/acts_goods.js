@@ -1,6 +1,6 @@
 // Money and things: shops, the smith, the bench, the kitchen, the store room, the stall, strangers who swap. One part of src/acts.js, which says how an act looks.
 import { add, TICKS, own, int, key, holds, SMITH } from './acts.js';
-import { ITEMS, FULL, RICH, base, spare, stats } from './items.js';
+import { ITEMS, FULL, RICH, base, spare, stats, valid } from './items.js';
 import { SHOPS, STORE, buy, sell, stash, fetchBack, canStall, openStall, offer, recall, want, unwant, aside, serve, catchUp, collect, closeStall, signed, fromShop, isBasket, SIT, visitor, judge, fitOffer, covers, fitsIn, swap } from './trade.js';
 import { SMELT, smelt, BLEND, blend } from './refine.js';
 import { SCHOLAR, deliver } from './cargo.js';
@@ -31,7 +31,7 @@ export const craftOf = (t, hot) => stats(t).craft + (hot === true && t.job === '
 export const keeper = name => Object.keys(SHOPS).indexOf(name); const shopOf = who => Number.isInteger(who) ? Object.keys(SHOPS)[who] : who;
 add({
   /** the coins it took, 0 = no */
-  buy: (w, who, id, n) => { who = shopOf(who); const c = own(SHOPS, who) && own(ITEMS, id) && int(n, 1, FULL) && w.near(who, 4) ? buy(w.t, who, id, n) : 0; if (c) w.tell({ do: 'get', id }); return c; },
+  buy: (w, who, id, n) => { who = shopOf(who); const c = own(SHOPS, who) && valid(id) && int(n, 1, FULL) && w.near(who, 4) ? buy(w.t, who, id, n) : 0; if (c) w.tell({ do: 'get', id: base(id) }); return c; },
   /** a whole basket at a shop of the town: L = [[key, how many, the price that was seen], ...]. The coins it took, 0 = no */
   basket: (w, who, L) => { who = shopOf(who); const c = own(SHOPS, who) && SHOPS[who].basket && isBasket(L) && w.near(who, 6) ? fromShop(w.t, who, L) : 0; if (c) { for (const [k] of L) w.tell({ do: 'get', id: base(k) }); w.tell({ do: 'basket' }); } return c; },
   /** the coins it brought */
