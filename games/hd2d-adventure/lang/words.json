@@ -29366,5 +29366,273 @@
 "เล่นบนมือถือแนวนอนจอเตี้ย ปุ่มกับข้อความไม่บังตัวละครและไม่ซ้อนกันแล้ว ปุ่มด้านขวาเล็กลงนิดหน่อย": [
 "On phones held sideways with a low screen, buttons and messages no longer cover your character or each other. The buttons on the right are slightly smaller",
 "横屏且屏幕较矮的手机上，按钮和提示不再遮挡角色，也不再互相重叠，右侧按钮略微缩小"
+],
+"เปลี่ยนเป็นตรานี้ ใช้ {0} เพชร": [
+"Use this emblem for {0} Diamonds",
+"使用此徽章，消耗{0}钻石"
+],
+"หน้าแรกมีช่องตัวละคร 4 ช่อง เพิ่มได้ถึง 6 ช่องในร้านเพชร กดช่องว่างเพื่อสร้างตัวใหม่ เลือกชายหรือหญิง ทรงผม 8 แบบ สีผม 12 สี ตั้งชื่อไม่เกิน 14 ตัวอักษร แล้วกดปุ่ม \"สร้างตัวละคร\"": [
+"The first page has 4 character slots, up to 6 with the Diamond Shop. Press an empty slot to make a new character: male or female, 8 hairstyles, 12 hair colors, a name of up to 14 letters, then press “Create character”",
+"首页有4个角色栏位，可在钻石商店增加到6个。点击空栏位创建新角色：选择男女、8种发型、12种发色，取一个不超过14个字的名字，然后点击“创建角色”"
+],
+"ชุด หมวก ปีก และหน้ากากที่ไม่มีดรอป บัฟเพิ่ม EXP และบริการเปลี่ยนโฉม": [
+"Sets, hats, wings and masks that never drop, EXP buffs and makeover services",
+"不掉落的套装、帽子、翅膀和面具，经验增益与换装服务"
+],
+"บริการ": [
+"Services",
+"服务"
+],
+"แท็บบริการไม่ได้ขายของ แต่เปลี่ยนสิ่งที่ปกติเลือกได้ครั้งเดียว ไม่มีผลกับความเก่ง": [
+"The Services tab sells no items. It changes what you can normally choose only once, and never makes you stronger",
+"“服务”页签不出售物品，而是更改通常只能选择一次的内容，不影响战力"
+],
+"เปลี่ยนทรงผมและสีผม": [
+"Change hairstyle and color",
+"更换发型和发色"
+],
+"ลองดูบนตัวละครก่อนซื้อได้ทุกทรงทุกสี": [
+"Preview every style and color on your character before buying",
+"购买前可在角色身上预览所有发型和发色"
+],
+"เปลี่ยนชื่อตัวละคร": [
+"Change character name",
+"更改角色名"
+],
+"เพื่อน กิลด์ และของอยู่ครบ ชื่อที่ใช้ล็อกอินไม่เปลี่ยน": [
+"Friends, guild and items all stay. Your login name does not change",
+"好友、公会和物品全部保留，登录名不变"
+],
+"ช่องตัวละครเพิ่ม": [
+"Extra character slot",
+"额外角色栏位"
+],
+"บัญชีละ {0} ช่อง เพิ่มได้ถึง {1} ช่อง": [
+"{0} per account, up to {1}",
+"每个账号{0}个，最多可增至{1}个"
+],
+"เปลี่ยนตรากิลด์": [
+"Change guild emblem",
+"更换公会徽章"
+],
+"ครั้งแรกหลังตั้งกิลด์ฟรี ครั้งต่อไป {0} เพชร กดเปลี่ยนในหน้าต่างกิลด์": [
+"The first change after founding is free, then {0} Diamonds each. Change it in the guild window",
+"建会后首次更换免费，之后每次{0}钻石，在公会窗口更换"
+],
+"แพ็กเริ่มต้นในแท็บบัฟราคา {0} เพชร ซื้อได้บัญชีละ 1 ครั้ง": [
+"The Starter Pack in the buffs tab costs {0} Diamonds, once per account",
+"增益页签中的新手礼包售价{0}钻石，每个账号限购1次"
+],
+"ตอนนี้เป็นช่วงทดสอบ ยังไม่เปิดให้เติมเพชรด้วยเงินจริง เพชรมาจากกิจกรรมของทีมงานเท่านั้น ได้รหัสมาแล้วใส่ในร้านเพชร แท็บ \"ยังไม่เปิดเติม\"": [
+"This is a test period. Diamonds cannot be bought with real money yet and come only from the team's events. Enter a code in the Diamond Shop, under “Codes”",
+"目前为测试阶段，尚未开放用现金充值钻石。钻石仅来自运营团队的活动，获得兑换码后请在钻石商店“兑换码”页签输入"
+],
+"เพชรผูกกับบัญชี ต้องสมัครบัญชีก่อนจึงรับได้ และใช้ได้เฉพาะตอนเล่นบนเซิร์ฟเวอร์ของเกม ทีมงานไม่ขอรหัสผ่านของคุณ ถ้ามีใครเสนอขายเพชร อย่าโอนเงินให้": [
+"Diamonds belong to your account, so register first to receive them. They work only on the game's own server. The team never asks for your password. If anyone offers to sell you Diamonds, do not send money",
+"钻石绑定账号，需先注册才能领取，且只能在游戏官方服务器使用。运营团队不会索要你的密码。如有人向你出售钻石，请勿转账"
+],
+"หัวหน้าเปลี่ยนตราทีหลังได้ ครั้งแรกฟรี ครั้งต่อไป {0} เพชร": [
+"The leader can change the emblem later: first time free, then {0} Diamonds each",
+"会长之后可更换徽章，首次免费，之后每次{0}钻石"
+],
+"เปลี่ยนโฉม เปลี่ยนชื่อ และเพิ่มช่องตัวละคร ไม่มีผลกับความเก่ง": [
+"New look, new name and more character slots. None of it makes you stronger",
+"换造型、改名和增加角色栏位，均不影响战力"
+],
+"แพ็กเริ่มต้น": [
+"Starter Pack",
+"新手礼包"
+],
+"ช่องตัวละครเพิ่ม 1 ช่อง": [
+"1 extra character slot",
+"额外角色栏位1个"
+],
+"เลือกทรงหรือสีใหม่ก่อน": [
+"Choose a new style or color first",
+"请先选择新的发型或发色"
+],
+"ใส่ชื่อใหม่ก่อน": [
+"Enter a new name first",
+"请先输入新名字"
+],
+"ใช้ชื่อนี้อยู่แล้ว": [
+"You already use this name",
+"你已在使用此名字"
+],
+"เปลี่ยนชื่อเป็น {0} เปลี่ยนแล้วคืนไม่ได้": [
+"Change name to {0}. This cannot be refunded",
+"更名为{0}，更改后不可退还"
+],
+"{0} ซื้อแล้วคืนไม่ได้": [
+"{0}. This cannot be refunded",
+"{0}，购买后不可退还"
+],
+"ภาพตอนเปลี่ยนทรงผม": [
+"Preview of the new hairstyle",
+"新发型预览"
+],
+"{0} สี{1}": [
+"{0}, {1}",
+"{0}，{1}"
+],
+"ภาพนี้ถอดหมวกให้ดูทรงผม เปลี่ยนได้ทุกเมื่อ ใช้ได้กับทุกอาชีพ": [
+"Shown without a hat so you can see the hair. Any time, any class",
+"预览已摘下帽子以便查看发型。随时可换，适用于所有职业"
+],
+"ชื่อใหม่ ยาวไม่เกิน 14 ตัว": [
+"New name, up to 14 letters",
+"新名字，最多14个字"
+],
+"ชื่อตอนนี้ {0}": [
+"Name now: {0}",
+"当前名字：{0}"
+],
+"เพื่อน กิลด์ และของในตัวอยู่ครบ ชื่อบัญชีที่ใช้ล็อกอินไม่เปลี่ยน ของที่เคยตีไว้ยังเป็นชื่อเดิม": [
+"Friends, guild and items all stay. Your login name does not change. Items you crafted before keep your old name",
+"好友、公会和物品全部保留，登录账号名不变。以前制作的物品仍显示旧名字"
+],
+"ตอนนี้บัญชีนี้มี {0} ช่อง เพิ่มได้ถึง {1} ช่อง": [
+"This account has {0} slots now, up to {1}",
+"此账号目前有{0}个栏位，最多可增至{1}个"
+],
+"ช่องใหม่อยู่ที่หน้าแรก ตัวใหม่ใช้คลังเก็บของและเพชรร่วมกับตัวอื่นในบัญชี": [
+"The new slot is on the first page. A new character shares storage and Diamonds with the others on the account",
+"新栏位位于首页，新角色与账号内其他角色共用仓库和钻石"
+],
+"หัวหน้ากิลด์แต่งตราใหม่ได้ในหน้าต่างกิลด์ ครั้งแรกหลังตั้งกิลด์เปลี่ยนฟรี ครั้งต่อไปใช้เพชรตามราคานี้": [
+"The guild leader can design a new emblem in the guild window. The first change after founding is free, later ones cost this many Diamonds",
+"会长可在公会窗口设计新徽章。建会后首次更换免费，之后按此价格消耗钻石"
+],
+"เลือกตัวละครที่จะเล่น ทุกตัวใช้คลังเก็บของเดียวกัน": [
+"Choose a character to play. They all share one storage",
+"选择要游玩的角色，所有角色共用一个仓库"
+],
+"ยังไม่เปิดเติม": [
+"Codes",
+"兑换码"
+],
+"เพิ่มช่องแล้ว สร้างตัวใหม่ได้ที่หน้าแรก": [
+"Slot added. Make a new character on the first page",
+"栏位已增加，可在首页创建新角色"
+],
+"เปลี่ยนแล้ว": [
+"Changed",
+"已更改"
+],
+"ซื้อแล้ว": [
+"Bought",
+"已购买"
+],
+"บัญชีละ 1 ครั้ง ของในแพ็กใช้ได้ทุกเมื่อ": [
+"Once per account. Use what is inside any time",
+"每个账号限购1次，礼包内物品可随时使用"
+],
+"ซื้อแพ็กนี้ไปแล้ว": [
+"You already bought this pack",
+"你已购买过此礼包"
+],
+"มีช่องตัวละครครบแล้ว": [
+"You already have every character slot",
+"角色栏位已达上限"
+],
+"ไปหน้าต่างกิลด์": [
+"Go to guild window",
+"前往公会窗口"
+],
+"ช่วงทดสอบ ยังไม่เปิดให้เติมเพชร": [
+"Test period: no Diamond top-ups yet",
+"测试阶段，暂未开放钻石充值"
+],
+"ตอนนี้ยังไม่มีการขายเพชรด้วยเงินจริง ถ้ามีใครเสนอขายเพชร อย่าโอนเงินให้ เพชรในช่วงทดสอบมาจากกิจกรรมของทีมงานเท่านั้น": [
+"Diamonds are not sold for real money yet. If anyone offers to sell you some, do not send money. During the test, Diamonds come only from the team's events",
+"目前不以现金出售钻石。如有人向你出售钻石，请勿转账。测试期间钻石仅来自运营团队的活动"
+],
+"ใช้รหัส": [
+"Use code",
+"使用兑换码"
+],
+"มีรหัสจากทีมงาน": [
+"Got a code from the team?",
+"有运营团队给的兑换码？"
+],
+"ต้องสมัครบัญชีก่อนจึงจะใช้รหัสได้ ของจะได้ไม่หาย": [
+"Register an account before using a code, so nothing gets lost",
+"请先注册账号再使用兑换码，以免物品丢失"
+],
+"ของหรือเพชรเข้าบัญชีนี้ทันที รหัสหนึ่งใช้ได้ครั้งเดียว": [
+"Items or Diamonds arrive on this account at once. Each code works once",
+"物品或钻石会立即进入此账号，每个兑换码只能使用一次"
+],
+"ปีกมังกรพายุทมิฬ": [
+"Dark Storm Dragon Wings",
+"暗黑风暴龙翼"
+],
+"ของรางวัลกิจกรรมช่วง CBT ไม่มีขาย ไม่มีดรอป": [
+"CBT event reward. Never sold, never dropped",
+"CBT活动奖励，不出售，不掉落"
+],
+"มงกุฎผู้บุกเบิก": [
+"Pioneer's Crown",
+"先驱者之冠"
+],
+"ของที่ระลึกเฉพาะคนที่เล่นช่วง CBT ไม่มีขาย ไม่มีดรอป": [
+"Keepsake for CBT players only. Never sold, never dropped",
+"仅限CBT玩家的纪念品，不出售，不掉落"
+],
+"ทรงและสีนี้ใช้อยู่แล้ว": [
+"You already have this style and color",
+"你已是此发型和发色"
+],
+"รับของชุดนี้ไปแล้ว ใช้ได้คนละ 1 โค้ด": [
+"You already received this gift. One code per person",
+"你已领取过此礼物，每人限用1个兑换码"
+],
+"ราคาเปลี่ยนไปแล้ว ลองใหม่อีกครั้ง": [
+"The price has changed. Try again",
+"价格已变动，请重试"
+],
+"เลือกทรงผมก่อน": [
+"Choose a hairstyle first",
+"请先选择发型"
+],
+"แพ็กนี้ซื้อได้ครั้งเดียว และซื้อไปแล้ว": [
+"This pack can be bought only once, and you already have",
+"此礼包限购1次，你已购买过"
+],
+"โค้ดนี้มีคนใช้ไปแล้ว": [
+"Someone has already used this code",
+"此兑换码已被使用"
+],
+"ใช้ตรานี้อยู่แล้ว": [
+"Your guild already uses this emblem",
+"公会已在使用此徽章"
+],
+"ร้านเพชรมีแท็บบริการ และแพ็กเริ่มต้น": [
+"Services and a Starter Pack in the Diamond Shop",
+"钻石商店新增服务页签和新手礼包"
+],
+"แท็บบริการใหม่ เปลี่ยนทรงผมและสีผม เปลี่ยนชื่อตัวละคร และเพิ่มช่องตัวละครที่ 5 กับ 6": [
+"New Services tab: change hairstyle and color, change your character's name, and add character slots 5 and 6",
+"新增“服务”页签：更换发型发色、更改角色名，以及增加第5、第6个角色栏位"
+],
+"ลองทรงผมและสีผมบนตัวละครของคุณก่อนซื้อได้ฟรี": [
+"Trying hairstyles and colors on your character is free",
+"可免费在角色身上试换发型和发色"
+],
+"หัวหน้ากิลด์เปลี่ยนตรากิลด์ได้ฟรี 1 ครั้ง หลังจากนั้นใช้เพชร": [
+"Guild leaders can change the guild emblem once for free. After that it costs Diamonds",
+"会长可免费更换一次公会徽章，之后需消耗钻石"
+],
+"ตอนนี้เป็นช่วงทดสอบ ยังไม่เปิดให้เติมเพชรด้วยเงินจริง ถ้ามีใครเสนอขายเพชร อย่าโอนเงินให้": [
+"This is a test period, and Diamonds cannot be bought with real money yet. If anyone offers to sell you Diamonds, do not send money",
+"目前为测试阶段，尚未开放用现金充值钻石。如有人向你出售钻石，请勿转账"
+],
+"แพ็กเริ่มต้นมีคัมภีร์เร่ง EXP โคลเวอร์นำโชค และยาใบเขียว ซื้อได้บัญชีละ 1 ครั้ง": [
+"The Starter Pack has EXP Boost Scrolls, Lucky Clovers and Green Leaf Potion. Once per account",
+"新手礼包包含EXP加速卷轴、幸运三叶草和绿叶药水，每个账号限购1次"
+],
+"คัมภีร์และโคลเวอร์เป็นของประจำตัว ขายหรือแลกไม่ได้": [
+"The scrolls and clovers are bound and can't be sold or traded",
+"卷轴和三叶草为绑定物品，无法出售或交易"
 ]
 }

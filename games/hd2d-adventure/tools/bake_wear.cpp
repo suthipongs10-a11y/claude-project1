@@ -33,6 +33,7 @@ namespace cl {
 #include "wear/costume.h"
 #include "wear/premium.h"
 #include "wear/editions.h"
+#include "wear/pioneer.h"
 #else
 #include HAT_SET
 #endif

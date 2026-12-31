@@ -107,7 +107,7 @@ export class Clans {
   /** what everybody may see of whoever is in one */
   badge(id) { const g = this.mine(id), m = g?.men.find(m => m.id === id); return m ? { i: g.id, n: g.n, l: rung(g.x), r: m.r, h: mark(g.em) } : null; }
   /** the guild as its people see it: me = which of them I am */
-  view(id) { const g = this.mine(id); return g ? { id: g.id, n: g.n, em: g.em, x: g.x, pot: g.pot || 0, sk: { ...g.sk }, note: g.note, at: g.at, men: g.men.map(m => ({ ...m })), asks: g.men.find(m => m.id === id).r <= VICE ? g.asks.map(m => ({ ...m })) : [], me: id } : null; }
+  view(id) { const g = this.mine(id); return g ? { id: g.id, n: g.n, em: g.em, x: g.x, pot: g.pot || 0, sk: { ...g.sk }, note: g.note, at: g.at, ...(g.re ? { re: 1 } : {}), men: g.men.map(m => ({ ...m })), asks: g.men.find(m => m.id === id).r <= VICE ? g.asks.map(m => ({ ...m })) : [], me: id } : null; }
   row(g) { return { id: g.id, n: g.n, em: g.em, l: rung(g.x), x: g.x, c: g.men.length, max: Math.min(this.o.few, room(rung(g.x))), by: g.men.find(m => m.r === HEAD).n, note: g.note }; }
   /** the list for the board: the strongest first */
   board(n = 60) { return [...this.all.values()].sort((a, b) => b.x - a.x || a.at - b.at).slice(0, n).map(g => this.row(g)); }
@@ -127,7 +127,7 @@ export class Clans {
       case 'refuse': { const L = (this.calls.get(who.id) || []).filter(c => c.g !== q.g); if (L.length) this.calls.set(who.id, L); else this.calls.delete(who.id); return yes(); } }
     if (!g) return no('ยังไม่ได้อยู่ในกิลด์');
     switch (q.do) {
-      case 'crest': if (me.r !== HEAD) return no('เปลี่ยนตราได้เฉพาะหัวหน้ากิลด์'); if (!isCrest(q.em) || !/[^A]/.test(q.em)) return no('ตรานี้ใช้ไม่ได้'); g.em = q.em; return stay();
+      case 'crest': if (me.r !== HEAD) return no('เปลี่ยนตราได้เฉพาะหัวหน้ากิลด์'); if (!isCrest(q.em) || !/[^A]/.test(q.em)) return no('ตรานี้ใช้ไม่ได้'); g.em = q.em; /* it was changed before: from now on that costs something where diamonds are kept (server/deal.mjs) */ g.re = 1; return stay();
       case 'note': if (me.r > VICE) return no('แก้ประกาศได้เฉพาะหัวหน้าและรองหัวหน้า'); g.note = line(q.s, 120); return stay();
       /* to: the account that is invited */ case 'invite': { if (me.r > VICE) return no('ชวนคนได้เฉพาะหัวหน้าและรองหัวหน้า'); if (!WHO.test(q.to)) return no('ชวนคนนี้ไม่ได้'); if (this.of.has(q.to)) return no(this.of.get(q.to) === g.id ? 'อยู่ในกิลด์ของเราอยู่แล้ว' : 'คนนี้อยู่ในกิลด์อื่นแล้ว'); if (g.men.length >= Math.min(this.o.few, room(rung(g.x)))) return no('กิลด์เต็มแล้ว'); const a = g.asks.find(p => p.id === q.to); if (a) return this.enter(g, a, now); const L = (this.calls.get(q.to) || []).filter(c => c.g !== g.id && this.all.has(c.g)).slice(-9); L.push({ g: g.id, by: me.n, at: now }); if (this.calls.size > 20000) this.calls.clear(); this.calls.set(q.to, L); return yes({ touched: [q.to] }); }
       case 'let': case 'deny': { if (me.r > VICE) return no('ตอบคำขอได้เฉพาะหัวหน้าและรองหัวหน้า'); const a = g.asks.find(p => p.id === q.id); if (!a) return no('คำขอนี้ไม่อยู่แล้ว'); g.asks = g.asks.filter(p => p !== a); if (q.do === 'deny') return stay(); if (this.of.has(a.id)) return no('คนนี้เข้ากิลด์อื่นไปแล้ว'); const r = this.enter(g, a, now); if (!r.ok) g.asks.push(a); return r; }
@@ -146,7 +146,7 @@ export class Clans {
 /** a guild out of a file, a save or another page; null = there is no sense in it */
 export function tidy(g) {
   if (!isObj(g) || !TAG.test(g.id) || !title(g.n) || !isCrest(g.em)) return null; const seen = new Set(), who = m => isObj(m) && typeof m.id === 'string' && WHO.test(m.id) && !seen.has(m.id) && seen.add(m.id) ? { ...person({ ...m, name: m.n, by: m.a }, clip(m.r, HEAD, MAN)), x: clip(m.x, 0, 1e9), seen: clip(m.seen, 0, 9e15), at: clip(m.at, 0, 9e15), ...(m.d ? { d: clip(m.d, 0, 1e9) } : {}), ...(m.w ? { w: clip(m.w, 0, 9e15) } : {}) } : null, men = (Array.isArray(g.men) ? g.men : []).slice(0, room(10)).map(who).filter(Boolean); if (!men.length) return null; let head = false; for (const m of men) if (m.r === HEAD) { if (head) m.r = MAN; head = true; }
-  return { id: g.id, op: TAG.test(g.op) ? g.op : g.id, n: title(g.n), em: g.em, x: clip(g.x, 0, 1e9), pot: clip(g.pot, 0, POT), sk: steps(g.sk), note: line(g.note, 120), at: clip(g.at, 0, 9e15), men, asks: (Array.isArray(g.asks) ? g.asks : []).slice(0, 40).map(who).filter(Boolean), gifts: (Array.isArray(g.gifts) ? g.gifts : []).filter(s => TAG.test(s)).slice(-200) }; }
+  return { id: g.id, op: TAG.test(g.op) ? g.op : g.id, n: title(g.n), em: g.em, x: clip(g.x, 0, 1e9), pot: clip(g.pot, 0, POT), sk: steps(g.sk), note: line(g.note, 120), at: clip(g.at, 0, 9e15), ...(g.re ? { re: 1 } : {}), men, asks: (Array.isArray(g.asks) ? g.asks : []).slice(0, 40).map(who).filter(Boolean), gifts: (Array.isArray(g.gifts) ? g.gifts : []).filter(s => TAG.test(s)).slice(-200) }; }
 
 // ---- the central market. Whatever is offered lies with the market and no longer in a bag; what was bought, sold or came back waits in the box of
 // its owner until he says that he has it. Nothing is ever in two places, and nothing in none.
