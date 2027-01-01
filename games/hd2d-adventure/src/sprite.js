@@ -30,7 +30,7 @@ uniform sampler2D tSheet; uniform vec2 uSheet; uniform vec4 uCut; uniform vec2 u
 vec4 cel(vec2 p) { p -= uOff; if (min(p.x, p.y) < 0. || p.x > uCut.z || p.y > uCut.w) return vec4(0.); return texture2D(tSheet, (uCut.xy + p) / uSheet); }
 `;
 const FRAG = CEL + /* glsl */`
-uniform vec4 uFlash, uCloth; uniform vec3 uAura, uHot, uTunic, uScarf, uHair; uniform float uSolve; varying vec2 vPx; varying vec3 vW;
+uniform vec4 uFlash, uCloth, uIll; uniform vec3 uAura, uHot, uTunic, uScarf, uHair; uniform float uSolve; varying vec2 vPx; varying vec3 vW;
 void main() {
   // texel-snapped bilinear: hard pixels, but no shimmer at fractional zoom
   vec2 s = floor(vPx + .5), w = max(fwidth(vPx), vec2(1e-4)), p = s + clamp((vPx - s) / w, -.5, .5); vec4 t = cel(p); if (t.a < .5) discard;
@@ -44,7 +44,7 @@ void main() {
     c = mix(c, uTunic * l * 1.5, teal * (1. - key)); c = mix(c, uScarf * l, red * (1. - key)); c = mix(c, c * uHair, pale * (1. - key)); }
   float sh = shadowAt(vW, vec3(0., .4, 0.) + uSun * .6) * cloudAt(vW.xz);
   c = pow(c, vec3(1.12)); vec3 L = uSunCol * .345 * mix(.08, 1., sh) + uSky * .50 + uBounce * .42 + min(glowAt(vW + vec3(0., .4, 0.), vec3(0., .5, 0.)) * .4, vec3(1.1)) + uNight * .06; c *= L;
-  c = mix(c, uAura * lit * 1.5 + uHot * core * 3.2, key); c = c * (1. + 1.6 * uFlash.a) + uFlash.rgb * uFlash.a * .08 * mix(1., .35, uNight); /* brighten and tint, so outlines and armour stay readable */
+  c = mix(c, uAura * lit * 1.5 + uHot * core * 3.2, key); c = mix(c, dot(c, vec3(.3, .55, .15)) * uIll.rgb, uIll.a); /* ice and stone */ c = c * (1. + 1.6 * uFlash.a) + uFlash.rgb * uFlash.a * .08 * mix(1., .35, uNight); /* brighten and tint, so outlines and armour stay readable */
   c = mix(uHot * 2.2, c, smoothstep(.0, .12, melt)); gl_FragColor = vec4(c, vDepth);
   #endif
 }`;
@@ -79,7 +79,7 @@ const v = x => ({ value: x }), vec = (a, b, c) => v(new THREE.Vector3(a, b, c));
 const card = () => Sprite.geo ||= new THREE.PlaneGeometry(1, 1, 1, 2);
 export class Sprite {
   constructor(tex, meta, scene, dyn) {
-    this.u = { uPos: vec(), uDim: v(new THREE.Vector4()), uSquash: v(new THREE.Vector2(1, 1)), tSheet: v(null), uSheet: v(new THREE.Vector2()), uFlash: v(new THREE.Vector4(7, 0.8, 0.8, 0)), uAura: vec(1, 1, 1), uHot: vec(2, 2, 2), uPower: v(0), uSolve: v(0), uCloth: v(new THREE.Vector4()), uTunic: vec(1, 1, 1), uScarf: vec(1, 1, 1), uHair: vec(1, 1, 1) };
+    this.u = { uPos: vec(), uDim: v(new THREE.Vector4()), uSquash: v(new THREE.Vector2(1, 1)), tSheet: v(null), uSheet: v(new THREE.Vector2()), uFlash: v(new THREE.Vector4(7, 0.8, 0.8, 0)), uIll: v(new THREE.Vector4(1, 1, 1, 0)), uAura: vec(1, 1, 1), uHot: vec(2, 2, 2), uPower: v(0), uSolve: v(0), uCloth: v(new THREE.Vector4()), uTunic: vec(1, 1, 1), uScarf: vec(1, 1, 1), uHair: vec(1, 1, 1) };
     const g = card(); const cut = () => ({ uCut: v(new THREE.Vector4()), uOff: v(new THREE.Vector2()) }); this.a = cut(); this.b = cut(); this.wear(tex, meta);
     this.mesh = new THREE.Mesh(g, material({ vert: VERT, frag: FRAG, uniforms: { ...this.u, ...this.a }, defines: { LIFT: '0.' } })); this.shadow = new THREE.Mesh(g, material({ vert: VERT, frag: FRAG, uniforms: { ...this.u, ...this.b }, depth: true, side: THREE.DoubleSide }));
     this.flame = new THREE.Mesh(g, material({ vert: VERT, frag: FLAME, uniforms: { ...this.u, ...this.a }, defines: { LIFT: '.02' }, ...ADD_BLEND })); this.flame.renderOrder = 8; this.flame.visible = false;

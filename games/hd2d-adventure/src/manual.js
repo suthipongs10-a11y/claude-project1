@@ -31,6 +31,8 @@ import * as $premium from './premium.js';
 import * as $cast from './cast.js';
 import * as $realms from './realms.js';
 import * as $riding from './riding.js';
+import * as $ills from './ills.js';
+import { SOULS } from './souls.js';
 import { SETS, SET_IDS } from './sets.js';
 import { TRIOS, TRIO_IDS } from './trios.js';
 import * as $gifts from './soulpowers.js';
@@ -43,7 +45,7 @@ import * as $ways from './ways.js';
 
 /** the table of contents */
 export const GROUPS = [
-  ['เริ่มต้น', ['start', 'control', 'move', 'fight', 'element', 'auto', 'rest']],
+  ['เริ่มต้น', ['start', 'control', 'move', 'fight', 'element', 'ill', 'auto', 'rest']],
   ['เติบโต', ['level', 'job', 'skill', 'attr', 'legend', 'god']],
   ['ของและเงิน', ['gear', 'forge', 'soul', 'money', 'store', 'box', 'cash', 'craft', 'cook']],
   ['ผจญภัยด้วยกัน', ['quest', 'pet', 'ride', 'boss', 'friend', 'guild']],
@@ -175,7 +177,7 @@ const move = { id: 'move', name: 'เดินทาง ปีน ว่าย �
     { warn: `ตัวที่เลเวลสูงกว่าคุณมากจะตีโดนบ้างพลาดบ้าง ยิ่งห่างยิ่งพลาด ล่าตัวที่เลเวลใกล้กันได้ EXP ไวกว่ามาก` },
     { go: [['เปิดแผนที่', { open: 'map' }]] } ] },
   { h: 'คริสตัลและหีบสมบัติ', b: [
-    `คริสตัลสุ่มเกิดตลอดทั้งวันในทุกแผนที่ ยกเว้น${REALMS.sanctum.name} ${REALMS.pantheon.name} แมพเก็บเลเวล และดันเจี้ยนใต้ทะเลทั้ง 5 ชั้น สุ่มทั้งจุดและเวลา แต่ละเม็ดอยู่ราว 1 ชั่วโมงแล้วไปเกิดที่จุดอื่น แดนผาสายน้ำมีพร้อมกันราว 7 เม็ดจาก ${$gems.gemsOf('home').length} จุด แผนที่อื่นราว 3 เม็ดจาก ${lands[0].gems.length} จุด`,
+    `คริสตัลสุ่มเกิดตลอดทั้งวันในทุกแผนที่ ยกเว้น${REALMS.sanctum.name} ${REALMS.pantheon.name} ${REALMS.orcfort.name} ${REALMS.demonrealm.name} แมพเก็บเลเวล และดันเจี้ยนใต้ทะเลทั้ง 5 ชั้น สุ่มทั้งจุดและเวลา แต่ละเม็ดอยู่ราว 1 ชั่วโมงแล้วไปเกิดที่จุดอื่น แดนผาสายน้ำมีพร้อมกันราว 7 เม็ดจาก ${$gems.gemsOf('home').length} จุด แผนที่อื่นราว 3 เม็ดจาก ${lands[0].gems.length} จุด`,
     'แผนที่เล็กมุมจอมีรูปคริสตัลตรงเม็ดที่อยู่ใกล้ แผนที่ใหญ่บอกเฉพาะจุดที่คุณเคยเจอแล้ว ตัวเลขข้างรูปคริสตัลคือจำนวนที่มีไว้แลกของ',
     `ผู้เล่นทุกคนเห็นเม็ดเดียวกันและเก็บได้คนละเม็ด ไม่ต้องแย่งกัน เก็บแล้วเอาไปแลกของกับ${$gems.LADY}ข้างน้ำพุในเมืองธารศิลา มียา น้ำมันเคลือบอาวุธ แร่ตีบวก ตะเกียง และของล่อมอนสเตอร์`,
     { table: { head: ['ตัวอย่างของที่แลก', 'ใช้คริสตัล'], rows: ['berry', 'bronze', 'lunar', 'coatfire', 'aegis', 'stellar'].map(k => $gems.WARES.find(q => q[0] === k)).map(([k, n, c]) => [`${I(k)}${n > 1 ? ` ${n} ชิ้น` : ''}`, String(c)]) } },
@@ -273,6 +275,27 @@ const element = { id: 'element', name: 'ธาตุและเผ่า', icon
     'ส่วนของที่เขียนว่า "ดาเมจที่รับจากธาตุ" ช่วยให้คุณเจ็บน้อยลงเมื่อโดนธาตุนั้นตี' ] },
 ] };
 
+const { ILLS, ILL_IDS, illsOf, WARDED, SHAKE, LOOSE, BODILY } = $ills, leaves = k => Object.keys($beasts.KINDS).filter(q => BEASTS[q] && illsOf($beasts.KINDS[q]).includes(k)).sort((a, b) => BEASTS[a].lv - BEASTS[b].lv);
+const ill = { id: 'ill', name: 'สถานะผิดปกติ', icon: 'soulicefiend', line: 'แช่แข็ง กลายเป็นหิน มึน และอื่นๆ มาจากตัวไหน กันและแก้ยังไง', parts: [
+  { h: `สถานะทั้ง ${ILL_IDS.length} แบบ`, b: [
+    'ท่าของมอนสเตอร์บางตัวทำให้คุณติดสถานะได้ ชื่อสถานะและเวลาที่เหลือขึ้นใต้ชื่อของคุณ',
+    { rows: ILL_IDS.map(k => [ILLS[k].name, ILLS[k].text]) },
+    `ตอนถูกแช่แข็ง ถ้าโดนตีซ้ำน้ำแข็งจะแตกและเจ็บขึ้น ${pc(ILLS.freeze.crack)} ส่วนตอนเป็นหินรับดาเมจน้อยลง ${pc(ILLS.stone.shell)}`,
+    `แช่แข็ง กลายเป็นหิน และมึน ติดได้ทีละอย่าง พอหายแล้วจะไม่ติดทั้งสามอย่างนี้อีก ${WARDED} วินาที` ] },
+  { h: 'ป้องกันและแก้', b: [
+    { list: ['หลบท่าให้พ้น ท่าที่ไม่โดนตัวไม่ทำให้ติด', `ตอนขยับไม่ได้ กดปุ่มหรือแตะจอรัว ๆ จะหายเร็วขึ้นครั้งละ ${SHAKE} วินาที เร็วสุดเหลือ ${pc(LOOSE)} ของเวลาเดิม`, 'สกิลฟื้น HP ของนักบวชล้างพิษ ไฟ เลือดไหล คำสาป ใบ้ และตาบอดให้คนที่ได้รับ', 'ใส่ผลึกวิญญาณหรือชุดผลึกที่เขียนว่า "กัน" ตามด้วยชื่อสถานะ'] },
+    `สเตตัสช่วยต้านได้ไม่เกิน ${pc(BODILY)} ค่าต้านทำให้ติดยากขึ้นและหายเร็วขึ้น`,
+    { table: { head: ['สถานะ', 'สเตตัสที่ช่วยต้าน', 'ผลึกที่ช่วยกัน'], rows: ILL_IDS.map(k => [ILLS[k].name, ILLS[k].by.map(a => a.toUpperCase()).join(' '), Object.keys(SOULS).filter(q => SOULS[q]['n_' + k] || $gifts.soulPower(q)?.free?.includes(k)).map(q => BEASTS[q].name).join(' ') || 'ยังไม่มี']) } },
+    { tip: `คู่หูและสัตว์ขี่ไม่ติดสถานะ ระหว่างขี่อยู่คุณจะไม่ถูกแช่แข็ง ไม่กลายเป็นหิน และไม่มึน` } ] },
+  { h: 'ตัวไหนทำให้ติดอะไร', b: [
+    'หน้ามอนสเตอร์ในสมุดนี้บอกไว้ทุกตัวด้วยป้าย "ทำให้" ตามด้วยชื่อสถานะ',
+    { rows: ILL_IDS.map(k => [ILLS[k].name, leaves(k).map(q => `${BEASTS[q].name} ${BEASTS[q].lv}`).join(' · ')]) },
+    { go: [['เปิดหน้ามอนสเตอร์', { open: 'beasts' }]] } ] },
+  { h: 'แมพออร์คและแมพปีศาจ', b: [
+    { rows: ['orcfort', 'demonrealm'].map(id => [REALMS[id].name, `เลเวล ${REALMS[id].lv.join(' ถึง ')} ไม่มีมินิบอส มีบอส ${BEASTS[id === 'orcfort' ? 'warchief' : 'demonking'].name} เลเวล ${BEASTS[id === 'orcfort' ? 'warchief' : 'demonking'].lv} หนึ่งตัว`]) },
+    { list: [`${BEASTS.orcbow.name}และ${BEASTS.hellbow.name}ยิงธนูจากไกล เข้าให้ถึงตัวหรือหลบออกจากแนวเล็ง`, `${BEASTS.icefiend.name}แช่แข็งด้วยลมหายใจ ให้อยู่ข้างหรือหลังมัน`, `${BEASTS.gorgon.name}ทำให้เป็นหินด้วยสายตา เห็นวงแดงข้างหน้ามันแล้วออกทันที`, `${BEASTS.orcbrute.name}และ${BEASTS.helmace.name}ทุบแล้วมึน ถอยตอนมันง้างสุดแขน`] },
+    `จอมอสูรใช้ทั้งน้ำแข็ง หิน และไฟ ผลึกของมันทำให้คุณไม่ติดแช่แข็งและไม่กลายเป็นหิน` ] },
+] };
 const auto = { id: 'auto', name: 'ออโต้', icon: 'propeller', line: 'ให้ตัวละครสู้เอง โดยคุณเป็นคนเลือกว่าสู้อย่างไร', parts: [
   { h: 'เปิดใช้', b: [
     c => `${c.key('G', 'ปุ่มออโต้')}${gap(c)}เพื่อเปิดหรือปิด ตัวละครจะเดินหามอนสเตอร์ ตี ใช้สกิล ปีน ว่ายน้ำ และขี่สัตว์เองเมื่อทางไกล`,
@@ -357,7 +380,7 @@ const rest = { id: 'rest', name: 'พัก ฟื้นตัว และห�
     `ผู้เล่นนักบวชที่เรียนสกิล "ชุบชีวิต" ปลุกคุณตรงที่ล้มได้เลย และปลุกตัวเองได้ทุก ${CALL} นาที`,
     { tip: 'ล้มที่เดิมซ้ำ ๆ แปลว่าที่นั่นยังแรงไป ลองลดลงมาหนึ่งแผนที่ เพิ่มสเตตัส หรือตีบวกก่อน แล้วค่อยกลับไปเอาคืน' } ] },
 ] };
-return [start, control, move, fight, element, auto, rest];
+return [start, control, move, fight, element, ill, auto, rest];
 }
 
 // ---- growing

@@ -95,7 +95,7 @@ export const WINGED = { mini: 0.001, boss: 0.002 };
 for (const k in BEASTS) BEASTS[k].drops = BEASTS[k].drops.map(d => prized(d[0]) ? [d[0], ITEMS[d[0]].wing ? BEASTS[k].boss ? WINGED.boss : WINGED.mini : SOUL_RATE] : d);
 /** the boxes that nobody can look into (chest.js): from some of the ordinary foes, from every mini-boss and from every boss; the stronger a great foe, the more often. It is the same for everybody by hand; a clover helps */
 export const BOXED = { foe: 0.003, most: 0.01, mini: [0.05, 0.15], boss: [0.15, 0.45] };
-export const CARRIERS = ['goblin', 'hare', 'steed', 'meerkat', 'mummy', 'yeti', 'otter', 'imp', 'crow', 'seahorse', 'warlock', 'lampghost', 'monkey', 'pirate', 'hermit', 'jadelizard', 'siren', 'moth', 'angler', 'cocoon', 'reaper', 'seadrake', 'scarab', 'djinn', 'acolyte', 'skybow'];
+export const CARRIERS = ['goblin', 'hare', 'steed', 'meerkat', 'mummy', 'yeti', 'otter', 'imp', 'crow', 'seahorse', 'warlock', 'lampghost', 'monkey', 'pirate', 'hermit', 'jadelizard', 'siren', 'moth', 'angler', 'cocoon', 'reaper', 'seadrake', 'scarab', 'djinn', 'acolyte', 'skybow', 'orcseer', 'evileye'];
 /** what is in a box goes by who opens it, so somebody far above the foe finds one less often: all of the chance up to `from` levels above it, then less by `by` a level, never under `least` */
 export const BELOW = { from: 15, by: 0.036, least: 0.1 }, boxShare = (lv, foe) => Math.max(BELOW.least, Math.min(1, 1 - (lv - foe - BELOW.from) * BELOW.by));
 const boxRate = ([a, b], lv) => Math.round((a + (b - a) * lv / 120) * 100) / 100;

@@ -51,7 +51,7 @@ void main() {
   #endif
 }`;
 const FRAG = /* glsl */`
-uniform sampler2D tWing; uniform vec2 uSize; uniform vec4 uFlash; uniform vec3 uHot; uniform float uSolve; varying vec2 vPx, vQ; varying vec3 vW;
+uniform sampler2D tWing; uniform vec2 uSize; uniform vec4 uFlash, uIll; uniform vec3 uHot; uniform float uSolve; varying vec2 vPx, vQ; varying vec3 vW;
 void main() {
   vec2 s = floor(vPx + .5), w = max(fwidth(vPx), vec2(1e-4)), p = s + clamp((vPx - s) / w, -.5, .5); vec4 t = texture2D(tWing, p / uSize); if (t.a < .5) discard;
   float melt = 1.; if (uSolve > 0.) { melt = texture2D(uNoise, floor(vQ) * .021).b * .8 + .2 * fract(sin(dot(floor(vQ), vec2(12.9898, 78.233))) * 43758.5453) - uSolve * 1.15 + .08; if (melt < 0.) discard; }
@@ -63,7 +63,7 @@ void main() {
   float sh = shadowAt(vW, vec3(0., .4, 0.) + uSun * .6) * cloudAt(vW.xz); c *= uSunCol * .345 * mix(.08, 1., sh) + uSky * .50 + uBounce * .42 + min(glowAt(vW + vec3(0., .4, 0.), vec3(0., .5, 0.)) * .4, vec3(1.1)) + uNight * .06;
   float run = smoothstep(.45, 1., sin((abs(vQ.x) * .8 - vQ.y) * .085 - uTime * 1.7));   // a slow gleam from the root out to the tips
   float tame = 1. - .5 * smoothstep(.5, .95, dot(o, vec3(.3, .6, .1)));   // what is nearly white already must not burn out: its feathers are still to be seen by day
-  c = mix(c, max(c, (o * o * (.35 + .9 * run) + o * (1.25 + .55 * run)) * tame), lit); c = c * (1. + 1.6 * uFlash.a) + uFlash.rgb * uFlash.a * .08 * mix(1., .35, uNight);
+  c = mix(c, max(c, (o * o * (.35 + .9 * run) + o * (1.25 + .55 * run)) * tame), lit); c = mix(c, dot(c, vec3(.3, .55, .15)) * uIll.rgb, uIll.a); c = c * (1. + 1.6 * uFlash.a) + uFlash.rgb * uFlash.a * .08 * mix(1., .35, uNight);
   c = mix(uHot * 2.2, c, smoothstep(.0, .12, melt)); gl_FragColor = vec4(c, vDepth);
   #endif
 }`;
@@ -77,7 +77,7 @@ const users = new Map(), hold = t => users.set(t, (users.get(t) || 0) + 1), free
 export class Wings {
   /** S = the sprite of the wearer: its place, its light and its melting away are ours too. lift = how far before and behind him: a cloak is nearer to him than wings */
   constructor(S, lift = '.03') {
-    const { uPos, uDim, uSquash, uFlash, uHot, uSolve } = S.u, own = { uPos, uDim, uSquash, uFlash, uHot, uSolve, tWing: v(null), uSize: v(new THREE.Vector2(1, 1)) }, part = () => ({ uPart: v([new THREE.Vector4(), new THREE.Vector4()]), uAt: v([new THREE.Vector2(), new THREE.Vector2()]) }); this.u = own; this.a = part(); this.b = part(); this.S = S;
+    const { uPos, uDim, uSquash, uFlash, uIll, uHot, uSolve } = S.u, own = { uPos, uDim, uSquash, uFlash, uIll, uHot, uSolve, tWing: v(null), uSize: v(new THREE.Vector2(1, 1)) }, part = () => ({ uPart: v([new THREE.Vector4(), new THREE.Vector4()]), uAt: v([new THREE.Vector2(), new THREE.Vector2()]) }); this.u = own; this.a = part(); this.b = part(); this.S = S;
     const make = (at, o) => { const m = new THREE.Mesh(cards(), material({ vert: VERT(), frag: FRAG, uniforms: { ...own, ...at }, defines: { LIFT: lift }, side: THREE.DoubleSide, ...o })); m.frustumCulled = false; m.visible = false; return m; }; this.mesh = make(this.a); this.shadow = make(this.b, { depth: true }); S.mesh.parent.add(this.mesh); S.shadow.parent.add(this.shadow);
     this.id = this.tex = null; this.k = 'idle'; this.t = Math.random(); this.was = ''; this.way = 1; this.next = ''; this.time = 0; this.d = 0; this.f = 0; this.x = this.y = 0; }
   /** w = { id, tex, meta } (look.js) or null; body = the cut list of whoever wears them */

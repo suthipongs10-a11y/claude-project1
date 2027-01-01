@@ -45,7 +45,7 @@ export const foes = k => {
       { n: 'กางเขนแสง', a: 'cast', p: 2, r: [0, 15], cd: 9, w: 0.7, act: 0.4, rec: 0.7, armor: true, hit: (m, g) => { const a = g ? dir(m, g) : m.h, n = low(m, 0.4) ? 6 : 4; cross(m, a, n, 1.05); m.later(1.25, () => cross(m, a + Math.PI / n, n, 1.0)); } },
       { n: 'เสาแสงไล่รอยเท้า', a: 'cast', p: 2, r: [0, 22], cd: 7.5, w: 0.6, rec: 0.5, hit: m => { for (let i = 0; i < (low(m, 0.5) ? 9 : 6); i++) m.later(i * 0.25, () => { const T = m.toTarget(); if (T) m.tell(...(i % 3 ? around(T.P.x, T.P.z, 1.3 + R() * 2.6) : lead(T, 0.4)), i % 3 ? 1.35 : 1.7, 0.85, p => { m.arena.vfx.beam(p.x, p.y, p.z, 0.6, 5, gold, 0.4); m.burst(p, gold, i % 3 === 0); }, { keep: true }); }); } },
       { n: 'วงแหวนดวงวิญญาณ', a: 'roar', p: 2, r: [3, 18], cd: 9, w: 0.8, act: 1.1, rec: 0.5, armor: true, hit: m => { m.nk = 0; m.kt = 0; }, run: (m, dt) => { if ((m.kt -= dt) < 0 && m.nk < 3) { m.kt = 0.42; for (let i = 0; i < 14; i++) m.bolt((i + m.nk * 0.5) / 14 * TAU, { au: m.nk % 2 ? holy : gold, v: 7, t: 2.1, look: 'orb', w: 0.36 }); m.nk++; } } },
-      { n: 'ก้าวผ่านแสง', a: 'cast', p: 4, cd: 7, ...blink('behind', { r: [5.5, 26], next: 2 }) }] },
+      { n: 'ก้าวผ่านแสง', a: 'cast', p: 4, cd: 7, ...blink('behind', { r: [5.5, 24], next: 2 }) }] },
   };
 };
 

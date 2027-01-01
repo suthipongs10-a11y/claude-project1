@@ -149,6 +149,16 @@ Original instrumental background music for a pale plain under the ribs of an anc
 Original instrumental background music for red dunes swallowing a city of bones, in a fantasy MMORPG, nostalgic early-2000s Korean online RPG style. Scorching, proud and dangerous. 118 BPM, D phrygian. Oud and duduk lead, darbuka and frame drums, low strings, ominous choir, driving bass. Steady volume, no big intro, no fade out, ends the way it begins so it can loop. No vocals.
 ```
 
+## orcfort: ป้อมเขี้ยวออร์ค
+```
+Original instrumental background music for an orc fort of tree trunks on a plain of red earth, where war drums never stop, in a fantasy MMORPG, nostalgic early-2000s Korean online RPG style. Wild, heavy and proud. 112 BPM, D dorian. Big taiko and log drums, bone rattles, low horns, distorted bass, a rough fiddle and overtone flute melody, short brass calls answered by the drums. Steady volume, no big intro, no fade out, ends the way it begins so it can loop. No vocals, no lyrics.
+```
+
+## demonrealm: แดนอสูรทมิฬ
+```
+Original instrumental background music for a demon realm of black and purple ground under a dark red sky, with a gate that stands open, in a fantasy MMORPG, nostalgic early-2000s Korean online RPG style. Dark, grand and threatening. 120 BPM, C# minor. Pipe organ and low strings, wordless choir pad, ice-cold bells, driving rock drums and palm-muted guitar, harpsichord arpeggios, a tragic violin melody. Steady volume, no big intro, no fade out, ends the way it begins so it can loop. No vocals, no lyrics.
+```
+
 ## sanctum: วิหารตราชั่งทอง
 ```
 Original instrumental background music for a golden temple in the sky at sunset where a winged judge weighs every soul, in a fantasy MMORPG, nostalgic early-2000s Korean online RPG style. Solemn, bright and merciless. 124 BPM, D minor turning to D major. Pipe organ and mixed choir lead, tolling bell, fast strings, brass, strong timpani. Steady volume, no big intro, no fade out, ends the way it begins so it can loop. No vocals.

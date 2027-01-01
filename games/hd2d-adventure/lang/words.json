@@ -31162,5 +31162,757 @@
 "กดดูผลึกหรือของที่ใส่ผลึกแล้ว พลังพิเศษอยู่ในกรอบสีแดงอ่อน ดูครบทุกดวงได้ในสมุดผจญภัย หัวข้อผลึกวิญญาณ": [
 "Tap a crystal, or an item that holds one: the special power is in the light red box. The Adventure Book lists them all under Soul Crystal.",
 "点开魂晶或已镶嵌的装备，特殊能力显示在浅红色框内。冒险手册的“魂晶”章节列有全部能力。"
+],
+"ติดใบ้อยู่ ใช้สกิลไม่ได้จนกว่าจะหาย": [
+"You are silenced and cannot use skills until it wears off",
+"你被沉默，恢复前无法使用技能"
+],
+"วงศิลาอาคม": [
+"Ward Circle",
+"守护石阵"
+],
+"เชิงบันไดทมิฬ": [
+"Foot of the Dark Stairs",
+"黑暗阶梯脚下"
+],
+"เขตปลอดภัย ไม่มีอสูรตนใดข้ามวงทองนี้ได้": [
+"Safe zone. No demon can cross this golden ring",
+"安全区，任何恶魔都无法越过这道金环"
+],
+"ลานบัลลังก์จอมอสูร": [
+"Demon King's Throne Court",
+"魔王王座庭"
+],
+"จอมอสูร บัลทาซาร์ เลเวล 82 ยืนเฝ้าหน้าประตูอสูร": [
+"Lv. 82 Demon King Balthazar stands guard before the Demon Gate",
+"82级魔王巴尔塔萨守在恶魔之门前"
+],
+"หุบน้ำแข็งสีคราม": [
+"Blue Ice Hollow",
+"蔚蓝冰谷"
+],
+"อสูรเหมันต์เลเวล 73 แช่แข็งคนที่มันแตะต้อง": [
+"Lv. 73 Frost Fiends freeze whoever they touch",
+"73级寒霜恶魔会冻住它碰到的人"
+],
+"สวนรูปศิลา": [
+"Garden of Statues",
+"石像花园"
+],
+"อย่าสบตานางอสรพิษเลเวล 77 รูปสลักในสวนนี้เคยเป็นคนมาก่อน": [
+"Never meet the eyes of a Lv. 77 gorgon. The statues in this garden were once people",
+"别与77级蛇发魔女对视，园中的石像曾经都是活人"
+],
+"บันไดทมิฬ": [
+"Dark Stairs",
+"黑暗阶梯"
+],
+"ขึ้นไปจนสุดคือบัลลังก์ของจอมอสูร": [
+"At the very top is the throne of the Demon King",
+"最顶端就是魔王的王座"
+],
+"ป้อมอัศวินตะวันตก": [
+"Western Knight Fort",
+"西骑士堡"
+],
+"อัศวินอสูรเลเวล 79 ฟาดคทาแรงจนมึน": [
+"Lv. 79 Demon Knights swing their maces hard enough to stun",
+"79级恶魔骑士的战锤能把人砸晕"
+],
+"ป้อมอัศวินตะวันออก": [
+"Eastern Knight Fort",
+"东骑士堡"
+],
+"อัศวินอสูรเลเวล 79 ก้าวผ่านเงามาโผล่ข้างหลังได้": [
+"Lv. 79 Demon Knights step through shadows to appear behind you",
+"79级恶魔骑士能穿过暗影出现在你身后"
+],
+"ทุ่งแก้วทมิฬ": [
+"Dark Glass Fields",
+"暗晶原野"
+],
+"เนตรอสูรเลเวล 71 และพลธนูอเวจีเลเวล 75": [
+"Lv. 71 Evil Eyes and Lv. 75 Hell Archers",
+"71级邪眼与75级炼狱弓手"
+],
+"ประตูอสูร": [
+"Demon Gate",
+"恶魔之门"
+],
+"แวะก่อนสิ ของมาถึงนี่ได้ไม่ง่ายนะ ขึ้นบันไดทมิฬเมื่อไรพกยาไปให้เต็มกระเป๋า": [
+"Stop here first. It is not easy to bring goods out this far. Fill your bag with potions before you climb the Dark Stairs",
+"先来看看吧，把货运到这里可不容易。登上黑暗阶梯前，记得把背包装满药水"
+],
+"นักบวชรุจิรา": [
+"Priestess Rujira",
+"祭司露吉拉"
+],
+"อสูรที่นี่ส่วนมากเป็นธาตุเงา อาวุธธาตุแสงจะช่วยเจ้าได้มาก ส่วนอสูรเหมันต์ในหุบน้ำแข็งกลัวธาตุลม": [
+"Most demons here are shadow, so a holy weapon will help you greatly. The Frost Fiends in the ice hollow fear wind",
+"这里的恶魔大多是暗属性，光属性武器会很管用。冰谷里的寒霜恶魔则怕风属性"
+],
+"ยามภูวดล": [
+"Guard Phuwadon",
+"守卫普瓦东"
+],
+"นางอสรพิษจ้องตาเมื่อไร ให้ก้าวออกข้างทันที พี่ชายข้ายังยืนเป็นหินอยู่ในสวนตะวันออกอยู่เลย": [
+"When a gorgon stares at you, step aside at once. My elder brother still stands as a statue in the eastern garden",
+"蛇发魔女盯着你时，立刻往旁边躲。我哥哥到现在还以石像的模样站在东边花园里"
+],
+"ประตูที่ไม่มีใครปิด": [
+"The Gate No One Closed",
+"无人关上的门"
+],
+"แสงในศาลหลังนี้กันอสูรไว้ได้แค่วงหินเดียวเท่านั้น ตราบใดที่จอมอสูรยังยืนเฝ้าประตู พวกมันก็จะข้ามมาไม่หยุด เจ้าช่วยข้าได้ไหม": [
+"The light of this shrine keeps the demons out of one ring of stones only. As long as the Demon King guards the gate, they will keep coming. Will you help me?",
+"神龛的光只能护住这一圈石阵。只要魔王还守着那扇门，恶魔就会源源不断地过来。你能帮我吗？"
+],
+"ประตูยังหมุนอยู่ แต่ไม่มีใครยืนเรียกพวกมันอีกแล้ว คืนนี้ข้าจะได้ยินเสียงลมแทนเสียงกรงเล็บเสียที รับนี่ไว้เถิด แสงในศาลเลือกเจ้าเอง": [
+"The gate still turns, but no one stands there calling them now. Tonight I will hear the wind instead of claws. Take this. The light of the shrine has chosen you",
+"门仍在旋转，但再也没有人在那里召唤它们了。今晚我听到的终于会是风声，而不是爪声。收下吧，是神龛的光选中了你"
+],
+"ถ้าเหนื่อยก็กลับเข้ามาในวงทองนี้ ที่นี่ไม่มีใครทำอะไรเจ้าได้": [
+"If you are tired, come back inside this golden ring. Nothing can harm you here",
+"累了就回到这道金环里来，这里没有谁能伤害你"
+],
+"ข้างนอกนั่นแรงเกินไปสำหรับเจ้าในตอนนี้ ไปฝึกอีกหน่อย แล้ววงศิลานี้จะเปิดรอเสมอ": [
+"What is out there is too strong for you now. Train a little more. This ring of stones will always be open to you",
+"外面的敌人对现在的你来说太强了。再去磨练一番吧，石阵永远为你敞开"
+],
+"ข้าไปนั่งคุยกับรูปศิลาในสวนมา ดูเหมือนบางคนจะยิ้มขึ้นนิดหนึ่งแล้วนะ": [
+"I went to sit and talk with the statues in the garden. Some of them seem to be smiling a little more",
+"我去花园陪石像们说了会儿话，好像有几位的笑意多了一点"
+],
+"เนตรอสูรลอยอยู่ในทุ่งแก้วทมิฬรอบค่าย เห็นมันเบิกตากว้างให้รีบก้าวออกจากวงแดงใต้เท้า ไม่งั้นจะตามืดไปพักหนึ่ง": [
+"Evil Eyes float over the Dark Glass Fields around the camp. When one opens wide, step out of the red circle under your feet or you will be blinded for a while",
+"邪眼飘浮在营地周围的暗晶原野上。看到它睁大眼睛，就赶快离开脚下的红圈，否则会失明一阵子"
+],
+"เนตรอสูร อสูรเหมันต์ และนางอสรพิษทำเศษเกราะเงาตก ใช้ที่มีอยู่ในกระเป๋าก็ได้": [
+"Evil Eyes, Frost Fiends and gorgons drop Shadow Armor Shards. The ones already in your bag count too",
+"邪眼、寒霜恶魔和蛇发魔女会掉落暗影护甲碎片，背包里已有的也可以用"
+],
+"เศษเกราะพวกนี้ต่อไฟในศาลได้อีกหลายคืน ทีนี้ช่วยไปดูสวนรูปศิลาที คนในนั้นเคยเป็นเพื่อนของข้าทั้งนั้น": [
+"These shards will keep the shrine burning for many nights. Now please look in on the Garden of Statues. They were all friends of mine",
+"这些碎片能让神龛的火再烧上好多个夜晚。接下来请去石像花园看看吧，那里的人都曾是我的朋友"
+],
+"นางอสรพิษเนตรศิลาเลื้อยอยู่ในสวนรูปศิลาทางตะวันออก อย่ายืนตรงหน้ามันตอนหน้ากากเรืองแสง": [
+"Petrifying Gorgons slither through the Garden of Statues in the east. Do not stand in front of one when her mask glows",
+"石化蛇发魔女在东边的石像花园里游走。她的面具发光时，别站在她面前"
+],
+"อัศวินอสูรเฝ้าป้อมสองข้างลานบัลลังก์ พอมันยกโล่ให้ถอยมาก่อน แล้วค่อยเข้าไปใหม่": [
+"Demon Knights guard the forts on both sides of the throne court. Back off when one raises its shield, then go in again",
+"恶魔骑士守着王座庭两侧的堡垒。它举盾时先后退，之后再上前"
+],
+"จอมอสูรยืนอยู่บนลานบัลลังก์ ขึ้นบันไดทมิฬไปจนสุด ตอนมันกางปีกคำราม วงใกล้กับวงไกลจะระเบิดสลับกัน": [
+"The Demon King stands in the throne court at the top of the Dark Stairs. When he spreads his wings and roars, the near ring and the far ring burst in turn",
+"魔王站在黑暗阶梯顶端的王座庭。当他展翼怒吼时，近圈与远圈会交替爆炸"
+],
+"กลับไปหานักบวชรุจิรา": [
+"Return to Priestess Rujira",
+"回去找祭司露吉拉"
+],
+"นักบวชรุจิรายืนอยู่หน้าศาลเล็กในวงศิลาอาคม": [
+"Priestess Rujira stands before the small shrine in the Ward Circle",
+"祭司露吉拉站在守护石阵的小神龛前"
+],
+"แดนอสูรทมิฬ": [
+"Dark Demon Realm",
+"黑暗魔域"
+],
+"แผ่นดินม่วงดำใต้ฟ้าสีเลือดหมู ประตูอสูรเปิดค้างไว้": [
+"Black and purple ground under a dark red sky, where the Demon Gate stands open",
+"暗红天空下的紫黑大地，恶魔之门始终敞开"
+],
+"ค่ายหน่วยสอดแนม": [
+"Scout Camp",
+"侦察营地"
+],
+"ตีนประตูเขี้ยว": [
+"Foot of the Tusk Gate",
+"獠牙门脚下"
+],
+"ลานกลองศึก": [
+"War Drum Court",
+"战鼓庭"
+],
+"จอมทัพออร์ค กรอมมาร์ เลเวล 62": [
+"Lv. 62 Orc Warchief Grommar",
+"62级兽人督军格罗玛"
+],
+"วงกระดูกหมอผี": [
+"Shaman's Bone Circle",
+"萨满骨阵"
+],
+"หมอผีออร์ค เลเวล 58 คอยรักษาพวกพ้อง ล้มเขาก่อนใคร": [
+"Lv. 58 Orc Shamans heal their allies. Take them down first",
+"58级兽人萨满会治疗同伴，先击倒他"
+],
+"ลานในป้อมเขี้ยว": [
+"Tusk Fort Yard",
+"獠牙堡内院"
+],
+"พลธนู หมอผี และออร์คยักษ์ เลเวล 56 ถึง 60": [
+"Archers, shamans and brutes, Lv. 56 to 60",
+"弓手、萨满与巨汉，56至60级"
+],
+"ทุ่งดินแดงหน้าป้อม": [
+"Red Fields below the Fort",
+"堡前红土原"
+],
+"ออร์คขวานคู่ เลเวล 54 เดินลาดตระเวนเป็นกลุ่ม": [
+"Lv. 54 Twin-Axe Orcs patrol in groups",
+"54级双斧兽人成群巡逻"
+],
+"แนวซุงแหลม": [
+"Palisade",
+"尖木栅栏"
+],
+"ลานพลธนู": [
+"Archers' Yard",
+"弓手校场"
+],
+"ประตูหัวแมมมอธ": [
+"Mammoth Skull Gate",
+"猛犸头骨门"
+],
+"กระโจมหมอผี": [
+"Shaman's Tent",
+"萨满帐篷"
+],
+"ลานช่างเหล็ก": [
+"Forge Yard",
+"锻造场"
+],
+"หัวหน้าหน่วยสอดแนม": [
+"Scout Captain",
+"侦察队长"
+],
+"เห็นกะโหลกแมมมอธเหนือประตูนั่นไหม ข้างหลังคือลานของจอมทัพ ระหว่างทางมีหมอผีคอยรักษาพวก ล้มหมอผีก่อนเสมอ": [
+"See the mammoth skull over that gate? The warchief's court is behind it. Shamans on the way heal the others, so always take them down first",
+"看到门上的猛犸头骨了吗？后面就是督军的庭院。路上有萨满会治疗同伴，记得先击倒萨满"
+],
+"ขวานคู่ของพวกออร์คฟันแล้วเลือดไหลไม่หยุด พกยาไปให้พอนะ แวะดูของก่อนได้ ไม่ซื้อก็ไม่ว่ากัน": [
+"Orc twin axes leave wounds that will not stop bleeding, so bring enough potions. Have a look first. No hard feelings if you do not buy",
+"兽人的双斧会让伤口流血不止，药水要带够。先看看货吧，不买也没关系"
+],
+"พลลาดตระเวน": [
+"Patrol Soldier",
+"巡逻兵"
+],
+"ออร์คส่วนใหญ่เป็นธาตุดิน ใช้ธาตุไฟจะเจ็บเป็นพิเศษ แต่พลธนูเป็นธาตุลม ต้องใช้ธาตุดิน ส่วนหมอผีกลัวแสง": [
+"Most orcs are earth, so fire hurts them most. The archers are wind, so use earth on them. The shamans fear holy",
+"兽人大多是地属性，用火属性最痛。弓手是风属性，要用地属性。萨满则怕光属性"
+],
+"เจ้าใบโพธิ์": [
+"Bodhi the Dog",
+"小狗菩提叶"
+],
+"โฮ่ง โฮ่ง! (หางกระดิกไปตามจังหวะกลองที่ดังมาแต่ไกล)": [
+"Woof woof! (Its tail wags to the beat of the distant drums)",
+"汪汪！（尾巴随着远处的鼓声摇摆）"
+],
+"วันที่กลองศึกเงียบลง": [
+"The Day the War Drum Fell Silent",
+"战鼓沉寂之日"
+],
+"กลองใบใหญ่ในป้อมนั่นดังทุกคืน ทุกครั้งที่ดังจะมีหมู่บ้านหนึ่งต้องอพยพ ข้านับเสียงมันมาสามฤดูแล้ว เจ้าช่วยทำให้มันเงียบทีได้ไหม": [
+"The great drum in that fort sounds every night, and each time a village has to flee. I have counted it for three seasons. Can you make it stop?",
+"堡里的大鼓每晚都响，每响一次就有一个村子要逃难。我已经数了三个季节。你能让它安静下来吗？"
+],
+"ฟังสิ ได้ยินแต่เสียงลม คืนนี้ชาวบ้านคงหลับสนิทเป็นคืนแรก ของชิ้นนี้ทั้งหน่วยลงขันกันเก็บไว้ให้คนที่ทำได้จริง รับไปเถอะ": [
+"Listen. Nothing but the wind. The villagers will sleep soundly tonight for the first time. The whole unit chipped in for this, for whoever could really do it. Take it",
+"听，只剩风声了。村民们今晚终于能睡个安稳觉。这是全队凑钱准备的，要送给真正办到的人，收下吧"
+],
+"อย่าบุกตรงเข้าประตูใหญ่ทันที เก็บพวกข้างล่างให้เบาบางก่อน แล้วทางจะเปิดเอง": [
+"Do not charge straight at the main gate. Thin out the ones below first and the way will open",
+"别急着直冲大门。先清掉下面的敌人，路自然会打开"
+],
+"นักรบในป้อมนี้แข็งแรงเกินตัวเจ้าไปหน่อย ฝึกเพิ่มอีกนิดแล้วค่อยกลับมาหาข้านะ": [
+"The warriors of this fort are a little too strong for you. Train some more, then come back to me",
+"堡里的战士对你来说还太强了。再练练，然后回来找我"
+],
+"ออร์คขวานคู่ลาดตระเวนอยู่บนทุ่งดินแดงหน้าป้อม พอมันไขว้ขวานสองมือให้ถอยออกมาก่อน": [
+"Twin-Axe Orcs patrol the red fields below the fort. When one crosses both axes, step back first",
+"双斧兽人在堡前红土原巡逻。看到它交叉双斧时先后退"
+],
+"พลธนูซ้อมยิงอยู่หลังแนวซุงแหลม วิ่งเข้าประชิดไว แล้วก้าวออกจากวงเมื่อมันยิงขึ้นฟ้า": [
+"The archers practice behind the palisade. Close in fast, and step out of the circles when they shoot into the sky",
+"弓手在尖木栅栏后练箭。快速贴近他们，朝天放箭时离开红圈"
+],
+"ออร์คขวานคู่ พลธนู และออร์คยักษ์ทำแร่ตกบ่อย ใช้ที่มีอยู่ในกระเป๋าก็ได้": [
+"Twin-Axe Orcs, archers and brutes often drop ore. What is already in your bag counts too",
+"双斧兽人、弓手和巨汉经常掉落矿石，背包里已有的也可以用"
+],
+"แร่พวกนี้พอตีหัวลูกศรให้ทั้งหน่วยแล้ว เราจะคอยยิงคุ้มกันให้ ต่อไปต้องเปิดทางขึ้นประตู": [
+"That ore is enough for arrowheads for the whole unit. We will cover you. Next we have to open the way to the gate",
+"这些矿石够给全队打箭头了，我们会放箭掩护你。接下来要打通前往大门的路"
+],
+"หมอผีออร์คอยู่ที่วงกระดูกบนเนินตะวันตก ควันสีเขียวของเขารักษาพวกพ้องได้ ล้มเขาก่อนตัวอื่น": [
+"The Orc Shamans are at the bone circle on the western rise. Their green smoke heals the others, so take them down first",
+"兽人萨满在西边高坡的骨阵里。他们的绿烟能治疗同伴，要先击倒他们"
+],
+"ออร์คยักษ์กระบองเหล็กเฝ้าอยู่สองข้างลานใหญ่ เหวี่ยงช้าแต่โดนแล้วมึน หลบออกข้างแล้วค่อยสวน": [
+"Iron-Club Brutes guard both sides of the great yard. They swing slowly but stun on a hit. Dodge sideways, then strike back",
+"铁棒巨汉守在大院两侧。挥得慢，但被打中会眩晕。往旁边闪开再反击"
+],
+"จอมทัพกรอมมาร์ยืนอยู่กลางลานกลองศึกหลังประตูหัวแมมมอธ ล่อให้เขาพุ่งชนพลาด เขาจะมึนไปพักหนึ่ง": [
+"Warchief Grommar stands in the War Drum Court behind the Mammoth Skull Gate. Lure him into a charge that misses and he will be stunned for a while",
+"督军格罗玛站在猛犸头骨门后的战鼓庭。引他冲撞落空，他会眩晕一阵子"
+],
+"กลับไปหาหัวหน้าหน่วยสอดแนม": [
+"Return to the Scout Captain",
+"回去找侦察队长"
+],
+"หัวหน้าหน่วยสอดแนมอยู่ที่ค่ายทางใต้สุด ใกล้กองไฟ": [
+"The Scout Captain is at the camp in the far south, near the campfire",
+"侦察队长在最南边的营地，就在篝火旁"
+],
+"ป้อมเขี้ยวออร์ค": [
+"Orc Tusk Fort",
+"兽人獠牙堡"
+],
+"ป้อมไม้ซุงบนที่ราบดินแดง เสียงกลองศึกไม่เคยเงียบ": [
+"A log fort on a plain of red earth where the war drums never stop",
+"红土平原上的原木堡垒，战鼓声从不停歇"
+],
+"ออร์คขวานคู่": [
+"Twin-Axe Orc",
+"双斧兽人"
+],
+"ออร์คพลธนู": [
+"Orc Archer",
+"兽人弓手"
+],
+"หมอผีออร์ค": [
+"Orc Shaman",
+"兽人萨满"
+],
+"ออร์คยักษ์กระบองเหล็ก": [
+"Iron-Club Orc Brute",
+"铁棒兽人巨汉"
+],
+"จอมทัพออร์ค กรอมมาร์": [
+"Orc Warchief Grommar",
+"兽人督军格罗玛"
+],
+"เนตรอสูร": [
+"Evil Eye",
+"邪眼"
+],
+"อสูรเหมันต์": [
+"Frost Fiend",
+"寒霜恶魔"
+],
+"พลธนูอเวจี": [
+"Hell Archer",
+"炼狱弓手"
+],
+"นางอสรพิษเนตรศิลา": [
+"Petrifying Gorgon",
+"石化蛇发魔女"
+],
+"อัศวินอสูร": [
+"Demon Knight",
+"恶魔骑士"
+],
+"จอมอสูร บัลทาซาร์": [
+"Demon King Balthazar",
+"魔王巴尔塔萨"
+],
+"ขวานคู่เฉือนเนื้อ": [
+"Flesh-Cutting Twin Axes",
+"割肉双斧"
+],
+"กระโดดจาม": [
+"Leaping Chop",
+"跃击劈砍"
+],
+"ศรเขี้ยวหมูป่า": [
+"Boar-Tusk Arrow",
+"猪牙箭"
+],
+"ศรอาบพิษ": [
+"Poisoned Arrow",
+"淬毒箭"
+],
+"ห่าธนูโค้ง": [
+"Arching Arrow Rain",
+"弧形箭雨"
+],
+"ลูกไฟหัวกะโหลก": [
+"Skull Fireball",
+"骷髅火球"
+],
+"คำสาปกระดูกสั่น": [
+"Bone-Rattling Curse",
+"震骨诅咒"
+],
+"ควันสมานแผล": [
+"Healing Smoke",
+"愈伤之烟"
+],
+"กระบองทุบสลบ": [
+"Knockout Club",
+"昏击重棒"
+],
+"แผ่นดินสะเทือน": [
+"Shaking Earth",
+"震地"
+],
+"เสียงคำรามเผ่าศึก": [
+"War Tribe Roar",
+"战族怒吼"
+],
+"ขวานศึกผ่าภูผา": [
+"Mountain-Splitting War Axe",
+"劈山战斧"
+],
+"ขวานบินคืนมือ": [
+"Returning Axe",
+"回旋飞斧"
+],
+"กระโจนถล่มค่าย": [
+"Camp-Crushing Leap",
+"碎营跃击"
+],
+"ธนูไฟล้อมค่าย": [
+"Ring of Fire Arrows",
+"围营火箭"
+],
+"พุ่งชนทะลวงแนว": [
+"Line-Breaking Charge",
+"破阵冲锋"
+],
+"ลำแสงเนตร": [
+"Eye Beam",
+"魔眼光束"
+],
+"เนตรดับแสง": [
+"Blinding Eye",
+"熄光之眼"
+],
+"ลมหายใจแช่แข็ง": [
+"Freezing Breath",
+"冰冻吐息"
+],
+"หอกน้ำแข็งผุดดิน": [
+"Ice Spears from Below",
+"破土冰枪"
+],
+"ศรทมิฬ": [
+"Dark Arrow",
+"暗影箭"
+],
+"ศรเพลิงอเวจี": [
+"Hellfire Arrow",
+"炼狱火箭"
+],
+"ศรผนึกมนตร์": [
+"Spell-Sealing Arrow",
+"封咒箭"
+],
+"เนตรสาปศิลา": [
+"Petrifying Gaze",
+"石化凝视"
+],
+"ผมอสรพิษฉก": [
+"Striking Snake Hair",
+"蛇发突袭"
+],
+"คทาดาวทมิฬ": [
+"Dark Morning Star",
+"暗黑晨星锤"
+],
+"ยกโล่อสูร": [
+"Demon Shield Up",
+"恶魔举盾"
+],
+"ก้าวเงาอสูร": [
+"Demon Shadow Step",
+"恶魔影步"
+],
+"ราตรีแห่งจอมอสูร": [
+"Night of the Demon King",
+"魔王之夜"
+],
+"พลังขาดช่วง!": [
+"Power interrupted!",
+"力量中断！"
+],
+"ดาบเพลิงกวาดนรก": [
+"Hell-Sweeping Flame Sword",
+"扫狱炎剑"
+],
+"คลื่นเยือกแข็งอเวจี": [
+"Hell's Freezing Wave",
+"炼狱冰潮"
+],
+"เนตรศิลาจอมอสูร": [
+"Demon King's Stone Gaze",
+"魔王石化之眼"
+],
+"ประตูอสูรสี่ทิศ": [
+"Demon Gates on Four Sides",
+"四方魔门"
+],
+"ปีกทมิฬ": [
+"Dark Wings",
+"暗黑之翼"
+],
+"อุกกาบาตทมิฬ": [
+"Dark Meteors",
+"暗黑陨石"
+],
+"ขยับไม่ได้ โดนตีครั้งต่อไปแรงขึ้นและน้ำแข็งแตก": [
+"You cannot move. The next hit is stronger and breaks the ice",
+"无法移动，下一次受击伤害更高并击碎冰块"
+],
+"กลายเป็นหิน": [
+"Petrify",
+"石化"
+],
+"ขยับไม่ได้ ดาเมจที่รับลดลง": [
+"You cannot move, but you take less damage",
+"无法移动，但受到的伤害降低"
+],
+"มึน": [
+"Stun",
+"眩晕"
+],
+"ขยับไม่ได้ช่วงสั้น ๆ": [
+"You cannot move for a moment",
+"短时间无法移动"
+],
+"ติดพิษ": [
+"Poison",
+"中毒"
+],
+"HP ลดทีละน้อย": [
+"HP drains slowly",
+"HP缓慢减少"
+],
+"ติดไฟ": [
+"Burn",
+"灼烧"
+],
+"HP ลดเร็ว": [
+"HP drains fast",
+"HP快速减少"
+],
+"เลือดไหล": [
+"Bleed",
+"流血"
+],
+"HP ลดทีละน้อย และลดเร็วขึ้นตอนวิ่ง": [
+"HP drains slowly, and faster while you run",
+"HP缓慢减少，奔跑时减少更快"
+],
+"ติดคำสาป": [
+"Curse",
+"诅咒"
+],
+"พลังโจมตีลดลง": [
+"Attack is lowered",
+"攻击力降低"
+],
+"ติดใบ้": [
+"Silence",
+"沉默"
+],
+"ใช้สกิลไม่ได้ ตีธรรมดาได้": [
+"You cannot use skills, only normal attacks",
+"无法使用技能，只能普通攻击"
+],
+"ตาบอด": [
+"Blind",
+"失明"
+],
+"HIT ลดลง": [
+"HIT is lowered",
+"HIT降低"
+],
+"กัน{0}": [
+"{0} resistance",
+"抗{0}"
+],
+"ทำให้{0}": [
+"Inflicts {0}",
+"可造成{0}"
+],
+"คริสตัลสุ่มเกิดตลอดทั้งวันในทุกแผนที่ ยกเว้น{0} {1} {2} {3} แมพเก็บเลเวล และดันเจี้ยนใต้ทะเลทั้ง 5 ชั้น สุ่มทั้งจุดและเวลา แต่ละเม็ดอยู่ราว 1 ชั่วโมงแล้วไปเกิดที่จุดอื่น แดนผาสายน้ำมีพร้อมกันราว 7 เม็ดจาก {4} จุด แผนที่อื่นราว 3 เม็ดจาก {5} จุด": [
+"Crystals appear at random all day on every map except {0}, {1}, {2}, {3}, the leveling maps and the 5 undersea floors. Both place and time are random. Each stays about 1 hour, then another appears elsewhere. River Cliffs has about 7 at once across {4} spots. Other maps have about 3 across {5} spots",
+"除{0}、{1}、{2}、{3}、练级地图和5层海底迷宫外，各地图全天随机在不同时间和地点生成水晶。每颗约存在1小时后换地方。流水崖的{4}个位置中同时约有7颗，其他地图的{5}个位置中约有3颗"
+],
+"สถานะผิดปกติ": [
+"Status Effects",
+"异常状态"
+],
+"แช่แข็ง กลายเป็นหิน มึน และอื่นๆ มาจากตัวไหน กันและแก้ยังไง": [
+"Freeze, petrify, stun and more: who causes them, and how to resist and cure them",
+"冰冻、石化、眩晕等：由谁造成，如何抵抗与解除"
+],
+"สถานะทั้ง {0} แบบ": [
+"The {0} status effects",
+"{0}种异常状态"
+],
+"ท่าของมอนสเตอร์บางตัวทำให้คุณติดสถานะได้ ชื่อสถานะและเวลาที่เหลือขึ้นใต้ชื่อของคุณ": [
+"Some monster moves can leave a status effect on you. Its name and the time left appear under your name",
+"部分怪物的招式会让你陷入异常状态，状态名称和剩余时间显示在你的名字下方"
+],
+"ตอนถูกแช่แข็ง ถ้าโดนตีซ้ำน้ำแข็งจะแตกและเจ็บขึ้น {0} ส่วนตอนเป็นหินรับดาเมจน้อยลง {1}": [
+"If you are hit while frozen, the ice breaks and the hit hurts {0} more. While petrified you take {1} less damage",
+"冰冻时再受到攻击，冰块会碎裂且伤害提高{0}。石化期间受到的伤害降低{1}"
+],
+"แช่แข็ง กลายเป็นหิน และมึน ติดได้ทีละอย่าง พอหายแล้วจะไม่ติดทั้งสามอย่างนี้อีก {0} วินาที": [
+"Freeze, petrify and stun never overlap. Once one wears off, none of the three can take hold for {0} seconds",
+"冰冻、石化和眩晕不会同时出现。解除后{0}秒内不会再陷入这三种状态"
+],
+"ป้องกันและแก้": [
+"Resist and cure",
+"抵抗与解除"
+],
+"หลบท่าให้พ้น ท่าที่ไม่โดนตัวไม่ทำให้ติด": [
+"Dodge the move. A move that misses you leaves nothing",
+"躲开招式，没打中就不会陷入状态"
+],
+"ตอนขยับไม่ได้ กดปุ่มหรือแตะจอรัว ๆ จะหายเร็วขึ้นครั้งละ {0} วินาที เร็วสุดเหลือ {1} ของเวลาเดิม": [
+"When you cannot move, press any key or tap the screen quickly. Each press takes off {0} seconds, down to {1} of the full time",
+"无法移动时快速按键或点击屏幕，每次缩短{0}秒，最短为原时间的{1}"
+],
+"ใส่ผลึกวิญญาณหรือชุดผลึกที่เขียนว่า \"กัน\" ตามด้วยชื่อสถานะ": [
+"Wear a Soul Crystal or crystal set that lists resistance to that status effect",
+"佩戴标有对应状态抗性的魂晶或魂晶组合"
+],
+"สเตตัสช่วยต้านได้ไม่เกิน {0} ค่าต้านทำให้ติดยากขึ้นและหายเร็วขึ้น": [
+"Attributes give up to {0} resistance. Resistance makes a status effect less likely and shorter",
+"属性最多提供{0}抗性。抗性会降低陷入状态的几率并缩短时间"
+],
+"สถานะ": [
+"Status effect",
+"异常状态"
+],
+"สเตตัสที่ช่วยต้าน": [
+"Attributes that resist it",
+"提供抗性的属性"
+],
+"ผลึกที่ช่วยกัน": [
+"Crystals that resist it",
+"提供抗性的魂晶"
+],
+"คู่หูและสัตว์ขี่ไม่ติดสถานะ ระหว่างขี่อยู่คุณจะไม่ถูกแช่แข็ง ไม่กลายเป็นหิน และไม่มึน": [
+"Companions and mounts are immune. While riding you cannot be frozen, petrified or stunned",
+"伙伴和坐骑不受异常状态影响。骑乘时你不会被冰冻、石化或眩晕"
+],
+"ตัวไหนทำให้ติดอะไร": [
+"Who causes what",
+"谁会造成什么状态"
+],
+"หน้ามอนสเตอร์ในสมุดนี้บอกไว้ทุกตัวด้วยป้าย \"ทำให้\" ตามด้วยชื่อสถานะ": [
+"The monster pages in this book mark each one with \"Inflicts\" and the name of the status effect",
+"本手册的怪物页会用“可造成”加状态名称标出每只怪物的效果"
+],
+"แมพออร์คและแมพปีศาจ": [
+"The orc and demon maps",
+"兽人地图与恶魔地图"
+],
+"เลเวล {0} ไม่มีมินิบอส มีบอส {1} เลเวล {2} หนึ่งตัว": [
+"Lv. {0}, no mini bosses, and one boss: {1}, Lv. {2}",
+"{0}级，没有小首领，有一名首领：{1}，{2}级"
+],
+"{0}และ{1}ยิงธนูจากไกล เข้าให้ถึงตัวหรือหลบออกจากแนวเล็ง": [
+"{0} and {1} shoot from afar. Close in on them or step out of their line of aim",
+"{0}和{1}会从远处放箭，贴近他们或离开瞄准线"
+],
+"{0}แช่แข็งด้วยลมหายใจ ให้อยู่ข้างหรือหลังมัน": [
+"{0} freezes with its breath. Stay beside or behind it",
+"{0}用吐息冰冻敌人，站在它的侧面或背后"
+],
+"{0}ทำให้เป็นหินด้วยสายตา เห็นวงแดงข้างหน้ามันแล้วออกทันที": [
+"{0} petrifies with her gaze. Leave at once when red circles appear in front of her",
+"{0}用目光石化敌人，看到她面前出现红圈就立刻离开"
+],
+"{0}และ{1}ทุบแล้วมึน ถอยตอนมันง้างสุดแขน": [
+"{0} and {1} stun with a heavy blow. Step back when the weapon is raised high",
+"{0}和{1}的重击会造成眩晕，武器高高举起时就后退"
+],
+"จอมอสูรใช้ทั้งน้ำแข็ง หิน และไฟ ผลึกของมันทำให้คุณไม่ติดแช่แข็งและไม่กลายเป็นหิน": [
+"The Demon King uses ice, stone and fire. His crystal makes you immune to freeze and petrify",
+"魔王会用冰、石和火。他的魂晶能让你免疫冰冻和石化"
+],
+"แมพออร์ค แมพปีศาจ และมอนสเตอร์ที่ทำให้ติดสถานะ": [
+"Orc map, demon map, and monsters that inflict status effects",
+"兽人地图、恶魔地图与会造成异常状态的怪物"
+],
+"เปิดแมพใหม่ 2 แมพ ป้อมเขี้ยวออร์ค เลเวล 54 ถึง 62 และแดนอสูรทมิฬ เลเวล 71 ถึง 82 ไม่มีมินิบอส แมพละหนึ่งบอส MVP": [
+"Two new maps: Orc Tusk Fort, Lv. 54 to 62, and Dark Demon Realm, Lv. 71 to 82. No mini bosses, and one MVP boss on each",
+"开放2张新地图：兽人獠牙堡（54至62级）和黑暗魔域（71至82级）。没有小首领，各有一名MVP首领"
+],
+"มอนสเตอร์ใหม่ 9 ชนิดกับบอส 2 ตัว มีทั้งพลธนูที่ยิงจากไกล ตัวที่แช่แข็ง ตัวที่สาปให้เป็นหิน และตัวที่ทุบแล้วมึน": [
+"9 new monsters and 2 bosses: archers that shoot from afar, and others that freeze, petrify or stun you",
+"9种新怪物和2名首领：有从远处射箭的弓手，也有会冰冻、石化或击晕你的怪物"
+],
+"มอนสเตอร์เดิมหลายตัวก็ทำให้ติดสถานะได้แล้ว เช่น ติดพิษ ติดไฟ เลือดไหล ติดคำสาป ติดใบ้ และตาบอด ชื่อสถานะขึ้นใต้ชื่อของคุณ": [
+"Many older monsters can inflict status effects now too: Poison, Burn, Bleed, Curse, Silence and Blind. The name of the effect appears under your name",
+"许多原有怪物现在也会造成异常状态，例如中毒、灼烧、流血、诅咒、沉默和失明。状态名称显示在你的名字下方"
+],
+"ผลึกวิญญาณของมอนสเตอร์ใหม่กันสถานะได้ ดูทั้งหมดในสมุดผจญภัย หัวข้อสถานะผิดปกติ": [
+"Soul Crystals of the new monsters resist status effects. See them all in the Adventure Book under Status Effects",
+"新怪物的魂晶可以抵抗异常状态，全部内容请看冒险手册的“异常状态”"
+],
+"คำรามออกศึก": [
+"Roar to Battle",
+"出征怒吼"
+],
+"ตีโดนมีโอกาส 4% ดาเมจ +12% นาน 6 วินาที รอ 20 วินาที": [
+"On hit, 4% chance for damage +12% for 6 seconds. Wait 20 seconds",
+"命中时有 4% 几率使伤害 +12%，持续 6 秒，冷却 20 秒"
+],
+"ร่างอสูรไม่ไหวติง": [
+"Unshaken Demon Body",
+"不动魔躯"
+],
+"ไม่ติดแช่แข็งและไม่กลายเป็นหิน": [
+"Immune to freeze and petrify",
+"免疫冰冻和石化"
+],
+"ดาเมจจากศัตรูธาตุแสง +8%": [
+"Damage from holy enemies +8%",
+"受到光属性敌人的伤害 +8%"
+],
+"กองกำลังออร์ค": [
+"Orc Warband",
+"兽人战团"
+],
+"ธงศึกเขี้ยวออร์ค": [
+"Orc Tusk War Banner",
+"兽人獠牙战旗"
+],
+"พันธะอสูร": [
+"Demon Pact",
+"恶魔契约"
+],
+"ราชสำนักทมิฬ": [
+"Dark Court",
+"黑暗王庭"
+],
+"เนตรต้องสาป": [
+"Cursed Eyes",
+"诅咒之眼"
+],
+"ราชาลิชผู้ไร้กาล เลเวล 52 และจอมอสูร บัลทาซาร์ เลเวล 82": [
+"Lv. 52 Timeless Lich King and Lv. 82 Demon King Balthazar",
+"52级永恒巫妖王和82级魔王巴尔塔萨"
+],
+"จอมทัพออร์ค กรอมมาร์ เลเวล 62 และพยัคฆ์อัสนีเก้าฟ้า เลเวล 70": [
+"Lv. 62 Orc Warchief Grommar and Lv. 70 Nine-Heavens Thunder Tiger",
+"62级兽人督军格罗玛和70级九天雷虎"
+],
+"สกิลฟื้น HP ของนักบวชล้างพิษ ไฟ เลือดไหล คำสาป ใบ้ และตาบอดให้คนที่ได้รับ": [
+"A Priest's healing skills clear Poison, Burn, Bleed, Curse, Silence and Blind from whoever is healed",
+"祭司的治疗技能会清除被治疗者的中毒、灼烧、流血、诅咒、沉默和失明"
+],
+"ตอนขยับไม่ได้ กดปุ่มหรือแตะจอรัว ๆ จะหายเร็วขึ้น ส่วนพิษ ไฟ เลือดไหล คำสาป ใบ้ และตาบอด สกิลฟื้น HP ของนักบวชล้างให้ได้": [
+"When you cannot move, press any key or tap the screen quickly to break free sooner. A Priest's healing skills clear Poison, Burn, Bleed, Curse, Silence and Blind",
+"无法移动时快速按键或点击屏幕可更快恢复。中毒、灼烧、流血、诅咒、沉默和失明可由祭司的治疗技能清除"
 ]
 }

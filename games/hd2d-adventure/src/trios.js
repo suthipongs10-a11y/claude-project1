@@ -69,6 +69,12 @@ export const TRIOS = {
   deep: trio('นักล่าห้วงอเวจี', 'shark angler nautilus', { leech: 0.007, crit: 0.02 }),
   tides: trio('จ้าวเจ็ดสมุทร', 'leviathan kraken tidelord', { might: 0.055, cdr: 0.03, hearts: 0.7 }),
   // those who came from above
+  // the lands of the hordes
+  warband: trio('กองกำลังออร์ค', 'orcaxe orcbow orcbrute', { atk: 8, hit: 8, n_stun: 0.15 }),
+  warcry: trio('ธงศึกเขี้ยวออร์ค', 'warchief orcaxe orcseer', { might: 0.04, hearts: 0.7, n_stun: 0.2 }),
+  coven: trio('พันธะอสูร', 'evileye hellbow helmace', { crit: 0.025, cdmg: 0.08 }),
+  nightfort: trio('ราชสำนักทมิฬ', 'demonking icefiend hellbow', { might: 0.045, hearts: 0.8, n_stun: 0.3 }),
+  gaze: trio('เนตรต้องสาป', 'gorgon evileye icefiend', { def: 0.02, n_curse: 0.2, n_hush: 0.2 }),
   legion: trio('กองทัพสวรรค์', 'skyspear legion skybow', { might: 0.025, crit: 0.03 }),
   verdict: trio('ตุลาการแสง', 'arbiter acolyte seraph', { might: 0.045, heal: 0.08, holy: 0.1 }),
   throne: trio('บัลลังก์สวรรค์', 'zenith fallen warden', { might: 0.07, crit: 0.04, hearts: 1.2 }),

@@ -32,6 +32,9 @@ export const KIND = {
   lampghost: K('fire', 'undead'), frogman: K('water', 'human'), jadelizard: K('earth', 'dragon'), jadelion: K('holy', 'stone'), vulture: K('wind', 'brute'), cocoon: K('venom', 'undead'), scarab: K('holy', 'insect'), sandguard: K('earth', 'undead'),
   legion: K('holy', 'human'), skyspear: K('holy', 'human'), skybow: K('holy', 'human'), seraph: K('holy', 'demon'), warden: K('holy', 'human'),
   acolyte: K('holy', 'stone'), arbiter: K('holy', 'human'),
+  // the lands of the hordes
+  orcaxe: K('earth', 'human'), orcbow: K('wind', 'human'), orcseer: K('shadow', 'human'), orcbrute: K('earth', 'human'), warchief: K('earth', 'human'),
+  evileye: K('shadow', 'demon'), icefiend: K('water', 'demon'), hellbow: K('fire', 'demon'), gorgon: K('venom', 'demon'), helmace: K('shadow', 'demon'), demonking: K('shadow', 'demon'),
 };
 /** quick on their feet or wings: harder to hit (asks in bout.js) */
 export const NIMBLE = new Set(['wasp', 'steed', 'wolf', 'imp', 'ghost', 'bat', 'mare', 'monkey', 'tigerling', 'eel', 'moth', 'mantis', 'shark', 'bonehound', 'reaper', 'skyspear', 'hare', 'hawk', 'crow']);

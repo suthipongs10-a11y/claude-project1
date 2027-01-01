@@ -44,6 +44,8 @@ export const SOUL_POWERS = {
   headsman: P('ลานประหาร', 'ดาเมจ +25% ใส่มอนสเตอร์ธรรมดาที่ HP เหลือน้อยกว่า 30%', { on: 'when', k: 0.25 }),
   boneking: P('เกราะกระดูก', 'โดนโจมตีมีโอกาส 25% รับดาเมจลดลง 30% นาน 6 วินาที รอ 30 วินาที', { on: 'struck', p: 0.25, k: 0.3, t: 6, wait: 30 }),
   minotaur: P('กระทืบพสุธา', 'ตีโดนมีโอกาส 4% แผ่นดินกระแทกรอบเป้า แรง 3 เท่าของพลังโจมตี และมึน 1.2 วินาที รอ 5 วินาที', { on: 'hit', p: 0.04, dmg: 3, r: 2.6, t: 1.2, wait: 5, el: 'earth' }),
+  warchief: P('คำรามออกศึก', 'ตีโดนมีโอกาส 4% ดาเมจ +12% นาน 6 วินาที รอ 20 วินาที', { on: 'hit', p: 0.04, k: 0.12, t: 6, wait: 20 }),
+  demonking: P('ร่างอสูรไม่ไหวติง', 'ไม่ติดแช่แข็งและไม่กลายเป็นหิน', { on: 'when', free: ['freeze', 'stone'], weak: ['holy', 0.08] }, 'ดาเมจจากศัตรูธาตุแสง +8%'),
   arbiter: P('ตราพิพากษา', 'ตีโดนมีโอกาส 5% เป้าหมายรับดาเมจจากทุกคน +10% นาน 4 วินาที เป้าเดิมรอ 8 วินาที', { on: 'hit', p: 0.05, k: 0.1, t: 4, wait: 0, again: 8 }),
   sobek: P('กัดกินชีวิต', 'ตีโดนมีโอกาส 5% ฟื้น HP 5% รอ 10 วินาที', { on: 'hit', p: 0.05, heal: 0.05, wait: 10 }),
   emperor: P('พิษจักรพรรดิ', 'ตีโดนมีโอกาส 8% ติดพิษร้าย 4 วินาที แรงวินาทีละ 1.2 เท่าของพลังโจมตี พร้อมกันได้ไม่เกิน 3 ตัว', { on: 'hit', p: 0.08, dot: 1.2, t: 4, wait: 0, n: 3, el: 'venom' }),
@@ -56,6 +58,8 @@ export const soulPower = kind => Object.hasOwn(SOUL_POWERS, kind) ? SOUL_POWERS[
 export const powersOn = t => new Set([...soulsOn(t)].filter(soulPower));
 /** what his skills cost with them: times the usual price */
 export const priceOf = on => { let k = 0; for (const s of on) k += SOUL_POWERS[s].save || 0; return 1 - Math.min(SAVE_MOST, k); };
+/** does one of them keep this away from him altogether (ills.js)? */
+export const freeOf = (on, ill) => { for (const s of on) if (SOUL_POWERS[s].free?.includes(ill)) return true; return false; };
 /** how much of the armour of a foe is left for him. great = a boss or a mini-boss */
 export const armourOf = (on, great) => { let k = 1; for (const s of on) k *= 1 - (SOUL_POWERS[s].pierce?.[+!!great] || 0); return k; };
 /** what is left of a blow of this sort: way = { near, far, magic }, el = the element of the foe, bone = the armour of bones is up */

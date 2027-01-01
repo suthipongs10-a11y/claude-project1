@@ -25,7 +25,7 @@ export class SoulFight {
   /** how much of the armour of this one counts */
   pierced(m) { return m.great ? this.broken : this.mended; }
   /** times the usual damage */
-  more(m) { const on = this.on; let k = 1; if (on.has('arachne') && this.hampered(m)) k += Q.arachne.k; if (on.has('headsman') && !m.great && m.hp < m.max * LOW) k += Q.headsman.k; if (on.has('fallen') && this.F.has('soulfallen')) k *= 1 + Q.fallen.k; return k; }
+  more(m) { const on = this.on; let k = 1; if (on.has('arachne') && this.hampered(m)) k += Q.arachne.k; if (on.has('headsman') && !m.great && m.hp < m.max * LOW) k += Q.headsman.k; if (on.has('fallen') && this.F.has('soulfallen')) k *= 1 + Q.fallen.k; if (on.has('warchief') && this.F.has('soulwarchief')) k *= 1 + Q.warchief.k; return k; }
   hampered(m) { const t = this.A.time; return m.chill > 0 || m.boundT > t || (m.burn > 0 && m.burnAu?.id === 'venom') || !!m.wounds?.some(w => w.t > 0 && (w.au?.id === 'venom' || w.au?.id === 'blood' || w.id === 'x22')); }
   /** one of his own blows has landed (not what goes on by itself, and not the second one of a double) */
   landed(m, o) {
@@ -53,6 +53,7 @@ export class SoulFight {
   emperor(m) { return this.wound(m, 'emperor'); }
   antlion(m, q) { const t = this.A.time; if (!(m.hp > 0) || m.great && t < (m.sandT || 0)) return false; m.sandT = t + q.great; this.slow(m, q.t); this.A.vfx.ring(m.x, m.y, m.z, m.size + 0.7, AURA.earth, 0.35, 0.7); }
   alpha(m, q) { this.F.boon({ id: 'soulalpha', name: q.name, css: '#cfe6ff', t: q.t, per: { haste: q.haste } }); this.say('alpha', '#cfe6ff'); }
+  warchief(m, q) { this.F.boon({ id: 'soulwarchief', name: q.name, css: '#ffb38a', t: q.t }); this.A.vfx.ring(this.h.P.x, this.h.P.y, this.h.P.z, 1.5, AURA.foe || AURA.fire, 0.4, 0.8); this.say('warchief', '#ffb38a'); }
   maneater(m, q) { const f = this.F; if (f.sp >= f.spMax) return false; f.refund(q.sp); this.A.vfx.motes(this.h.P.x, this.h.P.y + 0.6, this.h.P.z, 0.3, AURA.shadow, 4, 1.6); }
   /** out of the same purse as what weapons drain: an eighth of his life in a second at most */
   sobek(m, q) { const f = this.F, P = f.P, t = this.A.time; if (!P.hearts || P.hearts >= P.max) return false; f.sip = Math.min(0.12, (f.sip ?? 0.12) + (t - (f.sipT ?? t)) * 0.12); f.sipT = t; const n = Math.min(q.heal, f.sip); if (n <= 0) return false; f.sip -= n; P.heal(n * P.max); this.A.vfx.motes(P.x, P.y + 0.4, P.z, 0.4, AURA.shadow, 8, 2); }

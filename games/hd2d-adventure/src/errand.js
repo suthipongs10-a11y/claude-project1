@@ -85,7 +85,7 @@ export class Errands {
   den(kind) {
     const h = this.h, D = h.director, P = h.P, A = h.arena, land = h.land.id; let b = null, bd = 1e9;
     if (kind === 'golem' && D.golemAt) { const m = D.boss, g = m || D.golemAt.map(([x, z]) => ({ x, z })).sort((p, q) => Math.hypot(p.x - P.x, p.z - P.z) - Math.hypot(q.x - P.x, q.z - P.z))[0]; return { land, x: g.x, z: g.z, near: 8, note: m ? '' : D.quiet ? say.never : say.sleeps(Math.max(1, Math.ceil(D.bossT)), Math.max(1, D.bossK - A.kills)) }; }
-    for (const l of D.lairs) if (l.kind === kind) return { land, x: l.m ? l.m.x : l.x, z: l.m ? l.m.z : l.z, near: 9, note: !l.m && l.t > 0 ? say.gone(Math.ceil(l.t)) : '' };
+    for (const l of D.lairs) if (l.kind === kind) return { land, x: l.m ? l.m.x : l.x, z: l.m ? l.m.z : l.z, near: 9, note: !l.m && l.t > 0.5 /* 0.5 = not known, wild.js */ ? say.gone(Math.ceil(l.t)) : '' };
     for (const c of D.camps) { if (c.kind !== kind) continue; const d = Math.hypot(c.x - P.x, c.z - P.z) - (c === this.camp ? 7 : 0) + (!c.live.length && c.t > 0 ? 45 : 0); if (d < bd) { bd = d; b = c; } } /* one that was just emptied can wait; the one we are on the way to is kept unless another is clearly nearer */
     this.camp = b; return b && { land, x: b.x, z: b.z, near: 6, camp: true }; }
   /** who in a land drops a thing most often, the rare ones and bosses last */

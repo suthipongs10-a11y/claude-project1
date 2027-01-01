@@ -61,5 +61,8 @@ export const SOULS = {
   jadelizard: arm({ atk: 19, crit: 0.03, v_stone: 0.08 }), jadelion: shield({ def: 0.045, hearts: 0.4, r_shadow: 0.1 }), vulture: shoes({ speed: 0.04, feast: 2 }), cocoon: armor({ hearts: 1.1, def: 0.02, r_venom: 0.12 }), scarab: ring({ gold: 0.1, luck: 0.08, st: { luk: 3 } }), sandguard: arm({ atk: 25, cdmg: 0.1, v_undead: 0.08 }),
   // the temple of the golden scales
   acolyte: ring({ st: { int: 3 }, heal: 0.04 }), arbiter: arm({ atk: 46, might: 0.07, v_demon: 0.15 }),
+  // the lands of the hordes
+  orcaxe: arm({ atk: 18, v_human: 0.06 }), orcbow: ring({ hit: 12, n_venom: 0.35 }), orcseer: mask({ sp: 30, n_curse: 0.5 }), orcbrute: armor({ hearts: 1, n_stun: 0.4 }), warchief: hat({ hearts: 1.4, might: 0.05, v_human: 0.12 }),
+  evileye: mask({ hit: 15, n_blind: 0.6 }), icefiend: armor({ hearts: 0.8, n_freeze: 0.5 }), hellbow: ring({ cdmg: 0.08, n_hush: 0.4 }), gorgon: shield({ def: 0.04, n_stone: 0.5 }), helmace: arm({ atk: 21, v_demon: 0.08 }), demonking: shield({ def: 0.07, might: 0.05, r_shadow: 0.14 }),
 };
 export const SOUL = Object.keys(SOULS), soul = kind => 'soul' + kind, isSoul = kind => Object.prototype.hasOwnProperty.call(SOULS, kind);

@@ -152,7 +152,7 @@ export class Mob {
   tell(...a) { return this.arena.tell(this, ...a); }
   lane(len, half, t) { return this.arena.lane(this, len, half, t); }
   lob(x, z, o) { this.arena.lob(this, x, z, o); }
-  bolt(a, o) { this.arena.bolt(this, a, o); }
+  bolt(a, o) { return this.arena.bolt(this, a, o); }
   /** a circle goes off: the element comes out of the ground, and it hurts */
   burst(p, au, big) { const A = this.arena, V = A.vfx; V.ring(p.x, p.y, p.z, p.r * 1.05, au, 0.4); V.crack(p.x, p.y, p.z, p.r * 1.1, au, 0.9); V.burst(p.x, p.y + 0.2, p.z, au, big ? 12 : 6, big ? 6 : 4); if (big) { V.beam(p.x, p.y, p.z, 0.7, p.r * 1.1, au, 0.5); V.light(p.x, p.y + 0.8, p.z, p.r * 2, au.c, 1.6, 0.35); } if (Math.hypot(p.x - A.hero.P.x, p.z - A.hero.P.z) < 18) A.sound.boom(0.12 + p.r * 0.12 + (big ? 0.3 : 0)); if (big) A.quakeAt(this, this.great ? 0.5 : 0.25); A.smash(this, p.x, p.y, p.z, p.r, 1); }
   /** a stone of fire out of the sky, onto a circle */
