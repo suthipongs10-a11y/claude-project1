@@ -75,7 +75,7 @@ import { Mount } from './mount.js';
 import { Rest } from './rest.js';
 import { Duty } from './duty.js';
 import { Crowd } from './crowd.js';
-import { PEAK } from './deeds.js';
+import { PEAK, bigHole } from './deeds.js';
 import { act, told, diff, patch, RISES } from './acts.js';
 import './acts_goods.js'; import { HOARD } from './acts_grow.js'; import './acts_pets.js'; import './acts_people.js';
 import { served, guest } from './online.js';
@@ -225,6 +225,7 @@ async function boot() {
       if (I.full) F.balmed = BALM; if (q.hp && !whole) { F.gulped = GULP; arena.mend(F, q.hp / (P.max * F.unit) * 5); overlay.text(P.x, P.y + (q.sp ? 2.75 : 2.4), P.z, `HP +${num(q.hp)}`, '#9dffb0', 0.9); } if (q.sp) { F.refund(q.sp); F.sipped = MANA.sip; overlay.text(P.x, P.y + 2.4, P.z, `SP +${num(q.sp)}`, '#8fd0ff', 0.9); vfx.motes(P.x, P.y, P.z, 0.5, AURA.frost, 12, 2); } sound.drink(); return true; }
     if (what === 'discard') { T.show = null; if (!host.act('discard', id)) return false; sound.cloth(); change(); note(); return true; }
     if (what === 'set' || what === 'pull') { const r = what === 'set' ? host.act('set', id, p0)?.key : null; if (!r) return null; T.show = null; purse(); sound.chest(); vfx.motes(P.x, P.y, P.z, 0.6, AURA.gold, 14, 2.2); change(); return r; }
+    if (what === 'bore') return void host.ask('bore', [id], r => { if (!r) return then?.(null); T.show = null; sound.anvil(r.ok); purse(); if (r.ok) { sound.level(); hud.banner(`เจาะรูสำเร็จ ${label(r.key)}`, tint(r.key), 3); vfx.motes(P.x, P.y, P.z, 0.7, AURA.gold, 20, 2.6); if (bigHole(r.key) && host.led) host.crowd.herald.cry('bore', r.key); } else hud.hint('เจาะรูพลาด ของไม่เป็นไร ครั้งต่อไปมีโอกาสมากขึ้น', 5); change(); then?.(r); });
     host.ask('forge', [id, p0 || null], r => { if (!r) return then?.(null); T.show = null; sound.anvil(r.ok); purse(); if (r.ok) { const p = plus(r.key); hud.banner(label(r.key), item(id).css, 2); if (p === PEAK && host.led) host.crowd.herald.cry('plus', r.key); if (item(id).slot === 'arm' && (p === 4 || p === 7 || p === 10)) hud.hint(['', 'ขอบอาวุธเริ่มเรืองแสงแล้ว', 'แสงออร่าล้อมทั้งเล่ม', 'ประกายไฟลอยออกจากอาวุธ'][p === 4 ? 1 : p === 7 ? 2 : 3], 5); } else hud.hint('ตีบวกพลาด เสียแร่ไป แต่ของไม่เป็นไร', 4); change(); then?.(r); }); } });
   /** the number on the star: points that wait to be spent */
   const badge = () => { if (!T) return; const n = points(T, F.level), use = n > 0 && Object.keys(tree(T)).some(k => !barred(T, k, F.level)); $('bSk').querySelector('b').textContent = n || ''; $('bSk').classList.toggle('new', use); $('bSk').setAttribute('aria-label', `เปิดหน้าต่างสกิล${n ? ` มี ${n} แต้ม` : ''}`); const a = canRaise(T, F.level) ? attrPoints(T, F.level) : 0; $('whoN').firstChild.textContent = a || ''; $('who').setAttribute('aria-label', `เปิดหน้าต่างสเตตัส${a ? ` มี ${a} แต้ม` : ''}`); };

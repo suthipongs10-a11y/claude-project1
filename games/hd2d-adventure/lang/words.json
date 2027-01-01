@@ -29998,5 +29998,269 @@
 "{0} และ{1}มีเฉพาะในกล่อง ไม่มีมอนสเตอร์ตัวไหนทำตก ได้แล้วขายหรือแลกได้": [
 "{0} and {1} are found only in boxes. No monster drops them. Once you have a pair you can sell or trade it",
 "{0}和{1}只能从神秘箱中开出，没有怪物会掉落。获得后可以出售或交易"
+],
+"ตั๋วเจาะรู ใช้ที่ช่างตีเหล็ก": [
+"Socket Tickets, used at the Town Smith",
+"打孔券，在铁匠处使用"
+],
+"ของทั่วไป": [
+"Other gear",
+"普通装备"
+],
+"ปีก หน้ากาก ของที่ปาก": [
+"Wings, masks, mouth items",
+"翅膀、面具、嘴叼物"
+],
+"ใช้เจาะรู": [
+"Adds a socket",
+"用于打孔"
+],
+"ช่างตีเหล็กเจาะรูให้ได้ ต้องมีตั๋วเจาะรู": [
+"The Town Smith can add one with a Socket Ticket",
+"铁匠可以打孔，需要打孔券"
+],
+"ใส่ผลึกวิญญาณไม่ได้ และเจาะรูไม่ได้": [
+"Cannot hold a Soul Crystal, and no socket can be added",
+"无法镶嵌魂晶，也无法打孔"
+],
+"เจาะรูสำเร็จ": [
+"Socket added",
+"打孔成功"
+],
+"เจาะรูพลาด": [
+"Socket failed",
+"打孔失败"
+],
+"ตั๋วเจาะรู": [
+"Socket Ticket",
+"打孔券"
+],
+" เจาะรูสำเร็จ ": [
+" added a socket to ",
+" 打孔成功 "
+],
+"ให้ช่างตีเหล็กในเมืองธารศิลาเจาะรู 1 รูลงของสวมใส่ที่ไม่มีรู ใช้ครั้งละ 1 ใบพร้อมเหรียญตามระดับของชิ้นนั้น พลาดได้แต่ของไม่แตก และครั้งต่อไปมีโอกาสมากขึ้น": [
+"Lets the Town Smith in Stonebrook Town add 1 socket to gear that has none. Each try uses 1 ticket plus Gold based on the item's grade. It can fail, but the item never breaks and the next try has a better chance",
+"让石溪镇的铁匠为无孔装备打1个孔。每次消耗1张打孔券和按品质计算的金币。可能失败，但装备不会损坏，下次成功率会提高"
+],
+"เจาะรูสำเร็จ {0}": [
+"Socket added: {0}",
+"打孔成功：{0}"
+],
+"เจาะรูพลาด ของไม่เป็นไร ครั้งต่อไปมีโอกาสมากขึ้น": [
+"No socket this time. The item is fine and the next try has a better chance",
+"打孔失败，装备完好，下次成功率会提高"
+],
+"ผลึกใส่ได้เฉพาะของสวมใส่แบบมีรู ชิ้นที่ไม่มีรูใส่ผลึกไม่ได้จนกว่าจะเจาะรู ค่าพลังอย่างอื่นเท่ากันทุกอย่าง": [
+"Crystals only fit gear with a socket. Gear without one cannot hold a crystal until a socket is added. All other stats are the same",
+"魂晶只能镶嵌在有孔的装备上。无孔装备需要先打孔才能镶嵌，其他属性完全相同"
+],
+"เจาะรูให้ของที่ไม่มีรู": [
+"Adding a socket",
+"为无孔装备打孔"
+],
+"ช่างตีเหล็กในเมืองธารศิลาเจาะรูให้ได้ 1 รู ทำได้แต่ทำยาก ต้องใช้ตั๋วเจาะรู 1 ใบกับเหรียญทุกครั้งที่ลอง": [
+"The Town Smith in Stonebrook Town can add 1 socket. It is possible but hard, and every try takes 1 Socket Ticket and Gold",
+"石溪镇的铁匠可以打1个孔。能做到，但不容易，每次尝试都要消耗1张打孔券和金币"
+],
+"ไปหาช่างตีเหล็กแล้วเปิดแท็บ \"เจาะรู\"": [
+"Go to the Town Smith and open the \"Socket\" tab",
+"去找铁匠，打开“打孔”页签"
+],
+"เลือกชิ้นที่ไม่มีรู ดูโอกาสสำเร็จกับค่าแรงช่าง": [
+"Choose an item without a socket and check the chance and the fee",
+"选择无孔装备，查看成功率和手工费"
+],
+"กด \"เจาะรู\" แล้วกด \"ยืนยันเจาะรู\"": [
+"Press \"Socket\", then \"Confirm\"",
+"点击“打孔”，再点击“确认打孔”"
+],
+"{0} {1} เหรียญ": [
+"{0}, {1} Gold",
+"{0}，{1}金币"
+],
+"พลาดแล้วตั๋วกับเหรียญหมดไป แต่ของไม่แตก ระดับและค่าตีบวกอยู่ครบ และครั้งต่อไปโอกาสเพิ่มอีก {0} ทุกครั้งที่พลาด จนถึง 100%": [
+"A failure uses up the ticket and the Gold, but the item does not break and keeps its grade and refinement. Each failure adds {0} to the next chance, up to 100%",
+"失败会消耗打孔券和金币，但装备不会损坏，品质和精炼等级不变。每失败一次，下次成功率提高{0}，最高100%"
+],
+"โอกาสที่เพิ่มขึ้นนับแยกตามระดับของตัวละครนั้น ปีก หน้ากาก และของที่ปากนับแยกจากของทั่วไป เจาะสำเร็จเมื่อไรเริ่มนับใหม่": [
+"The bonus is counted per character and per grade, and wings, masks and mouth items are counted apart from other gear. It starts over after a success",
+"加成按角色和品质分别累计，翅膀、面具和嘴叼物与普通装备分开计算。成功后重新累计"
+],
+"ใบละ {0} เพชร หรือ 5 ใบ {1} เพชร": [
+"{0} diamonds each, or 5 for {1} diamonds",
+"每张{0}钻石，或5张{1}钻石"
+],
+"โอกาส {0} ต่อกล่อง ได้จากบอส MVP": [
+"{0} chance per chest, dropped by MVP bosses",
+"每个宝箱{0}概率，由MVP首领掉落"
+],
+"ตั๋วเจาะรูเป็นของประจำตัว ขายหรือแลกไม่ได้ ส่วนของที่เจาะรูแล้วขายและแลกได้ตามปกติ": [
+"Socket Tickets are bound and cannot be sold or traded. An item that got a socket can be sold and traded as usual",
+"打孔券为绑定物品，不能出售或交易。打过孔的装备仍可照常出售和交易"
+],
+"งอบจันทร์พเนจร หมวกขนนกดาราคราม และชุดนักเดินทางมืออาชีพเจาะรูไม่ได้": [
+"No socket can be added to the Wandering Moon Hat, the Azure Star Plumed Hat or the Pro Traveler Set",
+"流浪明月斗笠、苍蓝星羽帽和资深旅行者套装无法打孔"
+],
+"ในกล่องไม่มีผลึกวิญญาณ ของระดับ God ปีกตำนาน ของเฉพาะแมพ และของจากร้านเพชร ยกเว้นตั๋วเจาะรูที่มีในหีบม่วงราชันย์": [
+"The boxes never hold Soul Crystals, God gear, legendary wings, map-only items or Diamond Shop items, except the Socket Ticket in the Royal Violet Chest",
+"神秘箱中没有魂晶、神级装备、传说翅膀、地图专属物品和钻石商店物品，唯一例外是王者紫晶宝箱中的打孔券"
+],
+"เจาะรู": [
+"Socket",
+"打孔"
+],
+"เจาะรูมันงานละเอียด พลาดได้นะ แต่ของไม่พัง": [
+"Boring a socket is fine work. It can fail, but your item won't break",
+"打孔是细活，可能会失败，但东西不会坏"
+],
+"ไม่มีชิ้นไหนที่ต้องเจาะเลยนี่": [
+"Nothing here needs a socket",
+"这里没有需要打孔的东西"
+],
+"ชิ้นนี้ไม่มีรู เจาะเพิ่มได้ในแท็บเจาะรู": [
+"This item has no socket. You can add one in the Socket tab",
+"这件没有孔，可以在“打孔”页签中打孔"
+],
+"ยังไม่มี ได้จากร้านเพชรและหีบม่วงราชันย์": [
+"None yet. From the Diamond Shop and the Royal Violet Chest",
+"暂无，可从钻石商店和王者紫晶宝箱获得"
+],
+"ชิ้นที่ไม่มีรูในกระเป๋าจะขึ้นตรงนี้": [
+"Items in your bag without a socket show up here",
+"背包中的无孔装备会显示在这里"
+],
+"ของที่ไม่มีรู": [
+"Items without a socket",
+"无孔装备"
+],
+"ของหายากพิเศษ": [
+"Extra rare",
+"特别稀有"
+],
+"ชิ้นนี้มีรูแล้ว ใส่ผลึกวิญญาณได้จากในกระเป๋า": [
+"This item has a socket now. Put in a Soul Crystal from your bag",
+"这件已经有孔了，可以在背包中镶嵌魂晶"
+],
+"1 ใบ (มี {0})": [
+"1 (have {0})",
+"1张（拥有{0}）"
+],
+"ค่าแรงช่าง": [
+"Smith's fee",
+"手工费"
+],
+"พลาดมาแล้ว {0} ครั้ง โอกาสเพิ่มจาก {1} เป็น {2}": [
+"Failed {0} times so far. The chance went up from {1} to {2}",
+"已失败{0}次，成功率从{1}提高到{2}"
+],
+"พลาดแล้วตั๋วกับเหรียญหมดไป แต่ของไม่แตก ค่าตีบวกอยู่ครบ และครั้งต่อไปโอกาสเพิ่มอีก {0}": [
+"A failure uses up the ticket and the Gold. The item does not break, keeps its refinement, and the next chance goes up by {0}",
+"失败会消耗打孔券和金币，但装备不会损坏，精炼等级不变，下次成功率提高{0}"
+],
+"ครั้งนี้สำเร็จแน่นอน": [
+"This try cannot fail",
+"这次必定成功"
+],
+"ตารางโอกาสและค่าแรงทุกระดับ": [
+"Chances and fees for every grade",
+"各品质成功率与手工费"
+],
+"โอกาสที่สะสมไว้นับแยกตามระดับ ปีกกับหน้ากากแยกจากของทั่วไป สำเร็จเมื่อไรเริ่มนับใหม่": [
+"The bonus is counted per grade, with wings and masks apart from other gear. It starts over after a success",
+"加成按品质分别累计，翅膀和面具与普通装备分开。成功后重新累计"
+],
+"ยังไม่มีตั๋วเจาะรู ได้จากร้านเพชรและหีบม่วงราชันย์จากบอส MVP": [
+"No Socket Ticket yet. Get one from the Diamond Shop or the Royal Violet Chest of MVP bosses",
+"还没有打孔券，可从钻石商店或MVP首领的王者紫晶宝箱获得"
+],
+"ใช้ตั๋ว 1 ใบกับ {0} เหรียญ โอกาสสำเร็จ {1}": [
+"Uses 1 ticket and {0} Gold. Chance {1}",
+"消耗1张打孔券和{0}金币，成功率{1}"
+],
+"ยืนยันเจาะรู": [
+"Confirm",
+"确认打孔"
+],
+"ยังไม่รู้ผล ดูจำนวนตั๋วแล้วลองใหม่อีกครั้ง": [
+"No result yet. Check your tickets and try again",
+"暂无结果，请查看打孔券数量后重试"
+],
+"เจาะรูสำเร็จ ได้{0}": [
+"Socket added: {0}",
+"打孔成功，获得{0}"
+],
+"พลาด ของยังอยู่ครบ ครั้งต่อไปมีโอกาส {0}": [
+"Failed. The item is fine, and the next chance is {0}",
+"失败，装备完好，下次成功率{0}"
+],
+"รูสวยมาก เอาผลึกมาใส่ได้เลย": [
+"A clean socket. Bring a crystal for it",
+"孔打得真漂亮，可以镶嵌魂晶了"
+],
+"เนื้อมันแข็งกว่าที่คิด แต่ข้าเริ่มรู้ทางแล้ว": [
+"Harder than I thought, but I'm getting the feel of it",
+"比想象中硬，不过我摸到门道了"
+],
+"ไปร้านเพชร": [
+"Diamond Shop",
+"前往钻石商店"
+],
+"เจาะรูให้ของที่ไม่มีรูได้แล้ว": [
+"You can now add sockets",
+"现在可以为无孔装备打孔了"
+],
+"ช่างตีเหล็กในเมืองธารศิลามีแท็บเจาะรู เจาะให้ของที่ไม่มีรูใส่ผลึกวิญญาณได้ 1 รู": [
+"The Town Smith in Stonebrook Town has a Socket tab and can add 1 socket for a Soul Crystal to gear that has none",
+"石溪镇的铁匠新增“打孔”页签，可为无孔装备打1个孔，用来镶嵌魂晶"
+],
+"ใช้ตั๋วเจาะรู 1 ใบกับเหรียญทุกครั้งที่ลอง ตั๋วมีในร้านเพชร และมีโอกาสออกจากหีบม่วงราชันย์ของบอส MVP": [
+"Every try takes 1 Socket Ticket and Gold. Tickets are in the Diamond Shop and may come out of the Royal Violet Chest of MVP bosses",
+"每次尝试消耗1张打孔券和金币。打孔券在钻石商店有售，也有机会从MVP首领的王者紫晶宝箱中开出"
+],
+"ของระดับสูงเจาะยากกว่าและแพงกว่า ปีก หน้ากาก และของที่ปากยากที่สุด หน้าต่างเจาะรูบอกโอกาสและราคาทุกระดับ": [
+"Higher grades are harder and cost more. Wings, masks and mouth items are the hardest. The window shows the chance and price for every grade",
+"品质越高越难、费用越高，翅膀、面具和嘴叼物最难。打孔窗口会显示各品质的成功率和费用"
+],
+"พลาดแล้วเสียตั๋วกับเหรียญ แต่ของไม่แตก และครั้งต่อไปโอกาสเพิ่มอีก 10% จนกว่าจะสำเร็จ": [
+"A failure costs the ticket and the Gold, but the item does not break, and the next chance goes up by 10% until it works",
+"失败会消耗打孔券和金币，但装备不会损坏，下次成功率提高10%，直到成功为止"
+],
+"ตั๋วเจาะรูเป็นของประจำตัว ขายหรือแลกไม่ได้": [
+"Socket Tickets are bound and cannot be sold or traded",
+"打孔券为绑定物品，不能出售或交易"
+],
+"เจาะรูให้ของที่ไม่มีรู จะได้ใส่ผลึกวิญญาณได้ ใช้ที่ช่างตีเหล็กในเมืองธารศิลา": [
+"Adds a socket to gear without one, so it can hold a Soul Crystal. Used at the Town Smith in Stonebrook Town",
+"为无孔装备打孔，即可镶嵌魂晶。在石溪镇铁匠处使用"
+],
+"ตั๋วเจาะรู 5 ใบ": [
+"5 Socket Tickets",
+"打孔券5张"
+],
+"ชิ้นนี้เจาะรูไม่ได้": [
+"No socket can be added to this item",
+"这件无法打孔"
+],
+"โอกาสสำเร็จของใบแรก และค่าแรงช่าง": [
+"Chance of the first ticket, and the smith's fee",
+"首张成功率与手工费"
+],
+"พลาดแล้วตั๋วกับเหรียญหมดไป แต่ของยังอยู่ครบ และโอกาสครั้งต่อไปของระดับเดียวกันเพิ่มขึ้น {0}% จนกว่าจะสำเร็จ ตั๋วนี้มีโอกาสออกจากหีบม่วงราชันย์ด้วย": [
+"A failure uses up the ticket and the Gold, but the item is fine and the next chance for the same grade goes up by {0}% until it works. This ticket may also come out of the Royal Violet Chest",
+"失败会消耗打孔券和金币，但装备完好，同品质下次成功率提高{0}%，直到成功。此券也有机会从王者紫晶宝箱中开出"
+],
+"ร้านเพชร และหีบม่วงราชันย์จากบอส MVP": [
+"Diamond Shop, and the Royal Violet Chest from MVP bosses",
+"钻石商店，以及MVP首领的王者紫晶宝箱"
+],
+"เจาะรูของดีสำเร็จ": [
+"Sockets in rare gear",
+"稀有装备打孔成功"
+],
+"เจาะรูสำเร็จให้ของระดับตำนาน ปีก หน้ากาก หรือของที่ปาก": [
+"Adding a socket to a legendary item, wings, a mask or a mouth item",
+"为传说品质装备、翅膀、面具或嘴叼物打孔成功"
 ]
 }

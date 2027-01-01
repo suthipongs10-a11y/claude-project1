@@ -11,7 +11,7 @@ import { BEASTS } from './bestiary.js';
 import { JOBS, isJob } from './jobs.js';
 import { SOUL_RATE, soul } from './souls.js';
 import { isBox, grand } from './chest.js';
-import { GRADES, item, split, valid, label, graded, handOf } from './items.js';
+import { GRADES, item, split, valid, label, graded, handOf, hole, twofold, prized } from './items.js';
 
 export const LIFE = { heal: 0.06, healed: 20 /* no more than so many: what another page believes ends there, too */, guard: 0.04, most: 0.2 };
 export const PART = [1, 0.6, 0.45, 0.35, 0.25], LEAST = 0.03 /* of all deeds: whoever did less only watched, unless it was a tenth of its life */, MORE = 0.4 /* so much more life has a boss for each further fighter */;
@@ -46,11 +46,14 @@ export function present(lv, rnd = Math.random) { const L = lv < 20 ? [['ore', 4]
 // word of the people who run the game. The server lets no page send it, and herald.js believes it only when it comes from no page.
 /** the last step of the anvil */
 export const PEAK = 10;
+/** a hole that was bored: is it worth telling? Only in something of the highest grade, or in wings and masks */
+export const bigHole = k => typeof k === 'string' && k.length <= 60 && valid(k) && twofold(split(k)[0]) && hole(k) === 'open' && (split(k)[1] === 4 || prized(split(k)[0]));
 /** so many letters an announcement may have */
 export const SAID = 160;
 const own = k => typeof k === 'string' && k.length < 40 && Object.hasOwn(BEASTS, k), of = {
   soul: k => own(k) && valid(soul(k)) && [['', ' ได้รับ '], ['it', soul(k)], ['', ` 1 ea อัตราดรอป ${+(SOUL_RATE * 100).toFixed(3)}%`]],
   plus: k => { if (typeof k !== 'string' || k.length > 60 || !valid(k) || !item(k).slot || split(k)[2] !== PEAK) return null; const g = split(k)[1]; return [['', ' ตีบวกสำเร็จ '], ['it', k], ['', g && graded(split(k)[0]) ? ` ระดับ${GRADES[g].name}` : ''], ['', handOf(k) ? ' ' + handOf(k)[0] : '']]; },
+  bore: k => { if (!bigHole(k)) return null; const g = split(k)[1]; return [['', ' เจาะรูสำเร็จ '], ['it', k], ['', g ? ` ระดับ${GRADES[g].name}` : '']]; },
   god: j => isJob(j) && [['', ' ก้าวข้ามขีดจำกัด กลายเป็นระดับ God '], ['foe', JOBS[j].god]],
   woke: k => own(k) && !!BEASTS[k].boss && [['', ' ปลุก'], ['foe', BEASTS[k].name], ['', ' ให้ตื่นแล้ว']],
   mvp: k => own(k) && !!BEASTS[k].boss && [['', ' กำจัดบอส'], ['foe', BEASTS[k].name], ['', ' ได้เป็น MVP']],

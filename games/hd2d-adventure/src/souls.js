@@ -5,7 +5,7 @@
 //   iron.2+3~slime~king = a rare sword, refined three times, with the crystals of a slime and of the king of slimes in it.
 // A thing without a hole says so: iron.2+3_ . Whatever was found before there were two kinds has no such mark and keeps its place for a crystal.
 export const SOUL_RATE = 0.0002 /* two in ten thousand, for every creature, and no luck changes that */, SOCKETS = { arm: 1, hat: 1, mask: 1, mouth: 1, armor: 1, shield: 1, cape: 1, shoes: 1, ring: 1 };
-/** Of ten things to wear that a foe leaves behind, or a blacksmith makes, one has a hole for a crystal. All others have none, and nobody can bore one */
+/** Of ten things to wear that a foe leaves behind, or a blacksmith makes, one has a hole for a crystal. All others have none until the smith bores one (bore in refine.js) */
 export const HOLE = 0.1;
 /** things that take two crystals: ids of ITEMS. There are none yet; whatever is written here has a second place at once, in every window */
 export const TWO = [];

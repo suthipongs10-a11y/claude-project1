@@ -1,6 +1,6 @@
 // The anvil: how likely every plus is, which ore it takes, how old scrap becomes ore, and soul crystals that go into a thing for good.
 // Numbers only, like items.js. A blow can miss, and then ore and coins are gone, but nothing ever breaks.
-import { ITEMS, IDS, SLOTS, FULL, item, split, join, give, take, base, valid, price, sockets, souls, shut, SPOILS } from './wares.js';
+import { ITEMS, IDS, SLOTS, FULL, item, split, join, give, take, base, valid, price, sockets, souls, shut, hole, prized, SPOILS } from './wares.js';
 import { SOULS, soul } from './souls.js';
 import { mark } from './ledger.js';
 
@@ -53,6 +53,28 @@ export const blendOf = (t, k, keep = {}) => loose(t, BLEND[k], keep);
 export const canBlend = (t, k, keep = {}) => { const q = BLEND[k]; return !q ? 0 : Math.max(0, Math.min(FULL - (t.bag[madeOf(k)] || 0), Math.floor(loose(t, q, keep) / q.n), Math.floor(t.gold / q.gold))); };
 /** makes n of them, of what there is most of first. false = not possible */
 export function blend(t, k, n = 1, keep = {}) { n = Math.floor(n); if (!(n > 0) || canBlend(t, k, keep) < n) return false; const q = BLEND[k]; let left = n * q.n; while (left > 0) { const have = i => (t.bag[i] || 0) - (keep[i] || 0), s = q.of.filter(i => have(i) > 0).sort((a, b) => have(b) - have(a)), m = Math.min(left, Math.max(1, have(s[0]) - (s[1] ? have(s[1]) : 0))); take(t, s[0], m); left -= m; } t.gold -= n * q.gold; give(t, madeOf(k), n); mark(t, 'smelt'); return true; }
+
+// ---- a hole for a crystal where there is none
+// It takes a ticket (borer), which only the shop for diamonds and the best of the boxes have, and a lot of coins. It can fail: then both are gone, but the thing stays as it
+// was, and the next try at a thing of the same row is likelier by AGAIN, until it cannot fail any more. So it is hard, and still everybody gets there in the end.
+// t.bore = { row: how often it has failed since the last time it came off }, for each traveller.
+export const DRILL = 'borer', AGAIN = 0.1;
+/** by grade: how likely the first try is, and what the smith takes for each. n = all that is found and made, p = what is as rare as a crystal (prized: wings, masks, what is held in the mouth) */
+export const BORE = { n: { luck: [0.5, 0.4, 0.3, 0.2, 0.15], gold: [20000, 40000, 80000, 160000, 300000] }, p: { luck: [0.3, 0.25, 0.2, 0.15, 0.1], gold: [40000, 80000, 160000, 320000, 600000] } };
+/** can there be a hole in it at all? Not in what has one already, nor in what was meant to have none (solid) */
+export const canBore = key => { const [id, , , , , no] = split(key); return !!id && no && hole(key) === 'shut'; };
+export const boreRow = key => { const [id, g] = split(key); return (prized(id) ? 'p' : 'n') + g; };
+/** the chance after so many failures */
+export const boreLuck = (row, n = 0) => Math.min(1, Math.round((BORE[row[0]].luck[row[1]] + AGAIN * n) * 100) / 100);
+/** { row, n: failures so far, base: the chance by itself, luck: the chance now, gold }, null = it cannot be bored */
+export function quoteBore(t, key) { if (!canBore(key)) return null; const row = boreRow(key), n = Math.max(0, Math.min(9, Math.floor(t.bore?.[row]) || 0)); return { row, n, base: boreLuck(row), luck: boreLuck(row, n), gold: BORE[row[0]].gold[row[1]] }; }
+/** why it cannot be done now, in words; '' = it can */
+export function whyBore(t, key) { const q = quoteBore(t, key); return !q || !t.bag[key] ? 'ชิ้นนี้เจาะรูไม่ได้' : !t.bag[DRILL] ? `ไม่มี${ITEMS[DRILL].name}` : t.gold < q.gold ? 'เหรียญไม่พอ' : ''; }
+/** { ok, key: what it is now, next: the chance of the next try after a failure }, or null = not possible */
+export function bore(t, key, rnd = Math.random) { if (whyBore(t, key)) return null; const q = quoteBore(t, key), [id, g, p, , m] = split(key), up = join(id, g, p, [], m); if (!valid(up) || (t.bag[up] || 0) >= FULL) return null; take(t, DRILL); t.gold -= q.gold; const B = t.bore ||= {};
+  if (rnd() >= q.luck) { B[q.row] = q.n + 1; mark(t, 'boremiss'); return { ok: false, key, next: boreLuck(q.row, q.n + 1) }; } delete B[q.row]; become(t, key, up); mark(t, 'bore'); return { ok: true, key: up }; }
+/** out of a save: only rows that there are */
+export const keepBore = (t, q) => { const B = {}; for (const k in BORE) for (let g = 0; g < 5; g++) { const n = Math.max(0, Math.min(9, Math.floor(Number(q?.[k + g])) || 0)); if (n) B[k + g] = n; } if (Object.keys(B).length) t.bore = B; };
 
 // ---- soul crystals
 /** may this crystal go into this thing: '' = yes, else why not, in words */

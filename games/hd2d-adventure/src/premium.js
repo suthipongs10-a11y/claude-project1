@@ -1,14 +1,15 @@
 // The shop for diamonds: what it has and what that costs. Diamonds are bought with real money and are kept by the server alone (server/cash.mjs); a page only asks.
 // Rules only; the window is treasury.js.
 //
-// What is sold here helps a little and never decides: no level, no refinement, no ore, no soul crystal, nothing of the Gods. Whoever hunts has better wings from the
+// What is sold here helps a little and never decides: no level, no refinement, no ore, no soul crystal, nothing of the Gods. The ticket for boring a hole
+// (bore in refine.js) opens a way to a crystal, no more: the best box has it as well, and the thing and the crystal still have to be found. Whoever hunts has better wings from the
 // great bosses than anybody can buy here. All of it belongs to who bought it (bound): nothing out of this shop may ever be sold, swapped or given on, so nothing
 // that lies about in the game as well is in a pack (test/premium.mjs, server/test_care.mjs).
 import { ITEMS, base } from './wares.js';
 import { MORE } from './cast.js';
 
 /** heaps of the window: [id, name, what is said about them] */
-export const SHELVES = [['set', 'ชุดสวย', 'ปีกกับของที่ใส่บนหน้าสีเข้ากัน ซื้อทั้งชุดถูกกว่าซื้อแยก'], ['tonic', 'บัฟ', 'ใช้จากกระเป๋าเมื่อไรก็ได้ เวลาเดินเฉพาะตอนอยู่ในเกม'], ['hat', 'หมวก', 'ใส่ได้ทุกอาชีพ แต่ละใบมีความสามารถของตัวเอง'], ['wing', 'ปีก', 'มีขายที่นี่ที่เดียว มอนสเตอร์ไม่ทำตก'], ['mask', 'หน้ากาก', 'หน้ากากและของที่ปาก มีขายที่นี่ที่เดียว มอนสเตอร์ไม่ทำตก'], ['care', 'บริการ', 'เปลี่ยนโฉม เปลี่ยนชื่อ และเพิ่มช่องตัวละคร ไม่มีผลกับความเก่ง']];
+export const SHELVES = [['set', 'ชุดสวย', 'ปีกกับของที่ใส่บนหน้าสีเข้ากัน ซื้อทั้งชุดถูกกว่าซื้อแยก'], ['tonic', 'บัฟ', 'ใช้จากกระเป๋าเมื่อไรก็ได้ เวลาเดินเฉพาะตอนอยู่ในเกม'], ['hat', 'หมวก', 'ใส่ได้ทุกอาชีพ แต่ละใบมีความสามารถของตัวเอง'], ['wing', 'ปีก', 'มีขายที่นี่ที่เดียว มอนสเตอร์ไม่ทำตก'], ['mask', 'หน้ากาก', 'หน้ากากและของที่ปาก มีขายที่นี่ที่เดียว มอนสเตอร์ไม่ทำตก'], ['bore', 'เจาะรู', 'เจาะรูให้ของที่ไม่มีรู จะได้ใส่ผลึกวิญญาณได้ ใช้ที่ช่างตีเหล็กในเมืองธารศิลา'], ['care', 'บริการ', 'เปลี่ยนโฉม เปลี่ยนชื่อ และเพิ่มช่องตัวละคร ไม่มีผลกับความเก่ง']];
 /** can diamonds be bought with money already? Not while the game is being tried out, and the window says so. The cards and codes of the team work all the same */
 export const SELLING = false;
 /** the grade in which hats, wings and masks are sold */
@@ -24,6 +25,7 @@ export const GOODS = [
   some('tomea', '', 15, [['tomea', 1]]), some('tomeb', '', 25, [['tomeb', 1]]), some('tomec', '', 65, [['tomec', 1]]), some('clovera', '', 15, [['clovera', 1]]), some('cloverb', '', 25, [['cloverb', 1]]), some('cloverc', '', 65, [['cloverc', 1]]),
   some('weekend', 'ชุดนักล่าวันหยุด', 240, [['tomec', 2], ['cloverc', 2]], 260), some('month', 'ชุดนักล่าประจำเดือน', 1090, [['tomec', 10], ['cloverc', 10]], 1300),
   ...['cobra', 'owl', 'neko', 'wyrmling', 'turtle', 'chick'].map(id => one('hat', id, 290)), ...['drakewing', 'solarwing', 'moonwing', 'dawnwing', 'duskwing'].map(id => one('wing', id, 390)), ...['kitsune', 'whiterose', 'kage'].map(id => one('mask', id, 190)), ...[['prismwing', 390], ['rosewing', 390], ['neonwing', 390], ['royalwing', 390], ['aurorawing', 320]].map(([id, c]) => one('wing', id, c)),
+  { ...some('borer', '', 79, [['borer', 1]]), shelf: 'bore' }, { ...some('borers', 'ตั๋วเจาะรู 5 ใบ', 350, [['borer', 5]], 395), shelf: 'bore' },
   care('hair', 'เปลี่ยนทรงผมและสีผม', 59), care('name', 'เปลี่ยนชื่อตัวละคร', 99), care('seat', 'ช่องตัวละครเพิ่ม 1 ช่อง', 149, { most: MORE }), /* paid in the window of the guild (server/deal.mjs); the first change is free */ care('crest', 'เปลี่ยนตรากิลด์', 59)];
 export const good = id => GOODS.find(q => q.id === id) || null;
 /** the thing whose picture and name stand for it */
