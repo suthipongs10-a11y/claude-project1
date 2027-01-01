@@ -7,6 +7,7 @@ import { add, told, STORIES, TICKS, own, int, key, holds, lesson, asleep } from 
 import { item, give, dress, tidy, fall, lost } from './items.js';
 import { pocket } from './trade.js';
 import { mark } from './ledger.js';
+import { SOUL_POWERS, REST, powersOn } from './soulpowers.js';
 import { PETS, POWER, YARD, tame, whyThrow, toss, release, starUp, teach, teachAll, unteach, raise, petNeed, deed, toil as hungrier, mood, bondLv, powerOf, clock, egg } from './pets.js';
 import { LAMPS, WARM, warm, ready, brood, unnest, hatch, lay, isEgg } from './eggs.js';
 import { feed, pat, helpSelf, present, find, EACH, BRINGS } from './care.js';
@@ -74,7 +75,9 @@ add({
   petSelf: ({ t }, on) => typeof on === 'boolean' && (t.self = on ? 1 : 0, true),
   petSeen: ({ t }) => !!t.care && delete t.care,
   /** the ghost holds on to his soul: { wait, hp } */
-  petSpare: ({ t, server }) => { const p = t.pets[t.pet], v = p?.k === 'ghost' ? powerOf(p) : null; if (!v || t.spared > (server ? 3 : 0)) return null; t.spared = v.wait; return { wait: v.wait, hp: v.hp }; },
+  petSpare: ({ t, server }) => { const p = t.pets[t.pet], v = p?.k === 'ghost' ? powerOf(p) : null; if (!v || t.spared > (server ? 3 : 0)) return null; t.spared = v.wait; t.reborn = Math.max(t.reborn || 0, REST); return { wait: v.wait, hp: v.hp }; },
+  /** the crystal of the phoenix does the same, much less often. Whoever was saved by one of the two waits a while for the other as well */
+  soulSpare: ({ t, server }) => { if (!powersOn(t).has('phoenix') || t.reborn > (server ? 3 : 0)) return null; const q = SOUL_POWERS.phoenix; t.reborn = q.wait; t.spared = Math.max(t.spared || 0, REST); return { wait: q.wait, hp: q.back }; },
   /** water is near, says the page: worth nothing without a crab that walks there, and that finds no more there than a boar finds anywhere */
   petShore: ({ t }, on) => typeof on === 'boolean' && (mem(t).wet = on, true),
 }, ['aim', 'throw', 'hatch']);
@@ -95,7 +98,7 @@ STORIES.push((w, ev) => {
  *  calm: a good moment for a present }. What has happened: [{ do: 'ate' | 'gift' | 'dug', i: place of the companion, id: the thing } | { do: 'told', ev, L: what the errands say about it }] */
 export function live1(w, dt, o) {
   const { t, rnd } = w, m = mem(t), out = [], tell = (ev, L) => { if (L.length) out.push({ do: 'told', ev, L }); }, bring = (p, id, how) => { pocket(t, id, 1); mark(t, 'loot'); out.push({ do: how, i: t.pets.indexOf(p), id }); };
-  for (const q of t.pets) { const c = clock(q); if (c.pat > 0 || q.pat) { c.pat -= dt; q.pat = Math.max(0, Math.ceil(c.pat)); } } if (t.spared > 0) t.spared = Math.max(0, t.spared - dt); m.warm = Math.min(5, m.warm + dt / 12);
+  for (const q of t.pets) { const c = clock(q); if (c.pat > 0 || q.pat) { c.pat -= dt; q.pat = Math.max(0, Math.ceil(c.pat)); } } if (t.spared > 0) t.spared = Math.max(0, t.spared - dt); if (t.reborn > 0) t.reborn = Math.max(0, t.reborn - dt); m.warm = Math.min(5, m.warm + dt / 12);
   if (!t.nest.length) m.heat = 0; else if ((m.heat += dt + o.all * WARM.metre) > 0.5) { warm(t, m.heat); m.heat = 0; }
   if (!o.up) return out; const p = t.pets[t.pet] || null, s = steedOf(t);
   /** so many metres of way with one that has a nose for things */

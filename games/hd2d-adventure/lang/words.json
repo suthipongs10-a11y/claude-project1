@@ -30726,5 +30726,441 @@
 "แท็บบริการไม่ได้ขายของ แต่เปลี่ยนสิ่งที่ปกติเลือกได้ครั้งเดียว และเพิ่มช่องตัวละครกับหน้าสกิล": [
 "The Services tab does not sell items. It changes things you can normally choose only once, and adds character slots and skill pages",
 "服务页不出售物品，而是更改通常只能选择一次的内容，并增加角色栏位和技能页"
+],
+"ข้อแลก {0}": [
+"Trade-off: {0}",
+"代价：{0}"
+],
+"พลังพิเศษของผลึก{0}": [
+"Special power of the {0} crystal",
+"{0}魂晶的特殊能力"
+],
+"{0} ข้อแลก {1}": [
+"{0} Trade-off: {1}",
+"{0} 代价：{1}"
+],
+" พลังพิเศษ {0}": [
+" Special power: {0}",
+" 特殊能力：{0}"
+],
+"ผลึกวิญญาณ{0} {1}{2}": [
+"{0} Soul Crystal: {1}{2}",
+"{0}魂晶：{1}{2}"
+],
+"ใส่ใน{0}ได้ {1}{2}": [
+"Fits {0}. Effects: {1}{2}",
+"可镶嵌至{0}，效果：{1}{2}"
+],
+"พลังพิเศษของผลึกบอสและมินิบอส": [
+"Special powers of Boss and Mini Boss crystals",
+"首领与小首领魂晶的特殊能力"
+],
+"ผลึกของบอสและมินิบอสทั้ง {0} ดวงมีพลังพิเศษเพิ่มจากค่าพลังปกติ ทำงานเองตลอดเวลาที่สวมชิ้นนั้นอยู่ กดดูผลึกหรือของที่ใส่ผลึกแล้ว พลังพิเศษอยู่ในกรอบสีแดงอ่อน": [
+"All {0} Boss and Mini Boss crystals have a special power on top of their normal stats. It works by itself while you wear that item. Tap a crystal, or an item that holds one: the special power is in the light red box.",
+"首领与小首领的全部 {0} 种魂晶，除普通属性外还有一项特殊能力，穿戴该装备时自动生效。点开魂晶或已镶嵌的装备，特殊能力显示在浅红色框内。"
+],
+"ตีโดน": [
+"On hit",
+"命中时"
+],
+"นับการโจมตีที่โดนเป้า ทั้งตีธรรมดาและสกิล สุ่มได้ไม่เกินหนึ่งครั้งทุก {0} วินาที ไม่ว่าจะโดนกี่ตัว": [
+"Any attack that lands counts, normal attacks and skills alike. It rolls at most once every {0} seconds, however many enemies you hit.",
+"普通攻击和技能命中都算。无论命中多少敌人，每 {0} 秒最多判定一次。"
+],
+"รอ": [
+"Wait",
+"冷却"
+],
+"เวลาที่ต้องรอก่อนพลังเดิมทำงานได้อีก": [
+"How long until the same power can work again",
+"同一能力再次生效前需等待的时间"
+],
+"ตีใกล้": [
+"Melee hit",
+"近身攻击"
+],
+"การโจมตีด้วยตัวของศัตรูเอง ไม่ใช่ของที่ยิงหรือขว้างมา และไม่ใช่ท่าใหญ่": [
+"A blow with the enemy's own body, not something shot or thrown, and not a heavy move",
+"敌人用身体发动的攻击，不包括射出或投掷的攻击，也不包括大招"
+],
+"ระยะไกล": [
+"Ranged",
+"远程"
+],
+"ลูกธนู ของที่ขว้าง และท่าที่ยิงมาจากไกลตัว": [
+"Arrows, thrown things and moves shot from far away",
+"箭矢、投掷物以及从远处射来的招式"
+],
+"ท่าเวท": [
+"Magic move",
+"法术招式"
+],
+"ท่าใหญ่ของบอสและมินิบอส ลูกไฟหรือลูกเวทที่พุ่งมา ของที่ตกจากฟ้า และพื้นอันตราย": [
+"Heavy moves of Bosses and Mini Bosses, fireballs and magic bolts, things falling from the sky, and dangerous ground",
+"首领与小首领的大招、飞来的火球或法球、从天而降的东西以及危险地面"
+],
+"ศัตรูธรรมดาติดมึน แช่แข็ง หรือถูกตรึงเต็มผล ส่วนบอส มินิบอส และมอนสเตอร์ตัวหนัก เช่น ช้างศึกทะเลทราย แค่ช้าลง": [
+"Ordinary enemies are fully stunned, frozen or rooted. Bosses, Mini Bosses and heavy monsters such as the Desert War Elephant are only slowed.",
+"普通敌人会完全受到眩晕、冰冻或定身效果，首领、小首领以及沙漠战象等重型怪物只会减速。"
+],
+"ดาเมจจากพลังพิเศษไม่ติดคริติคอลและไม่ปลุกพลังอื่นต่อ ท่าที่โดนเป็นวงโดนได้สูงสุด {0} ตัว": [
+"Damage from special powers is never critical and never triggers another power. Area effects hit up to {0} enemies.",
+"特殊能力造成的伤害不会暴击，也不会触发其他能力。范围效果最多命中 {0} 个敌人。"
+],
+"พลังที่ทำงานตอนโดนโจมตีต้องเป็นคนที่กำลังสู้อยู่ คือเพิ่งตีโดนศัตรูไม่เกิน {0} วินาที": [
+"Powers that work when you are hit need you to be fighting: you must have hit an enemy within the last {0} seconds.",
+"受击时生效的能力要求你正在战斗，即最近 {0} 秒内命中过敌人。"
+],
+"พลังที่ลดดาเมจหลายดวงรวมกันลดได้ไม่เกิน {0} ไม่นับม่านศิลากันเวท กระจกจิ้งจอก และคำสาปหุ่นฟาง ผลึกแบบเดียวกันสองดวงนับเป็นดวงเดียว": [
+"Powers that reduce damage add up to {0} at most, not counting Stone Spell Veil, Fox Mirror and Strawman's Curse. Two of the same crystal count as one.",
+"多个减伤能力合计最多减少 {0}，石幕御法、狐镜与稻草人诅咒不计在内。两颗相同的魂晶只算一颗。"
+],
+"คืนชีพจากเถ้ากับคู่หูวิญญาณโหยหวนช่วยชีวิตต่อกันทันทีไม่ได้ ต้องห่างกันอย่างน้อย {0} นาที": [
+"Rise from Ashes and your Wailing Ghost companion cannot save you one right after the other. They must be at least {0} minutes apart.",
+"“灰烬重生”与哀嚎幽魂伙伴不能连续救你，两次之间至少相隔 {0} 分钟。"
+],
+"ท่าใหญ่ของเซนิธไม่มีพลังพิเศษใดลดหรือสะท้อนได้": [
+"No special power can reduce or reflect the heavy moves of Zenith",
+"任何特殊能力都无法减弱或反弹泽尼斯的大招"
+],
+"พลังพิเศษของผลึกมินิบอส": [
+"Special powers of Mini Boss crystals",
+"小首领魂晶的特殊能力"
+],
+"พลังพิเศษของผลึกบอส": [
+"Special powers of Boss crystals",
+"首领魂晶的特殊能力"
+],
+"โจมตีเบาลง": [
+"Weaker hits",
+"攻击减弱"
+],
+"ผลึกหงส์เพลิงช่วยชีวิตไว้ ช่วยได้อีกครั้งในอีก {0} นาที": [
+"The Phoenix crystal saved your life. It can do so again in {0} minutes.",
+"凤凰魂晶救了你一命，{0} 分钟后可再次生效。"
+],
+"ร่างเหนียวคืนรูป": [
+"Sticky Regrowth",
+"黏体复原"
+],
+"HP ต่ำกว่า 30% ฟื้น HP 10% ใน 5 วินาที รอ 90 วินาที": [
+"Below 30% HP, recover 10% HP over 5 seconds. Wait 90 seconds.",
+"HP 低于 30% 时，5 秒内恢复 10% HP，冷却 90 秒。"
+],
+"ยืนหยัด": [
+"Stand Firm",
+"屹立不倒"
+],
+"โดนโจมตีธรรมดาแล้วไม่ชะงัก": [
+"Normal attacks do not make you flinch",
+"受到普通攻击时不会硬直"
+],
+"ตีโดนมีโอกาส 5% ทำให้มึน 1.2 วินาที รอ 5 วินาที": [
+"On hit, 5% chance to stun for 1.2 seconds. Wait 5 seconds.",
+"命中时有 5% 几率使目标眩晕 1.2 秒，冷却 5 秒。"
+],
+"ลมส่ง": [
+"Tailwind",
+"顺风"
+],
+"ล้มศัตรูแล้วเดินเร็วขึ้น 15% นาน 3 วินาที": [
+"Defeating an enemy makes you move 15% faster for 3 seconds",
+"击败敌人后移动速度提高 15%，持续 3 秒"
+],
+"หนังหมีสะท้าน": [
+"Jolting Bearhide",
+"震慑熊皮"
+],
+"โดนตีใกล้มีโอกาส 40% คนตีมึน 1.2 วินาที รอ 6 วินาที": [
+"When hit in melee, 40% chance to stun the attacker for 1.2 seconds. Wait 6 seconds.",
+"受到近身攻击时有 40% 几率使攻击者眩晕 1.2 秒，冷却 6 秒。"
+],
+"ผิวหินสะท้อน": [
+"Stone Rebound",
+"石肤反震"
+],
+"โดนตีใกล้ สะท้อนดาเมจ 1.2 เท่าของพลังโจมตีกลับไป รอ 3 วินาที": [
+"When hit in melee, strike back for 1.2 times your attack. Wait 3 seconds.",
+"受到近身攻击时，反弹相当于攻击力 1.2 倍的伤害，冷却 3 秒。"
+],
+"รากรัดเท้า": [
+"Grasping Roots",
+"缠足之根"
+],
+"โดนตีใกล้มีโอกาส 40% รากตรึงคนตี 1.5 วินาที รอ 8 วินาที": [
+"When hit in melee, 40% chance that roots hold the attacker for 1.5 seconds. Wait 8 seconds.",
+"受到近身攻击时有 40% 几率用树根定住攻击者 1.5 秒，冷却 8 秒。"
+],
+"พิษคางคก": [
+"Toad Poison",
+"蟾毒"
+],
+"ตีโดนมีโอกาส 6% ติดพิษ 4 วินาที แรงวินาทีละ 0.4 เท่าของพลังโจมตี พร้อมกันได้ไม่เกิน 3 ตัว": [
+"On hit, 6% chance to poison for 4 seconds, 0.4 times your attack per second, on up to 3 enemies at a time",
+"命中时有 6% 几率使目标中毒 4 秒，每秒造成攻击力 0.4 倍的伤害，最多同时作用于 3 个敌人"
+],
+"ตีโดนมีโอกาส 8% ศัตรูเดินช้าลง 2 วินาที บอสและมินิบอสตัวเดิมรอ 6 วินาที": [
+"On hit, 8% chance to slow the enemy for 2 seconds. The same Boss or Mini Boss: once every 6 seconds",
+"命中时有 8% 几率使敌人减速 2 秒，同一首领或小首领需间隔 6 秒"
+],
+"โล่กันศร": [
+"Arrow Guard",
+"御箭之盾"
+],
+"ดาเมจจากการโจมตีระยะไกล -12%": [
+"Damage from ranged attacks -12%",
+"受到的远程攻击伤害 -12%"
+],
+"เจาะเปลือก": [
+"Shell Piercer",
+"破壳"
+],
+"ทุกการโจมตีทะลุเกราะ 30% ของมอนสเตอร์ธรรมดา": [
+"Every attack ignores 30% of an ordinary monster's defense",
+"所有攻击无视普通怪物 30% 的防御"
+],
+"สัญชาตญาณล่า": [
+"Hunting Instinct",
+"狩猎本能"
+],
+"ตีโดนมีโอกาส 5% ตีเร็วขึ้น 20% นาน 5 วินาที รอ 15 วินาที": [
+"On hit, 5% chance to attack 20% faster for 5 seconds. Wait 15 seconds.",
+"命中时有 5% 几率攻击速度提高 20%，持续 5 秒，冷却 15 秒。"
+],
+"ดาเมจจากการโจมตีระยะใกล้ -12%": [
+"Damage from melee attacks -12%",
+"受到的近身攻击伤害 -12%"
+],
+"ดาเมจจากศัตรูธาตุไฟ +8%": [
+"Damage from Fire enemies +8%",
+"受到火属性敌人的伤害 +8%"
+],
+"ไอเย็นพันปี": [
+"Thousand-Year Chill",
+"千年寒气"
+],
+"โดนตีใกล้มีโอกาส 40% แช่แข็งคนตี 1.5 วินาที รอ 8 วินาที": [
+"When hit in melee, 40% chance to freeze the attacker for 1.5 seconds. Wait 8 seconds.",
+"受到近身攻击时有 40% 几率冰冻攻击者 1.5 秒，冷却 8 秒。"
+],
+"ไฟสามหัว": [
+"Three-Headed Fire",
+"三首烈焰"
+],
+"ตีโดนมีโอกาส 5% ลูกไฟระเบิดใส่เป้า แรง 3 เท่าของพลังโจมตี รอ 3 วินาที": [
+"On hit, 5% chance that a fireball bursts on the target for 3 times your attack. Wait 3 seconds.",
+"命中时有 5% 几率在目标处爆发火球，造成攻击力 3 倍的伤害，冷却 3 秒。"
+],
+"เกราะลาวาระเบิด": [
+"Lava Burst Armor",
+"熔岩爆甲"
+],
+"โดนโจมตีมีโอกาส 35% ไฟระเบิดรอบตัว แรง 2 เท่าของพลังโจมตี และติดไฟ รอ 6 วินาที": [
+"When hit, 35% chance that fire bursts around you for 2 times your attack and sets enemies on fire. Wait 6 seconds.",
+"受击时有 35% 几率在身边爆发火焰，造成攻击力 2 倍的伤害并点燃敌人，冷却 6 秒。"
+],
+"คืนชีพจากเถ้า": [
+"Rise from Ashes",
+"灰烬重生"
+],
+"HP หมดแล้วฟื้นทันทีด้วย HP 20% รอ 20 นาที": [
+"When your HP runs out, rise at once with 20% HP. Wait 20 minutes.",
+"HP 耗尽时立即以 20% HP 复活，冷却 20 分钟。"
+],
+"อุกกาบาตเพลิง": [
+"Fire Meteor",
+"烈焰陨石"
+],
+"ตีโดนมีโอกาส 3% อุกกาบาตตกใส่เป้า แรง 5 เท่าของพลังโจมตี รอ 4 วินาที": [
+"On hit, 3% chance that a meteor falls on the target for 5 times your attack. Wait 4 seconds.",
+"命中时有 3% 几率召来陨石砸向目标，造成攻击力 5 倍的伤害，冷却 4 秒。"
+],
+"คำสาปหุ่นฟาง": [
+"Strawman's Curse",
+"稻草人诅咒"
+],
+"โดนตีใกล้มีโอกาส 40% คนตีโจมตีเบาลง 15% นาน 4 วินาที บอสและมินิบอส 8% รอ 6 วินาที": [
+"When hit in melee, 40% chance that the attacker hits 15% weaker for 4 seconds, 8% for Bosses and Mini Bosses. Wait 6 seconds.",
+"受到近身攻击时有 40% 几率使攻击者的攻击减弱 15%，持续 4 秒，对首领与小首领为 8%，冷却 6 秒。"
+],
+"ม่านศิลากันเวท": [
+"Stone Spell Veil",
+"石幕御法"
+],
+"ท่าเวทที่โดนเบาลงครึ่งหนึ่ง 1 ครั้ง รอ 15 วินาที": [
+"Halves one magic move that hits you. Wait 15 seconds.",
+"受到的一次法术招式伤害减半，冷却 15 秒。"
+],
+"สกิลใช้ SP +10%": [
+"Skills cost +10% SP",
+"技能消耗 SP +10%"
+],
+"แผลฉกรรจ์": [
+"Deep Wound",
+"重创"
+],
+"ตีโดนมีโอกาส 6% เลือดไหล 4 วินาที แรงวินาทีละ 0.8 เท่าของพลังโจมตี พร้อมกันได้ไม่เกิน 3 ตัว": [
+"On hit, 6% chance to cause bleeding for 4 seconds, 0.8 times your attack per second, on up to 3 enemies at a time",
+"命中时有 6% 几率使目标流血 4 秒，每秒造成攻击力 0.8 倍的伤害，最多同时作用于 3 个敌人"
+],
+"ปัญญาไร้กาล": [
+"Timeless Wisdom",
+"永恒智慧"
+],
+"สกิลใช้ SP -12%": [
+"Skills cost -12% SP",
+"技能消耗 SP -12%"
+],
+"กระบองกวาด": [
+"Sweeping Club",
+"横扫巨棒"
+],
+"ตีธรรมดาโดนศัตรูรอบเป้าเพิ่มอีก 3 ตัว ตัวละ 50% ของดาเมจ": [
+"Normal attacks also hit 3 more enemies around the target for 50% of the damage each",
+"普通攻击额外命中目标周围 3 个敌人，各造成 50% 的伤害"
+],
+"กระจกจิ้งจอก": [
+"Fox Mirror",
+"狐镜"
+],
+"โดนท่าเวทมีโอกาส 20% รับครึ่งเดียว อีกครึ่งสะท้อนกลับไม่เกิน 3 เท่าของพลังโจมตี รอ 6 วินาที": [
+"When hit by a magic move, 20% chance to take only half and reflect the other half, up to 3 times your attack. Wait 6 seconds.",
+"受到法术招式时有 20% 几率只承受一半伤害，另一半反弹回去，最高为攻击力的 3 倍，冷却 6 秒。"
+],
+"เมฆาคุ้มกาย": [
+"Cloud Guard",
+"云护身"
+],
+"ดาเมจจากท่าเวททุกชนิด -15%": [
+"Damage from all magic moves -15%",
+"受到的所有法术招式伤害 -15%"
+],
+"สายฟ้าเก้าฟ้า": [
+"Ninefold Lightning",
+"九天雷霆"
+],
+"ตีโดนมีโอกาส 4% ฟ้าผ่าศัตรูใกล้กัน 3 ตัว แรงตัวละ 3 เท่าของพลังโจมตี รอ 3 วินาที": [
+"On hit, 4% chance that lightning strikes 3 enemies close together for 3 times your attack each. Wait 3 seconds.",
+"命中时有 4% 几率落雷击中相邻的 3 个敌人，各造成攻击力 3 倍的伤害，冷却 3 秒。"
+],
+"เกล็ดพิษ": [
+"Venom Scales",
+"毒鳞"
+],
+"โดนตีใกล้มีโอกาส 40% คนตีติดพิษ 5 วินาที แรงวินาทีละ 0.8 เท่าของพลังโจมตี รอ 4 วินาที": [
+"When hit in melee, 40% chance to poison the attacker for 5 seconds, 0.8 times your attack per second. Wait 4 seconds.",
+"受到近身攻击时有 40% 几率使攻击者中毒 5 秒，每秒造成攻击力 0.8 倍的伤害，冷却 4 秒。"
+],
+"ตีโดนมีโอกาส 10% ได้ SP คืน 2 รอ 4 วินาที": [
+"On hit, 10% chance to recover 2 SP. Wait 4 seconds.",
+"命中时有 10% 几率恢复 2 点 SP，冷却 4 秒。"
+],
+"ใยล่าเหยื่อ": [
+"Hunting Web",
+"猎网"
+],
+"ดาเมจ +8% ใส่ศัตรูที่ช้าลง ติดพิษ หรือเลือดไหล": [
+"Damage +8% to enemies that are slowed, poisoned or bleeding",
+"对减速、中毒或流血的敌人伤害 +8%"
+],
+"หมึกดำ": [
+"Black Ink",
+"黑墨"
+],
+"โดนโจมตีมีโอกาส 40% ศัตรูรอบตัวช้าลง 3 วินาที รอ 8 วินาที": [
+"When hit, 40% chance to slow the enemies around you for 3 seconds. Wait 8 seconds.",
+"受击时有 40% 几率使周围敌人减速 3 秒，冷却 8 秒。"
+],
+"เขี้ยวกัดเกราะ": [
+"Armor-Biting Fang",
+"噬甲之牙"
+],
+"ทุกการโจมตีทะลุเกราะ 15% ของบอสและมินิบอส": [
+"Every attack ignores 15% of the defense of Bosses and Mini Bosses",
+"所有攻击无视首领与小首领 15% 的防御"
+],
+"ตีโดนมีโอกาส 4% คลื่นซัดรอบเป้า แรง 4 เท่าของพลังโจมตี และช้าลง 1.5 วินาที รอ 4 วินาที": [
+"On hit, 4% chance that a wave crashes around the target for 4 times your attack and slows for 1.5 seconds. Wait 4 seconds.",
+"命中时有 4% 几率在目标周围掀起巨浪，造成攻击力 4 倍的伤害并减速 1.5 秒，冷却 4 秒。"
+],
+"ลานประหาร": [
+"Execution Ground",
+"处刑场"
+],
+"ดาเมจ +25% ใส่มอนสเตอร์ธรรมดาที่ HP เหลือน้อยกว่า 30%": [
+"Damage +25% to ordinary monsters below 30% HP",
+"对 HP 低于 30% 的普通怪物伤害 +25%"
+],
+"เกราะกระดูก": [
+"Bone Armor",
+"骨甲"
+],
+"โดนโจมตีมีโอกาส 25% รับดาเมจลดลง 30% นาน 6 วินาที รอ 30 วินาที": [
+"When hit, 25% chance to take 30% less damage for 6 seconds. Wait 30 seconds.",
+"受击时有 25% 几率使受到的伤害减少 30%，持续 6 秒，冷却 30 秒。"
+],
+"กระทืบพสุธา": [
+"Earth Stomp",
+"践踏大地"
+],
+"ตีโดนมีโอกาส 4% แผ่นดินกระแทกรอบเป้า แรง 3 เท่าของพลังโจมตี และมึน 1.2 วินาที รอ 5 วินาที": [
+"On hit, 4% chance that the ground erupts around the target for 3 times your attack and stuns for 1.2 seconds. Wait 5 seconds.",
+"命中时有 4% 几率震击目标周围地面，造成攻击力 3 倍的伤害并眩晕 1.2 秒，冷却 5 秒。"
+],
+"ตราพิพากษา": [
+"Mark of Judgment",
+"审判印记"
+],
+"ตีโดนมีโอกาส 5% เป้าหมายรับดาเมจจากทุกคน +10% นาน 4 วินาที เป้าเดิมรอ 8 วินาที": [
+"On hit, 5% chance that the target takes +10% damage from everyone for 4 seconds. Wait 8 seconds for the same target.",
+"命中时有 5% 几率使目标受到所有人的伤害 +10%，持续 4 秒，对同一目标冷却 8 秒。"
+],
+"กัดกินชีวิต": [
+"Life Devourer",
+"噬命"
+],
+"ตีโดนมีโอกาส 5% ฟื้น HP 5% รอ 10 วินาที": [
+"On hit, 5% chance to recover 5% HP. Wait 10 seconds.",
+"命中时有 5% 几率恢复 5% HP，冷却 10 秒。"
+],
+"พิษจักรพรรดิ": [
+"Emperor's Venom",
+"帝王之毒"
+],
+"ตีโดนมีโอกาส 8% ติดพิษร้าย 4 วินาที แรงวินาทีละ 1.2 เท่าของพลังโจมตี พร้อมกันได้ไม่เกิน 3 ตัว": [
+"On hit, 8% chance to inflict deadly poison for 4 seconds, 1.2 times your attack per second, on up to 3 enemies at a time",
+"命中时有 8% 几率使目标身中剧毒 4 秒，每秒造成攻击力 1.2 倍的伤害，最多同时作用于 3 个敌人"
+],
+"ปีกตกสวรรค์": [
+"Fallen Wings",
+"堕天之翼"
+],
+"HP ต่ำกว่า 30% ระหว่างสู้ ดาเมจ +20% นาน 10 วินาที รอ 60 วินาที": [
+"Below 30% HP in a fight, damage +20% for 10 seconds. Wait 60 seconds.",
+"战斗中 HP 低于 30% 时伤害 +20%，持续 10 秒，冷却 60 秒。"
+],
+"ทัณฑ์สวรรค์": [
+"Heaven's Punishment",
+"天罚"
+],
+"ตีโดนมีโอกาส 4% ลำแสงลงใส่ 3 ตัว แรงตัวละ 6 เท่าของพลังโจมตี และสุ่มให้ช้าลง ติดไฟ ติดพิษ หรือเลือดไหล รอ 3 วินาที": [
+"On hit, 4% chance that beams of light strike 3 enemies for 6 times your attack each, with a random slow, burn, poison or bleeding. Wait 3 seconds.",
+"命中时有 4% 几率降下光柱击中 3 个敌人，各造成攻击力 6 倍的伤害，并随机附加减速、燃烧、中毒或流血，冷却 3 秒。"
+],
+"ผลึกวิญญาณของบอสและมินิบอสมีพลังพิเศษแล้ว": [
+"Boss and Mini Boss Soul Crystals now have special powers",
+"首领与小首领的魂晶现在拥有特殊能力"
+],
+"ผลึกวิญญาณของบอสและมินิบอสทุกตัวมีพลังพิเศษเพิ่มจากค่าพลังเดิม เช่น กันท่าเวท สะท้อนดาเมจ ดูด HP ดูด SP แช่แข็งคนที่ตีเรา และคืนชีพ": [
+"The Soul Crystal of every Boss and Mini Boss now has a special power on top of its old stats, such as guarding against magic moves, reflecting damage, draining HP or SP, freezing whoever hits you, and coming back to life.",
+"每个首领和小首领的魂晶在原有属性之外都新增了特殊能力，例如抵御法术招式、反弹伤害、吸取 HP、吸取 SP、冰冻攻击者以及复活。"
+],
+"ดวงที่ใส่อยู่แล้วได้พลังพิเศษทันที ไม่ต้องทำอะไรเพิ่ม": [
+"Crystals you already wear get their power right away. There is nothing you need to do.",
+"已镶嵌的魂晶会立即获得特殊能力，无需任何操作。"
+],
+"กดดูผลึกหรือของที่ใส่ผลึกแล้ว พลังพิเศษอยู่ในกรอบสีแดงอ่อน ดูครบทุกดวงได้ในสมุดผจญภัย หัวข้อผลึกวิญญาณ": [
+"Tap a crystal, or an item that holds one: the special power is in the light red box. The Adventure Book lists them all under Soul Crystal.",
+"点开魂晶或已镶嵌的装备，特殊能力显示在浅红色框内。冒险手册的“魂晶”章节列有全部能力。"
 ]
 }

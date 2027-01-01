@@ -33,6 +33,7 @@ import * as $realms from './realms.js';
 import * as $riding from './riding.js';
 import { SETS, SET_IDS } from './sets.js';
 import { TRIOS, TRIO_IDS } from './trios.js';
+import * as $gifts from './soulpowers.js';
 import { EMOTES } from './social.js';
 import * as $social from './social.js';
 import * as $tales from './tales.js';
@@ -632,7 +633,7 @@ return [level, job, skill, attr, legend, god];
 
 // ---- things and money
 function part_c() {
-  const { REALMS } = $realms, { ITEMS, GRADES, SLOT, SLOTS, SEEN, RATE, SMELT, BLEND, SPOILS, facts, BOOSTS, STEPS_UP, SOUL_RATE, HOLE, FULL, adds, join, label, power, gives, gemFacts, gemPlace, setFacts, rowName, quote, oreFor, price, extra } = $items, { BEASTS, BEAST, WINGED, shares, coins } = $bestiary, { SHOPS, ask, bid, ROOM, STORE, PLACES, WANTS, AWAY, WIDE, patience } = $trade, { LOTS, WEEK, boon, feeOf } = $clan, { recipe, odds, oilFor } = $craft, { DISHES, DISH, MENU, dishWords, cookLv, twice } = $food, { COAT_SECS, STRONG } = $kinds, { JOBS, FIRST, SECOND } = $jobs, { TALES } = $tales;
+  const { REALMS } = $realms, { ITEMS, GRADES, SLOT, SLOTS, SEEN, RATE, SMELT, BLEND, SPOILS, facts, BOOSTS, STEPS_UP, SOUL_RATE, HOLE, FULL, adds, join, label, power, gives, gemFacts, gemPower, gemPlace, setFacts, rowName, quote, oreFor, price, extra } = $items, { BEASTS, BEAST, WINGED, shares, coins } = $bestiary, { SHOPS, ask, bid, ROOM, STORE, PLACES, WANTS, AWAY, WIDE, patience } = $trade, { LOTS, WEEK, boon, feeOf } = $clan, { recipe, odds, oilFor } = $craft, { DISHES, DISH, MENU, dishWords, cookLv, twice } = $food, { COAT_SECS, STRONG } = $kinds, { JOBS, FIRST, SECOND } = $jobs, { TALES } = $tales;
 const num = n => Math.round(n).toLocaleString('en-US'), pc = (v, d = 1) => `${+(v * 100).toFixed(d)}%`, nm = id => ITEMS[id].name, names = L => L.map(nm).join(' '), gold = id => `${num(ask(id))} เหรียญ`;
 const days = Math.round(WEEK / 86400e3);
 
@@ -731,6 +732,7 @@ const forge = { id: 'forge', name: 'ตีบวกและแร่', icon: 's
 /* ---- the crystals ---- */
 /** a set of crystals: does it need a mini-boss (1) or a boss (2), and how far one has to be for it */
 const trioRank = s => Math.max(...TRIOS[s].of.map(k => BEASTS[k].boss ? 2 : BEASTS[k].mini ? 1 : 0)), trioLv = s => Math.max(...TRIOS[s].of.map(k => BEASTS[k].lv));
+const GIFTED = Object.keys($gifts.SOUL_POWERS);
 const soulRow = k => [BEASTS[k].name, gemPlace(k), gemFacts(k).map(q => q.join(' ')).join(' ')];
 const soul = { id: 'soul', name: 'ผลึกวิญญาณ', icon: 'soulslime', line: 'ของหายากที่สุดจากมอนสเตอร์ และวิธีใส่ลงอุปกรณ์', parts: [
   { h: 'ผลึกวิญญาณคืออะไร', b: [
@@ -763,6 +765,21 @@ const soul = { id: 'soul', name: 'ผลึกวิญญาณ', icon: 'soulsl
     { table: { head: ['ผลึกของ', 'ใส่ที่', 'ให้อะไร'], rows: ['slime', 'shroom', 'boar', 'goblin'].map(soulRow) } },
     `ผลึกทำงานตลอดเวลาที่สวมชิ้นนั้นอยู่ และใส่ได้กับของแบบมีรูทุกระดับ ปีกใช้ผลึกของช่อง${SLOT.mouth}เสมอ แม้สวมปีกไว้ที่ช่อง${SLOT.mask}`,
     { go: [['ดูผลึกของมอนสเตอร์แต่ละตัว', { open: 'beasts' }]] } ] },
+  { h: 'พลังพิเศษของผลึกบอสและมินิบอส', b: [
+    `ผลึกของบอสและมินิบอสทั้ง ${GIFTED.length} ดวงมีพลังพิเศษเพิ่มจากค่าพลังปกติ ทำงานเองตลอดเวลาที่สวมชิ้นนั้นอยู่ กดดูผลึกหรือของที่ใส่ผลึกแล้ว พลังพิเศษอยู่ในกรอบสีแดงอ่อน`,
+    { rows: [
+      ['ตีโดน', `นับการโจมตีที่โดนเป้า ทั้งตีธรรมดาและสกิล สุ่มได้ไม่เกินหนึ่งครั้งทุก ${$gifts.SOUL_TICK} วินาที ไม่ว่าจะโดนกี่ตัว`],
+      ['รอ', 'เวลาที่ต้องรอก่อนพลังเดิมทำงานได้อีก'],
+      ['ตีใกล้', 'การโจมตีด้วยตัวของศัตรูเอง ไม่ใช่ของที่ยิงหรือขว้างมา และไม่ใช่ท่าใหญ่'],
+      ['ระยะไกล', 'ลูกธนู ของที่ขว้าง และท่าที่ยิงมาจากไกลตัว'],
+      ['ท่าเวท', 'ท่าใหญ่ของบอสและมินิบอส ลูกไฟหรือลูกเวทที่พุ่งมา ของที่ตกจากฟ้า และพื้นอันตราย'] ] },
+    'ศัตรูธรรมดาติดมึน แช่แข็ง หรือถูกตรึงเต็มผล ส่วนบอส มินิบอส และมอนสเตอร์ตัวหนัก เช่น ช้างศึกทะเลทราย แค่ช้าลง',
+    `ดาเมจจากพลังพิเศษไม่ติดคริติคอลและไม่ปลุกพลังอื่นต่อ ท่าที่โดนเป็นวงโดนได้สูงสุด ${$gifts.SOUL_MOST} ตัว`,
+    `พลังที่ทำงานตอนโดนโจมตีต้องเป็นคนที่กำลังสู้อยู่ คือเพิ่งตีโดนศัตรูไม่เกิน ${$gifts.SOUL_LIVE} วินาที`,
+    `พลังที่ลดดาเมจหลายดวงรวมกันลดได้ไม่เกิน ${pc($gifts.GUARD_MOST)} ไม่นับม่านศิลากันเวท กระจกจิ้งจอก และคำสาปหุ่นฟาง ผลึกแบบเดียวกันสองดวงนับเป็นดวงเดียว`,
+    `คืนชีพจากเถ้ากับคู่หูวิญญาณโหยหวนช่วยชีวิตต่อกันทันทีไม่ได้ ต้องห่างกันอย่างน้อย ${$gifts.REST / 60} นาที`,
+    { warn: 'ท่าใหญ่ของเซนิธไม่มีพลังพิเศษใดลดหรือสะท้อนได้' } ] },
+  ...[['พลังพิเศษของผลึกมินิบอส', 0], ['พลังพิเศษของผลึกบอส', 1]].map(([h, boss]) => ({ h, b: [{ table: { head: ['ผลึกของ', 'ใส่ที่', 'พลังพิเศษ'], rows: GIFTED.filter(k => +!!BEASTS[k].boss === boss).sort((a, b) => BEASTS[a].lv - BEASTS[b].lv).map(k => [BEASTS[k].name, gemPlace(k), gemPower(k).join(' ')]) } }] })),
   { h: 'ชุดผลึก', b: [
     `ผลึกของมอนสเตอร์กลุ่มเดียวกัน 3 ดวงเป็นหนึ่งชุด ใส่ครบทั้ง 3 ดวงในอุปกรณ์คนละช่องแล้วได้โบนัสเพิ่ม มีทั้งหมด ${TRIO_IDS.length} ชุด`,
     'ต้องครบ 3 ดวงจึงได้โบนัส มี 2 ดวงยังไม่ได้อะไรเพิ่ม ใส่กับของชิ้นไหนก็นับ ขอให้เป็นช่องที่ผลึกนั้นใส่ได้',
