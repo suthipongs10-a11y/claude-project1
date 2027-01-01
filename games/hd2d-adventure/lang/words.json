@@ -30474,5 +30474,397 @@
 "ชุดพันธสัญญา": [
 "Oath Set",
 "誓约套装"
+],
+"ชุดผลึก{0} {1}/{2}": [
+"Crystal set {0} {1}/{2}",
+"魂晶组合 {0} {1}/{2}"
+],
+"ยังขาด{0}": [
+"Missing: {0}",
+"还缺{0}"
+],
+"ครบ": [
+"Full",
+"集齐"
+],
+"ชุดผลึก{0}": [
+"Crystal set: {0}",
+"魂晶组合：{0}"
+],
+"ใส่อยู่ {0} จาก {1} ดวง": [
+"{0} of {1} worn",
+"已镶嵌 {0}/{1} 颗"
+],
+"Q E ตอนล็อกมุมกล้อง": [
+"Q E with the camera locked",
+"锁定视角时的 Q E"
+],
+"หมุนทีละ 90 องศา ลากเมาส์แล้วกล้องไม่หมุน": [
+"Turns 90 degrees at a time. Dragging the mouse does not turn the camera",
+"每次旋转 90 度，拖动鼠标不会转动镜头"
+],
+"คืนมุมกล้อง ล็อกมุมกล้อง และสลับกลางวันกับกลางคืน": [
+"Reset the camera, lock the camera, and switch between day and night",
+"重置镜头、锁定视角、切换昼夜"
+],
+"ปุ่มลูกศรวนตอนล็อกมุมกล้อง": [
+"Curved arrow button with the camera locked",
+"锁定视角时的弯箭头按钮"
+],
+"หมุนทีละ 90 องศา ลากนิ้วแล้วกล้องไม่หมุน": [
+"Turns 90 degrees at a time. Dragging a finger does not turn the camera",
+"每次旋转 90 度，手指拖动不会转动镜头"
+],
+"ล็อกมุมกล้อง": [
+"Lock Camera",
+"锁定视角"
+],
+"มุมนิ่งแบบเกม 2.5D ลากแล้วกล้องไม่หมุน แต่ยังซูมได้ ถ้ามีอะไรบังให้กดปุ่มหมุนกล้อง จะหมุนทีละ 90 องศา": [
+"A still view like in a 2.5D game. Dragging does not turn the camera, but you can still zoom. If something is in the way, press a camera button to turn 90 degrees at a time",
+"像 2.5D 游戏一样的固定视角。拖动不会转动镜头，但仍可缩放。如有遮挡，按旋转镜头按钮，每次旋转 90 度"
+],
+"ชุดผลึก": [
+"Crystal sets",
+"魂晶组合"
+],
+"ผลึกของมอนสเตอร์กลุ่มเดียวกัน 3 ดวงเป็นหนึ่งชุด ใส่ครบทั้ง 3 ดวงในอุปกรณ์คนละช่องแล้วได้โบนัสเพิ่ม มีทั้งหมด {0} ชุด": [
+"Three crystals from the same group of monsters form a set. Wear all 3 in different equipment slots to gain a bonus. There are {0} sets",
+"同一类怪物的 3 颗魂晶组成一个组合。将 3 颗分别镶嵌在不同部位的装备上即可获得加成。共有 {0} 个组合"
+],
+"ต้องครบ 3 ดวงจึงได้โบนัส มี 2 ดวงยังไม่ได้อะไรเพิ่ม ใส่กับของชิ้นไหนก็นับ ขอให้เป็นช่องที่ผลึกนั้นใส่ได้": [
+"You need all 3 for the bonus. Two give nothing extra yet. Any item counts as long as the crystal fits its slot",
+"必须集齐 3 颗才有加成，2 颗没有额外效果。只要部位符合，镶嵌在哪件装备上都算"
+],
+"ผลึกหนึ่งดวงอยู่ได้มากกว่าหนึ่งชุด ใส่ครบหลายชุดพร้อมกันก็ได้โบนัสทุกชุด แต่ผลึกแบบเดียวกันสองดวงนับเป็นดวงเดียว": [
+"One crystal can belong to more than one set. Complete several sets at once to get every bonus. Two of the same crystal count as one",
+"一颗魂晶可以属于多个组合。同时集齐多个组合可获得全部加成。两颗相同的魂晶只算一颗"
+],
+"ชุดที่ต้องใช้ผลึกของมินิบอสหรือบอสหายากกว่ามาก และให้โบนัสมากกว่า": [
+"Sets that need a mini-boss or boss crystal are much rarer and give a bigger bonus",
+"需要小首领或首领魂晶的组合稀有得多，加成也更高"
+],
+"กดดูผลึกหรือของที่ใส่ผลึกแล้ว การ์ดจะบอกว่าเข้าชุดกับผลึกไหน ใส่ที่ช่องไหน และครบแล้วได้อะไร": [
+"Open a crystal, or an item with a crystal in it. The card shows which crystals it goes with, which slots they fit and what the full set gives",
+"点开魂晶或已镶嵌魂晶的装备，卡片会显示它与哪些魂晶成组、镶嵌在哪个部位，以及集齐后的效果"
+],
+"ชุดผลึกของมอนสเตอร์ทั่วไป": [
+"Crystal sets from ordinary monsters",
+"普通怪物的魂晶组合"
+],
+"ชุดผลึกที่ต้องใช้มินิบอส": [
+"Crystal sets that need a mini-boss",
+"需要小首领的魂晶组合"
+],
+"ชุดผลึกที่ต้องใช้บอส": [
+"Crystal sets that need a boss",
+"需要首领的魂晶组合"
+],
+"ครบแล้วได้": [
+"Full set gives",
+"集齐效果"
+],
+"ตอนนี้เป็นช่วงทดสอบ ยังไม่เปิดให้เติมเพชรด้วยเงินจริง เพชรแจกโดยทีมงานเท่านั้น ได้รหัสมาแล้วใส่ในร้านเพชร แท็บ \"ยังไม่เปิดเติม\"": [
+"The game is in testing and diamonds cannot be bought with real money yet. Only the team gives out diamonds. If you have a code, enter it in the Diamond Shop, in the \"Codes\" tab",
+"目前是测试阶段，暂不开放真实货币充值。钻石只由官方团队发放。拿到兑换码后，请在钻石商店的“兑换码”标签页输入"
+],
+"ช่วง CBT ตั้งแต่วันที่ 5 มกราคม ทุกบัญชีรับเพชรทดสอบฟรี {0} เพชรได้ 1 ครั้ง กดรับในร้านเพชร ไว้ลองของทุกอย่างในร้าน": [
+"During the CBT, from January 5, every account can claim {0} free test diamonds once. Claim them in the Diamond Shop and try anything in the shop",
+"CBT 期间，从 1 月 5 日起，每个账号可免费领取一次 {0} 测试钻石。请在钻石商店领取，可试用店内所有商品"
+],
+"เพชรทั้งหมดและของที่ซื้อด้วยเพชรจะถูกล้างหลังจบ CBT": [
+"All diamonds and everything bought with them will be wiped after the CBT",
+"CBT 结束后，所有钻石及用钻石购买的物品都会清除"
+],
+"ชุดผลึกวิญญาณ ล็อกมุมกล้อง และเพชรทดสอบ": [
+"Soul Crystal sets, camera lock and test diamonds",
+"魂晶组合、锁定视角与测试钻石"
+],
+"ใส่ผลึกวิญญาณของมอนสเตอร์กลุ่มเดียวกันครบ 3 ดวงได้โบนัสเพิ่ม ชุดที่ใช้ผลึกมินิบอสหรือบอสให้มากกว่า ผลึกที่ใส่ไว้แล้วนับด้วย": [
+"Wear 3 Soul Crystals from the same group of monsters to gain a bonus. Sets with a mini-boss or boss crystal give more. Crystals you already wear count too",
+"镶嵌同一类怪物的 3 颗魂晶可获得加成。含小首领或首领魂晶的组合加成更高。已镶嵌的魂晶也算"
+],
+"กดดูผลึกในกระเป๋าเพื่อดูว่าเข้าชุดกับดวงไหน หรือเปิดคู่มือ บทผลึกวิญญาณ เพื่อดูทุกชุด": [
+"Open a crystal in your bag to see what it goes with, or read the Soul Crystal chapter of the guide to see every set",
+"在背包中点开魂晶可查看它与哪些魂晶成组，或打开指南的魂晶章节查看所有组合"
+],
+"วันที่ 5 มกราคม ทุกบัญชีรับเพชรทดสอบฟรี 1,000 เพชรในร้านเพชร เพชรและของที่ซื้อด้วยเพชรจะถูกล้างหลังจบ CBT": [
+"From January 5, every account can claim 1,000 free test diamonds in the Diamond Shop. Diamonds and everything bought with them will be wiped after the CBT",
+"1 月 5 日起，每个账号可在钻石商店免费领取 1,000 测试钻石。CBT 结束后，钻石及用钻石购买的物品都会清除"
+],
+"ล็อกมุมกล้องแล้ว ปุ่มลูกศรวนหมุนทีละ 90 องศา": [
+"Camera locked. The curved arrow button turns it 90 degrees at a time",
+"视角已锁定。弯箭头按钮每次旋转 90 度"
+],
+"ปลดล็อกแล้ว ลากนิ้วครึ่งจอขวาเพื่อหมุนกล้อง": [
+"Camera unlocked. Drag on the right half of the screen to turn it",
+"已解除锁定。在屏幕右半边拖动即可转动镜头"
+],
+"ได้รับเพชรทดสอบ {0} เพชร": [
+"Received {0} test diamonds",
+"获得 {0} 测试钻石"
+],
+"รับไม่ได้ตอนนี้": [
+"Cannot be claimed right now",
+"现在无法领取"
+],
+"รับเพชรทดสอบฟรี {0} เพชร": [
+"Claim {0} free test diamonds",
+"免费领取 {0} 测试钻石"
+],
+"เพชรทดสอบฟรี {0} เพชร เริ่มรับวันที่ {1}": [
+"{0} free test diamonds from {1}",
+"{0} 免费测试钻石，{1} 起可领取"
+],
+"บัญชีละ 1 ครั้ง เพชรและของที่ซื้อด้วยเพชรจะถูกล้างหลังจบ CBT": [
+"Once per account. Diamonds and everything bought with them will be wiped after the CBT",
+"每个账号限 1 次。CBT 结束后，钻石及用钻石购买的物品都会清除"
+],
+"ต้องสมัครบัญชีก่อนจึงจะรับได้": [
+"You need an account to claim them",
+"需先注册账号才能领取"
+],
+"รับ {0} เพชร": [
+"Claim {0} diamonds",
+"领取 {0} 钻石"
+],
+"ตอนนี้ยังไม่มีการขายเพชรด้วยเงินจริง ถ้ามีใครเสนอขายเพชร อย่าโอนเงินให้ เพชรในช่วงทดสอบแจกโดยทีมงานเท่านั้น": [
+"Diamonds are not sold for real money yet. If anyone offers to sell you diamonds, do not send them money. During testing only the team gives out diamonds",
+"目前不以真实货币出售钻石。如有人向你出售钻石，请勿转账。测试期间钻石只由官方团队发放"
+],
+"บัญชีนี้รับเพชรทดสอบไปแล้ว": [
+"This account has already claimed its test diamonds",
+"此账号已领取过测试钻石"
+],
+"ตอนนี้ยังรับเพชรทดสอบไม่ได้": [
+"Test diamonds cannot be claimed right now",
+"现在还不能领取测试钻石"
+],
+"ต้องสมัครบัญชีก่อนจึงจะรับเพชรทดสอบได้": [
+"You need an account to claim test diamonds",
+"需先注册账号才能领取测试钻石"
+],
+"มีเพชรมากเกินไปแล้ว": [
+"You have too many diamonds already",
+"钻石数量已达上限"
+],
+"สหายริมธาร": [
+"Brookside Friends",
+"溪畔伙伴"
+],
+"ฝูงต่อทุ่งหญ้า": [
+"Meadow Swarm",
+"草地蜂群"
+],
+"โจรราตรี": [
+"Night Bandits",
+"夜行盗贼"
+],
+"เจ้าป่าเขี้ยวตัน": [
+"Tusked Lord",
+"獠牙林主"
+],
+"ราชสำนักสไลม์": [
+"Slime Court",
+"史莱姆王庭"
+],
+"ผู้พิทักษ์หน้าผา": [
+"Cliff Guardians",
+"悬崖守护者"
+],
+"ป่าอาถรรพ์": [
+"Cursed Wood",
+"诅咒森林"
+],
+"หมีเฒ่ากับม้านิล": [
+"Old Bear and Black Steed",
+"老熊与黑驹"
+],
+"ราชันพงไพร": [
+"Forest Sovereign",
+"森林之王"
+],
+"ขบวนทะเลทราย": [
+"Desert Caravan",
+"沙漠商队"
+],
+"ทุ่งสะวันนา": [
+"Open Savanna",
+"稀树草原"
+],
+"หอกไม้กับเขาเกลียว": [
+"Spears and Horns",
+"木矛与螺角"
+],
+"นักล่าใต้ทราย": [
+"Hunters Under the Sand",
+"沙下猎手"
+],
+"จ่าฝูงเหมันต์": [
+"Winter Pack Leader",
+"寒冬头狼"
+],
+"ราชันเหมันต์": [
+"Winter Sovereign",
+"寒冬之王"
+],
+"บ่อน้ำพุร้อน": [
+"Hot Spring",
+"温泉"
+],
+"เปลวไฟใต้พิภพ": [
+"Underground Flame",
+"地底之焰"
+],
+"ปีกเพลิงเถ้าถ่าน": [
+"Ashen Fire Wings",
+"灰烬火翼"
+],
+"ผู้เฝ้าธารลาวา": [
+"Lava Gatekeepers",
+"熔岩守门者"
+],
+"เพลิงอมตะ": [
+"Undying Flame",
+"不灭之焰"
+],
+"วงศ์มังกร": [
+"Dragon Bloodline",
+"龙之血脉"
+],
+"ทหารม้าวิญญาณ": [
+"Ghost Cavalry",
+"幽灵骑兵"
+],
+"ราตรีโลหิต": [
+"Blood Night",
+"血色之夜"
+],
+"บึงหมอกโคมกระดาษ": [
+"Lantern Mist Fen",
+"纸灯雾沼"
+],
+"หุ่นไล่กาหอระฆัง": [
+"Belfry Scarecrow",
+"钟楼稻草人"
+],
+"ราชันสุสาน": [
+"Graveyard Sovereign",
+"墓园之王"
+],
+"สหายป่าไผ่": [
+"Bamboo Friends",
+"竹林伙伴"
+],
+"ผาหยกลายเมฆ": [
+"Clouded Jade Cliffs",
+"云纹玉崖"
+],
+"งานเลี้ยงภูตเขา": [
+"Mountain Spirit Feast",
+"山灵盛宴"
+],
+"พยัคฆ์เก้าฟ้า": [
+"Nine Heavens Tiger",
+"九天猛虎"
+],
+"รังใยราตรี": [
+"Night Web Nest",
+"夜网之巢"
+],
+"ซากรังไหม": [
+"Cocoon Remains",
+"残茧"
+],
+"สวนกลืนวิญญาณ": [
+"Soul-Eating Garden",
+"噬魂花园"
+],
+"ราชินีร้อยขา": [
+"Hundred-Legged Queen",
+"百足女王"
+],
+"หมาล่ายามวิกาล": [
+"Night Hounds",
+"夜猎犬"
+],
+"อาชามรณะ": [
+"Steed of Death",
+"死亡之驹"
+],
+"แดนประหาร": [
+"Execution Ground",
+"刑场"
+],
+"บัลลังก์กระดูก": [
+"Throne of Bones",
+"白骨王座"
+],
+"คำสาปฟาโรห์": [
+"Pharaoh's Curse",
+"法老诅咒"
+],
+"สุสานทรายทอง": [
+"Golden Sand Tomb",
+"金沙陵墓"
+],
+"เทพสัตว์ทองคำ": [
+"Golden Beast Gods",
+"黄金兽神"
+],
+"จักรพรรดิโลหิต": [
+"Blood Emperor",
+"鲜血皇帝"
+],
+"สวนปะการัง": [
+"Coral Garden",
+"珊瑚花园"
+],
+"ลูกเรือผีสิง": [
+"Haunted Crew",
+"幽灵船员"
+],
+"นครบาดาล": [
+"Sunken City",
+"海底之城"
+],
+"ก้ามเหล็กใต้ทะเล": [
+"Iron Claws of the Deep",
+"深海铁钳"
+],
+"นักล่าห้วงอเวจี": [
+"Abyssal Hunters",
+"深渊猎手"
+],
+"จ้าวเจ็ดสมุทร": [
+"Lord of Seven Seas",
+"七海之主"
+],
+"ตุลาการแสง": [
+"Arbiters of Light",
+"光之裁决"
+],
+"บัลลังก์สวรรค์": [
+"Throne of Heaven",
+"天堂王座"
+],
+"มุมนิ่งแบบเกม 2.5D ลากแล้วกล้องไม่หมุน กดปุ่มหมุนกล้อง (บนคอมกด Q E) หมุนได้ทีละ 90 องศา": [
+"A still view like in a 2.5D game. Dragging does not turn the camera. Press a camera button (Q E on a computer) to turn 90 degrees at a time",
+"像 2.5D 游戏一样的固定视角。拖动不会转动镜头。按旋转镜头按钮（电脑按 Q E）每次转 90 度"
+],
+"ล็อกมุมกล้องได้แล้ว เปิดในหน้าจอและแบต ลากแล้วกล้องไม่หมุน กดปุ่มหมุนกล้อง (บนคอมกด Q E) หมุนทีละ 90 องศา": [
+"You can now lock the camera under Screen and battery. Dragging no longer turns it. Press a camera button (Q E on a computer) to turn 90 degrees at a time",
+"现在可以在“画面与电量”中锁定视角。拖动不再转动镜头，按旋转镜头按钮（电脑按 Q E）每次转 90 度"
+],
+"ลากนิ้วฝั่งซ้ายเพื่อเดิน กดปุ่มหมุนกล้องเพื่อหมุนมุมมอง": [
+"Drag on the left to move and press the camera button to rotate the camera",
+"在左侧拖动行走，按旋转镜头按钮旋转视角"
+],
+"กด W A S D เพื่อเดิน กด Q E เพื่อหมุนมุมมอง": [
+"Use W A S D to move and Q E to rotate the camera",
+"按W A S D移动，按Q E旋转视角"
+],
+"กด G เปิดออโต้ หรือคลิกเพื่อโจมตี กด Q E เพื่อหมุนมุมมอง": [
+"Press G for Auto or click to attack. Press Q E to rotate the camera",
+"按G开启自动战斗，或点击攻击。按Q E旋转视角"
 ]
 }

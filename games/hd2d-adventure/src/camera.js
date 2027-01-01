@@ -7,10 +7,18 @@ import { clamp, damp, lerp, angDiff } from './util.js';
 /** how far a heavy blow shakes the view, in metres. Little: more of it tires the eyes. The player can switch it off (power.js) */
 export const QUIVER = 0.12;
 
+const QUARTER = Math.PI / 2;
+
 export class OrbitCam {
-  constructor() { this.cam = new THREE.PerspectiveCamera(32, 1.6, 0.8, 900); this.yaw = this.ty = 0; this.pitch = this.tp = 0.76; this.dist = this.td = 23; this.t = new THREE.Vector3(); this.vyaw = 0; this.shake = 0; this.quiver = QUIVER; this.portrait = 1; this.close = 1; this.closeTo = 1; this.tall = []; this.lift = 0; this.tall0 = -60; }
+  constructor() { this.cam = new THREE.PerspectiveCamera(32, 1.6, 0.8, 900); this.yaw = this.ty = 0; this.pitch = this.tp = 0.76; this.dist = this.td = 23; this.t = new THREE.Vector3(); this.vyaw = 0; this.shake = 0; this.quiver = QUIVER; this.portrait = 1; this.close = 1; this.closeTo = 1; this.tall = []; this.lift = 0; this.tall0 = -60; this.fixed = false; this.held = 0; }
   resize(w, h) { this.cam.aspect = w / h; this.portrait = w < h ? clamp(1.25 * h / w * 0.72, 1.2, 1.7) : 1; this.cam.updateProjectionMatrix(); }
-  rotate(dx, dy) { this.ty += dx; this.tp = clamp(this.tp + dy, 0.16, 1.32); }
+  /** the view stands still, as in games with a flat picture: a finger does not turn it, only the keys and buttons do, a quarter at a time */
+  fix(on) { if (on === this.fixed) return; this.fixed = on; this.held = 0; if (on) { this.turn(0); this.tp = 0.76; } }
+  /** k quarters further, and always straight */
+  turn(k) { this.ty = (Math.round(this.ty / QUARTER) + k) * QUARTER; }
+  /** a key or the stick of a pad is held: v, tilt = how fast, in radians a second */
+  spin(v, dt, tilt = 0) { if (!this.fixed) return this.rotate(v * dt, tilt * dt); const k = Math.abs(v) > 1.2 ? Math.sign(v) : 0; if (k && k !== this.held) this.turn(k); this.held = k; }
+  rotate(dx, dy) { if (this.fixed) return; this.ty += dx; this.tp = clamp(this.tp + dy, 0.16, 1.32); }
   zoom(k) { this.td = clamp(this.td * k, 11, 52); }
   reset() { this.ty = Math.round(this.ty / (Math.PI * 2)) * Math.PI * 2; this.tp = 0.76; this.td = 23; }
   snap(p) { this.t.set(p.x, p.y + 0.95, p.z); this.yaw = this.ty; this.pitch = this.tp; this.dist = this.td; this.lift = 0; this.lift = this.over(this.pitch, this.dist * this.portrait) - this.pitch; }

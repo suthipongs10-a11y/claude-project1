@@ -5,7 +5,9 @@
 // into cash.json with a name of its own; his book remembers which of these names it has had. So each counts once, wherever the machine stops, and also when he is away.
 // A payment service would do the same as the owner's page: call top() with a name of its own for the payment.
 //
-// To the game:  { t: 'a', a: 'cash', v: [{ do: 'look' } | { do: 'buy', id, n, c, v: what a service needs to know }] }, { t: 'd', ev: [{ t: 'cash', n, dia }] }. Cards go where the coupons go (somsee.mjs).
+// While the game is being tried out everybody with an account may take some once (TRIAL in premium.js). Nobody paid for those: they are counted by themselves, never as income.
+//
+// To the game:  { t: 'a', a: 'cash', v: [{ do: 'look' } | { do: 'trial' } | { do: 'buy', id, n, c, v: what a service needs to know }] }, { t: 'd', ev: [{ t: 'cash', n, dia }] }. Cards go where the coupons go (somsee.mjs).
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -16,10 +18,10 @@ import { dayOf } from './count.mjs';
 import { tidy } from '../src/items.js';
 import { hairOf } from '../src/hair.js';
 import { seatsOf } from '../src/cast.js';
-import { good, costOf, owned, torn, parts, titleOf, upTo } from '../src/premium.js';
+import { good, costOf, owned, torn, parts, titleOf, upTo, TRIAL } from '../src/premium.js';
 
 const own = (o, k) => Object.hasOwn(o, k), isObj = v => typeof v === 'object' && v !== null && !Array.isArray(v), int = (n, a, b) => Number.isSafeInteger(n) && n >= a && n <= b, id8 = () => crypto.randomBytes(8).toString('hex'), num = n => Number(n).toLocaleString('en-US'), bad = s => { throw new No(400, 'bad', s); };
-const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', CARD = /^[A-HJ-NP-Z2-9]{12}$/, OP = /^[\w-]{8,40}$/, MIN = 60e3, DAY = 864e5, PURSE = 1e7 /* so many somebody can have */, MOST = 1e6 /* of one top-up */, TOPS = 5000, no = why => ({ ok: false, why });
+const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', CARD = /^[A-HJ-NP-Z2-9]{12}$/, OP = /^[\w-]{8,40}$/, MIN = 60e3, DAY = 864e5, PURSE = 1e7 /* so many somebody can have */, MOST = 1e6 /* of one top-up */, TOPS = 5000, WAYS = ['date', 'on', 'off'], no = why => ({ ok: false, why });
 const card = () => Array.from(crypto.randomBytes(12), b => LETTERS[b % 32]).join(''), shown = c => c.match(/.{4}/g).join('-');
 /** a card as it was typed: capital letters, no signs in between; '' = this is none */
 export const cardOf = s => { const c = typeof s === 'string' && s.length < 60 ? s.toUpperCase().replace(/[^A-Z0-9]/g, '') : ''; return CARD.test(c) ? c : ''; };
@@ -29,7 +31,7 @@ export class Cash {
   constructor(o) { this.o = o; this.file = path.join(o.dir, 'cash.json'); this.wait = []; this.q = null; this.codes = new Map() /* code -> [its batch, its row] */; }
   async open() {
     let q = {}; try { q = JSON.parse(await fs.readFile(this.file, 'utf8')); if (!isObj(q)) q = {}; } catch (e) { if (e.code !== 'ENOENT') { this.o.log('cash.json could not be read and was put aside: ' + e.message); await fs.rename(this.file, `${this.file}.bad-${Date.now()}`); } }
-    const L = k => Array.isArray(q[k]) ? q[k].filter(isObj) : [], O = k => isObj(q[k]) ? q[k] : {}; this.q = { shut: q.shut === true, tops: L('tops'), cards: L('cards').filter(b => Array.isArray(b.L)), sold: O('sold'), days: O('days'), sum: { in: 0, out: 0, ...O('sum') } }; for (const b of this.q.cards) for (const r of b.L) this.codes.set(r[0], [b, r]); return this; }
+    const L = k => Array.isArray(q[k]) ? q[k].filter(isObj) : [], O = k => isObj(q[k]) ? q[k] : {}; this.q = { trial: { way: WAYS.includes(O('trial').way) ? q.trial.way : 'date', n: int(O('trial').n, 0, 1e9) ? q.trial.n : 0, dia: int(O('trial').dia, 0, 1e15) ? q.trial.dia : 0 }, shut: q.shut === true, tops: L('tops'), cards: L('cards').filter(b => Array.isArray(b.L)), sold: O('sold'), days: O('days'), sum: { in: 0, out: 0, ...O('sum') } }; for (const b of this.q.cards) for (const r of b.L) this.codes.set(r[0], [b, r]); return this; }
   keep() { return new Promise((ok, no) => { this.wait.push([ok, no]); this.write(); }); }
   async write() { if (this.busy || !this.wait.length) return; this.busy = true; const W = this.wait; this.wait = []; try { await this.o.accounts.put(this.file, JSON.stringify(this.q)); W.forEach(w => w[0]()); } catch (e) { W.forEach(w => w[1](e)); } this.busy = false; this.write(); }
   soon() { return this.keep().catch(e => this.o.log('cash: ' + e.message)); }
@@ -39,8 +41,15 @@ export class Cash {
   day(k, n) { const d = dayOf(Date.now()), D = this.q.days[d] ||= { in: 0, out: 0, buys: 0 }; D[k] += n; if (k === 'out') D.buys++; this.q.sum[k] += n; const L = Object.keys(this.q.days); if (L.length > 800) delete this.q.days[L.sort()[0]]; this.later(); }
 
   // ---- on the side of the game
-  get acts() { return { cash: (g, h, q) => { if (!isObj(q)) return no('คำสั่งไม่ถูกต้อง'); if (!(h.cashes ||= new Bucket(4, 30)).may()) return no('ถี่เกินไป รอสักครู่'); return q.do === 'look' ? this.look(h) : q.do === 'buy' ? this.buy(h, q) : no('คำสั่งไม่ถูกต้อง'); } }; }
-  look(h) { const P = h.post; return { ok: true, dia: P.dia, have: P.have, buys: P.buys.slice(-10).reverse(), name: !!h.name, ...(this.q.shut ? { shut: 1 } : {}) }; }
+  get acts() { return { cash: (g, h, q) => { if (!isObj(q)) return no('คำสั่งไม่ถูกต้อง'); if (!(h.cashes ||= new Bucket(4, 30)).may()) return no('ถี่เกินไป รอสักครู่'); return q.do === 'look' ? this.look(h) : q.do === 'buy' ? this.buy(h, q) : q.do === 'trial' ? this.trial(h) : no('คำสั่งไม่ถูกต้อง'); } }; }
+  look(h) { const P = h.post; return { ok: true, dia: P.dia, have: P.have, buys: P.buys.slice(-10).reverse(), name: !!h.name, ...this.gift(h), ...(this.q.shut ? { shut: 1 } : {}) }; }
+  /** may they be taken now? */
+  get giving() { const { way } = this.q.trial; return way === 'on' || way === 'date' && Date.now() >= TRIAL.from; }
+  /** what his window says of them: how many, whether they can be taken, since when if not yet, and whether he has had his */
+  gift(h) { const { way } = this.q.trial, got = h.post.have.includes('trial'); return way === 'off' && !got ? {} : { trial: { n: TRIAL.n, ...(got ? { got: 1 } : this.giving ? { on: 1 } : { from: TRIAL.from }) } }; }
+  /** once for an account, whoever of it is played: its purse remembers it */
+  trial(h) { const P = h.post, T = this.q.trial; if (this.q.shut) return no('ร้านเพชรปิดชั่วคราว'); if (P.have.includes('trial')) return no('บัญชีนี้รับเพชรทดสอบไปแล้ว'); if (!this.giving) return no('ตอนนี้ยังรับเพชรทดสอบไม่ได้'); if (!h.name) return no('ต้องสมัครบัญชีก่อนจึงจะรับเพชรทดสอบได้'); if (P.dia + TRIAL.n > PURSE) return no('มีเพชรมากเกินไปแล้ว');
+    P.have.push('trial'); P.dia += TRIAL.n; h.dirty = true; T.n++; T.dia += TRIAL.n; this.later(); this.o.log(`trial: ${h.name} ${h.id.slice(0, 8)} took ${TRIAL.n}, has ${P.dia}`); return { ok: true, dia: P.dia, have: P.have, ...this.gift(h) }; }
   /** c = what the page said it costs, all together: nobody ever pays more than he was shown */
   buy(h, { id, n = 1, c, v }) {
     const P = h.post, t = h.t, q = typeof id === 'string' ? good(id) : null; if (this.q.shut) return no('ร้านเพชรปิดชั่วคราว'); if (!q || !int(n, 1, upTo(q)) || q.id === 'crest') return no('ร้านไม่มีของนี้แล้ว โหลดหน้านี้ใหม่ก่อน'); if (owned(t, q, P.have)) return no(q.sole ? 'แพ็กนี้ซื้อได้ครั้งเดียว และซื้อไปแล้ว' : q.most ? 'มีช่องตัวละครครบแล้ว' : 'มีชิ้นนี้อยู่แล้ว'); if (torn(t, q, P.have)) return no('มีบางชิ้นของชุดนี้แล้ว ซื้อเฉพาะชิ้นที่ยังขาดได้'); const cost = costOf(q, P.have) * n; if (cost !== c) return no('ราคาเปลี่ยนไปแล้ว โหลดหน้านี้ใหม่ก่อน'); if (P.dia < cost) return no('เพชรไม่พอ'); if (q.care) return this.care(h, q, cost, isObj(v) ? v : {});
@@ -74,10 +83,12 @@ export class Cash {
 
 /** what the owner's page may ask for; this = Somsee */
 export const TILL = {
-  cash() { const { q } = this.o.cash; return { open: !q.shut, sum: q.sum, days: Object.entries(q.days).map(([t, d]) => ({ t: +t, ...d })).sort((a, b) => a.t - b.t).slice(-60), sold: Object.entries(q.sold).filter(([id]) => good(id)).map(([id, [n, dia]]) => ({ id, name: titleOf(good(id)), n, dia })).sort((a, b) => b.dia - a.dia), tops: q.tops.slice(-100).reverse(), cards: [...q.cards].reverse().map(({ L, ...b }) => ({ ...b, n: L.length, used: L.filter(r => r[1]).length })) }; },
+  cash() { const { q } = this.o.cash; return { open: !q.shut, trial: { ...q.trial, on: this.o.cash.giving, from: TRIAL.from, each: TRIAL.n }, sum: q.sum, days: Object.entries(q.days).map(([t, d]) => ({ t: +t, ...d })).sort((a, b) => a.t - b.t).slice(-60), sold: Object.entries(q.sold).filter(([id]) => good(id)).map(([id, [n, dia]]) => ({ id, name: titleOf(good(id)), n, dia })).sort((a, b) => b.dia - a.dia), tops: q.tops.slice(-100).reverse(), cards: [...q.cards].reverse().map(({ L, ...b }) => ({ ...b, n: L.length, used: L.filter(r => r[1]).length })) }; },
   async 'cash-top'({ id, names, dia, note, op }, ip) { const C = this.o.cash; if (!int(dia, -MOST, MOST) || !dia) bad(`เพชรใส่ได้ 1 ถึง ${num(MOST)} หรือติดลบเพื่อหักออก`); if (op !== undefined && !(typeof op === 'string' && OP.test(op))) bad('คำสั่งไม่ถูกต้อง'); const to = id ?? (await this.names(names))[0], a = await this.acc(to); if (names?.length > 1) bad('เติมได้ทีละคน'); if (a.guest) bad('คนนี้ยังไม่ได้สมัครบัญชี ให้สมัครก่อน เพชรจะได้ไม่หาย'); const w = words(note ?? '', 60), was = C.q.tops.some(e => e.id === op), e = await C.top({ op, to, who: a.name, dia, note: w, by: 'somsee' }); if (!was) this.note(`${dia > 0 ? 'เติม' : 'หัก'}เพชร ${num(Math.abs(dia))} ${dia > 0 ? 'ให้' : 'จาก'} ${a.name}${w ? ` (${w})` : ''}`, ip); return { id: e.id, who: a.name, dia: this.live(to)?.post.dia ?? null }; },
   async 'cash-cards'({ dia, n, note }, ip) { const C = this.o.cash; if (!int(dia, 1, MOST)) bad(`เพชรต่อใบใส่ได้ 1 ถึง ${num(MOST)}`); if (!int(n, 1, 500)) bad('สร้างได้ครั้งละ 1 ถึง 500 ใบ'); if (C.codes.size + n > 50000) bad('มีบัตรมากเกินไปแล้ว'); const b = { id: id8(), dia, note: words(note ?? '', 40), at: Date.now(), off: false, L: [] }; while (b.L.length < n) { const c = card(); if (C.codes.has(c)) continue; const r = [c]; b.L.push(r); C.codes.set(c, [b, r]); } C.q.cards.push(b); try { await C.keep(); } catch (e) { C.q.cards = C.q.cards.filter(o => o !== b); for (const [c] of b.L) C.codes.delete(c); throw e; } this.note(`สร้างบัตรเติมเพชร ${num(n)} ใบ ใบละ ${num(dia)} เพชร${b.note ? ` (${b.note})` : ''}`, ip); return { id: b.id, L: b.L.map(r => shown(r[0])) }; },
   'cash-codes'({ id }) { const b = this.o.cash.q.cards.find(b => b.id === id); if (!b) throw new No(404, 'gone', 'ไม่มีบัตรชุดนี้แล้ว'); return { L: b.L.map(r => [shown(r[0]), r[2] || null, r[3] || 0]) }; },
   async 'cash-off'({ id, on }, ip) { const b = this.o.cash.q.cards.find(b => b.id === id); if (!b) throw new No(404, 'gone', 'ไม่มีบัตรชุดนี้แล้ว'); b.off = on !== true; this.note(`${b.off ? 'ยกเลิก' : 'เปิดใช้'}บัตรเติมเพชร${b.note ? ` "${b.note}"` : ''} ใบละ ${num(b.dia)} ที่ยังไม่ได้ใช้`, ip); await this.o.cash.keep(); return {}; },
+  /** the diamonds of the trial: by the date, from now on, or not at all */
+  async 'cash-trial'({ way }, ip) { if (!WAYS.includes(way)) bad('คำสั่งไม่ถูกต้อง'); this.o.cash.q.trial.way = way; this.note({ date: 'เพชรทดสอบ: เปิดตามวันที่ตั้งไว้', on: 'เพชรทดสอบ: เปิดให้รับทันที', off: 'เพชรทดสอบ: หยุดแจก' }[way], ip); await this.o.cash.keep(); return {}; },
   async 'cash-open'({ on }, ip) { this.o.cash.q.shut = on !== true; this.note(on === true ? 'เปิดร้านเพชร' : 'ปิดร้านเพชรชั่วคราว', ip); await this.o.cash.keep(); return {}; },
 };

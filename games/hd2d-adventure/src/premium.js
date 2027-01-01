@@ -12,6 +12,8 @@ import { MORE } from './cast.js';
 export const SHELVES = [['set', 'ชุดสวย', 'ปีกกับของที่ใส่บนหน้าสีเข้ากัน ซื้อทั้งชุดถูกกว่าซื้อแยก'], ['tonic', 'บัฟ', 'ใช้จากกระเป๋าเมื่อไรก็ได้ เวลาเดินเฉพาะตอนอยู่ในเกม'], ['hat', 'หมวก', 'ใส่ได้ทุกอาชีพ แต่ละใบมีความสามารถของตัวเอง'], ['wing', 'ปีก', 'มีขายที่นี่ที่เดียว มอนสเตอร์ไม่ทำตก'], ['mask', 'หน้ากาก', 'หน้ากากและของที่ปาก มีขายที่นี่ที่เดียว มอนสเตอร์ไม่ทำตก'], ['bore', 'เจาะรู', 'เจาะรูให้ของที่ไม่มีรู จะได้ใส่ผลึกวิญญาณได้ ใช้ที่ช่างตีเหล็กในเมืองธารศิลา'], ['care', 'บริการ', 'เปลี่ยนโฉม เปลี่ยนชื่อ และเพิ่มช่องตัวละคร ไม่มีผลกับความเก่ง']];
 /** can diamonds be bought with money already? Not while the game is being tried out, and the window says so. The cards and codes of the team work all the same */
 export const SELLING = false;
+/** what everybody with an account may take once while the game is being tried out, so that the shop can be tried as well: n diamonds, from that moment on (midnight in Bangkok). The owner can begin sooner or stop it (server/cash.mjs). They and all that was bought with them go when the trial ends, and the window says so */
+export const TRIAL = { n: 1000, from: Date.parse('2027-01-05T00:00:00+07:00') };
 /** the grade in which hats, wings and masks are sold */
 export const FINE = 3;
 const one = (shelf, id, price) => ({ id, shelf, price, once: true, items: [[`${id}.${FINE}`, 1]] }), some = (id, name, price, items, was) => ({ id, shelf: 'tonic', name, price, items, ...(was ? { was } : {}) });
