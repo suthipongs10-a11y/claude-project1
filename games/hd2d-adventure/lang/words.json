@@ -29619,10 +29619,6 @@
 "This is a test period, and Diamonds cannot be bought with real money yet. If anyone offers to sell you Diamonds, do not send money",
 "目前为测试阶段，尚未开放用现金充值钻石。如有人向你出售钻石，请勿转账"
 ],
-"แพ็กเริ่มต้นมีคัมภีร์เร่ง EXP โคลเวอร์นำโชค และยาใบเขียว ซื้อได้บัญชีละ 1 ครั้ง": [
-"The Starter Pack has EXP Boost Scrolls, Lucky Clovers and Green Leaf Potion. Once per account",
-"新手礼包包含EXP加速卷轴、幸运三叶草和绿叶药水，每个账号限购1次"
-],
 "คัมภีร์และโคลเวอร์เป็นของประจำตัว ขายหรือแลกไม่ได้": [
 "The scrolls and clovers are bound and can't be sold or traded",
 "卷轴和三叶草为绑定物品，无法出售或交易"
@@ -29898,5 +29894,21 @@
 "สายช้า ผลจะขึ้นเองเมื่อมาถึง": [
 "The connection is slow. The result will appear when it arrives",
 "网络较慢，结果到达后会自动显示"
+],
+"แพ็กเริ่มต้นมีคัมภีร์เร่ง EXP และโคลเวอร์นำโชค ซื้อได้บัญชีละ 1 ครั้ง": [
+"The Starter Pack has EXP Boost Scrolls and Lucky Clovers. Once per account",
+"新手礼包包含EXP加速卷轴和幸运三叶草，每个账号限购1次"
+],
+"ของจากร้านเพชรขายและแลกไม่ได้ทุกชิ้น": [
+"Nothing from the Diamond Shop can be sold or traded",
+"钻石商店的所有物品均不可出售或交易"
+],
+"ของทุกชิ้นจากร้านเพชรเป็นของประจำตัว ขาย แลก ฝากขาย หรือวางในร้านไม่ได้": [
+"Every Diamond Shop item is character-bound. It can't be sold, traded, listed or put in a shop",
+"钻石商店的所有物品均绑定角色，不能出售、交易、寄售或摆摊"
+],
+"แพ็กเริ่มต้นเปลี่ยนเป็นคัมภีร์เร่ง EXP 3 เล่ม และโคลเวอร์นำโชค 2 ใบ ราคาเท่าเดิม": [
+"The Starter Pack now has 3 EXP Boost Scrolls and 2 Lucky Clovers, at the same price",
+"新手礼包改为3个EXP加速卷轴和2个幸运三叶草，价格不变"
 ]
 }

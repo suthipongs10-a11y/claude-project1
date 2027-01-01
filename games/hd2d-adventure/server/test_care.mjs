@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { idOf } from './accounts.mjs';
-import { good } from '../src/premium.js';
+import { GOODS, good } from '../src/premium.js';
 import { OATHS } from '../src/bond.js';
 import { patch } from '../src/acts.js';
 import { COST, anyCrest, compose, pack } from '../src/clan.js';
@@ -22,7 +22,7 @@ try {
     r = await buy('name', { v: { name: ' <b>มังกรฟ้าผู้ยิ่งใหญ่มาก ' } }); t = (await me()).me.t; eq([r.ok, r.dia], [true, 842], 'another name ' + r.why); ok(!/[<>]/.test(t.name) && [...t.name].length <= 14 && t.name.startsWith('b'), 'a clean and short one ' + t.name); eq((await look()).name, true, 'the account is the same'); ok(S.out.includes('name: caretaker') || /คนเก่า/.test(S.out), 'and the log of the owner knows it'); });
 
   await part('the pack for the beginning: once for the account', async () => {
-    ok(!(await buy('starter', { n: 2, c: 78 })).ok, 'not two'); const r = await buy('starter'); eq([r.ok, r.dia, r.have], [true, 803, ['starter']], 'one ' + r.why); const b = (await me()).me.t.bag; eq([b.tomea, b.clovera, b.cureleaf], [2, 2, 30], 'what is in it'); ok(!(await buy('starter')).ok && !(await buy('starter', { c: 0 })).ok, 'and no more, not for nothing either'); eq((await look()).dia, 803, 'paid once'); });
+    ok(!(await buy('starter', { n: 2, c: 78 })).ok, 'not two'); const r = await buy('starter'); eq([r.ok, r.dia, r.have], [true, 803, ['starter']], 'one ' + r.why); const b = (await me()).me.t.bag; eq([b.tomea, b.clovera, b.cureleaf], [3, 2, undefined], 'what is in it'); ok(!(await buy('starter')).ok && !(await buy('starter', { c: 0 })).ok, 'and no more, not for nothing either'); eq((await look()).dia, 803, 'paid once'); });
 
   await part('more slots: two, and only for who bought them', async () => {
     const at = async (slot, name) => { A.got = []; A.i = 0; A.send({ t: 'go', slot, new: { name, sex: 'f' } }); return until(() => A.got.find(q => ['hero', 'cast', 'none'].includes(q.t))); }; const back = async () => { await A.play({ slot: 0 }); };
@@ -41,6 +41,14 @@ try {
     const X = await player(await join('winner1'), seed('หนึ่ง', 5)), Y = await player(await join('winner2'), seed('สอง', 5)), use = (p, s) => p.post({ do: 'code', code: s }); let r = await use(X, L[0][0].toLowerCase()); ok(r.ok, 'the first ' + r.why); r = await use(Y, L[0][0]); ok(!r.ok, 'not for a second person: ' + r.why); await z(200); r = await use(X, L[1][0]); ok(!r.ok, 'nor a second one for the same: ' + r.why); r = await use(Y, L[1][0]); ok(r.ok, 'another code for another ' + r.why);
     const both = await player(await join('winner3'), seed('สาม', 5)), three = await player(await join('winner4'), seed('สี่', 5)), w = await Promise.all([use(both, L[2][0]), use(three, L[2][0])]); eq(w.filter(e => e.ok).length, 1, 'at the same moment: one of them'); const won = (await go({ do: 'coupon-codes', id: c.id })).L; eq(won.map(e => !!e[1]), [true, true, true, false, false], 'and it says who had them'); eq((await row()).n, 3, 'counted'); await go({ do: 'coupon-on', id: c.id, on: false }); ok(!(await use(w[0].ok ? three : both, L[3][0])).ok, 'switched off, all of them'); ok(books().coupons.find(e => e.id === c.id).L[0][1], 'on the disk'); for (const p of [X, Y, both, three]) p.cut();
     /* no more than 5000 at a time; what is closed makes room, what is open stays */ const big = []; for (let i = 0; i < 9; i++) big.push((await go({ do: 'coupon', ...q, title: `ชุด ${i}`, sheets: 500 })).id); big.push((await go({ do: 'coupon', ...q, title: 'ชุดท้าย', sheets: 490 })).id); r = await som({ do: 'coupon', ...q, sheets: 12 }); eq(r.code, 400, 'full: the batch that is switched off is not enough'); const ids = async () => (await go({ do: 'coupons' })).L.map(e => e.id); ok((await ids()).includes(c.id), 'a refusal throws nothing away'); await go({ do: 'coupon-on', id: big[3], on: false }); const more = await go({ do: 'coupon', ...q, title: 'ใหม่', sheets: 400 }), now2 = await ids(); eq([now2.includes(c.id), now2.includes(big[3]), now2.includes(more.id), big.filter(i => now2.includes(i)).length], [false, false, true, 9], 'closed ones went, open ones stayed'); });
+
+  await part('what was bought for diamonds goes to nobody else', async () => {
+    /* two of them share the work: nobody may ask for so many trades in a row */ const K = [...new Set(GOODS.flatMap(q => q.items.map(e => e[0])))].concat('drakewing.3', 'pioneer.3'), bag = Object.fromEntries(K.map(k => [k, 2])), sk = { s1: 1, p1: 5 }, N = ['richman', 'goldman'], M = [];
+    for (const [i, n] of N.entries()) M.push(await player(await join(n), { ...seed('คนเติม' + i, 60, { job: 'merchant', adv: true, sk, gold: 5e6, bag: { ...bag, iron: 5 } }), p: [1 + i * 4, 2, 0] }));
+    const no = r => !!r && !r.ok && !/ถี่/.test(r.why || ''); await Promise.all(M.map(async (p, i) => {
+      ok(await p.act('stallUp', [1 + i * 4, 2, 0]), 'his shop stands'); ok((await p.act('stallPut', 'iron', 1, 500))?.ok, 'an ordinary thing can be sold there');
+      for (const k of K.filter((_, j) => j % 2 === i)) { ok(!(await p.act('sell', k, 1)) && !(await p.act('dump', [[k, 1]]))?.got, 'no shop of the town: ' + k); ok(!(await p.act('stallPut', k, 1, 500))?.ok, 'not in his own: ' + k); ok(!(await p.act('wantPut', k, 1, 500)), 'nobody asks for it: ' + k); ok(no(await p.act('fair', { do: 'sell', k, n: 1, c: 500 })), 'not on the market: ' + k); ok(no(await p.act('guild', { do: 'offer', k, x: 1 })), 'not for the guild: ' + k); const w = await p.act('deal', { do: 'yes', n: 'aaaaaaaaaaaa', to: 'bbbbbbbb', give: { gold: 0, items: { [k]: 1 } }, get: { gold: 5, items: {} } }); ok(no(w) && w.why === 'คำสั่งไม่ถูกต้อง', 'no swap: ' + k); } }));
+    for (const p of M) p.cut(); await z(700); for (const n of N) { const t = file(idOf(n)).saves.me.t; eq(K.map(k => t.bag[k]), K.map(() => 2), 'all of it is still there: ' + n); } });
 
   await part('boxes: only the server opens them, only those he has, and all hear of what is grand', async () => {
     const a = await player(await join('boxer1'), seed('นักเปิด', 60, { bag: { boxgift: 3, boxviolet: 999 } })), b = await player(await join('boxer2'), seed('คนฟัง', 5)), T = JSON.parse(JSON.stringify(a.q.t)), used = new Set(), bag = () => { for (const q of a.got) if (q.d && !used.has(q)) { used.add(q); patch(T, q.d); } return T; };

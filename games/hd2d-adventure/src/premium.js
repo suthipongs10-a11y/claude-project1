@@ -2,7 +2,8 @@
 // Rules only; the window is treasury.js.
 //
 // What is sold here helps a little and never decides: no level, no refinement, no ore, no soul crystal, nothing of the Gods. Whoever hunts has better wings from the
-// great bosses than anybody can buy here. All of it belongs to who bought it (bound).
+// great bosses than anybody can buy here. All of it belongs to who bought it (bound): nothing out of this shop may ever be sold, swapped or given on, so nothing
+// that lies about in the game as well is in a pack (test/premium.mjs, server/test_care.mjs).
 import { ITEMS, base } from './wares.js';
 import { MORE } from './cast.js';
 
@@ -19,7 +20,7 @@ const pair = (id, name, ids, price) => ({ id, shelf: 'set', name, price, was: 58
 const care = (id, name, price, o) => ({ id, shelf: 'care', name, price, items: [], care: true, ...o });
 export const GOODS = [
   pair('moonset', 'ชุดซากุระจันทรา', ['moonwing', 'kitsune'], 490), pair('dawnset', 'ชุดเทวทูตรุ่งอรุณ', ['dawnwing', 'whiterose'], 490), pair('duskset', 'ชุดเซราฟรัตติกาล', ['duskwing', 'kage'], 490),
-  /* for whoever has only begun: once for an account, and never again (sole) */ { ...some('starter', 'แพ็กเริ่มต้น', 39, [['tomea', 2], ['clovera', 2], ['cureleaf', 30]], 60), sole: true },
+  /* for whoever has only begun: once for an account, and never again (sole) */ { ...some('starter', 'แพ็กเริ่มต้น', 39, [['tomea', 3], ['clovera', 2]], 75), sole: true },
   some('tomea', '', 15, [['tomea', 1]]), some('tomeb', '', 25, [['tomeb', 1]]), some('tomec', '', 65, [['tomec', 1]]), some('clovera', '', 15, [['clovera', 1]]), some('cloverb', '', 25, [['cloverb', 1]]), some('cloverc', '', 65, [['cloverc', 1]]),
   some('weekend', 'ชุดนักล่าวันหยุด', 240, [['tomec', 2], ['cloverc', 2]], 260), some('month', 'ชุดนักล่าประจำเดือน', 1090, [['tomec', 10], ['cloverc', 10]], 1300),
   ...['cobra', 'owl', 'neko', 'wyrmling', 'turtle', 'chick'].map(id => one('hat', id, 290)), ...['moonwing', 'dawnwing', 'duskwing'].map(id => one('wing', id, 390)), ...['kitsune', 'whiterose', 'kage'].map(id => one('mask', id, 190)), ...[['prismwing', 390], ['rosewing', 390], ['neonwing', 390], ['royalwing', 390], ['aurorawing', 320]].map(([id, c]) => one('wing', id, c)),
