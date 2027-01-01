@@ -1,13 +1,13 @@
 // What a traveller becomes: skills, attributes, classes, the first steps, errands, chests, the way from land to land. One part of src/acts.js, which says how an act looks.
 //
-//   learn(skill)  spread(way or 0)  forget()  raise(attribute)  share()  reset()  key(button, skill or null)  lay()       points and buttons
+//   learn(skill)  spread(way or 0)  forget()  raise(attribute)  share()  reset()  key(button, skill or null)  lay()  page(number)       points, buttons and their pages
 //   choose(class)  rise()                                                      with a teacher at hand: a class, its greater form
 //   step(part or null)                                                         the first errands (lessons.js): one of its parts was done, or the step is over by itself
 //   accept(errand)  talk(errand)  refill(errand)  drop(errand)  track(errand)  the errands of tales.js
 //   chest()  gem(number)  trade(number, how often)  self()  lend(on)  auto(on)                                     the chest of a land, its crystals, a priest who calls himself back, strength on loan
 import { add, STORIES, RISES, TICKS, own, int } from './acts.js';
 import { item, base, choose, rise, armed, winged, godly, best } from './items.js';
-import { JOBS, KEYS, FIRST, tree, rank, learn, spread, forget, setKey, layKeys, ready } from './jobs.js';
+import { JOBS, KEYS, PAGES, FIRST, tree, rank, learn, spread, forget, setKey, layKeys, turnPage, ready } from './jobs.js';
 import { WAYS } from './ways.js';
 import { ATTR, raise, attrReset, attrSpread } from './attr.js';
 import { TALES, DONE, REFILL, isTale, stage, taleStep, accept, drop, refill, hear, reward } from './tales.js';
@@ -51,6 +51,7 @@ add({
   reset: ({ t }) => { attrReset(t); return true; },
   key: ({ t }, i, n) => int(i, 0, KEYS - 1) && (n === null || typeof n === 'string') && setKey(t, i, n),
   lay: ({ t }) => { layKeys(t); return true; },
+  page: ({ t }, i) => int(i, 0, PAGES - 1) && turnPage(t, i),
 
   choose: (w, job) => { const { t, lv } = w; if (t.job || lv < FIRST || !own(JOBS, job) || !w.near(GURU, 15)) return null; const got = choose(t, job, lv); if (got) risen(w); return got; },
   rise: w => { const { t, lv } = w; if (!ready(t, lv) || !w.near(GURU, 15) || !rise(t, lv, true)) return false; if (base(t.hat) === JOBS[t.job].hat) t.hat = null; /* let the new hair be seen */ const top = best(t, lv); if (top && item(top).adv) t.arm = top; risen(w); return true; },

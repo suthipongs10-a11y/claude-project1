@@ -1,9 +1,10 @@
-// The services of the shop for diamonds (premium.js, care): other hair, another name, more slots for travellers, and the way to the crest of the guild. Here is only
+// The services of the shop for diamonds (premium.js, care): other hair, another name, more slots for travellers, more pages for the buttons, and the way to the crest of the guild. Here is only
 // what is seen and chosen; the window around it is treasury.js, and what is done is done by the server (server/cash.mjs).
 import { look, tidy } from './items.js';
 import { HAIRS, HUES, STYLES, hairOf, css as hex } from './hair.js';
 import { SEATS, TOP } from './cast.js';
 import { dye } from './look.js';
+import { FREE, PAGES } from './jobs.js';
 import { el, css, button } from './ui.js';
 
 const HEAD = 30 /* px of a head in hairs.png: first the bare one, then the styles; a row for each sex */;
@@ -12,7 +13,7 @@ css('salon-css', `.cSign{display:grid;place-items:center;width:52px;height:52px;
 .cName{display:grid;gap:4px;margin-top:8px}#cash .cName input{height:46px;width:100%;box-sizing:border-box;padding:0 13px;border:1.5px solid var(--edge);border-radius:13px;background:rgba(255,255,255,.94);color:var(--ink);font:600 17px var(--ft)}.cName input:focus-visible{outline:2.5px solid #2f9fd0;outline-offset:1px}
 @media (max-width:699px),(max-height:460px){.dmMid.care{grid-template-columns:auto minmax(0,1fr)}.dmMid.care .dmFig{grid-row:1/4;min-height:92px}.dmMid.care .dmFig canvas{zoom:.5}.dmMid.care>:is(h3,p){grid-column:2}.dmMid.care .cHair~p{display:none}.dmMid.care .dmFig{width:104px}.dmMid.care:not(:has(.cHair)) .dmFig{min-height:60px;width:76px}.dmMid.care:not(:has(.cHair)) .cSign.lg{width:56px;height:56px}.cHair,.cHues,.cName,.dmMid.care .cName~p{grid-column:1/3}.cHair{grid-template-columns:repeat(8,minmax(0,1fr))}.cHues{grid-template-columns:repeat(12,minmax(0,1fr))}#cash .cHair button{height:42px}.cHair canvas{height:34px}#cash .cHues button{height:32px;border-radius:8px}}`);
 
-const SIGNS = { hair: 'M7 6.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM7 17.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM6.500 8L21 18M6.500 16L21 6', name: 'M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19zM14 6.500l3.500 3.500M12 20h8', seat: 'M12.500 7.500a3.500 3.500 0 1 1-7 0 3.500 3.500 0 0 1 7 0zM2.500 20c.300-4.500 3-6.500 6.500-6.500s6.200 2 6.500 6.500M19 7v7M15.500 10.500h7', crest: 'M12 2.500l8 3v6c0 5-3.500 8.500-8 10-4.500-1.500-8-5-8-10v-6zM12 7.500l1.400 2.900 3.100.400-2.300 2.200.600 3.100-2.800-1.500-2.800 1.500.600-3.100L7.500 10.800l3.100-.400z' };
+const SIGNS = { hair: 'M7 6.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM7 17.500a2.500 2.500 0 1 1-5 0 2.500 2.500 0 0 1 5 0zM6.500 8L21 18M6.500 16L21 6', name: 'M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19zM14 6.500l3.500 3.500M12 20h8', seat: 'M12.500 7.500a3.500 3.500 0 1 1-7 0 3.500 3.500 0 0 1 7 0zM2.500 20c.300-4.500 3-6.500 6.500-6.500s6.200 2 6.500 6.500M19 7v7M15.500 10.500h7', page: 'M9 3.500h10a1.500 1.500 0 0 1 1.500 1.500v10M5 7.500h10a1.500 1.500 0 0 1 1.500 1.500v10a1.500 1.500 0 0 1-1.500 1.500H5A1.500 1.500 0 0 1 3.500 19V9A1.500 1.500 0 0 1 5 7.500zM10 11v6M7 14h6', crest: 'M12 2.500l8 3v6c0 5-3.500 8.500-8 10-4.500-1.500-8-5-8-10v-6zM12 7.500l1.400 2.900 3.100.400-2.300 2.200.600 3.100-2.800-1.500-2.800 1.500.600-3.100L7.500 10.800l3.100-.400z' };
 /** its picture in the lists: a service is no thing and has none in the bag */
 export const sign = (id, cls = '') => { const e = el('span', 'cSign ' + cls); e.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${SIGNS[id]}"/></svg>`; return e; };
 const p = (t, c = '') => el('p', c, t);
@@ -43,4 +44,5 @@ export function salon(w, q, m, f, locked) {
   f.classList.add('two'); f.append(sign(q.id, 'lg')); f.firstChild.style.margin = 0;
   if (q.id === 'name') { const l = el('label', 'cName', 'ชื่อใหม่ ยาวไม่เกิน 14 ตัว'), i = el('input'); i.type = 'text'; i.maxLength = 30; i.value = v.name; i.placeholder = T.name; i.autocomplete = 'off'; i.spellcheck = false; i.readOnly = locked; i.oninput = () => { v.name = i.value; touch(); }; for (const e of ['keydown', 'keyup']) i.addEventListener(e, e => { if (e.key !== 'Escape') e.stopPropagation(); }); l.append(i); m.append(p(`ชื่อตอนนี้ ${T.name}`), l, p('เพื่อน กิลด์ และของในตัวอยู่ครบ ชื่อบัญชีที่ใช้ล็อกอินไม่เปลี่ยน ของที่เคยตีไว้ยังเป็นชื่อเดิม', 'dim')); }
   if (q.id === 'seat') { const n = SEATS + w.have.filter(i => i === 'seat').length; m.append(p(`ตอนนี้บัญชีนี้มี ${n} ช่อง เพิ่มได้ถึง ${TOP} ช่อง`), p('ช่องใหม่อยู่ที่หน้าแรก ตัวใหม่ใช้คลังเก็บของและเพชรร่วมกับตัวอื่นในบัญชี', 'dim')); }
+  if (q.id === 'page') { const n = FREE + w.have.filter(i => i === 'page').length; m.append(p(`ตอนนี้บัญชีนี้มี ${n} หน้า เพิ่มได้ถึง ${PAGES} หน้า`), p('หน้าละ 6 ปุ่ม สลับได้ทันทีแม้ตอนกำลังสู้ เวลารอสกิลและ SP นับต่อเนื่องทุกหน้า', 'dim'), p(`ใช้ได้ถาวรกับทุกตัวในบัญชีที่เลื่อนเป็นคลาส 2 แล้ว${T.adv ? '' : ' ตัวนี้ยังไม่ถึงคลาส 2'}`, 'dim')); }
   if (q.id === 'crest') m.append(p('หัวหน้ากิลด์แต่งตราใหม่ได้ในหน้าต่างกิลด์ ครั้งแรกหลังตั้งกิลด์เปลี่ยนฟรี ครั้งต่อไปใช้เพชรตามราคานี้')); }

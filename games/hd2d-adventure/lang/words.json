@@ -28983,10 +28983,6 @@
 "Services",
 "服务"
 ],
-"แท็บบริการไม่ได้ขายของ แต่เปลี่ยนสิ่งที่ปกติเลือกได้ครั้งเดียว ไม่มีผลกับความเก่ง": [
-"The Services tab sells no items. It changes what you can normally choose only once, and never makes you stronger",
-"“服务”页签不出售物品，而是更改通常只能选择一次的内容，不影响战力"
-],
 "เปลี่ยนทรงผมและสีผม": [
 "Change hairstyle and color",
 "更换发型和发色"
@@ -29034,10 +29030,6 @@
 "หัวหน้าเปลี่ยนตราทีหลังได้ ครั้งแรกฟรี ครั้งต่อไป {0} เพชร": [
 "The leader can change the emblem later: first time free, then {0} Diamonds each",
 "会长之后可更换徽章，首次免费，之后每次{0}钻石"
-],
-"เปลี่ยนโฉม เปลี่ยนชื่อ และเพิ่มช่องตัวละคร ไม่มีผลกับความเก่ง": [
-"New look, new name and more character slots. None of it makes you stronger",
-"换造型、改名和增加角色栏位，均不影响战力"
 ],
 "แพ็กเริ่มต้น": [
 "Starter Pack",
@@ -30582,5 +30574,157 @@
 "หัวข้อโบนัสเซ็ตในกระเป๋าบอกชิ้นที่ยังขาดของชุดที่ใส่อยู่ตั้งแต่ 2 ชิ้นขึ้นไป": [
 "Set Bonus in the bag now lists the missing pieces of every set you wear at least 2 pieces of",
 "背包的套装加成现在会列出已穿戴2件以上的套装还缺的部件"
+],
+"คลิกเพื่อดูทั้งหมด": [
+"Click to see it all",
+"点击查看全部"
+],
+"ปุ่มสกิลหน้า {0} จาก {1} กดเพื่อเปลี่ยนหน้า": [
+"Skill page {0} of {1}. Press to switch",
+"技能页 {0}/{1}，点击切换"
+],
+"แตะที่ของดรอปเพื่อดูรายละเอียดของชิ้นนั้น": [
+"Tap a drop to see its details",
+"点击掉落物可查看详情"
+],
+"ชี้ที่ของดรอปเพื่อดูรายละเอียดของชิ้นนั้น คลิกเพื่อเปิดค้างไว้": [
+"Point at a drop to see its details. Click to keep them open",
+"将鼠标移到掉落物上可查看详情，点击可保持显示"
+],
+"ได้ชิ้นใดชิ้นหนึ่งในนี้": [
+"You get one of these",
+"获得其中一件"
+],
+"แตะปุ่มตัวเลขเพื่อสลับหน้าปุ่มสกิล จัดปุ่มของแต่ละหน้าได้ในหน้าต่างสกิล": [
+"Tap the number button to switch skill pages. Set up each page in the Skills window",
+"点击数字按钮切换技能页，可在技能窗口设置每一页"
+],
+"กด Tab เพื่อสลับหน้าปุ่มสกิล กด U เพื่อจัดปุ่มของแต่ละหน้า": [
+"Press Tab to switch skill pages and U to set up each page",
+"按 Tab 切换技能页，按 U 设置每一页"
+],
+"สลับหน้าปุ่มสกิล มีหลังเลื่อนขั้น": [
+"Switch skill pages, available after advancing",
+"切换技能页，进阶后可用"
+],
+"หน้าปุ่มสกิล": [
+"Skill Pages",
+"技能页"
+],
+"พอเลื่อนขั้นแล้ว ปุ่มสกิลมีหลายหน้า หน้าละ {0} ปุ่ม จัดแยกกันได้ เช่น หน้าหนึ่งไว้เก็บเลเวล อีกหน้าไว้สู้บอส": [
+"After advancing you have several skill pages with {0} buttons each. Set them up separately, for example one for leveling and one for bosses",
+"进阶后有多个技能页，每页{0}个按钮，可分别设置，例如一页用来练级，一页用来打首领"
+],
+"สลับหน้าตอนไหนก็ได้ แม้กำลังสู้ {0} หรือเลือกหน้าจากหน้าต่างสกิล": [
+"Switch pages anytime, even in combat: {0} or choose a page in the Skills window",
+"随时可以切换，战斗中也行：{0}，或在技能窗口选择页面"
+],
+"ปุ่มตัวเลขข้างปุ่มสกิล": [
+"the number button beside your skills",
+"技能按钮旁的数字按钮"
+],
+"หน้า 1 ถึง {0}": [
+"Pages 1 to {0}",
+"第1至{0}页"
+],
+"ทุกคนใช้ได้ฟรี": [
+"Free for everyone",
+"所有人免费使用"
+],
+"หน้า {0} ถึง {1}": [
+"Pages {0} to {1}",
+"第{0}至{1}页"
+],
+"ซื้อในร้านเพชร แท็บบริการ หน้าละ {0} เพชร ซื้อครั้งเดียวใช้ได้ทุกตัวในบัญชี": [
+"Sold in the Services tab of the Diamond Shop for {0} diamonds each. Buy once and use it on every character in the account",
+"在钻石商店的服务页购买，每页{0}钻石，购买一次，账号内所有角色都能使用"
+],
+"เวลารอสกิลและ SP นับต่อเนื่องเมื่อสลับหน้า แต้มสกิลใช้ร่วมกันทุกหน้า": [
+"Cooldowns and SP carry on when you switch. Skill points are shared by all pages",
+"切换时冷却时间和SP照常计算，所有页面共用技能点"
+],
+"ออโต้ใช้เฉพาะท่าของหน้าที่เปิดอยู่": [
+"Auto only uses moves on the open page",
+"自动战斗只使用当前页的招式"
+],
+"หน้าสกิลเพิ่ม": [
+"Extra skill page",
+"额外技能页"
+],
+"ทุกคนมี {0} หน้า เพิ่มได้ถึง {1} หน้า ใช้ได้ทุกตัวในบัญชีที่เลื่อนขั้นแล้ว": [
+"Everyone has {0} pages and can have up to {1}. They work for every advanced character in the account",
+"每人有{0}页，最多可增至{1}页，账号内已进阶的角色都能使用"
+],
+"ในหน้ามอนสเตอร์ของสมุดผจญภัย ชี้เมาส์ที่ของดรอปเพื่อดูรายละเอียดของชิ้นนั้น คลิกเพื่อเปิดค้างไว้ บนมือถือให้แตะ": [
+"On the Monsters page of the Adventure Book, point at a drop to see its details and click to keep them open. On a phone, tap it",
+"在冒险手册的怪物页，将鼠标移到掉落物上可查看详情，点击可保持显示。手机上请直接点击"
+],
+"สลับหน้าปุ่มสกิลได้แล้ว และดูรายละเอียดของดรอปจากสมุด": [
+"Skill pages, and drop details in the Adventure Book",
+"技能页切换，以及在冒险手册查看掉落物详情"
+],
+"ตั้งแต่คลาส 2 จัดปุ่มสกิลได้ 2 หน้า หน้าละ 6 ปุ่ม กด Tab หรือแตะปุ่มตัวเลขข้างปุ่มสกิลเพื่อสลับหน้า สลับระหว่างสู้ได้": [
+"From tier 2 classes on you have 2 skill pages with 6 buttons each. Press Tab or tap the number button beside your skills to switch, even in combat",
+"从二转起有2个技能页，每页6个按钮。按 Tab 或点击技能旁的数字按钮即可切换，战斗中也可以"
+],
+"หน้าที่ 3 และ 4 ซื้อเพิ่มได้ในร้านเพชร แท็บบริการ ซื้อครั้งเดียวใช้ได้ทุกตัวในบัญชี": [
+"Pages 3 and 4 are sold in the Services tab of the Diamond Shop. Buy once and use them on every character in the account",
+"第3、4页可在钻石商店的服务页购买，购买一次，账号内所有角色都能使用"
+],
+"ออโต้ใช้เฉพาะสกิลของหน้าที่เปิดอยู่": [
+"Auto only uses skills on the open page",
+"自动战斗只使用当前页的技能"
+],
+"หน้ามอนสเตอร์ในสมุดผจญภัย ชี้เมาส์หรือแตะที่ของดรอปเพื่อดูรายละเอียดของชิ้นนั้น": [
+"On the Monsters page of the Adventure Book, point at or tap a drop to see its details",
+"在冒险手册的怪物页，将鼠标移到掉落物上或点击即可查看详情"
+],
+"เปลี่ยนโฉม เปลี่ยนชื่อ เพิ่มช่องตัวละครและหน้าสกิล": [
+"New looks, new names, more character slots and skill pages",
+"更换外观、改名、增加角色栏位和技能页"
+],
+"มีหน้าสกิลครบแล้ว": [
+"You have every skill page",
+"已拥有全部技能页"
+],
+"หน้าสกิลเพิ่ม 1 หน้า": [
+"1 extra skill page",
+"额外技能页1页"
+],
+"ตอนนี้บัญชีนี้มี {0} หน้า เพิ่มได้ถึง {1} หน้า": [
+"This account has {0} pages and can have up to {1}",
+"此账号现有{0}页，最多可增至{1}页"
+],
+"หน้าละ 6 ปุ่ม สลับได้ทันทีแม้ตอนกำลังสู้ เวลารอสกิลและ SP นับต่อเนื่องทุกหน้า": [
+"6 buttons per page. Switch instantly, even in combat. Cooldowns and SP carry on across pages",
+"每页6个按钮，战斗中也能立即切换，冷却时间和SP在各页之间照常计算"
+],
+"ใช้ได้ถาวรกับทุกตัวในบัญชีที่เลื่อนเป็นคลาส 2 แล้ว{0}": [
+"Permanent for every character in the account with a tier 2 class{0}",
+"账号内所有已二转的角色均可永久使用{0}"
+],
+" ตัวนี้ยังไม่ถึงคลาส 2": [
+". This one does not have a tier 2 class yet",
+"。当前角色尚未二转"
+],
+"หน้า {0}": [
+"Page {0}",
+"第{0}页"
+],
+"ซื้อเพิ่มได้ในร้านเพชร": [
+"Sold in the Diamond Shop",
+"可在钻石商店购买"
+],
+"หน้า {0} ยังไม่เปิด ซื้อเพิ่มได้ในร้านเพชร": [
+"Page {0} is locked. Get it in the Diamond Shop",
+"第{0}页尚未开启，可在钻石商店购买"
+],
+"เพิ่มหน้าสกิลแล้ว จัดปุ่มได้ในหน้าต่างสกิล": [
+"Skill page added. Set up its buttons in the Skills window",
+"已增加技能页，可在技能窗口设置按钮"
+],
+"แท็บบริการไม่ได้ขายของ แต่เปลี่ยนสิ่งที่ปกติเลือกได้ครั้งเดียว และเพิ่มช่องตัวละครกับหน้าสกิล": [
+"The Services tab does not sell items. It changes things you can normally choose only once, and adds character slots and skill pages",
+"服务页不出售物品，而是更改通常只能选择一次的内容，并增加角色栏位和技能页"
 ]
 }

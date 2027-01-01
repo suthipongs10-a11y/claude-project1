@@ -5,7 +5,7 @@ import { ATTR, ATTRS, A_LEVEL, CAP, mainOf, cost, attrPoints, attrSpent, canRais
 import { sheet, total, attrWords, ITEMS, legendOf, look } from './items.js';
 import { paint, ready as drawn } from './look.js';
 import { keep } from './util.js';
-import { ACTIVE, FIRST, SECOND, TOP, KEYS, tree, title, nameOf, rank, points, bar, numbers, steps, ready, wants, lvOf, inWay, lead, castable } from './jobs.js';
+import { ACTIVE, FIRST, SECOND, TOP, KEYS, tree, title, nameOf, rank, points, bar, numbers, steps, ready, wants, lvOf, inWay, lead, castable, pages, PAGES } from './jobs.js';
 import { WAYS, ids, armOf } from './ways.js';
 import { ATTRS as BY } from './attr.js';
 import { about, SIGN } from './aegis.js';
@@ -60,7 +60,8 @@ export class Skills {
   /** the six buttons, to put a skill on one of them: touch one of them and then a skill, or say it at the skill and then touch a button. A button touched twice becomes empty */
   board(T, I) {
     const box = el('div', 'sKeys'), row = el('div'), P = this.pick, name = n => nameOf(T, n); T.keys.forEach((n, i) => { const b = el('button', 'gemlike' + (n ? n === 'ult' ? ' big' : '' : ' none')); b.type = 'button'; b.innerHTML = n && I[n] ? svg(I[n]) : ''; b.append(el('kbd', '', String(i + 1))); b.setAttribute('aria-pressed', P?.i === i); b.setAttribute('aria-label', `ช่อง ${i + 1} ${n ? name(n) : 'ว่าง'}`); b.title = n ? name(n) : 'ว่าง'; b.style.setProperty('--wc', this.css(T, n)); b.onclick = e => { this.sure = 0; if (P?.n) this.lay(i, P.n); else if (P?.i === i) this.lay(i, null); else { this.pick = { i }; this.fill(); } if (e.detail) this.o.back(); }; row.append(b); });
-    const lay = this.btn('จัดปุ่มให้', 'lay', '', !lead(T)); lay.title = 'วางสกิลของสายหลักลงปุ่มให้ครบ'; row.append(lay); box.append(row, el('p', '', P?.n ? `แตะช่องที่จะใส่${name(P.n)}` : P ? T.keys[P.i] ? `แตะสกิลที่จะใส่ช่อง ${P.i + 1} หรือแตะช่องเดิมซ้ำเพื่อเอาออก` : `แตะสกิลที่จะใส่ช่อง ${P.i + 1}` : 'แตะช่อง แล้วแตะสกิลที่จะวาง แตะช่องเดิมซ้ำเพื่อเอาออก')); return box; }
+    const P4 = el('div', 'sPage'), at = T.leaf || 0, mine = pages(T); for (let i = 0; i < PAGES; i++) { const on = i < mine, b = el('button', on ? '' : 'shut', on ? `หน้า ${i + 1}` : ''); b.type = 'button'; if (on) b.setAttribute('aria-pressed', i === at); else { b.innerHTML = svg('<path d="M6 11h12v9H6zM8.500 11V8a3.500 3.500 0 0 1 7 0v3"/>'); b.append(`หน้า ${i + 1}`); b.title = 'ซื้อเพิ่มได้ในร้านเพชร'; b.setAttribute('aria-label', `หน้า ${i + 1} ยังไม่เปิด ซื้อเพิ่มได้ในร้านเพชร`); } b.onclick = e => { this.sure = 0; this.pick = null; if (!on) return this.o.act('shop'); if (i !== at) this.o.act('page', i); this.fill(); if (e.detail) this.o.back(); }; P4.append(b); }
+    const lay = this.btn('จัดปุ่มให้', 'lay', '', !lead(T)); lay.title = 'วางสกิลของสายหลักลงปุ่มให้ครบ'; row.append(lay); box.append(P4, row, el('p', '', P?.n ? `แตะช่องที่จะใส่${name(P.n)}` : P ? T.keys[P.i] ? `แตะสกิลที่จะใส่ช่อง ${P.i + 1} หรือแตะช่องเดิมซ้ำเพื่อเอาออก` : `แตะสกิลที่จะใส่ช่อง ${P.i + 1}` : 'แตะช่อง แล้วแตะสกิลที่จะวาง แตะช่องเดิมซ้ำเพื่อเอาออก')); return box; }
   lay(i, n) { this.pick = null; this.o.act('key', [i, n]); this.fill(); }
   css(T, n) { const s = n && tree(T)[n]; return s?.way ? WAYS[T.job][s.way - 1].css : 'var(--au)'; }
   /** the ways of a class, as leaves over the list. 0 = what everybody of the class can learn */

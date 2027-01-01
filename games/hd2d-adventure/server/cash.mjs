@@ -18,7 +18,8 @@ import { dayOf } from './count.mjs';
 import { tidy } from '../src/items.js';
 import { hairOf } from '../src/hair.js';
 import { seatsOf } from '../src/cast.js';
-import { good, costOf, owned, torn, parts, titleOf, upTo, TRIAL } from '../src/premium.js';
+import { widen } from '../src/jobs.js';
+import { good, costOf, FULL, owned, torn, parts, titleOf, upTo, TRIAL } from '../src/premium.js';
 
 const own = (o, k) => Object.hasOwn(o, k), isObj = v => typeof v === 'object' && v !== null && !Array.isArray(v), int = (n, a, b) => Number.isSafeInteger(n) && n >= a && n <= b, id8 = () => crypto.randomBytes(8).toString('hex'), num = n => Number(n).toLocaleString('en-US'), bad = s => { throw new No(400, 'bad', s); };
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', CARD = /^[A-HJ-NP-Z2-9]{12}$/, OP = /^[\w-]{8,40}$/, MIN = 60e3, DAY = 864e5, PURSE = 1e7 /* so many somebody can have */, MOST = 1e6 /* of one top-up */, TOPS = 5000, WAYS = ['date', 'on', 'off'], no = why => ({ ok: false, why });
@@ -52,16 +53,16 @@ export class Cash {
     P.have.push('trial'); P.dia += TRIAL.n; h.dirty = true; T.n++; T.dia += TRIAL.n; this.later(); this.o.log(`trial: ${h.name} ${h.id.slice(0, 8)} took ${TRIAL.n}, has ${P.dia}`); return { ok: true, dia: P.dia, have: P.have, ...this.gift(h) }; }
   /** c = what the page said it costs, all together: nobody ever pays more than he was shown */
   buy(h, { id, n = 1, c, v }) {
-    const P = h.post, t = h.t, q = typeof id === 'string' ? good(id) : null; if (this.q.shut) return no('ร้านเพชรปิดชั่วคราว'); if (!q || !int(n, 1, upTo(q)) || q.id === 'crest') return no('ร้านไม่มีของนี้แล้ว โหลดหน้านี้ใหม่ก่อน'); if (owned(t, q, P.have)) return no(q.sole ? 'แพ็กนี้ซื้อได้ครั้งเดียว และซื้อไปแล้ว' : q.most ? 'มีช่องตัวละครครบแล้ว' : 'มีชิ้นนี้อยู่แล้ว'); if (torn(t, q, P.have)) return no('มีบางชิ้นของชุดนี้แล้ว ซื้อเฉพาะชิ้นที่ยังขาดได้'); const cost = costOf(q, P.have) * n; if (cost !== c) return no('ราคาเปลี่ยนไปแล้ว โหลดหน้านี้ใหม่ก่อน'); if (P.dia < cost) return no('เพชรไม่พอ'); if (q.care) return this.care(h, q, cost, isObj(v) ? v : {});
+    const P = h.post, t = h.t, q = typeof id === 'string' ? good(id) : null; if (this.q.shut) return no('ร้านเพชรปิดชั่วคราว'); if (!q || !int(n, 1, upTo(q)) || q.id === 'crest') return no('ร้านไม่มีของนี้แล้ว โหลดหน้านี้ใหม่ก่อน'); if (owned(t, q, P.have)) return no(q.sole ? 'แพ็กนี้ซื้อได้ครั้งเดียว และซื้อไปแล้ว' : q.most ? FULL[q.id] : 'มีชิ้นนี้อยู่แล้ว'); if (torn(t, q, P.have)) return no('มีบางชิ้นของชุดนี้แล้ว ซื้อเฉพาะชิ้นที่ยังขาดได้'); const cost = costOf(q, P.have) * n; if (cost !== c) return no('ราคาเปลี่ยนไปแล้ว โหลดหน้านี้ใหม่ก่อน'); if (P.dia < cost) return no('เพชรไม่พอ'); if (q.care) return this.care(h, q, cost, isObj(v) ? v : {});
     const items = q.items.map(([k, m]) => [k, m * n]); if (!this.o.som.room(h, items, 0)) return no('ที่เก็บเต็มแล้ว ทำที่ว่างในกระเป๋าหรือคลังก่อน'); /* from here on nothing can stop it half-way, and the file is written at once (hero.mjs, act) */ if (q.once) for (const i of parts(q)) if (!P.have.includes(i)) P.have.push(i); if (q.sole) P.have.push(q.id); this.paid(h, q.id, n, cost); const home = this.o.som.grant(h, items, 0, 'cash');
     return { ok: true, dia: P.dia, have: P.have, items, ...(home ? { home: 1 } : {}) }; }
   /** they leave his purse, and all the books hear of it. Also for what is sold elsewhere: the crest of a guild (deal.mjs) */
   paid(h, id, n, cost) { const P = h.post; P.dia -= cost; P.buys.push([Date.now(), id, n, cost]); if (P.buys.length > 60) P.buys.shift(); h.dirty = true; if (cost) { const s = this.q.sold[id] ||= [0, 0]; s[0] += n; s[1] += cost; this.day('out', cost); this.o.count.add('diaout', cost); } this.o.log(`shop: ${h.name || 'guest'} ${h.id.slice(0, 8)} bought ${id} x${n} for ${cost}, has ${P.dia}`); }
-  /** something is done for him: other hair, another name, one more slot for a traveller */
+  /** something is done for him: other hair, another name, one more slot for a traveller, one more page for the buttons of all of them */
   care(h, q, cost, v) {
     const P = h.post, t = h.t, more = {}; if (q.id === 'hair') { const { hair, hue } = hairOf(v); if (!hair) return no('เลือกทรงผมก่อน'); if (hair === t.hair && hue === t.hue) return no('ทรงและสีนี้ใช้อยู่แล้ว'); t.hair = hair; t.hue = hue; }
     else if (q.id === 'name') { const s = typeof v.name === 'string' ? tidy(v.name, '') : ''; if (!s || !/[\p{L}\p{N}]/u.test(s)) return no('ใส่ชื่อใหม่ก่อน'); if (s === t.name) return no('ใช้ชื่อนี้อยู่แล้ว'); this.o.log(`name: ${h.name || 'guest'} ${h.id.slice(0, 8)} ${JSON.stringify(t.name)} -> ${JSON.stringify(s)}`); t.name = s; }
-    else if (q.id === 'seat') { P.have.push('seat'); if (h.cast) while (h.cast.L.length < seatsOf({ me: { t, post: P } })) h.cast.L.push(null); more.seats = h.cast?.L.length; } else return no('ร้านไม่มีของนี้แล้ว โหลดหน้านี้ใหม่ก่อน');
+    else if (q.id === 'seat') { P.have.push('seat'); if (h.cast) while (h.cast.L.length < seatsOf({ me: { t, post: P } })) h.cast.L.push(null); more.seats = h.cast?.L.length; } else if (q.id === 'page') { P.have.push('page'); widen(t, P.have.filter(i => i === 'page').length); } else return no('ร้านไม่มีของนี้แล้ว โหลดหน้านี้ใหม่ก่อน');
     this.paid(h, q.id, 1, cost); this.o.game.show(h); return { ok: true, dia: P.dia, have: P.have, ...more }; }
 
   // ---- how they come to him

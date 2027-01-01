@@ -131,13 +131,31 @@ export const KEYS = 6, usualKeys = () => [...ACTIVE, null, null];
 /** can this be put on a button: a skill one does, not one that is always at work */
 export const castable = (t, n) => typeof n === 'string' && has(tree(t), n) && !tree(t)[n].passive;
 /** a skill that is new takes the first empty button */
-export function seat(t, n) { if (!t.keys || !castable(t, n) || t.keys.includes(n)) return; let i = t.keys.indexOf(null); if (i < 0) i = t.keys.findIndex(k => !rank(t, k)); /* a button of something he does not know is free, too */ if (i >= 0) t.keys[i] = n; }
+export function seat(t, n) { if (!t.keys || !castable(t, n)) return; const L = pagesOf(t); if (L.some(k => k.includes(n))) return; for (const k of L) { let i = k.indexOf(null); if (i < 0) i = k.findIndex(q => !rank(t, q)); /* a button of something he does not know is free, too */ if (i >= 0) { k[i] = n; return; } } }
 /** puts a skill on button i (null = leaves it empty). If it is on another one, the two change places */
 export function setKey(t, i, n) { if (!(i >= 0 && i < KEYS) || (n !== null && (!castable(t, n) || (isWay(n) && !rank(t, n))))) return false; const j = n === null ? -1 : t.keys.indexOf(n); if (j >= 0) t.keys[j] = t.keys[i]; t.keys[i] = n; return true; }
 /** the buttons as somebody would lay them who knows the way: its blows and its blessing first, then what the class brought along */
-export function layKeys(t) { const b = lead(t), L = [...(b ? [2, 3, 4, 5, 6].map(i => `x${b}${i}`) : []), 'ult', 's3', 's1', 's2'].filter(n => rank(t, n)).slice(0, KEYS); if (b && L.length) t.keys = Array.from({ length: KEYS }, (_, i) => L[i] || null); }
+export function layKeys(t) { const b = lead(t), L = b ? laid(t, t.leaf ? pagesOf(t).slice(1) : []) : []; if (L.some(Boolean)) t.keys = L; }
+/** the same as a list. On another page than the first comes first what lies on none of the others: that is what the page is for */
+const laid = (t, others) => { const b = lead(t), on = n => others.some(k => k.includes(n)), L = [...(b ? [2, 3, 4, 5, 6].map(i => `x${b}${i}`) : []), 'ult', 's3', 's1', 's2'].filter(n => rank(t, n)), S = [...L.filter(n => !on(n)), ...L.filter(on)]; return Array.from({ length: KEYS }, (_, i) => S[i] || null); };
+
+// ---- the pages: whoever has the greater form lays the six buttons several times and turns from one to the other, also in the middle of a fight. The open page is
+// t.keys itself, so nobody else has to know that there are others: t.leaf says which one it is (nothing = the first), t.leaves holds the others, each at its
+// number. t.wide = how many more the account has bought (premium.js); only the server says so, and it writes it anew whenever he comes (server/hero.mjs)
+export const PAGES = 4, FREE = 2, PAID = PAGES - FREE;
+export const pages = t => t.adv && t.job ? FREE + Math.min(PAID, t.wide || 0) : 1;
+/** the pages that there are: the open one first */
+const pagesOf = t => [t.keys, ...(t.leaves || []).filter(Boolean)];
+/** opens page i. One that was never opened lays itself */
+export function turnPage(t, i) { const at = t.leaf || 0; if (!Number.isInteger(i) || i < 0 || i >= pages(t) || i === at) return false; flip(t, i); return true; }
+function flip(t, i) { const at = t.leaf || 0, L = Array.from({ length: PAGES }, (_, j) => j === at ? t.keys : t.leaves?.[j] || null); let k = L[i]; if (!k) { k = laid(t, L.filter(Boolean)); if (!k.some(Boolean)) k = usualKeys(); } L[i] = null; t.keys = k; t.leaves = L; t.leaf = i; }
+/** so many pages were bought. Who stands on one that is no longer his goes back to the first; what lay on it is kept */
+export function widen(t, n) { n = Math.max(0, Math.min(PAID, Math.floor(n) || 0)); if (n) t.wide = n; else delete t.wide; if ((t.leaf || 0) >= pages(t)) flip(t, 0); }
 /** out of a save: nothing twice, nothing that is not known */
-export function keepKeys(t, q) { const seen = new Set(); t.keys = Array.isArray(q) ? Array.from({ length: KEYS }, (_, i) => { const n = q[i]; if (!castable(t, n) || (isWay(n) && !rank(t, n)) || seen.has(n)) return null; seen.add(n); return n; }) : usualKeys(); if (!t.keys.some(Boolean)) t.keys = usualKeys(); }
+export function keepKeys(t, q) { t.keys = Array.isArray(q) ? kept(t, q) : usualKeys(); if (!t.keys.some(Boolean)) t.keys = usualKeys(); }
+const kept = (t, q) => { const seen = new Set(); return Array.from({ length: KEYS }, (_, i) => { const n = q[i]; if (!castable(t, n) || (isWay(n) && !rank(t, n)) || seen.has(n)) return null; seen.add(n); return n; }); };
+/** the same for the other pages. A save from before there were any has none, and its buttons are the first page */
+export function keepPages(t, leaf, L) { delete t.leaf; delete t.leaves; if (!t.adv || !t.job) return; const at = Number.isInteger(leaf) && leaf > 0 && leaf < PAGES ? leaf : 0, K = Array.from({ length: PAGES }, (_, i) => { if (i === at || !Array.isArray(L?.[i])) return null; const k = kept(t, L[i]); return k.some(Boolean) ? k : null; }); if (at) t.leaf = at; if (at || K.some(Boolean)) t.leaves = K; }
 
 // ---- the ways
 /** the way with the most points in it: 1..5, 0 = none yet */
@@ -145,7 +163,7 @@ export function lead(t) { let b = 0, m = 0; if (t.job && t.adv) WAYS[t.job].forE
 /** takes out of a save what could not have been learned like this */
 export function keepWays(t, lv) { const T = tree(t); for (let again = true; again;) { again = false; for (const n of Object.keys(t.sk)) { const s = T[n]; if (!s?.way) continue; let r = t.sk[n]; while (r && lv < lvOf(s, r)) r--; if (r && wants(t, n, r).some(q => !q.ok)) r = 0; if (r !== t.sk[n]) { again = true; if (r) t.sk[n] = r; else delete t.sk[n]; } } } }
 /** all points back; the first skill of a class stays, or there would be nothing to fight with */
-export function forget(t) { t.sk = t.job ? { s1: 1 } : {}; if (t.keys) { t.keys = t.keys.map(n => isWay(n) ? null : n); for (const n of ACTIVE) seat(t, n); } }
+export function forget(t) { t.sk = t.job ? { s1: 1 } : {}; if (t.keys) { /* the first page is the open one again, and the others lay themselves anew when they are opened */ if (t.leaf) flip(t, 0); delete t.leaf; delete t.leaves; t.keys = t.keys.map(n => isWay(n) ? null : n); for (const n of ACTIVE) seat(t, n); } }
 /** spends everything there is in a sensible order: first what the next stage asks for, then one way (the one that was begun, or b, or the first), then the rest */
 export function spread(t, lv, b = 0) { const W = t.job && t.adv ? lead(t) || b || 1 : 0, T = tree(t), order = Object.keys(T).filter(k => !T[k].way || T[k].way === W); let n = 0; const go = cap => { for (let on = true; on;) { on = false; for (const k of order.slice().sort((a, b) => rank(t, a) / T[a].max - rank(t, b) / T[b].max)) if (rank(t, k) < Math.min(cap(k), T[k].max) && learn(t, k, lv)) { n++; on = true; break; } } }; go(k => T[k].way ? 0 : ACTIVE.includes(k) ? NEED.rank : 1); if (W) { go(k => T[k].way ? 99 : rank(t, k)); go(k => T[k].way || T[k].lv >= 60 || T[k].passive ? 99 : rank(t, k)); } go(() => 99); return n; }
 

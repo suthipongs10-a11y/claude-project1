@@ -7,9 +7,10 @@
 // that lies about in the game as well is in a pack (test/premium.mjs, server/test_care.mjs).
 import { ITEMS, base } from './wares.js';
 import { MORE } from './cast.js';
+import { PAID } from './jobs.js';
 
 /** heaps of the window: [id, name, what is said about them] */
-export const SHELVES = [['set', 'ชุดสวย', 'ปีกกับของที่ใส่บนหน้าสีเข้ากัน ซื้อทั้งชุดถูกกว่าซื้อแยก'], ['tonic', 'บัฟ', 'ใช้จากกระเป๋าเมื่อไรก็ได้ เวลาเดินเฉพาะตอนอยู่ในเกม'], ['hat', 'หมวก', 'ใส่ได้ทุกอาชีพ แต่ละใบมีความสามารถของตัวเอง'], ['wing', 'ปีก', 'มีขายที่นี่ที่เดียว มอนสเตอร์ไม่ทำตก'], ['mask', 'หน้ากาก', 'หน้ากากและของที่ปาก มีขายที่นี่ที่เดียว มอนสเตอร์ไม่ทำตก'], ['bore', 'เจาะรู', 'เจาะรูให้ของที่ไม่มีรู จะได้ใส่ผลึกวิญญาณได้ ใช้ที่ช่างตีเหล็กในเมืองธารศิลา'], ['care', 'บริการ', 'เปลี่ยนโฉม เปลี่ยนชื่อ และเพิ่มช่องตัวละคร ไม่มีผลกับความเก่ง']];
+export const SHELVES = [['set', 'ชุดสวย', 'ปีกกับของที่ใส่บนหน้าสีเข้ากัน ซื้อทั้งชุดถูกกว่าซื้อแยก'], ['tonic', 'บัฟ', 'ใช้จากกระเป๋าเมื่อไรก็ได้ เวลาเดินเฉพาะตอนอยู่ในเกม'], ['hat', 'หมวก', 'ใส่ได้ทุกอาชีพ แต่ละใบมีความสามารถของตัวเอง'], ['wing', 'ปีก', 'มีขายที่นี่ที่เดียว มอนสเตอร์ไม่ทำตก'], ['mask', 'หน้ากาก', 'หน้ากากและของที่ปาก มีขายที่นี่ที่เดียว มอนสเตอร์ไม่ทำตก'], ['bore', 'เจาะรู', 'เจาะรูให้ของที่ไม่มีรู จะได้ใส่ผลึกวิญญาณได้ ใช้ที่ช่างตีเหล็กในเมืองธารศิลา'], ['care', 'บริการ', 'เปลี่ยนโฉม เปลี่ยนชื่อ เพิ่มช่องตัวละครและหน้าสกิล']];
 /** can diamonds be bought with money already? Not while the game is being tried out, and the window says so. The cards and codes of the team work all the same */
 export const SELLING = false;
 /** what everybody with an account may take once while the game is being tried out, so that the shop can be tried as well: n diamonds, from that moment on (midnight in Bangkok). The owner can begin sooner or stop it (server/cash.mjs). They and all that was bought with them go when the trial ends, and the window says so */
@@ -19,6 +20,8 @@ export const FINE = 3;
 const one = (shelf, id, price) => ({ id, shelf, price, once: true, items: [[`${id}.${FINE}`, 1]] }), some = (id, name, price, items, was) => ({ id, shelf: 'tonic', name, price, items, ...(was ? { was } : {}) });
 /** a pair of wings and what goes on the face with it, for less than both cost by themselves */
 const pair = (id, name, ids, price) => ({ id, shelf: 'set', name, price, was: 580, once: true, items: ids.map(i => [`${i}.${FINE}`, 1]) });
+/** what is said when there is no more to buy of something that is sold only so often */
+export const FULL = { seat: 'มีช่องตัวละครครบแล้ว', page: 'มีหน้าสกิลครบแล้ว' };
 /** not a thing but something that is done for him (server/cash.mjs, care): items stays empty. most = so often, and never again */
 const care = (id, name, price, o) => ({ id, shelf: 'care', name, price, items: [], care: true, ...o });
 export const GOODS = [
@@ -28,7 +31,7 @@ export const GOODS = [
   some('weekend', 'ชุดนักล่าวันหยุด', 240, [['tomec', 2], ['cloverc', 2]], 260), some('month', 'ชุดนักล่าประจำเดือน', 1090, [['tomec', 10], ['cloverc', 10]], 1300),
   ...['cobra', 'owl', 'neko', 'wyrmling', 'turtle', 'chick'].map(id => one('hat', id, 290)), ...['drakewing', 'solarwing', 'moonwing', 'dawnwing', 'duskwing'].map(id => one('wing', id, 390)), ...['kitsune', 'whiterose', 'kage'].map(id => one('mask', id, 190)), ...[['prismwing', 390], ['rosewing', 390], ['neonwing', 390], ['royalwing', 390], ['aurorawing', 320]].map(([id, c]) => one('wing', id, c)),
   { ...some('borer', '', 79, [['borer', 1]]), shelf: 'bore' }, { ...some('borers', 'ตั๋วเจาะรู 5 ใบ', 350, [['borer', 5]], 395), shelf: 'bore' },
-  care('hair', 'เปลี่ยนทรงผมและสีผม', 59), care('name', 'เปลี่ยนชื่อตัวละคร', 99), care('seat', 'ช่องตัวละครเพิ่ม 1 ช่อง', 149, { most: MORE }), /* paid in the window of the guild (server/deal.mjs); the first change is free */ care('crest', 'เปลี่ยนตรากิลด์', 59)];
+  care('hair', 'เปลี่ยนทรงผมและสีผม', 59), care('name', 'เปลี่ยนชื่อตัวละคร', 99), care('seat', 'ช่องตัวละครเพิ่ม 1 ช่อง', 149, { most: MORE }), care('page', 'หน้าสกิลเพิ่ม 1 หน้า', 99, { most: PAID }), /* paid in the window of the guild (server/deal.mjs); the first change is free */ care('crest', 'เปลี่ยนตรากิลด์', 59)];
 export const good = id => GOODS.find(q => q.id === id) || null;
 /** the thing whose picture and name stand for it */
 export const face = q => q.items[0]?.[0] || null, titleOf = q => q.name || ITEMS[base(face(q))].name;

@@ -2,7 +2,7 @@
 // a book or a clover still works. What there is and what it costs is in premium.js; the server alone keeps the diamonds and sells (server/cash.mjs). Without a
 // server the window opens as well: one can look at everything and see it on oneself, but not buy.
 import { ITEMS, SLOT, AGAIN, base, label, words, facts, look, tryOn, why, wornAt } from './items.js';
-import { SHELVES, GOODS, FINE, MANY, SELLING, face, titleOf, owned, torn, parts, costOf, upTo, good } from './premium.js';
+import { SHELVES, GOODS, FULL, FINE, MANY, SELLING, face, titleOf, owned, torn, parts, costOf, upTo, good } from './premium.js';
 import { salon, sign, order, sureOf } from './salon.js';
 import { FORCE, TONICS, BOOST, span } from './tonic.js';
 import { adds } from './wares.js';
@@ -45,7 +45,8 @@ export class Treasury {
   fresh() { this.note = ''; this.many = 1; this.said = null; this.sure = false; this.pick = null; }
   leave(quit) { this.w.close(); clearTimeout(this.bell); if (quit) { this.note = ''; this.n = null; this.have = []; this.buys = []; this.gift = null; } }
   synced(C) { if (this.w.shown && !this.wait && (C.has('bag') || C.has('store'))) this.w.fill(); }
-  open(tab) { const h = this.h; if (!h.playing || h.moving || h.busy) return; h.alone('cash'); this.fresh(); this.why = ''; this.w.show(tab); if (this.on) this.look(); }
+  /** id = the thing to begin with */
+  open(tab, id) { const h = this.h; if (!h.playing || h.moving || h.busy) return; h.alone('cash'); this.fresh(); if (id) this.at[tab] = id; this.why = ''; this.w.show(tab); if (this.on) this.look(); }
   head() { this.w.money.replaceChildren(...(this.n === null ? [] : [dia(this.n)])); }
 
   // ---- asking
@@ -54,7 +55,7 @@ export class Treasury {
   async look() { if (!this.on || this.wait) return; const T = this.h.T, r = await this.ask('cash', 'look', { do: 'look' }); if (this.h.T !== T) return; if (r?.ok) { this.gift = null; this.took(r); this.name = !!r.name; this.shut = !!r.shut; this.why = ''; /* whoever waits for the hour with the window open sees it come */ clearTimeout(this.bell); const ms = this.gift?.from - this.h.world.now(); if (ms > 0 && ms < 864e5) this.bell = setTimeout(() => this.w.shown && this.look(), ms + 1000 + Math.random() * 4000); } else this.why = r?.why || NOLINE; this.w.fill(); }
   async buy(q) {
     if (this.wait) return; const T = this.h.T, n = upTo(q) > 1 ? this.many : 1, c = costOf(q, this.have) * n, v = q.care ? order(q, T, this.pick || {}) : undefined; if (typeof v === 'string') return; this.said = null; const r = await this.ask('cash', 'buy', { do: 'buy', id: q.id, n, c, ...(v ? { v } : {}) }); if (this.h.T !== T) return; this.sure = false;
-    if (r?.ok) { this.took(r); this.buys = [[this.h.world.now(), q.id, n, c], ...this.buys].slice(0, 10); this.many = 1; if (q.care) { this.pick = null; if (r.seats) this.h.seats?.(r.seats); this.said = [q.id === 'seat' ? 'เพิ่มช่องแล้ว สร้างตัวใหม่ได้ที่หน้าแรก' : 'เปลี่ยนแล้ว', false, '']; this.h.sound.chime(2); return this.w.fill(); } this.said = [r.home ? 'ซื้อแล้ว กระเป๋าเต็ม ของอยู่ในคลัง' : 'ซื้อแล้ว อยู่ในกระเป๋า', false, r.home ? '' : q.id]; const s = this.h.sound; s.chest(); if (!r.home) $('bBag').classList.add('new'); } else { this.said = [r ? r.why || 'ซื้อไม่ได้' : NOLINE, true]; if (!r) this.look(); /* did it go through before the line broke? */ } this.w.fill(); }
+    if (r?.ok) { this.took(r); this.buys = [[this.h.world.now(), q.id, n, c], ...this.buys].slice(0, 10); this.many = 1; if (q.care) { this.pick = null; if (r.seats) this.h.seats?.(r.seats); this.said = [q.id === 'seat' ? 'เพิ่มช่องแล้ว สร้างตัวใหม่ได้ที่หน้าแรก' : q.id === 'page' ? 'เพิ่มหน้าสกิลแล้ว จัดปุ่มได้ในหน้าต่างสกิล' : 'เปลี่ยนแล้ว', false, '']; this.h.sound.chime(2); return this.w.fill(); } this.said = [r.home ? 'ซื้อแล้ว กระเป๋าเต็ม ของอยู่ในคลัง' : 'ซื้อแล้ว อยู่ในกระเป๋า', false, r.home ? '' : q.id]; const s = this.h.sound; s.chest(); if (!r.home) $('bBag').classList.add('new'); } else { this.said = [r ? r.why || 'ซื้อไม่ได้' : NOLINE, true]; if (!r) this.look(); /* did it go through before the line broke? */ } this.w.fill(); }
   /** the diamonds for trying the shop out */
   async taste() { if (!this.on || this.wait) return; const T = this.h.T; this.said = null; this.note = ''; const r = await this.ask('cash', 'trial', { do: 'trial' }); if (this.h.T !== T) return; if (r?.ok) { this.took(r); this.note = ''; const s = `ได้รับเพชรทดสอบ ${num(r.trial.n)} เพชร`; this.h.crowd.chat.line(null, s); this.h.sound.chime(2); } else { this.note = r ? r.why || 'รับไม่ได้ตอนนี้' : NOLINE; if (!r) return this.look(); } this.w.fill(); }
   /** ... and what is said of them: that they come, that they are there, and always that they go again with everything they bought */
@@ -80,7 +81,7 @@ export class Treasury {
     if (this.said) { const s = p(this.said[0], 'say' + (this.said[1] ? ' no' : '')); s.setAttribute('role', 'status'); a.append(s); }
     const act = el('div', 'acts'), off = !!this.wait, inBag = !q.care && Object.keys(T.bag).find(k => base(k) === id), got = parts(q).map(i => Object.keys(T.bag).find(k => base(k) === i)).filter(Boolean);
     if (this.said && !this.said[1] && this.said[2] === q.id && inBag) { if (I.tonic && q.items.length === 1) act.append(button('ใช้เลย', () => { const r = h.bag.o.act('eat', id); this.said = r === true ? null : [r || 'ใช้ไม่ได้ตอนนี้', true]; this.w.fill(); }, '')); else if (I.slot && got.some(k => !wornAt(T, k) && !why(T, k, h.F.lv))) act.append(button('ใส่เลย', () => { /* a set goes on whole: what else is on his face comes off first, or the wings would find no room */ if (got.length > 1 && got.every(k => !why(this.h.T, k, h.F.lv))) for (const s of ['mask', 'mouth']) { const k = this.h.T[s]; if (k && !got.includes(k)) h.bag.o.act('wear', k); } for (const k of got) if (!wornAt(this.h.T, k)) h.bag.o.act('wear', k); this.said = null; this.w.fill(); }, '')); }
-    if (has) { if (!act.childNodes.length) act.append(el('span', 'dim', q.sole ? 'ซื้อแพ็กนี้ไปแล้ว' : q.most ? 'มีช่องตัวละครครบแล้ว' : got.length && got.every(k => wornAt(T, k)) && got.length === q.items.length ? 'กำลังใส่อยู่' : q.items.length > 1 ? 'มีชุดนี้ครบแล้ว' : inBag ? 'มีชิ้นนี้อยู่ในกระเป๋าแล้ว' : 'มีชิ้นนี้อยู่ในคลังแล้ว')); a.append(act); }
+    if (has) { if (!act.childNodes.length) act.append(el('span', 'dim', q.sole ? 'ซื้อแพ็กนี้ไปแล้ว' : q.most ? FULL[q.id] : got.length && got.every(k => wornAt(T, k)) && got.length === q.items.length ? 'กำลังใส่อยู่' : q.items.length > 1 ? 'มีชุดนี้ครบแล้ว' : inBag ? 'มีชิ้นนี้อยู่ในกระเป๋าแล้ว' : 'มีชิ้นนี้อยู่ในคลังแล้ว')); a.append(act); }
     else if (q.id === 'crest') { const r = el('div', 'dmPay'); act.append(button('ไปหน้าต่างกิลด์', () => h.guild.open('home'), 'main')); r.append(dia(q.price), act); a.append(r); }
     else if (torn(T, q, this.have)) { a.append(p('คุณมีหรือเคยซื้อบางชิ้นของชุดนี้แล้ว เลือกเฉพาะชิ้นที่ยังขาดได้', 'dim')); for (const i of parts(q)) { const g = good(i); if (!owned(T, g)) act.append(button(titleOf(g), () => { this.fresh(); this.w.tab = g.shelf; this.at[g.shelf] = g.id; this.w.fill(); })); } a.append(act); }
     else if (this.on && !this.shut && this.n !== null) {

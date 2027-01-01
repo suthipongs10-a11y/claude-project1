@@ -29,7 +29,7 @@ export class Rest {
   get grab() { return this.h.playing && !this.h.P.hearts; }
   /** the auto mode waits for whoever sits, or is about to */
   get still() { return this.h.P.sit || this.ask > 0; }
-  press(a) { if (a === 'sit') this.back(); else if (this.h.keyed(a) === 'x12' && this.gift !== null) this.self(); else if (a === 'night' || a === 'auto') this.h.actions[a](); else if (['bag', 'skill', 'attr', 'log', 'pet', 'cls', 'ride', 'duty', 'party'].includes(a)) this.nudge(); }
+  press(a) { if (a === 'sit') this.back(); else if (this.h.keyed(a) === 'x12' && this.gift !== null) this.self(); else if (a === 'night' || a === 'auto' || a === 'page' /* the skill that brings him back may lie on another one */) this.h.actions[a](); else if (['bag', 'skill', 'attr', 'log', 'pet', 'cls', 'ride', 'duty', 'party'].includes(a)) this.nudge(); }
   /** no window opens for whoever lies on the ground: that button is what counts now */
   nudge() { if (this.h.P.hearts) return false; const c = this.e.classList; c.remove('no'); void this.e.offsetWidth; c.add('no'); return true; }
 
