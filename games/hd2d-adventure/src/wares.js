@@ -284,11 +284,11 @@ export const ITEMS = {
   moonwing: rare(wing('ปีกซากุระจันทรา', 10, GEMS, 80000, '#c8b4ff', { speed: 0.05, luck: 0.2, sp: 20 })), kitsune: rare(mask('หน้ากากจิ้งจอกจันทรา', 10, GEMS, { worth: 30000, sp: 25, haste: 0.02 })),
   dawnwing: rare(wing('ปีกเทวทูตรุ่งอรุณ', 10, GEMS, 80000, '#ffd08a', { speed: 0.05, heal: 0.06, hearts: 1 })), whiterose: rare(mouth('กุหลาบขาวรุ่งอรุณ', 10, GEMS, { worth: 30000, hearts: 0.5, regen: 0.1 })),
   duskwing: rare(wing('ปีกเซราฟรัตติกาล', 10, GEMS, 80000, '#b478ff', { speed: 0.05, might: 0.04, def: 0.03 })), kage: rare(mouth('ผ้าปิดปากเงารัตติกาล', 10, GEMS, { worth: 30000, haste: 0.03 })),
-  // a pair without a set (it was meant for the closed beta and turned out too good to be given away)
+  // two pairs of dragon wings, without a set as yet (they were meant for the closed beta and turned out too good to be given away)
   drakewing: rare(wing('ปีกมังกรพายุทมิฬ', 10, GEMS, 80000, '#4fc8ff', { speed: 0.05, might: 0.03, hearts: 1 })),
+  solarwing: rare(wing('ปีกมังกรสุริยันทอง', 10, GEMS, 80000, '#ffb02a', { speed: 0.05, might: 0.03, hearts: 1 })),
   // for those who play in the closed beta: only the owner gives them (server/somsee.mjs), nothing sells, drops or makes them
   pioneer: event(chic('มงกุฎผู้บุกเบิก', 1, 'ของที่ระลึกเฉพาะคนที่เล่นช่วง CBT ไม่มีขาย ไม่มีดรอป', 50000, { might: 0.02, hearts: 1, luck: 0.1 })),
-  solarwing: event(wing('ปีกมังกรสุริยันทอง', 1, 'ของรางวัลกิจกรรมช่วง CBT ไม่มีขาย ไม่มีดรอป', 80000, '#ffb02a', { speed: 0.05, might: 0.03, hearts: 1 })),
   // what a new traveller with an account is welcomed with (welcome.js); their colours: pro.js
   // the three boxes that are opened to see what is in them (chest.js). box = how precious it is, 1 to 3. Their pictures are the last ones in souls.png
   boxgift: { name: 'กล่องโบว์นำโชค', from: 'มอนสเตอร์ธรรมดาบางชนิด', worth: 1000, box: 1 }, boxblue: { name: 'หีบครามโบราณ', from: 'มินิบอสทุกตัว', worth: 5000, box: 2 }, boxviolet: { name: 'หีบม่วงราชันย์', from: 'บอส MVP ทุกตัว', worth: 10000, box: 3 },

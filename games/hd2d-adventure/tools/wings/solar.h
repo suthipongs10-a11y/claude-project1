@@ -1,4 +1,4 @@
-// Wings of the golden sun dragon: the present for those who play in the closed beta. Nothing sells or drops them. Needs wings/drake.h (curve, horn) before it.
+// Wings of the golden sun dragon: sold in the shop for diamonds (src/premium.js), nothing drops them. Needs wings/drake.h (curve, horn) before it.
 #pragma once
 namespace wings {
 namespace suns {
