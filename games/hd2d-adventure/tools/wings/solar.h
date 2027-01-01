@@ -1,0 +1,35 @@
+// Wings of the golden sun dragon: the present for those who play in the closed beta. Nothing sells or drops them. Needs wings/drake.h (curve, horn) before it.
+#pragma once
+namespace wings {
+namespace suns {
+using drakes::curve; using drakes::horn; static const int BONE = PLATE, FANG = GOLD, DEEP = RAG, PLASMA = TUNIC, VEIN = LEAF;
+/** มังกรสุริยันเพลิงทอง: the sister of the black storm dragon. Five long fingers of red bronze with points of white gold, and between them a skin like the evening sun: ember red at the bones, orange, then gold along a hem of flames that all lick outwards. Two horns stand on the wrist like a crown */
+static void solar(Side& r) { const Side w = hang(r, 9); const Flap& f = w.f; const float o = clampf(f.open, 0, 1); const bool bag = f.lean == 0 && f.ground < -90 /* the small picture for the bag: whole hems and fewer things, or nothing of it could be read */; const float high = bag ? 0 : clampf((f.lift - 2) / 26 + f.tip / 40, 0, 1); /* raised far, it draws in a little: it would leave the picture */ const Arm a = arm(f, 11, 16 - 3 * high, 0, 3 - 13 * high); const V E = a.elbow, R = a.wrist; const int n = 5; static const float L[n] = {37, 36.3f, 34.5f, 31.5f, 26};
+  // the fingers: long, bent like scythes
+  vector<V> F[n]; V T[n]; for (int i = 0; i < n; i++) { const float u = i / (n - 1.f), deg = mixf(a.hand + mixf(-2, 7 - 9 * high, o), mixf(-90, -97, o), powf(u, 0.92f)) + f.tip * 0.3f * (1 - u), l = L[i] * mixf(0.80f, 1, o) * (1 - 0.21f * high * (1 - u)) * (f.kind == 1 ? 0.93f : 1 - 0.09f * clampf((-f.lift - 6) / 12, 0, 1)), c = (i ? 13 : 7) * o + 3; const V p1 = R + way(deg + c) * (l * 0.36f), p2 = p1 + way(deg - c * 0.2f) * (l * 0.34f); T[i] = p2 + way(deg - c * 1.6f) * (l * 0.32f); F[i] = curve({R, p1, p2, T[i]}, 3); }
+  const V body{1.3f, -18.0f, 0};
+  // the skin: one plate between two bones. Its hem is torn: long teeth, deep notches
+  auto tear = [&](V s, V e, V in, float deep) { static const float K[5][2] = {{0.08f, 0.26f}, {0.34f, 0.03f}, {0.40f, 0.40f}, {0.68f, 0.05f}, {0.74f, 0.30f}}; vector<V> h; if (bag) return vector<V>{mix(mix(s, e, 0.28f), in, 0.24f), mix(mix(s, e, 0.52f), in, 0.30f), mix(mix(s, e, 0.76f), in, 0.22f)}; for (auto& k : K) h.push_back(mix(mix(s, e, k[0]), in, k[1] * deep)); return h; };
+  auto skin = [&](const vector<V>& top, const vector<V>& hem, const vector<V>& low, vector<Vein> bolt, float bias, float z) { vector<V> p = top; for (const V& v : hem) p.push_back(v); for (const V& v : low) p.push_back(v);
+    vector<Vein> edge; V q = top.back(); for (const V& v : hem) { edge.push_back({q, v, 0, 0}); q = v; } edge.push_back({q, low[0], 0, 0});
+    w.plate(p, 0.45f, PLASMA, false, 0, [=](float x, float y, float) -> Ink { const float b = bag ? 9 : nearest(bolt, x, y), h = nearest(edge, x, y) * (bag ? 1.1f : 1.f); if (b < 0) return {VEIN, 0.10f}; /* every band in the middle of its step of the ramp: the wing may turn and none of them jumps */ if (h < 4.2f) return {PLASMA, h < 2.2f ? 0.07f : h < 3.1f ? -0.16f : -0.40f}; return {DEEP, h < 5.8f ? 0.07f : h < 10 ? -0.16f : -0.40f}; }, bias, z); };
+  auto zig = [&](V s, V e, float h, int fork) { vector<Vein> l; const V d = norm(e - s), t{-d.y, d.x, 0}; const float g = bag ? 1.3f : 0.82f; h *= mixf(0.4f, 1, o); const V p1 = mix(s, e, 0.34f) + t * h, p2 = mix(s, e, 0.42f) - t * (h * 0.8f), p3 = mix(s, e, 0.78f) + t * (h * 0.6f), p4 = mix(s, e, 0.82f) - t * (h * 0.5f); l.push_back({s, p1, g, g}); l.push_back({p1, p2, g, g}); l.push_back({p2, p3, g, g * 0.9f}); l.push_back({p3, p4, g * 0.9f, g * 0.8f}); l.push_back({p4, e, g * 0.8f, g * 0.5f}); if (fork && !bag) { const float k = len(e - s) * 0.26f; l.push_back({p2, p2 - t * (k * 0.7f) + d * k, g * 0.9f, g * 0.5f}); } return l; };
+  for (int i = 0; i + 1 < n; i++) { vector<V> low(F[i + 1].rbegin(), F[i + 1].rend()); const V m = mix(T[i], T[i + 1], 0.5f); skin(F[i], tear(T[i], T[i + 1], R, 1), low, vector<Vein>{}, i & 1 ? -0.02f : 0.01f, -0.35f * i); }
+  { const vector<V> hem = tear(T[n - 1], body, mix(R, E, 0.7f), 0.9f); const V m = mix(T[n - 1], body, 0.42f), s = mix(R, E, 0.55f); skin(F[n - 1], hem, {body, {0, 0, 0}, E, R}, zig(mix(s, m, 0.14f), mix(s, m, 0.62f), 1.8f, 1), 0, -1.2f); }
+  // the bones of the hand, a claw of gold at the end of each, a spur on the knuckle
+  for (int i = 0; i < n; i++) { const int c = F[i].size() - 1; for (int k = 0; k < c; k++) w.rod(F[i][k] + V{0, 0, 0.3f}, F[i][k + 1] + V{0, 0, 0.3f}, mixf(1.55f, 0.85f, (float)k / c), mixf(1.55f, 0.85f, (k + 1.f) / c), BONE, 0.02f); const V d = norm(T[i] - F[i][c - 1]); w.rod(T[i] - d * 1.0f + V{0, 0, 0.3f}, T[i] + d * 3.4f, 1.15f, 0.35f, FANG, 0.10f); }
+  // the arm, spikes on its front edge
+  w.line({{-0.8f, -0.8f, 0.2f}, E + V{0, 0, 0.4f}, R + V{0, 0, 0.4f}}, 2.7f, 2.1f, BONE, 0.02f, 1, 0.8f); w.ball(E + V{0, 0, 0.4f}, 2.7f, BONE, 0.04f); w.ball(R + V{0, 0, 0.4f}, 2.9f, BONE, 0.06f);
+  { const V d = norm(R - E), t{-d.y, d.x, 0}; const float g = mixf(0.55f, 1, o); if (!bag) for (int i = 0; i < 2; i++) { const V p = mix(E, R, 0.16f + 0.40f * i) + t * 1.0f; const float h = (i ? 7.4f : 5.0f) * g; horn(w, {p, p + t * (h * 0.45f) + d * (h * 0.35f), p + t * (h * 0.62f) + d * h}, 1.8f, 0.4f, 0.66f); } }
+  // the crown of the wrist: two horns that bend outwards, the long one behind the short one
+  const float g = mixf(0.55f, 1, o); auto crown = [&](float deg, float turn, float l, float r, float z) { const V q = R + V{0, 0, z}; const V u = way(deg) * (l * g), v = way(deg - turn) * (l * g), x = way(deg - turn * 2.3f) * (l * g); horn(w, {q, q + u * 0.40f, q + u * 0.40f + v * 0.34f, q + u * 0.40f + v * 0.34f + x * 0.30f}, r, 0.45f, 0.50f, 0.08f); };
+  crown(a.low + 52, 24, 20, 2.7f, 0.8f); if (!bag) crown(a.low + 14, 26, 13, 2.2f, 1.2f); }
+/** what joins the two wings on the back: a small sun with eight rays */
+static void heart(Model& m, const Flap& f) { const M L = rotX(rad(f.lean)); auto at = [&](float x, float y, float z) { return L * V{x, y, z}; };
+  for (int i = 0; i < 3; i++) { const float y = -6.6f - i * 3.0f, r = 1.9f - 0.36f * i; m.cone(at(0, y + 1.0f, -1.6f), at(0, y - 1.8f, -3.2f - 0.2f * i), r, 0.5f, i < 2 ? BONE : FANG, 0, 0, 0.08f); }
+  for (int i = 0; i < 8; i++) { const float q = i * PI / 4, l = i & 1 ? 5.4f : 7.2f; m.cone(at(cosf(q) * 2.6f, -1.2f + sinf(q) * 2.6f, -2.0f), at(cosf(q) * l, -1.2f + sinf(q) * l, -2.5f), 1.25f, 0.4f, FANG, 0, 0, 0.06f); }
+  m.ell(at(0, -1.2f, -1.6f), L, {3.9f, 3.9f, 1.9f}, BONE, 0, 0, 0.04f); m.ell(at(0, -1.2f, -2.7f), L, {2.7f, 2.7f, 1.8f}, PLASMA, 0, 0, 0.02f); m.ell(at(0, -1.2f, -3.9f), L, {1.4f, 1.4f, 1.0f}, VEIN, 0, 0, 0.10f); }
+}
+static Enrol suns_([] {
+  palette("wing_solar", {{PLATE, {0x120404, 0x260a08, 0x46140c, 0x8c3c1a, 0xffcf80}}, {GOLD, {0x8a4a10, 0xd08a20, 0xffc83c, 0xffe890, 0xfffdf0}}, {RAG, {0x5a1004, 0x9a240a, 0xd8460c, 0xf46c14, 0xff9230}}, {TUNIC, {0xc85408, 0xf0820e, 0xffaa1c, 0xffd444, 0xfff2a8}}, {LEAF, {0xffc040, 0xffe680, 0xfff8d0, 0xffffff, 0xffffff}}}); PAIRS.push_back({"solar", suns::solar, suns::heart}); SHINE["solar"] = {RAG, TUNIC, LEAF}; });
+}

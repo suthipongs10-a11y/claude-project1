@@ -1,4 +1,4 @@
-// Wings of the black storm dragon: the present for those who play in the closed beta. Nothing sells or drops them. Needs wings/scales.h (Vein, nearest, hang) before it.
+// Wings of the black storm dragon: sold in the shop for diamonds (src/premium.js), nothing drops them. Needs wings/scales.h (Vein, nearest, hang) before it.
 #pragma once
 namespace wings {
 namespace drakes {

@@ -2,6 +2,9 @@
 // itself (news.js): a banner and a line in the chat for whoever is on, and a window, once, for everybody. Short sentences in the words of the players, no numbers of files or builds.
 // Every text needs its English and Chinese in lang/words.json, as everywhere.
 export const NEWS = [
+  { id: 11, day: '2027-01-01', t: 'ปีกมังกร 2 คู่', L: [
+    'ปีกมังกรพายุทมิฬ สีฟ้าม่วง มาอยู่ในร้านเพชรแล้ว ลองใส่ดูกับตัวละครของคุณได้ฟรี',
+    'ปีกมังกรสุริยันทอง สีส้มทอง คู่ใหม่ เป็นของรางวัลกิจกรรมช่วง CBT ไม่มีขาย ไม่มีดรอป'] },
   { id: 10, day: '2027-01-01', t: 'ของจากร้านเพชรขายและแลกไม่ได้ทุกชิ้น', L: [
     'ของทุกชิ้นจากร้านเพชรเป็นของประจำตัว ขาย แลก ฝากขาย หรือวางในร้านไม่ได้',
     'แพ็กเริ่มต้นเปลี่ยนเป็นคัมภีร์เร่ง EXP 3 เล่ม และโคลเวอร์นำโชค 2 ใบ ราคาเท่าเดิม'] },
