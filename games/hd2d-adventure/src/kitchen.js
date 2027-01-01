@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { DISHES, DISH, MENU, cookLv, cookNext, portions, whyCook, twice, fits, mealGives, dishWords, BREWS, BREW, brews, whyBrew } from './food.js';
 import { EASY, opens } from './acts_goods.js';
-import { ITEMS, item, icon, label } from './wares.js';
+import { ITEMS, CURES as JARS, item, icon, label } from './wares.js';
 import { JOBS } from './jobs.js';
 import { doseOf, GULP } from './bout.js';
 import { QKEYS } from './quick.js';
@@ -20,7 +20,7 @@ import { clamp, lerp, rng, TAU, FONT } from './util.js';
 /** what gives SP and can be had by hand: the bottles first, what they are made of last */
 const BOTTLES = ['draught', 'elixir', 'vial'], SIPS = [...BOTTLES, 'nectar', 'honey', 'azure', 'grape'], LOW = 0.35;
 /** what heals and can be had in a shop, the strongest first */
-const CURES = ['curebloom', 'cureroot', 'cureleaf', 'berry'];
+const CURES = [...JARS].reverse().concat('berry');
 const SPOT = { x: -123.4, z: -46.35, a: 0.2 }, REACH = 3, AUNT = 'ป้าขายผัก', R = Math.random;
 const pc = v => `${Math.round(v * 1000) / 10}%`, clock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 /** short words for the strip under the level */
@@ -196,13 +196,13 @@ export class Kitchen {
     const id = this.pot, B = BREWS[id], why = whyBrew(T, id), n = brews(T, id), at = this.near(REACH + 0.6), foot = el('div', 'kc-foot'), t = el('div', 'fill'), H = el('h3', '', label(id)), act = el('div', 'acts'), lack = el('div', 'kc-lack'); H.append(el('small', '', !at ? '' : why || `ปรุงได้ ${num(n)} ขวด`)); t.append(H); if (this.said) t.append(el('p', 'good', this.said));
     for (const [k, m] of Object.entries(B.need)) { const o = T.bag[k] || 0; if (o >= m) continue; const r = el('div', 'kc-from'), s = el('span'); s.append(el('b', '', `ขาด${label(k)} ${m - o}`), ` ได้จาก${item(k).from}`); r.append(pic(k, 'sm'), s); lack.append(r); } if (lack.firstChild) t.append(lack);
     if (!at) { const q = this.stoves[0]; t.append(el('p', '', q ? 'ต้องยืนข้างเตาหรือกองไฟจึงจะปรุงได้' : 'ปรุงได้ที่กองไฟของทุกดินแดน')); if (q) act.append(button('เดินไปที่เตา', () => { w.close(); h.walk({ x: q.x, z: q.z, y: q.y, near: 2.1 }); }, 'main')); }
-    else { this.many = Math.max(1, Math.min(this.many || n, n)); const go = button('', () => this.bottle(id, this.many), 'main', !!why), say = () => { go.textContent = `ปรุง ${num(this.many)} ขวด`; cost.replaceChildren(coins(B.gold * this.many)); }, cost = el('span'), all = el('span', 'kc-all'); say(); all.append(stepper(() => this.many, v => { this.many = v; say(); }, () => Math.max(1, n)), go, cost); act.append(all); }
+    else { this.many = Math.max(1, Math.min(this.many || n, n)); const go = button('', () => this.bottle(id, this.many), 'main', !!why), say = () => { go.textContent = `ปรุง ${num(this.many)} ขวด`; cost.replaceChildren(coins(B.gold * this.many)); }, cost = el('span'), all = el('span', 'kc-all'); say(); all.append(stepper(() => this.many, v => { this.many = v; say(); }, () => Math.max(1, n), 1, `brew ${id}`), go, cost); act.append(all); }
     foot.append(t); if (act.childNodes.length) foot.append(act); w.foot.append(foot); }
   bottle(id, n) { const h = this.h; if (!this.near(REACH + 0.6) || !h.act('brew', id, n)) return this.win.fill(); h.note(); h.sound.orb(); h.sound.drink(); this.said = `ได้${label(id)} ${num(n)} ขวด`; this.many = 0; this.win.fill(); }
   foot(w, T) { const h = this.h, id = this.sel, d = DISHES[id], why = whyCook(T, id), at = this.near(REACH + 0.6), n = portions(T, id), box = el('div', 'kc-foot'), t = el('div', 'fill'), H = el('h3', '', d.name), act = el('div', 'acts'); H.append(el('small', '', why && cookLv(T) < d.lv ? why : !at ? '' : why || `ทำได้ ${n} จาน`)); t.append(H, el('p', 'dim', d.say));
     const lack = el('div', 'kc-lack'); if (T.cook) for (const [k, m] of Object.entries(d.need)) { const o = T.bag[k] || 0; if (o >= m) continue; const r = el('div', 'kc-from'), s = el('span'); s.append(el('b', '', `ขาด${label(k)} ${m - o}`), ` ได้จาก${item(k).from}`); r.append(pic(k, 'sm'), s); lack.append(r); } if (lack.firstChild) t.append(lack);
     if (!T.cook) { t.append(el('p', '', this.lesson())); } else if (!at) { const q = this.stoves[0]; t.append(el('p', '', q ? 'ต้องยืนข้างเตาหรือกองไฟจึงจะทำได้' : 'ทำได้ที่กองไฟของทุกดินแดน')); if (q) act.append(button('เดินไปที่เตา', () => { w.close(); h.walk({ x: q.x, z: q.z, y: q.y, near: 2.1 }); }, 'main')); }
-    else { act.append(button('ทำ', () => this.start(id), 'main', !!why)); if (!why && n > 1) { this.many = Math.min(this.many || n, n); const go = button('', () => this.batch(id, this.many)), say = () => go.textContent = `ทำรวดเดียว ${this.many} จาน`, box = el('span', 'kc-all'); say(); box.append(stepper(() => this.many, v => { this.many = v; say(); }, () => n), go); go.title = 'ไม่ต้องคุมไฟ แต่โอกาสได้สองจานน้อยกว่า'; act.append(box); } }
+    else { act.append(button('ทำ', () => this.start(id), 'main', !!why)); if (!why && n > 1) { this.many = Math.min(this.many || n, n); const go = button('', () => this.batch(id, this.many)), say = () => go.textContent = `ทำรวดเดียว ${this.many} จาน`, box = el('span', 'kc-all'); say(); box.append(stepper(() => this.many, v => { this.many = v; say(); }, () => n, 1, `cook ${id}`), go); go.title = 'ไม่ต้องคุมไฟ แต่โอกาสได้สองจานน้อยกว่า'; act.append(box); } }
     box.append(t); if (act.childNodes.length) box.append(act); w.foot.append(box); }
 
   // ---- over the fire

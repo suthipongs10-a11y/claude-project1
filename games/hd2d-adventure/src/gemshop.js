@@ -33,5 +33,5 @@ export class GemShop {
   side(m, a) {
     if (this.w.tab !== 'swap' || !this.h.T) return; const T = this.h.T, q = WARES[this.at], [id, n, cost] = q, max = canSwap(T, q); this.n = Math.min(this.n, Math.max(1, max)); m.append(headOf(id, words(id, T)));
     if (this.note) m.append(p(this.note, 'good')); const row = el('div', 'marketSum'), left = el('span'), sum = gemi(cost * this.n), go = button(max ? 'แลกเลย' : 'คริสตัลไม่พอ', () => { const k = this.n, r = this.h.act('trade', this.at, k); if (!r) return; this.h.hud.count(); this.h.sound.chest(); this.note = r.sent ? 'กระเป๋าเต็ม ส่งเข้าคลังให้แล้ว' : `ได้${label(id)} ${num(n * k)} ชิ้น`; this.n = 1; this.w.fill(); }, 'main', !max); go.dataset.f = 'go';
-    left.append('ใช้ ', sum); const st = stepper(() => this.n, v => { this.n = v; sum.textContent = num(cost * v); }, () => Math.min(99, Math.max(1, max))), acts = el('div', 'acts'); acts.append(go); row.append(left, st, acts); a.append(row); }
+    left.append('ใช้ ', sum); const st = stepper(() => this.n, v => { this.n = v; sum.textContent = num(cost * v); }, () => Math.min(99, Math.max(1, max)), 1, `gems ${this.at}`), acts = el('div', 'acts'); acts.append(go); row.append(left, st, acts); a.append(row); }
 }

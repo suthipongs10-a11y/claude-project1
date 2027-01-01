@@ -21,6 +21,7 @@ import * as $god from './god.js';
 import * as $bout from './bout.js';
 import * as $acts from './acts.js';
 import { about } from './aegis.js';
+import * as $wares from './wares.js';
 import * as $items from './items.js';
 import * as $jobs from './jobs.js';
 import * as $kinds from './kinds.js';
@@ -359,7 +360,7 @@ const rest = { id: 'rest', name: 'พัก ฟื้นตัว และห�
     { go: [['เปิดแผนที่', { open: 'map' }]] } ] },
   { h: 'ของกิน', b: [
     `${nm('berry')}มีขายในเมือง ยาฟื้น HP แบบขวดมีขายที่ป้าขายผัก คาราวาน และพ่อค้าเร่ ยิ่งแรงยิ่งแพงและต้องเลเวลถึง มอนสเตอร์ทำตกบ้าง เว้น ${$bout.GULP} วินาทีระหว่างอัน VIT แต้มละ 1 ทำให้ฟื้นมากขึ้น ${pc($attr.worth(null, 'vit', 1).dose, 0)}`,
-    { table: { head: ['ฟื้น HP', 'ได้เท่าไร', 'ใช้ได้ตั้งแต่', 'ราคา'], rows: ['berry', 'cureleaf', 'cureroot', 'curebloom'].map(k => [nm(k), num(ITEMS[k].eat.hp), `เลเวล ${ITEMS[k].eat.lv || 1}`, `${num($trade.ask(k))} เหรียญ`]) } },
+    { table: { head: ['ฟื้น HP', 'ได้เท่าไร', 'ใช้ได้ตั้งแต่', 'ราคา'], rows: ['berry', ...$wares.CURES].map(k => [nm(k), num(ITEMS[k].eat.hp), `เลเวล ${ITEMS[k].eat.lv || 1}`, `${num($trade.ask(k))} เหรียญ`]) } },
     { table: { head: ['ฟื้น SP', 'ได้เท่าไร', 'หาจาก'], rows: ['grape', 'azure', 'honey', 'vial', 'elixir', 'draught'].map(k => [nm(k), num(ITEMS[k].eat.sp), ITEMS[k].brew === 2 ? 'ปรุงเอง' : ITEMS[k].from]) } },
     { table: { head: ['ฟื้นทั้งสองอย่าง', 'ได้เท่าไร', 'หาจาก'], rows: ['nectar', 'dew', 'moonfruit'].map(k => [nm(k), $items.eatWords(k), ITEMS[k].from]) } },
     `${nm('dew')}กับ${nm('moonfruit')}ใช้ต่อกันไม่ได้ ต้องเว้น ${$bout.BALM} วินาที`,
@@ -1135,7 +1136,8 @@ return [
     { h: 'องครักษ์และการคลั่ง', b: [
       `บอสและมินิบอสหนังหนา ยกเว้น${BEASTS.golem.name} รับดาเมจน้อยลง ${Math.round($beasts.HIDE * 100)}% ทั้งจากอาวุธและเวท ส่วนตัวธรรมดารับน้อยลง ${Math.round($beasts.PELT * 100)}%`,
       `มันฟื้น HP เองตลอดการสู้ บอสใหญ่ ${+($bout.PULSE.boss * 100).toFixed(2)}% และมินิบอส ${+($bout.PULSE.mini * 100).toFixed(2)}% ต่อวินาที (${BEASTS.golem.name}ไม่ฟื้น) คนเดียวเลเวลเท่ากันแทบตีไม่ทันที่มันฟื้น`,
-      'พอเริ่มเสียเลือด มันจะเรียกมอนสเตอร์ตัวเก่งของแผนที่มาช่วย บอสใหญ่เรียกอีกครั้งเมื่อเลือดเหลือไม่ถึงครึ่ง ล้มตัวนายแล้วลูกน้องจะหายไปด้วย',
+      'พอเริ่มเสียเลือด มันจะเรียกมอนสเตอร์ตัวเก่งของแผนที่มาช่วย มินิบอสเรียกอีกครั้งเมื่อเลือดเหลือไม่ถึงครึ่ง ส่วนบอสใหญ่เรียกอีกสองครั้ง ตัวที่เลเวลต่ำกว่า 20 เรียกน้อยกว่านี้ ล้มตัวนายแล้วลูกน้องจะหายไปด้วย',
+      'ตัวที่เลเวล 20 ขึ้นไปมีท่าถล่มทั้งกลุ่ม เรียกของตกจากฟ้าใส่ทุกคนที่อยู่ใกล้พร้อมกันสองรอบ มีวงแดงใต้เท้าแต่ละคน ให้เดินออกและแยกกันยืน หรือกดขัดท่าให้มันหยุดกลางคัน',
       { table: { head: ['ตัวนาย', 'องครักษ์'], rows: [...great, ...MINI].filter(k => $beasts.CREW[k]).map(k => [BEASTS[k].name, `${BEASTS[$beasts.CREW[k][0]].name} ${$beasts.CREW[k][1]} ตัว`]) } },
       `บางตัวคลั่งเมื่อใกล้ตาย ตีแรงขึ้นอีก ${pct($beasts.FURY - 1)} ขยับไวขึ้น และแทบไม่พัก ชื่อบนหลอดเลือดจะเปลี่ยนเป็นสีแดง ตัวที่คลั่งได้คือ ${[...great, ...MINI].filter(k => $beasts.MAD.has(k)).map(k => BEASTS[k].name).join(', ')}`,
       { tip: 'เก็บท่าแรงและยาไว้ใช้ช่วงท้าย และเก็บองครักษ์ก่อนถ้ารับไม่ไหว' } ] },

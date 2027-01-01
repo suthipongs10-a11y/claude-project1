@@ -4,11 +4,19 @@
 // All of these are great moves: red circles, time enough to get away. On flat and open ground none of them is ever used, so the measured strength of the great ones (RANK) is not touched.
 // Whoever shoots out of a camp, or from outside the ground of one that never leaves its own (K.den), does it no harm at all (beyond): nobody may hunt him there.
 import { AURA } from './kinds.js';
+import { inTown } from './map.js';
 
 /** home: m from its lair, no further will it leap (the server takes it home at 60); sore: s, so long it remembers a blow */
 export const SIEGE = { home: 50, sore: 2.5 };
 /** is P where the great one m may not go? */
 export const beyond = (m, P, inTown) => inTown(P.x, P.z) || !!m.K.den && Math.hypot(P.x - m.hx, P.z - m.hz) > m.K.den;
+
+/** the blow for a whole party: stones come down on everybody at once who stands near it, and again where he is going. Every page does this for whoever plays there and for whoever he sees, so nobody has to send anything.
+ *  All of them show red and can be walked out of, and breaking into the move (poise.js) stops it. throng: m, so near; most: so many at the most */
+export const THRONG = { r: 17, most: 8, cd: 11 };
+const everybody = m => { const A = m.arena, men = A.wild?.h?.crowd?.men, L = [...A.fighters.filter(f => f.P.hearts && !f.unseen && !inTown(f.P.x, f.P.z)).map(f => f.P)]; if (men) for (const q of men.values()) if (q.steps?.length /* still in this land */ && q.f?.P.hearts && !inTown(q.f.P.x, q.f.P.z)) L.push(q.f.P); return L.map(P => [Math.hypot(P.x - m.x, P.z - m.z), P]).filter(q => q[0] < THRONG.r).sort((a, b) => a[0] - b[0]).slice(0, THRONG.most).map(q => q[1]); };
+export function throng(K) { const L = K.skills, call = L.find(s => /^(cast|summon|roar|howl|throw|spit|roots|nova|gust)$/.test(s.a)) || L.find(s => !s.hp), au = K.au || AURA.foe;
+  return { n: 'ถล่มทั้งกลุ่ม', mass: true, a: call.a, p: 3, r: [0, THRONG.r], cd: THRONG.cd, w: 0.8, rec: 0.6, armor: true, hit: m => { m.arena.sound.roar(); m.arena.vfx.ring(m.x, m.y, m.z, 4, au, 0.6); for (const t of [0, 0.7]) m.later(t, () => { for (const P of everybody(m)) m.rain(P.x + (P.vx || 0) * t * 0.7, P.z + (P.vz || 0) * t * 0.7, 1.7, 0.9, au, P.y); }); } }; }
 
 /** the skills themselves, for beasts.js. siege = so many seconds it has to be baffled first. K: its kind, crew: [who, how many] its guards */
 export function answers(K, crew) {

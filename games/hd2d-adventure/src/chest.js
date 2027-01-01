@@ -47,7 +47,7 @@ function near(L, lv, B) { const N = L.filter(id => ITEMS[id].lv >= lv - B.low &&
 
 /** what may come out of a box for one kind of thing: [[id, how many, weight], ...] */
 export function pool(box, kind, lv) {
-  const B = BOXES[box], n = box === 'boxviolet' ? 2 : 1, even = L => L.map(id => [id, 1, 1]), cure = upTo(lv, [[1, 'cureleaf'], [50, 'cureroot'], [85, 'curebloom']]);
+  const B = BOXES[box], n = box === 'boxviolet' ? 2 : 1, even = L => L.map(id => [id, 1, 1]), cure = upTo(lv, [[1, 'curefruit'], [20, 'cureleaf'], [40, 'curelotus'], [60, 'cureroot'], [75, 'curelily'], [90, 'curebloom'], [105, 'cureorchid']]);
   switch (kind) {
     /* the dearer a pair of wings, the rarer */ case 'wing': return WINGS.filter(id => ITEMS[id].lv <= B.wing).map(id => [id, 1, 1e4 / price(id)]);
     case 'boxwing': return ALONE.map(id => [id, 1, 1]);

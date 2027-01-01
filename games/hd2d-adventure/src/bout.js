@@ -15,7 +15,7 @@ export const GANG = { from: 8, r: 8, most: 5, hit: 0.25, soon: 0.1, safe: 0.15, 
 /** the share of his defence that is left to somebody with so many others about him besides the one that strikes */
 export const covered = others => 1 - GANG.thin * Math.max(0, others - 1);
 /** how much faster bosses and mini-bosses are on their feet, with their hands and between two moves, and how much harder they hit */
-export const SWIFT = 1.7, FORCE = 1.25;
+export const SWIFT = 1.9, FORCE = 1.25;
 /** a great move of theirs, one that shows red, strikes so much harder than a plain blow; and whoever was hit by one of them is safe for this many s only, not for the 0.9 all others leave him */
 export const HEAVY = 1.5, AFTER = 0.55;
 /** and between two moves they breathe for this share of the time only */

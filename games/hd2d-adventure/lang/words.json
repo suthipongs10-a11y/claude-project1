@@ -31914,5 +31914,133 @@
 "ตอนขยับไม่ได้ กดปุ่มหรือแตะจอรัว ๆ จะหายเร็วขึ้น ส่วนพิษ ไฟ เลือดไหล คำสาป ใบ้ และตาบอด สกิลฟื้น HP ของนักบวชล้างให้ได้": [
 "When you cannot move, press any key or tap the screen quickly to break free sooner. A Priest's healing skills clear Poison, Burn, Bleed, Curse, Silence and Blind",
 "无法移动时快速按键或点击屏幕可更快恢复。中毒、灼烧、流血、诅咒、沉默和失明可由祭司的治疗技能清除"
+],
+"เลือกขายหลายชิ้นในทีเดียว": [
+"Sell several at once",
+"一次出售多件"
+],
+"เลือกทั้งหมวดนี้": [
+"Select this category",
+"选择整个分类"
+],
+"ล้างที่เลือก": [
+"Clear selection",
+"清除选择"
+],
+"เลือกได้ครั้งละ {0} อย่าง": [
+"You can select up to {0} kinds at a time",
+"每次最多选择{0}种"
+],
+"เลือกไว้ {0} อย่าง": [
+"{0} kinds selected",
+"已选择{0}种"
+],
+"เลือกขายหลายชิ้น": [
+"Sell several",
+"出售多件"
+],
+"แตะของที่อยากขายได้หลายอย่าง แตะซ้ำเพื่อเอาออก แล้วแก้จำนวนได้ตรงนี้": [
+"Tap everything you want to sell. Tap again to remove it, and change the amounts here",
+"点选所有想出售的物品，再点一次取消，数量可在此修改"
+],
+"ขายแล้ว {0} ชิ้น ได้ {1} เหรียญ": [
+"Sold {0} items for {1} coins",
+"已出售{0}件，获得{1}金币"
+],
+"มีของหายาก {0}{1} ขายแล้วเอาคืนไม่ได้ กดอีกครั้งเพื่อขาย": [
+"Rare items included: {0}{1}. You cannot get them back. Press again to sell",
+"包含稀有物品：{0}{1}。出售后无法取回，再按一次出售"
+],
+"เควสที่ทำอยู่ต้องใช้": [
+"Needed for a current quest",
+"当前任务需要"
+],
+"เอา{0}ออก": [
+"Remove {0}",
+"移除{0}"
+],
+"ถล่มทั้งกลุ่ม": [
+"Party Crusher",
+"全队轰击"
+],
+"ยาผลส้ม": [
+"Orange Fruit Potion",
+"橙果药水"
+],
+"ยาบัวชมพู": [
+"Pink Lotus Potion",
+"粉莲药水"
+],
+"ยาดอกขาว": [
+"White Flower Potion",
+"白花药水"
+],
+"ยากล้วยไม้ม่วง": [
+"Purple Orchid Potion",
+"紫兰药水"
+],
+"พอเริ่มเสียเลือด มันจะเรียกมอนสเตอร์ตัวเก่งของแผนที่มาช่วย มินิบอสเรียกอีกครั้งเมื่อเลือดเหลือไม่ถึงครึ่ง ส่วนบอสใหญ่เรียกอีกสองครั้ง ตัวที่เลเวลต่ำกว่า 20 เรียกน้อยกว่านี้ ล้มตัวนายแล้วลูกน้องจะหายไปด้วย": [
+"As soon as they lose HP, they summon strong local monsters. Mini bosses call again below half HP, and major bosses call two more times. Those below Lv. 20 call less often. When the leader falls, its guards disappear too",
+"开始掉血后，它们会召唤当地的强力怪物。小首领在生命低于一半时再次召唤，大首领会再召唤两次。20级以下的召唤较少。击败首领后，护卫也会消失"
+],
+"ตัวที่เลเวล 20 ขึ้นไปมีท่าถล่มทั้งกลุ่ม เรียกของตกจากฟ้าใส่ทุกคนที่อยู่ใกล้พร้อมกันสองรอบ มีวงแดงใต้เท้าแต่ละคน ให้เดินออกและแยกกันยืน หรือกดขัดท่าให้มันหยุดกลางคัน": [
+"Those of Lv. 20 and up have Party Crusher: it calls rocks down on everyone nearby at once, twice. A red circle shows under each player. Walk out and spread apart, or interrupt the move",
+"20级及以上的首领拥有全队轰击：同时向附近所有人降下落石，共两轮。每人脚下会出现红圈。请走开并分散站位，或打断该招式"
+],
+"ยา HP 7 ระดับ ขายของหลายชิ้นในทีเดียว และบอสเก่งขึ้น": [
+"7 HP potion tiers, selling several items at once, and stronger bosses",
+"7级HP药水、一次出售多件物品、首领增强"
+],
+"ยา HP มี 7 ระดับแล้ว ยิ่งระดับสูงยิ่งฟื้นมากและแพงขึ้น ใช้ได้ตั้งแต่เลเวล 10 ยาใบเขียวฟื้น 300 ยารากทอง 720 และยาเกสรแดง 1,280 ขวดเดิมในกระเป๋าได้ค่าใหม่ด้วย": [
+"HP potions now come in 7 tiers. Higher tiers heal more and cost more, starting at Lv. 10. Green Leaf Potion heals 300, Golden Root Potion 720 and Red Pollen Potion 1,280. Bottles already in your bag get the new values too",
+"HP药水现有7个等级。等级越高恢复越多，价格也越高，10级起可用。绿叶药水恢复300，金根药水720，红花粉药水1,280。背包里的旧药水也会采用新数值"
+],
+"ซื้อ ขาย แลกของ และฝากของ พิมพ์จำนวนเองได้แล้ว แตะที่ตัวเลขแล้วพิมพ์ได้เลย": [
+"You can now type the amount when you buy, sell, trade or store items. Just tap the number and type",
+"购买、出售、交易和存放物品时可以直接输入数量。点一下数字即可输入"
+],
+"ขายของให้ร้านในเมืองได้หลายอย่างในทีเดียว เปิดแท็บขายแล้วกด เลือกขายหลายชิ้นในทีเดียว": [
+"You can sell several kinds of items to town shops at once. Open the Sell tab and press Sell several at once",
+"可以一次向城镇商店出售多种物品。打开出售标签，按“一次出售多件”"
+],
+"บอสและมินิบอสเก่งขึ้น เร็วขึ้นและหลายตัวตีแรงขึ้น ตัวที่เลเวล 20 ขึ้นไปเรียกลูกน้องบ่อยขึ้น และมีท่าถล่มทั้งกลุ่มใส่ทุกคนที่อยู่ใกล้": [
+"Bosses and mini bosses are stronger. They are faster and many hit harder. Those of Lv. 20 and up call guards more often and use Party Crusher on everyone nearby",
+"首领和小首领变强了。它们更快，其中许多伤害更高。20级及以上的会更频繁地召唤护卫，并对附近所有人使用全队轰击"
+],
+"ป้าขายผัก คาราวาน พ่อค้าเร่ เจ๊ทองใบ และมอนสเตอร์ทั่วไปเลเวล 10-24": [
+"Vegetable Auntie, Caravan, Traveling Traders, Auntie Thongbai and normal monsters Lv. 10-24",
+"卖菜大婶、商队、行脚商人、通拜大姐和10-24级普通怪物"
+],
+"ป้าขายผัก คาราวาน พ่อค้าเร่ เจ๊ทองใบ และมอนสเตอร์ทั่วไปเลเวล 25-39": [
+"Vegetable Auntie, Caravan, Traveling Traders, Auntie Thongbai and normal monsters Lv. 25-39",
+"卖菜大婶、商队、行脚商人、通拜大姐和25-39级普通怪物"
+],
+"ป้าขายผัก คาราวาน พ่อค้าเร่ และมอนสเตอร์ทั่วไปเลเวล 40-59": [
+"Vegetable Auntie, Caravan, Traveling Traders and normal monsters Lv. 40-59",
+"卖菜大婶、商队、行脚商人和40-59级普通怪物"
+],
+"ป้าขายผัก คาราวาน พ่อค้าเร่ และมอนสเตอร์ทั่วไปเลเวล 60-74": [
+"Vegetable Auntie, Caravan, Traveling Traders and normal monsters Lv. 60-74",
+"卖菜大婶、商队、行脚商人和60-74级普通怪物"
+],
+"ป้าขายผัก คาราวาน พ่อค้าเร่ และมอนสเตอร์ทั่วไปเลเวล 75-89": [
+"Vegetable Auntie, Caravan, Traveling Traders and normal monsters Lv. 75-89",
+"卖菜大婶、商队、行脚商人和75-89级普通怪物"
+],
+"ป้าขายผัก คาราวาน พ่อค้าเร่ และมอนสเตอร์ทั่วไปเลเวล 90-104": [
+"Vegetable Auntie, Caravan, Traveling Traders and normal monsters Lv. 90-104",
+"卖菜大婶、商队、行脚商人和90-104级普通怪物"
+],
+"ป้าขายผัก คาราวาน พ่อค้าเร่ และมอนสเตอร์ทั่วไปเลเวล 105 ขึ้นไป": [
+"Vegetable Auntie, Caravan, Traveling Traders and normal monsters Lv. 105 and up",
+"卖菜大婶、商队、行脚商人和105级及以上普通怪物"
+],
+"ขายทีละอย่าง": [
+"Sell one by one",
+"逐件出售"
+],
+"จะขาย {0} อย่างที่เลือกไว้ทั้งหมด ขายแล้วเอาคืนไม่ได้ กดอีกครั้งเพื่อขาย": [
+"This sells all {0} selected kinds. You cannot get them back. Press again to sell",
+"将出售所选的全部{0}种物品。出售后无法取回，再按一次出售"
 ]
 }

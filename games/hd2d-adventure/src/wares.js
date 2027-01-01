@@ -148,12 +148,16 @@ export const ITEMS = {
   vial: { name: 'ยา SP ขวดเล็ก', from: 'ปรุงเองที่เตาหรือกองไฟ', worth: 80, eat: { sp: 90 }, brew: 2 },
   elixir: { name: 'ยา SP ขวดใหญ่', from: 'ปรุงเองที่เตาหรือกองไฟ', worth: 210, eat: { sp: 160 }, brew: 2 },
   draught: { name: 'ยา SP เข้มข้น', from: 'ปรุงเองที่เตาหรือกองไฟ', worth: 480, eat: { sp: 300 }, brew: 2, cure: true },
-  // what heals, as in Ragnarok: so much life and no more, for sale in town, the stronger the dearer (hp in points, not in hearts). lv = from which level: at fifteen a strong one would be half of the bar, and a great foe would fall to one man
-  cureleaf: { name: 'ยาใบเขียว', from: 'ป้าขายผัก คาราวาน พ่อค้าเร่ และมอนสเตอร์ทั่วไปเลเวล 25-59', worth: 20, eat: { hp: 180, lv: 25 }, cure: true },
-  cureroot: { name: 'ยารากทอง', from: 'ป้าขายผัก คาราวาน พ่อค้าเร่ และมอนสเตอร์ทั่วไปเลเวล 60-89', worth: 46, eat: { hp: 320, lv: 60 }, cure: true },
-  curebloom: { name: 'ยาเกสรแดง', from: 'ป้าขายผัก คาราวาน พ่อค้าเร่ และมอนสเตอร์ทั่วไปเลเวล 90 ขึ้นไป', worth: 100, eat: { hp: 480, lv: 90 }, cure: true },
+  // what heals, as in Ragnarok: so much life and no more, for sale in town, a step for every stretch of levels, the stronger the dearer (hp in points, not in hearts). lv = from which level: at fifteen a strong one would be half of the bar, and a great foe would fall to one man. cure: 2 = came later, its picture stands at the very end (LATE below)
+  curefruit: { name: 'ยาผลส้ม', from: 'ป้าขายผัก คาราวาน พ่อค้าเร่ เจ๊ทองใบ และมอนสเตอร์ทั่วไปเลเวล 10-24', worth: 19, eat: { hp: 170, lv: 10 }, cure: 2 },
+  cureleaf: { name: 'ยาใบเขียว', from: 'ป้าขายผัก คาราวาน พ่อค้าเร่ เจ๊ทองใบ และมอนสเตอร์ทั่วไปเลเวล 25-39', worth: 35, eat: { hp: 300, lv: 25 }, cure: true },
+  curelotus: { name: 'ยาบัวชมพู', from: 'ป้าขายผัก คาราวาน พ่อค้าเร่ และมอนสเตอร์ทั่วไปเลเวล 40-59', worth: 69, eat: { hp: 480, lv: 40 }, cure: 2 },
+  cureroot: { name: 'ยารากทอง', from: 'ป้าขายผัก คาราวาน พ่อค้าเร่ และมอนสเตอร์ทั่วไปเลเวล 60-74', worth: 123, eat: { hp: 720, lv: 60 }, cure: true },
+  curelily: { name: 'ยาดอกขาว', from: 'ป้าขายผัก คาราวาน พ่อค้าเร่ และมอนสเตอร์ทั่วไปเลเวล 75-89', worth: 204, eat: { hp: 980, lv: 75 }, cure: 2 },
+  curebloom: { name: 'ยาเกสรแดง', from: 'ป้าขายผัก คาราวาน พ่อค้าเร่ และมอนสเตอร์ทั่วไปเลเวล 90-104', worth: 319, eat: { hp: 1280, lv: 90 }, cure: true },
+  cureorchid: { name: 'ยากล้วยไม้ม่วง', from: 'ป้าขายผัก คาราวาน พ่อค้าเร่ และมอนสเตอร์ทั่วไปเลเวล 105 ขึ้นไป', worth: 477, eat: { hp: 1600, lv: 105 }, cure: 2 },
   // and what only hunting brings: a little of both, half of both, all of both
-  nectar: { name: 'น้ำหวานเกสรป่า', from: 'มอนสเตอร์ทั่วไปเลเวล 60 ขึ้นไป', worth: 130, eat: { hp: 250, sp: 100, lv: 60 }, cure: true },
+  nectar: { name: 'น้ำหวานเกสรป่า', from: 'มอนสเตอร์ทั่วไปเลเวล 60 ขึ้นไป', worth: 130, eat: { hp: 450, sp: 100, lv: 60 }, cure: true },
   dew: { name: 'หยาดน้ำค้างสวรรค์', from: 'บอสและมินิบอสเลเวล 40 ขึ้นไป นาน ๆ ทีจากมอนสเตอร์ทั่วไปเลเวล 60 ขึ้นไป', worth: 1500, eat: { full: 0.5, lv: 40 }, cure: true },
   moonfruit: { name: 'ผลจันทราศักดิ์สิทธิ์', from: 'บอสและมินิบอสเลเวล 60 ขึ้นไป', worth: 6000, eat: { full: 1, lv: 60 }, cure: true },
   tusk: { name: 'เขี้ยวหมูป่า', from: 'หมูป่าเขี้ยวตัน', stuff: true },
@@ -353,8 +357,10 @@ export const graded = id => !!(ITEMS[id]?.slot || ITEMS[id]?.pslot || ITEMS[id]?
 export const item = key => ITEMS[split(key)[0]];
 /** of the shop for diamonds, and new with it */
 const fresh = i => !!ITEMS[i].cash && !ITEMS[i].bore && i !== 'aurorawing' && !ITEMS[i].edition;
+/** what heals out of a bottle, from the weakest to the strongest */
+export const CURES = IDS.filter(id => ITEMS[id].cure && ITEMS[id].eat.hp && !ITEMS[id].eat.sp);
 /** what came later stands at the end of assets/wear/icons.png, all others in the order of ITEMS */
-export const LATE = ['fang', 'tyrant', 'weaver', 'sirocco', 'talon', 'stinger', 'lotus', 'seraph', 'silken', 'requiem', 'paw', 'colossus', 'stripes', 'regal', 'eyes', 'veil', ...IDS.filter(i => ITEMS[i].wing && !ITEMS[i].legend && !ITEMS[i].god && !ITEMS[i].edition && !ITEMS[i].event && !ITEMS[i].boxed && !fresh(i)), ...IDS.filter(i => ITEMS[i].fashion && !ITEMS[i].event && !fresh(i)), ...IDS.filter(i => ITEMS[i].way), ...IDS.filter(i => ITEMS[i].legend)], NEW = [...IDS.filter(i => ITEMS[i].ore || ITEMS[i].boost || ITEMS[i].soul), ...IDS.filter(i => ITEMS[i].gear && !ITEMS[i].god && !ITEMS[i].pact && !ITEMS[i].own), ...IDS.filter(i => ITEMS[i].god), ...IDS.filter(fresh), ...IDS.filter(i => ITEMS[i].pro), ...IDS.filter(i => ITEMS[i].brew && !ITEMS[i].cure), ...IDS.filter(i => ITEMS[i].cure), ...IDS.filter(i => ITEMS[i].gear && ITEMS[i].pact), 'oath', ...IDS.filter(i => ITEMS[i].gear && ITEMS[i].own).sort((a, b) => ITEMS[a].lv - ITEMS[b].lv), ...IDS.filter(i => ITEMS[i].spoil), ...IDS.filter(i => ITEMS[i].edition), ...IDS.filter(i => ITEMS[i].boxed), ...IDS.filter(i => ITEMS[i].event), ...IDS.filter(i => ITEMS[i].box), 'borer'], ICONS = [...IDS.filter(i => !LATE.includes(i) && !NEW.includes(i)), ...LATE];
+export const LATE = ['fang', 'tyrant', 'weaver', 'sirocco', 'talon', 'stinger', 'lotus', 'seraph', 'silken', 'requiem', 'paw', 'colossus', 'stripes', 'regal', 'eyes', 'veil', ...IDS.filter(i => ITEMS[i].wing && !ITEMS[i].legend && !ITEMS[i].god && !ITEMS[i].edition && !ITEMS[i].event && !ITEMS[i].boxed && !fresh(i)), ...IDS.filter(i => ITEMS[i].fashion && !ITEMS[i].event && !fresh(i)), ...IDS.filter(i => ITEMS[i].way), ...IDS.filter(i => ITEMS[i].legend)], NEW = [...IDS.filter(i => ITEMS[i].ore || ITEMS[i].boost || ITEMS[i].soul), ...IDS.filter(i => ITEMS[i].gear && !ITEMS[i].god && !ITEMS[i].pact && !ITEMS[i].own), ...IDS.filter(i => ITEMS[i].god), ...IDS.filter(fresh), ...IDS.filter(i => ITEMS[i].pro), ...IDS.filter(i => ITEMS[i].brew && !ITEMS[i].cure), ...IDS.filter(i => ITEMS[i].cure === true), ...IDS.filter(i => ITEMS[i].gear && ITEMS[i].pact), 'oath', ...IDS.filter(i => ITEMS[i].gear && ITEMS[i].own).sort((a, b) => ITEMS[a].lv - ITEMS[b].lv), ...IDS.filter(i => ITEMS[i].spoil), ...IDS.filter(i => ITEMS[i].edition), ...IDS.filter(i => ITEMS[i].boxed), ...IDS.filter(i => ITEMS[i].event), ...IDS.filter(i => ITEMS[i].box), 'borer', ...IDS.filter(i => ITEMS[i].cure === 2)], ICONS = [...IDS.filter(i => !LATE.includes(i) && !NEW.includes(i)), ...LATE];
 /** its place in assets/wear/icons.png, or, for whatever is in NEW (fresh), in assets/wear/souls.png */
 export const recent = key => NEW.includes(split(key)[0]), icon = key => (recent(key) ? NEW : ICONS).indexOf(split(key)[0]);
 export const bare = key => { const [id, , p, S] = split(key); return id ? ITEMS[id].name + (p ? ` +${p}` : '') + (S.length ? ` ผลึก${S.length > 1 ? ' ' + S.length : ''}` : '') : ''; };
