@@ -92,5 +92,5 @@ export const hosts = (t, gem) => Object.keys(t.bag).filter(k => !whySet(t, k, ge
 /** crystals in the bag that fit into this thing */
 export const gemsFor = (t, key) => Object.keys(t.bag).filter(k => item(k).soul && !whySet(t, key, k)).sort((a, b) => price(b) - price(a));
 /** what the crystals and the refinement of a thing add up to: { hearts, crit ..., atk, st: { attribute: points } } */
-export function extra(key) { const [id, , p, S] = split(key), o = { st: {} }; if (!id) return o; if (p && ITEMS[id].slot !== 'arm') for (const k in PLUS) o[k] = PLUS[k] * p * (ITEMS[id].gear ? LESS : 1); for (const q of S) for (const k in SOULS[q]) if (k === 'st') for (const a in SOULS[q].st) o.st[a] = (o.st[a] || 0) + SOULS[q].st[a]; else if (k !== 'slot' && k !== 'was') o[k] = (o[k] || 0) + SOULS[q][k]; return o; }
+export function extra(key, still = false /* its crystal sleeps (mute in wares.js) */) { const [id, , p, S] = split(key), o = { st: {} }; if (!id) return o; if (p && ITEMS[id].slot !== 'arm') for (const k in PLUS) o[k] = PLUS[k] * p * (ITEMS[id].gear ? LESS : 1); if (!still) for (const q of S) for (const k in SOULS[q]) if (k === 'st') for (const a in SOULS[q].st) o.st[a] = (o.st[a] || 0) + SOULS[q].st[a]; else if (k !== 'slot' && k !== 'was' && k !== 'el') o[k] = (o[k] || 0) + SOULS[q][k]; return o; }
 export { base };

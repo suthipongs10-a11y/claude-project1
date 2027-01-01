@@ -1,7 +1,7 @@
 // Soul crystals that belong together: three creatures of one place or one kind. Whoever wears all three, each in the thing it fits into, gets something on top;
 // with two of them there is nothing yet. Where a mini-boss or a boss has to be in it, it is far harder to get, and it gives far more.
 // Every crystal of the game is in one of them at least (test/trios.mjs), and a crystal may count in several. Only the kind counts, never the thing it sits in.
-import { SLOTS, souls } from './wares.js';
+import { SLOTS, souls, mute } from './wares.js';
 import { SOULS } from './souls.js';
 
 const trio = (name, of, give) => ({ name, of: of.split(' '), give });
@@ -83,7 +83,7 @@ export const TRIO_IDS = Object.keys(TRIOS), /** { kind: the sets its crystal cou
 for (const s of TRIO_IDS) for (const k of TRIOS[s].of) (triosOf[k] ||= []).push(s);
 
 /** the kinds whose crystals he wears now */
-export function soulsOn(t) { const o = new Set(); for (const s of SLOTS) if (t?.[s]) for (const k of souls(t[s]) || []) if (Object.hasOwn(SOULS, k)) o.add(k); return o; }
+export function soulsOn(t) { const o = new Set(); for (const s of SLOTS) if (t?.[s] && !mute(t, s)) for (const k of souls(t[s]) || []) if (Object.hasOwn(SOULS, k)) o.add(k); return o; }
 /** how many of each set are worn: { set: 1 to 3 }, only what there is */
 export function wornTrios(t) { const o = {}; for (const k of soulsOn(t)) for (const s of triosOf[k] || []) o[s] = (o[s] || 0) + 1; return o; }
 /** what the whole ones give altogether */

@@ -49,10 +49,16 @@ export function against(a, k) { const b = k.el; return a === 'plain' || b === 'p
 /** the elements that hurt it more than others */
 export const fears = k => ELEMENT.filter(a => against(a, k) > 1.2);
 
-/** in stats() of items.js: r_fire = less damage from creatures of fire, v_undead = more damage to the dead */
-export const GUARDS = ELEMENT.slice(1).map(e => 'r_' + e), FEUDS = RACE.map(r => 'v_' + r);
+/** how big a creature is, by the metres it takes up (K.size in beasts.js) */
+export const SIZES = { small: 'ตัวเล็ก', mid: 'ตัวกลาง', big: 'ตัวใหญ่' }, sizeOf = m => m < 0.5 ? 'small' : m < 0.75 ? 'mid' : 'big';
+
+/** in stats() of items.js: r_fire = less damage from creatures of fire (below nothing = more), t_fire and g_undead = less from ordinary creatures of fire, from ordinary dead ones: bosses and mini-bosses go through that, or one man in the right dress could stand up to them alone, v_undead = more damage to the dead, e_fire = to creatures of fire, z_big = to big ones */
+export const GUARDS = [...ELEMENT.slice(1).map(e => 'r_' + e), ...ELEMENT.slice(1).map(e => 't_' + e), ...RACE.map(r => 'g_' + r)], FEUDS = [...RACE.map(r => 'v_' + r), ...ELEMENT.slice(1).map(e => 'e_' + e), ...Object.keys(SIZES).map(z => 'z_' + z)];
+const TELL = { r: k => [`ดาเมจที่รับจากธาตุ${ELEMENTS[k].name}`, '-'], t: k => [`ดาเมจที่รับจากมอนสเตอร์ธรรมดาธาตุ${ELEMENTS[k].name}`, '-'], g: k => [`ดาเมจที่รับจากมอนสเตอร์ธรรมดาเผ่า${RACES[k]}`, '-'], v: k => [`ดาเมจใส่${RACES[k]}`, '+'], e: k => [`ดาเมจใส่ศัตรูธาตุ${ELEMENTS[k].name}`, '+'], z: k => [`ดาเมจใส่ศัตรู${SIZES[k]}`, '+'] };
 /** [name, how it reads] of such a value, or null */
-export const sayKind = k => GUARDS.includes(k) ? [`ดาเมจที่รับจากธาตุ${ELEMENTS[k.slice(2)].name}`, '-'] : FEUDS.includes(k) ? [`ดาเมจใส่${RACES[k.slice(2)]}`, '+'] : null;
+export const sayKind = k => GUARDS.includes(k) || FEUDS.includes(k) ? TELL[k[0]](k.slice(2)) : null;
+/** what somebody with these numbers (stats) does more to a creature, and what he takes of its blows: times the usual. size = its metres */
+export const feud = (s, K, size) => 1 + (s['v_' + K.race] || 0) + (s['e_' + K.el] || 0) + (s['z_' + sizeOf(size)] || 0), ward = (s, K, great = false) => (1 - (s['r_' + K.el] || 0)) * (great ? 1 : (1 - (s['t_' + K.el] || 0)) * (1 - (s['g_' + K.race] || 0)));
 
 // ---- coats for a weapon: for a while every blow has this element, whatever the weapon is made of
 export const COAT_SECS = 600, COATS = { coatfire: 'fire', coatwater: 'water', coatwind: 'wind', coatearth: 'earth', coatholy: 'holy' };

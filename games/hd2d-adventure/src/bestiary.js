@@ -74,7 +74,7 @@ export const LEAN = 0.5; const lean = ([q, p, sure = 0, n = 1]) => p >= 1 && n >
 for (const k in BEASTS) BEASTS[k].drops = BEASTS[k].drops.map(lean);
 // ---- what is said here is final: no luck of the numbers above changes it
 /** what tames a creature: one in a thousand from the smallest of them, one in five thousand from the greatest. A great foe that carries one has it ten times as often */
-export const LURE = [0.001, 0.0002]; const tameLv = Object.values(PETS).map(p => p.lv), lureRate = lv => Math.round((LURE[0] - (LURE[0] - LURE[1]) * (lv - Math.min(...tameLv)) / (Math.max(...tameLv) - Math.min(...tameLv))) * 1e5) / 1e5;
+export const LURE = [0.001, 0.0002]; const tameLv = Object.values(PETS).map(p => p.lv); export const lureRate = lv => Math.round((LURE[0] - (LURE[0] - LURE[1]) * (lv - Math.min(...tameLv)) / (Math.max(...tameLv) - Math.min(...tameLv))) * 1e5) / 1e5;
 /** What an ordinary foe carries that can be worn: one in a hundred at the most for the common grade, less the stronger the foe is, and every better grade is rarer than the one before it
  *  (shares). Whatever is rarer than that already stays as it is. What is sure after so many misses is so after three times as many as it takes on average */
 export const WORN = [0.01, 0.004], wornMost = lv => WORN[0] - (WORN[0] - WORN[1]) * (lv - 1) / 119;
@@ -100,6 +100,9 @@ export const CARRIERS = ['goblin', 'hare', 'steed', 'meerkat', 'mummy', 'yeti', 
 export const BELOW = { from: 15, by: 0.036, least: 0.1 }, boxShare = (lv, foe) => Math.max(BELOW.least, Math.min(1, 1 - (lv - foe - BELOW.from) * BELOW.by));
 const boxRate = ([a, b], lv) => Math.round((a + (b - a) * lv / 120) * 100) / 100;
 for (const k in BEASTS) { const { lv, boss, mini, drops } = BEASTS[k]; if (boss) drops.push(['boxviolet', boxRate(BOXED.boss, lv)]); else if (mini) drops.push(['boxblue', boxRate(BOXED.mini, lv)]); else if (CARRIERS.includes(k)) drops.push(['boxgift', k === 'hermit' ? BOXED.most /* it lives in a treasure chest */ : BOXED.foe]); }
+/** the crate with a lure in it: every foe there is has it, hardly any gives it away. As seldom as the commonest lure from an ordinary one */
+export const CRATE = { foe: 0.001, mini: 0.01, boss: 0.02 };
+for (const k in BEASTS) { const { boss, mini, drops } = BEASTS[k]; drops.push(['boxlure', CRATE[boss ? 'boss' : mini ? 'mini' : 'foe']]); }
 const cent = p => +(p * 100).toFixed(3);
 for (const id in ITEMS) if (prized(id) && !ITEMS[id].boxed) { const L = Object.values(BEASTS).filter(q => q.drops.some(d => d[0] === id)), I = ITEMS[id]; I.from = !L.length ? 'ผู้เล่นที่มีอยู่แล้ว ตอนนี้ไม่มีมอนสเตอร์ตัวไหนทำตก' : I.from + (I.wing ? ` โอกาส${[['มินิบอส', L.some(q => q.mini), WINGED.mini], ['บอส', L.some(q => q.boss), WINGED.boss]].filter(q => q[1]).map(q => ` ${q[0]} ${cent(q[2])}%`).join('')} ต่อตัว` : ` โอกาส ${cent(SOUL_RATE)}% ต่อตัว`); }
 /** and every one of them its own soul crystal, all but never */

@@ -3,7 +3,7 @@
 import { heightAt, waterAt, inTown, X0, Z0, SX, SZ, bounds, realm } from './map.js';
 import { colliders, features } from './props.js';
 import { groundAt } from './player.js';
-import { wanted } from './orders.js';
+import { wanted, CURES, SHARE } from './orders.js';
 import { inTurn, fit } from './arts.js';
 import { DODGE, ROLL, REST, dares } from './bout.js';
 import { beyond } from './siege.js';
@@ -52,11 +52,23 @@ export class Brain {
   hit(dir) { const f = this.f; if (!f.busy) f.press('atk', dir); }
   ways(q, dir) {
     const f = this.f, K = f.keys; if (!K || f.bare || f.busy || !f.cls.arts) return false; if (K !== this.keysWas) { this.keysWas = K; this.turnOf = null; } const L = this.turnOf && this.turnOf.sig === K.join() ? this.turnOf : Object.assign(this.turnOf = inTurn(K), { sig: K.join() });
-    for (const n of L) { const s = f.skills[n]; if (s && this.may(n) && f.ready(n) && fit(f, n, s, q) && f.press(n, dir)) return true; } return false; }
+    for (const n of L) { const s = f.skills[n]; if (n === 'x15' && f.cls.id === 'priest' && this.helper && !this.semi && this.duty?.o.heal === 0) continue; /* a healing skill too: kept for his own hand */ if (s && this.may(n) && f.ready(n) && fit(f, n, s, q) && f.press(n, dir)) return true; } return false; }
   /** it plays for a traveller, not for one of the made-up friends or a class to try out */
   get helper() { return this.f.cls.own; }
   /** badly hurt, and nobody after him: he sits down until it is better. Nothing mends in a fight any more */
   rest(P, A) { if (!this.helper || !this.duty || this.lure || this.semi) return false; const k = P.hearts / P.max; if (k >= REST[1] || A.mobs.some(m => m.alive && m.target === this.f)) return this.weary = false; if (k >= REST[0] && !this.weary || !P.sit && !P.restful) return false; this.weary = true; if (!P.sit && P.rest(true)) A.hud?.hint?.('ออโต้นั่งพัก รอให้ HP ฟื้นก่อน', 4, 'weary'); return true; }
+  /** he keeps his feet where they are: nobody steps aside or back for him */
+  get stay() { return this.semi || this.duty?.o.dodge === false; }
+  /** below this share of life a healing skill is worth its while. Whoever has none asks for other reasons: that stays as it is */
+  get low() { return this.helper && !this.semi && CURES[this.f.cls.novice ? 'novice' : this.f.cls.id] && this.duty ? this.duty.o.heal / 100 : SHARE.heal / 100; }
+  /** is somebody near enough hurt: he himself, one of his team, or a friend of the party on another page */
+  hurt(r = 4) { const { P, arena: A } = this.f, k = this.low; return A.fighters.some(q => q.P.hearts && q.P.hearts < q.P.max * k && Math.hypot(q.P.x - P.x, q.P.z - P.z) < r) || !!this.friend(r, k); }
+  friend(r, k = this.low) { return this.helper && !this.semi && this.f.cls.id === 'priest' && this.duty?.o.team ? this.ailing?.(r, k) || null : null; }
+  /** Healing goes before striking: for himself while somebody is after him, for a friend always. One who stands too far away for the circle is gone to. True = the next step is taken */
+  aid(dt) {
+    const f = this.f, P = f.P; if (!this.helper || this.semi || this.lure && !f.arena.auto /* on his way, and nobody asked for more */ || f.cls.id !== 'priest' || f.busy) return false; if (this.going && P.state === 'air' && this.sick && P.y - groundAt(P.x, P.z, P.y).h < 2.4) { /* over a fence, and on */ this.go(this.sick.P.x - P.x, this.sick.P.z - P.z); return true; } if (P.state !== 'ground') return false; this.going = false; if ((this.cureT = (this.cureT || 0) - dt) < 0) { this.cureT = 0.25; const k = this.low; this.sick = f.arena.time < (this.letT || 0) ? null : this.friend(13, k); if (!this.sick) this.wayT = 0; this.sore = P.hearts < P.max * k && f.arena.mobs.some(m => m.alive && m.target === f); } const w = this.sick; if (!w && !this.sore) return false;
+    const done = () => { this.cureT = 0.8; this.sick = null; this.sore = false; this.wayT = 0; /* looked at afresh before the next one */ return true; }, can = n => f.skills[n] && this.may(n) && f.ready(n), near = !w || this.sore /* he first: whoever lies there helps nobody */ || Math.hypot(w.P.x - P.x, w.P.z - P.z) < 3.6; if (can('x12') && f.press('x12')) return done(); if (!can('s2')) return false; if (near) return !!f.press('s2') && done();
+    if (!this.nav.clear(P.x, P.z, w.P.x, w.P.z, P.y)) return false; if ((this.wayT = (this.wayT || 0) + dt) > 6) { this.letT = f.arena.time + 6; this.wayT = this.stuck = 0; this.sick = null; return false; } /* no way through: back to work for a while */ this.go(w.P.x - P.x, w.P.z - P.z); this.watch(dt, true); return this.going = true; }
   get eager() { return this.semi || this.duty?.o.way === 'full'; }
 
   /** does one of the team lie near by */
@@ -66,13 +78,13 @@ export class Brain {
   /** fighting as anything but the swordsman; false = keep travelling */
   duel(dt, mob, e, dx, dz, dir, close, strong) {
     const o = this.out, f = this.f, P = f.P, A = f.arena, c = f.cls, reach = f.range, far = reach > 3, dy = Math.abs(mob.y - P.y); if (e > (far ? reach + 1.5 : 9) || dy > (far ? 5 : 1.7) || !(far ? this.sight(P, mob) : e < 2.6 || this.nav.clear(P.x, P.z, mob.x - dir[0] * mob.size, mob.z - dir[1] * mob.size, P.y))) return false; if (e < reach) this.free(P); this.path = null; if (far && mob.great && beyond(mob, P, inTown)) { /* from here nothing counts: in first */ this.go(dx, dz); this.watch(dt, true); return true; }
-    const hurt = A.fighters.some(q => q.P.hearts && q.P.hearts < q.P.max * 0.75 && Math.hypot(q.P.x - P.x, q.P.z - P.z) < 4), pack = A.mobs.filter(m => m.alive && Math.hypot(m.x - mob.x, m.z - mob.z) < 4).length; if (f.busy) { if (far && e < 3 && !this.semi) this.go(-dx, -dz); return true; }
+    const hurt = this.hurt(), pack = A.mobs.filter(m => m.alive && Math.hypot(m.x - mob.x, m.z - mob.z) < 4).length; if (f.busy) { if (far && e < 3 && !this.stay) this.go(-dx, -dz); return true; }
     const all = this.eager, q = { e, close, pack: all ? Math.max(2, pack) : pack, strong: strong || all, hurt, down: this.down() }; if (this.ways(q, dir)) return true; if (e < reach + 2 && (all || mob.heavy || pack > 1 || mob.strong) && this.may('ult') && f.ready('ult') && f.press('ult', dir)) return true; if (!f.bare) for (const n of c.auto(all ? { e, close: Math.max(2, close), strong: true, pack: Math.max(2, pack), hurt, far } : { e, close, strong, pack, hurt, far })) if (n && this.may(n) && f.ready(n) && f.press(n, dir)) return true;
-    if (far && e < 2.6 && (this.backT = (this.backT ?? 0) - dt) < -0.5) this.backT = 0.55; if (this.semi) this.backT = 0; if (far && this.backT > 0) { this.backT -= dt; for (const a of [0, 0.7, -0.7, 1.4, -1.4]) { const b = Math.atan2(-dx, -dz) + a, x = P.x + Math.sin(b) * 2.4, z = P.z + Math.cos(b) * 2.4; if (this.nav.clear(P.x, P.z, x, z, P.y) && !(waterAt(x, z) > -9)) { this.go(Math.sin(b), Math.cos(b)); return true; } } this.backT = 0; }
+    if (far && e < 2.6 && (this.backT = (this.backT ?? 0) - dt) < -0.5) this.backT = 0.55; if (this.stay) this.backT = 0; if (far && this.backT > 0) { this.backT -= dt; for (const a of [0, 0.7, -0.7, 1.4, -1.4]) { const b = Math.atan2(-dx, -dz) + a, x = P.x + Math.sin(b) * 2.4, z = P.z + Math.cos(b) * 2.4; if (this.nav.clear(P.x, P.z, x, z, P.y) && !(waterAt(x, z) > -9)) { this.go(Math.sin(b), Math.cos(b)); return true; } } this.backT = 0; }
     if (e < reach) this.hit(dir); else { this.go(dx, dz); this.watch(dt, true); /* a rail in between: over it */ } return true; }
   /** the player's own auto, near one of the great ones who hides him from the eye: between two blows he walks round to the side one looks from. view() = where the camera stands */
   round(m, dx, dz, d) {
-    const f = this.f, P = f.P, now = f.arena.time, stop = () => { this.roundT = 0; this.restT = now + 4; return false; }; if (!this.view || this.semi || !f.cls.own || !m.great || m.size < 1.1 || f.busy || P.state !== 'ground' || f.steed?.on || d > m.size + 4 || d < 0.2 || (this.restT || 0) > now) return false;
+    const f = this.f, P = f.P, now = f.arena.time, stop = () => { this.roundT = 0; this.restT = now + 4; return false; }; if (!this.view || this.stay || !f.cls.own || !m.great || m.size < 1.1 || f.busy || P.state !== 'ground' || f.steed?.on || d > m.size + 4 || d < 0.2 || (this.restT || 0) > now) return false;
     const y = this.view(), s = Math.sin(y), c = Math.cos(y), front = -(dx * s + dz * c) / d; if (!this.roundT) { if (front > -0.35) return false; this.roundT = now + 2.4; this.roundK = dx * c - dz * s < 0 ? -1 : 1; } if (front > 0.15 || now > this.roundT) return stop();
     const k = this.roundK, out = clamp(m.size + 1.7 - d, -1, 1) * 0.5, x = (-dz * k - dx * out) / d, z = (dx * k - dz * out) / d; if (!this.nav.clear(P.x, P.z, P.x + x * 1.6, P.z + z * 1.6, P.y)) return stop(); this.stuck = 0; this.path = null; this.go(x, z); return true; }
   pick() {
@@ -91,10 +103,10 @@ export class Brain {
   update(dt) {
     const o = this.out, f = this.f, P = f.P, A = f.arena, nav = this.nav; o.x = o.y = 0; o.run = true; o.jumpPressed = o.dropPressed = false; if (!P.hearts) return o;
     // --- red circles first; nobody dodges well in a saddle
-    let danger = null; if (!this.semi) for (const w of A.warns) { if (w.quiet || !(Math.hypot(P.x - w.x, P.z - w.z) <= w.r + 0.45) /* also one that is nowhere */ || Math.abs(P.y - w.y) > 2 || w.safe?.some(q => Math.hypot(P.x - q[0], P.z - q[1]) < 2.2)) continue; if (!this.seenWarn.has(w)) this.seenWarn.set(w, R() < (this.helper ? DODGE : 0.72) ? !this.helper || R() < ROLL ? 2 : 1 : 0); if (this.seenWarn.get(w) && (!danger || w.t < danger.t)) danger = w; }
+    let danger = null; if (!this.stay) for (const w of A.warns) { if (w.quiet || !(Math.hypot(P.x - w.x, P.z - w.z) <= w.r + 0.45) /* also one that is nowhere */ || Math.abs(P.y - w.y) > 2 || w.safe?.some(q => Math.hypot(P.x - q[0], P.z - q[1]) < 2.2)) continue; if (!this.seenWarn.has(w)) this.seenWarn.set(w, R() < (this.helper ? DODGE : 0.72) ? !this.helper || R() < ROLL ? 2 : 1 : 0); if (this.seenWarn.get(w) && (!danger || w.t < danger.t)) danger = w; }
     if (danger && f.steed?.on) f.steed.off(); if (danger?.lane && (P.state === 'ground' || P.state === 'air')) { /* something is coming along a line: step off it, to the side we already lean to */ const [s, c] = danger.lane, k = ((P.x - danger.x) * c - (P.z - danger.z) * s) >= 0 ? 1 : -1, d = nav.clear(P.x, P.z, P.x + c * k * 2.4, P.z - s * k * 2.4, P.y) ? k : -k, best = [c * d, -s * d]; this.go(...best); if (danger.t < 0.34 && this.seenWarn.get(danger) > 1) f.press('dash', best); return o; }
     if (danger && (P.state === 'ground' || P.state === 'air')) { if (danger.safe) { /* everything burns but a few rings: into the nearest of them */ const q = [...danger.safe].sort((a, b) => Math.hypot(P.x - a[0], P.z - a[1]) - Math.hypot(P.x - b[0], P.z - b[1]))[0], d = Math.hypot(P.x - q[0], P.z - q[1]) || 1; this.go((q[0] - P.x) / d, (q[1] - P.z) / d); return o; } let best = null, bs = -1e9; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, x = P.x + Math.sin(a) * 3.6, z = P.z + Math.cos(a) * 3.6; let s = Math.hypot(x - danger.x, z - danger.z) - (nav.clear(P.x, P.z, x, z, P.y) ? 0 : 5); for (const w of A.warns) if (Math.hypot(x - w.x, z - w.z) < w.r + 0.4) s -= 2.5; if (s > bs) { bs = s; best = [Math.sin(a), Math.cos(a)]; } } if (best) { this.go(...best); if (danger.t < 0.34 && !danger.pool && this.seenWarn.get(danger) > 1) f.press('dash', best); return o; } }
-    if (this.rest(P, A)) return o;
+    if (this.aid(dt)) return o; if (this.rest(P, A)) return o;
     // --- falling: always arrive as a meteor
     if (P.state === 'air' && P.vy < 0 && P.t > 0.12) { const g = groundAt(P.x, P.z, P.y).h; if (P.y - g > (f.steed?.on ? 8 : 2.4) && !(waterAt(P.x, P.z) - g > 1)) { f.press('atk'); return o; } }
     if (P.state === 'plunge' || P.state === 'mantle') return o; if (!this.semi && f.keys?.includes('x12') && f.cls.id === 'priest' && (this.aidT = (this.aidT || 0) - dt) < 0) { /* nobody is left lying */ this.aidT = 0.4; if (this.down() && this.may('x12') && f.ready('x12') && f.press('x12')) return o; }

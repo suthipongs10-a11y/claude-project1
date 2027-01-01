@@ -30811,10 +30811,6 @@
 "Powers that work when you are hit need you to be fighting: you must have hit an enemy within the last {0} seconds.",
 "受击时生效的能力要求你正在战斗，即最近 {0} 秒内命中过敌人。"
 ],
-"พลังที่ลดดาเมจหลายดวงรวมกันลดได้ไม่เกิน {0} ไม่นับม่านศิลากันเวท กระจกจิ้งจอก และคำสาปหุ่นฟาง ผลึกแบบเดียวกันสองดวงนับเป็นดวงเดียว": [
-"Powers that reduce damage add up to {0} at most, not counting Stone Spell Veil, Fox Mirror and Strawman's Curse. Two of the same crystal count as one.",
-"多个减伤能力合计最多减少 {0}，石幕御法、狐镜与稻草人诅咒不计在内。两颗相同的魂晶只算一颗。"
-],
 "คืนชีพจากเถ้ากับคู่หูวิญญาณโหยหวนช่วยชีวิตต่อกันทันทีไม่ได้ ต้องห่างกันอย่างน้อย {0} นาที": [
 "Rise from Ashes and your Wailing Ghost companion cannot save you one right after the other. They must be at least {0} minutes apart.",
 "“灰烬重生”与哀嚎幽魂伙伴不能连续救你，两次之间至少相隔 {0} 分钟。"
@@ -32042,5 +32038,473 @@
 "จะขาย {0} อย่างที่เลือกไว้ทั้งหมด ขายแล้วเอาคืนไม่ได้ กดอีกครั้งเพื่อขาย": [
 "This sells all {0} selected kinds. You cannot get them back. Press again to sell",
 "将出售所选的全部{0}种物品。出售后无法取回，再按一次出售"
+],
+"ตีโดนมีโอกาส 4% ศัตรูเดินช้าลง 1.5 วินาที บอสและมินิบอสตัวเดิมรอ 6 วินาที": [
+"On hit, 4% chance to slow the enemy for 1.5 seconds. The same Boss or Mini Boss: once every 6 seconds",
+"命中时有 4% 几率使敌人减速 1.5 秒，同一首领或小首领需间隔 6 秒"
+],
+"ตีโดนมีโอกาส 3% ติดพิษ 4 วินาที แรงวินาทีละ 0.2 เท่าของพลังโจมตี พร้อมกันได้ไม่เกิน 3 ตัว": [
+"On hit, 3% chance to poison for 4 seconds, 0.2 times your attack per second, on up to 3 enemies at a time",
+"命中时有 3% 几率使目标中毒 4 秒，每秒造成攻击力 0.2 倍的伤害，最多同时作用于 3 个敌人"
+],
+"โดนตีใกล้มีโอกาส 20% คนตีติดพิษ 4 วินาที แรงวินาทีละ 0.4 เท่าของพลังโจมตี รอ 4 วินาที": [
+"When hit in melee, 20% chance to poison the attacker for 4 seconds, 0.4 times your attack per second. Wait 4 seconds.",
+"受到近身攻击时有 20% 几率使攻击者中毒 4 秒，每秒造成攻击力 0.4 倍的伤害，冷却 4 秒。"
+],
+"ตีโดนมีโอกาส 3% ติดพิษ 4 วินาที แรงวินาทีละ 0.25 เท่าของพลังโจมตี พร้อมกันได้ไม่เกิน 3 ตัว": [
+"On hit, 3% chance to poison for 4 seconds, 0.25 times your attack per second, on up to 3 enemies at a time",
+"命中时有 3% 几率使目标中毒 4 秒，每秒造成攻击力 0.25 倍的伤害，最多同时作用于 3 个敌人"
+],
+"โดนตีใกล้มีโอกาส 20% รากตรึงคนตี 1 วินาที รอ 10 วินาที": [
+"When hit in melee, 20% chance that roots hold the attacker for 1 second. Wait 10 seconds.",
+"受到近身攻击时有 20% 几率用树根定住攻击者 1 秒，冷却 10 秒。"
+],
+"ตีโดนมีโอกาส 3% ติดพิษ 4 วินาที แรงวินาทีละ 0.3 เท่าของพลังโจมตี พร้อมกันได้ไม่เกิน 3 ตัว": [
+"On hit, 3% chance to poison for 4 seconds, 0.3 times your attack per second, on up to 3 enemies at a time",
+"命中时有 3% 几率使目标中毒 4 秒，每秒造成攻击力 0.3 倍的伤害，最多同时作用于 3 个敌人"
+],
+"โดนตีใกล้มีโอกาส 20% คนตีโจมตีเบาลง 8% นาน 4 วินาที บอสและมินิบอส 4% รอ 8 วินาที": [
+"When hit in melee, 20% chance that the attacker hits 8% weaker for 4 seconds, 4% for Bosses and Mini Bosses. Wait 8 seconds.",
+"受到近身攻击时有 20% 几率使攻击者的攻击减弱 8%，持续 4 秒，对首领与小首领为 4%，冷却 8 秒。"
+],
+"ตีโดนมีโอกาส 3% เลือดไหล 4 วินาที แรงวินาทีละ 0.3 เท่าของพลังโจมตี พร้อมกันได้ไม่เกิน 3 ตัว": [
+"On hit, 3% chance to cause bleeding for 4 seconds, 0.3 times your attack per second, on up to 3 enemies at a time",
+"命中时有 3% 几率使目标流血 4 秒，每秒造成攻击力 0.3 倍的伤害，最多同时作用于 3 个敌人"
+],
+"โดนตีใกล้มีโอกาส 20% คนตีมึน 0.8 วินาที รอ 10 วินาที": [
+"When hit in melee, 20% chance to stun the attacker for 0.8 seconds. Wait 10 seconds.",
+"受到近身攻击时有 20% 几率使攻击者眩晕 0.8 秒，冷却 10 秒。"
+],
+"ตีโดนมีโอกาส 5% ได้ SP คืน 1 รอ 4 วินาที": [
+"On hit, 5% chance to recover 1 SP. Wait 4 seconds.",
+"命中时有 5% 几率恢复 1 点 SP，冷却 4 秒。"
+],
+"ตีโดนมีโอกาส 3% เลือดไหล 4 วินาที แรงวินาทีละ 0.45 เท่าของพลังโจมตี พร้อมกันได้ไม่เกิน 3 ตัว": [
+"On hit, 3% chance to cause bleeding for 4 seconds, 0.45 times your attack per second, on up to 3 enemies at a time",
+"命中时有 3% 几率使目标流血 4 秒，每秒造成攻击力 0.45 倍的伤害，最多同时作用于 3 个敌人"
+],
+"ตีโดนมีโอกาส 3% เลือดไหล 4 วินาที แรงวินาทีละ 0.4 เท่าของพลังโจมตี พร้อมกันได้ไม่เกิน 3 ตัว": [
+"On hit, 3% chance to cause bleeding for 4 seconds, 0.4 times your attack per second, on up to 3 enemies at a time",
+"命中时有 3% 几率使目标流血 4 秒，每秒造成攻击力 0.4 倍的伤害，最多同时作用于 3 个敌人"
+],
+"ตีโดนมีโอกาส 4% ติดพิษ 4 วินาที แรงวินาทีละ 0.6 เท่าของพลังโจมตี พร้อมกันได้ไม่เกิน 3 ตัว": [
+"On hit, 4% chance to poison for 4 seconds, 0.6 times your attack per second, on up to 3 enemies at a time",
+"命中时有 4% 几率使目标中毒 4 秒，每秒造成攻击力 0.6 倍的伤害，最多同时作用于 3 个敌人"
+],
+"โดนตีใกล้มีโอกาส 20% แช่แข็งคนตี 1 วินาที รอ 10 วินาที": [
+"When hit in melee, 20% chance to freeze the attacker for 1 second. Wait 10 seconds.",
+"受到近身攻击时有 20% 几率冰冻攻击者 1 秒，冷却 10 秒。"
+],
+"โดนตีใกล้มีโอกาส 50% สะท้อนดาเมจ 0.4 เท่าของพลังโจมตีกลับไป รอ 3 วินาที": [
+"When hit in melee, 50% chance to reflect 0.4 times your attack. Wait 3 seconds.",
+"受到近身攻击时有 50% 几率反弹攻击力 0.4 倍的伤害，冷却 3 秒。"
+],
+"โดนตีใกล้มีโอกาส 50% สะท้อนดาเมจ 0.6 เท่าของพลังโจมตีกลับไป รอ 3 วินาที": [
+"When hit in melee, 50% chance to reflect 0.6 times your attack. Wait 3 seconds.",
+"受到近身攻击时有 50% 几率反弹攻击力 0.6 倍的伤害，冷却 3 秒。"
+],
+"โดนตีใกล้มีโอกาส 50% สะท้อนดาเมจ 0.7 เท่าของพลังโจมตีกลับไป รอ 3 วินาที": [
+"When hit in melee, 50% chance to reflect 0.7 times your attack. Wait 3 seconds.",
+"受到近身攻击时有 50% 几率反弹攻击力 0.7 倍的伤害，冷却 3 秒。"
+],
+"ตีโดนมีโอกาส 3% ไฟลวก 3 วินาที แรงวินาทีละ 0.35 เท่าของพลังโจมตี พร้อมกันได้ไม่เกิน 3 ตัว": [
+"On hit, 3% chance to burn for 3 seconds, 0.35 times your attack per second, on up to 3 enemies at a time",
+"命中时有 3% 几率使目标灼烧 3 秒，每秒造成攻击力 0.35 倍的伤害，最多同时作用于 3 个敌人"
+],
+"ตีโดนมีโอกาส 3% ลูกไฟระเบิดใส่เป้า แรง 1.5 เท่าของพลังโจมตี รอ 4 วินาที": [
+"On hit, 3% chance that a fireball bursts on the target for 1.5 times your attack. Wait 4 seconds.",
+"命中时有 3% 几率在目标处爆发火球，造成攻击力 1.5 倍的伤害，冷却 4 秒。"
+],
+"โดนโจมตีมีโอกาส 18% ไอร้อนพุ่งรอบตัว แรง 1 เท่าของพลังโจมตี รอ 8 วินาที": [
+"When attacked, 18% chance that hot steam bursts around you for 1 times your attack. Wait 8 seconds.",
+"受到攻击时有 18% 几率向四周喷出热气，造成攻击力 1 倍的伤害，冷却 8 秒。"
+],
+"ตีโดนมีโอกาส 2% เปลวไฟระเบิดใส่เป้า แรง 2.5 เท่าของพลังโจมตี รอ 5 วินาที": [
+"On hit, 2% chance that flames burst on the target for 2.5 times your attack. Wait 5 seconds.",
+"命中时有 2% 几率在目标处爆发火焰，造成攻击力 2.5 倍的伤害，冷却 5 秒。"
+],
+"ตีโดนมีโอกาส 3% ฟื้น HP 2% รอ 10 วินาที": [
+"On hit, 3% chance to recover 2% HP. Wait 10 seconds.",
+"命中时有 3% 几率恢复 2% HP，冷却 10 秒。"
+],
+"ตีโดนมีโอกาส 2% ฟ้าผ่าศัตรูใกล้กัน 2 ตัว แรงตัวละ 1.5 เท่าของพลังโจมตี รอ 4 วินาที": [
+"On hit, 2% chance that lightning strikes 2 enemies close together for 1.5 times your attack each. Wait 4 seconds.",
+"命中时有 2% 几率落雷击中相邻的 2 个敌人，各造成攻击力 1.5 倍的伤害，冷却 4 秒。"
+],
+"ตีโดนมีโอกาส 2% กระแสไฟช็อตศัตรูใกล้กัน 2 ตัว แรงตัวละ 1.5 เท่าของพลังโจมตี รอ 4 วินาที": [
+"On hit, 2% chance that a current shocks 2 enemies close together for 1.5 times your attack each. Wait 4 seconds.",
+"命中时有 2% 几率放出电流击中相邻的 2 个敌人，各造成攻击力 1.5 倍的伤害，冷却 4 秒。"
+],
+"ตีโดนมีโอกาส 3% ทำให้มึน 0.8 วินาที รอ 5 วินาที": [
+"On hit, 3% chance to stun for 0.8 seconds. Wait 5 seconds.",
+"命中时有 3% 几率使目标眩晕 0.8 秒，冷却 5 秒。"
+],
+"โดนตีใกล้มีโอกาส 20% คนตีกลายเป็นหิน 1 วินาที รอ 10 วินาที": [
+"When hit in melee, 20% chance to turn the attacker to stone for 1 second. Wait 10 seconds.",
+"受到近身攻击时有 20% 几率使攻击者石化 1 秒，冷却 10 秒。"
+],
+"ตีโดนมีโอกาส 2% หอกแสงพุ่งลงใส่เป้า แรง 3 เท่าของพลังโจมตี รอ 5 วินาที": [
+"On hit, 2% chance that a spear of light falls on the target for 3 times your attack. Wait 5 seconds.",
+"命中时有 2% 几率降下光枪击中目标，造成攻击力 3 倍的伤害，冷却 5 秒。"
+],
+"ล้มศัตรูแล้วเดินเร็วขึ้น 8% นาน 3 วินาที": [
+"After defeating an enemy, move 8% faster for 3 seconds",
+"击败敌人后移动速度提高 8%，持续 3 秒"
+],
+"เมือกหนืด": [
+"Sticky Slime",
+"黏稠黏液"
+],
+"เหล็กในต่อ": [
+"Hornet Sting",
+"黄蜂毒刺"
+],
+"ขนหนาม": [
+"Prickly Coat",
+"尖刺皮毛"
+],
+"สปอร์พิษ": [
+"Poison Spores",
+"毒孢子"
+],
+"เขี้ยวแมงมุม": [
+"Spider Fang",
+"蜘蛛毒牙"
+],
+"ฝีเท้านิลมังกร": [
+"Black Dragon Steed Stride",
+"墨龙马步"
+],
+"รากเกี่ยวขา": [
+"Tripping Roots",
+"缠足树根"
+],
+"หางแมงป่อง": [
+"Scorpion Tail",
+"蝎尾"
+],
+"ผ้าพันคำสาป": [
+"Cursed Wrappings",
+"诅咒绷带"
+],
+"หนามย้อน": [
+"Returning Thorns",
+"反刺"
+],
+"เขี้ยวฉีก": [
+"Tearing Fangs",
+"撕裂之牙"
+],
+"หมัดหิมะ": [
+"Snow Fist",
+"雪拳"
+],
+"ลิ้นไฟ": [
+"Tongue of Flame",
+"火舌"
+],
+"ลูกไฟซน": [
+"Playful Fireball",
+"顽皮火球"
+],
+"ไอร้อนใต้กระดอง": [
+"Steam Under the Shell",
+"壳下热气"
+],
+"จิบเลือด": [
+"Sip of Blood",
+"啜血"
+],
+"ดูดมนตร์": [
+"Magic Sip",
+"吸魔"
+],
+"ประกายลายเมฆ": [
+"Cloud-Pattern Spark",
+"云纹电光"
+],
+"ไฟฟ้าใต้น้ำ": [
+"Underwater Current",
+"水下电流"
+],
+"ฟันฉลาม": [
+"Shark Teeth",
+"鲨齿"
+],
+"คมเคียว": [
+"Scythe Edge",
+"镰刃"
+],
+"พิษงูทอง": [
+"Golden Snake Venom",
+"金蛇之毒"
+],
+"ขวานกระแทก": [
+"Axe Slam",
+"重斧猛击"
+],
+"ไอเย็นอสูร": [
+"Fiend Chill",
+"魔物寒气"
+],
+"ตาศิลา": [
+"Stone Gaze",
+"石化之瞳"
+],
+"แฟชั่น": [
+"Fashion",
+"时装"
+],
+"ผลึกในหมวกแฟชั่นยังไม่ทำงาน เพราะหมวกอีกใบมีผลึกอยู่แล้ว": [
+"The crystal in the fashion hat is not active, because your other hat already has one",
+"时装帽上的魂晶未生效，因为另一顶帽子已镶有魂晶"
+],
+"{0} ใช้จับ{1}": [
+"{0}, catches {1}",
+"{0}，用于捕捉{1}"
+],
+"ในลังนี้มีอะไรบ้าง": [
+"What is in this crate",
+"这个箱子里有什么"
+],
+"ลังละ 1 อย่าง เป็นของล่อสำหรับจับสัตว์ล้วน โอกาสเท่ากันทุกเลเวล": [
+"One item per crate, always a lure for catching monsters. The chances are the same at every level",
+"每箱开出 1 件，全部是捕捉用的诱饵，各等级几率相同"
+],
+"มอนสเตอร์ธรรมดาทุกตัว {0} มินิบอส {1} บอส {2}": [
+"Every ordinary monster {0}, Mini Bosses {1}, Bosses {2}",
+"所有普通怪物 {0}，小首领 {1}，首领 {2}"
+],
+"ฮีลเอง": [
+"Auto heal",
+"自动治疗"
+],
+"ใช้สกิลฮีลเมื่อ HP ต่ำ": [
+"Use the healing skill when HP is low",
+"HP 低时使用治疗技能"
+],
+"ใช้สกิลฮีล": [
+"Use the healing skill",
+"使用治疗技能"
+],
+"ไม่ฮีล": [
+"Do not heal",
+"不治疗"
+],
+"ใช้สกิลฮีลเมื่อ HP ต่ำกว่ากี่เปอร์เซ็นต์": [
+"Use the healing skill when HP is below this percent",
+"HP 低于百分之多少时使用治疗技能"
+],
+"ดูแค่ตัวเอง": [
+"Only yourself",
+"只顾自己"
+],
+"เก็บสกิลฮีลไว้ให้คุณกดเอง": [
+"The healing skill is kept for you to press",
+"治疗技能留给你自己按"
+],
+"ใครในปาร์ตี้ HP ต่ำกว่าที่ตั้งไว้ จะเดินเข้าไปฮีลให้ก่อน แล้วค่อยกลับไปตี": [
+"When a party member falls below the set HP, Auto walks over and heals them first, then goes back to fighting",
+"队友 HP 低于设定值时，会先走过去治疗，再回去战斗"
+],
+"HP ของคุณต่ำกว่าที่ตั้งไว้เมื่อไร จะฮีลก่อนแล้วค่อยตีต่อ": [
+"When your HP falls below the set value, Auto heals first and then keeps fighting",
+"你的 HP 低于设定值时，会先治疗再继续攻击"
+],
+"เดินหลบ": [
+"Dodging",
+"走位躲避"
+],
+"หลบและถอยให้เอง": [
+"Dodge and step back for me",
+"自动躲避和后退"
+],
+"ก้าวออกจากวงแดงและท่าใหญ่ สายยิงไกลจะถอยเมื่อโดนประชิด": [
+"Steps out of red circles and big moves. Ranged classes back away when enemies get close",
+"会走出红圈和大招范围，远程职业被贴身时会后退"
+],
+"ยืนตีติดตัวมอนสเตอร์ตลอด ท่าใหญ่ของบอสต้องกดหลบเอง": [
+"Always stays on the monster and keeps hitting. You have to dodge the big moves of bosses yourself",
+"始终贴着怪物攻击，首领的大招需要你自己躲避"
+],
+"เปลี่ยนเกราะเป็นธาตุ{0}": [
+"Armor element becomes {0}",
+"防具变为{0}属性"
+],
+"เปิดแล้วได้ของล่อสำหรับจับสัตว์ 1 อย่าง จะเป็นของตัวไหนไม่มีใครรู้จนกว่าจะเปิด ลังที่ยังไม่เปิดขาย แลก และเก็บในคลังได้": [
+"Open it for 1 lure for catching monsters. Nobody knows which one until it is opened. Unopened crates can be sold, traded and stored",
+"打开可得 1 件捕捉用诱饵，打开之前没人知道是哪一种。未打开的箱子可以出售、交换和存仓"
+],
+"ตัวเล็ก": [
+"Small",
+"小型"
+],
+"ตัวกลาง": [
+"Medium",
+"中型"
+],
+"ตัวใหญ่": [
+"Large",
+"大型"
+],
+"ดาเมจใส่ศัตรูธาตุ{0}": [
+"Damage against {0} element enemies",
+"对{0}属性敌人的伤害"
+],
+"ดาเมจใส่ศัตรู{0}": [
+"Damage against {0} enemies",
+"对{0}敌人的伤害"
+],
+"มอนสเตอร์ยังแบ่งเป็น 3 ขนาด คือ{0} ดูได้ในสมุดผจญภัย ผลึกบางดวงตีแรงขึ้นเฉพาะกับขนาดหนึ่ง": [
+"Monsters also come in 3 sizes: {0}. The Adventure Book shows which. Some crystals hit harder only against one size",
+"怪物还分为 3 种体型：{0}，可在冒险手册中查看。部分魂晶只对某一种体型伤害更高"
+],
+"เกราะก็มีธาตุได้": [
+"Armor can have an element too",
+"防具也可以有属性"
+],
+"มีดวงไหนบ้างดูได้ในบท \"ผลึกวิญญาณ\"": [
+"The chapter \"Soul Crystal\" lists them",
+"具体有哪些请看“魂晶”一章"
+],
+"ฮีลเองและเดินหลบ": [
+"Auto heal and dodging",
+"自动治疗与走位躲避"
+],
+"หัวข้อ \"เดินหลบ\" เลือกได้ว่าจะให้ออโต้หลบและถอยให้ไหม สายตีใกล้ที่อยากยืนตีติดตัวให้เอาเครื่องหมายออก แต่ท่าใหญ่ของบอสต้องกดหลบเอง": [
+"Under \"Dodging\" you choose whether Auto dodges and steps back for you. Melee players who want to stay on the monster can untick it, but then have to dodge the big moves of bosses themselves",
+"在“走位躲避”中可选择自动战斗是否替你躲避和后退。想一直贴身攻击的近战玩家可取消勾选，但首领的大招需要自己躲避"
+],
+"ทั้งสองอย่างอยู่ในหน้าต่างตั้งค่าออโต้ เปลี่ยนได้ตลอดแม้กำลังสู้": [
+"Both are in the Auto settings window and can be changed at any time, even in a fight",
+"两项都在自动战斗设置窗口中，战斗中也能随时更改"
+],
+"หมวกแฟชั่นมีช่องของตัวเอง ใส่พร้อมหมวกปกติได้และได้ค่าพลังทั้งสองใบ บนตัวละครเห็นหมวกแฟชั่น ถ้าหมวกทั้งสองใบมีผลึก ผลึกในหมวกแฟชั่นจะไม่ทำงาน": [
+"Fashion hats have their own slot. You can wear one together with an ordinary hat and get the stats of both. The fashion hat is the one seen on your character. If both hats hold a crystal, the one in the fashion hat is not active",
+"时装帽有独立栏位，可与普通帽子同时佩戴并获得两顶的属性，角色身上显示时装帽。若两顶都镶有魂晶，时装帽上的魂晶不生效"
+],
+"พลังพิเศษของผลึก": [
+"Special powers of crystals",
+"魂晶的特殊能力"
+],
+"ผลึกของบอสและมินิบอสทั้ง {0} ดวง กับของมอนสเตอร์ธรรมดา {1} ดวง มีพลังพิเศษเพิ่มจากค่าพลังปกติ ทำงานเองตลอดเวลาที่สวมชิ้นนั้นอยู่ กดดูผลึกหรือของที่ใส่ผลึกแล้ว พลังพิเศษอยู่ในกรอบสีแดงอ่อน": [
+"All {0} Boss and Mini Boss crystals and {1} crystals of ordinary monsters have a special power on top of their stats. It works by itself as long as you wear the item. Look at a crystal, or an item that holds one: the special power is in the light red box",
+"全部 {0} 颗首领与小首领魂晶，以及 {1} 颗普通怪物魂晶，在普通属性之外还带有特殊能力，穿戴期间自动生效。查看魂晶或已镶魂晶的物品，特殊能力显示在浅红色框中"
+],
+"ผลึกกันเผ่า ตีแรงขึ้นตามธาตุ และเปลี่ยนธาตุเกราะ": [
+"Crystals against races, elements and sizes, and for armor elements",
+"种族防护、属性增伤与改变防具属性的魂晶"
+],
+"ผลึกที่ใส่โล่บางดวงลดดาเมจที่รับจากเผ่าหนึ่ง ผลึกที่ใส่อาวุธบางดวงตีแรงขึ้นใส่ศัตรูธาตุหนึ่งหรือขนาดหนึ่ง ส่วนผลึกเปลี่ยนธาตุเกราะลดดาเมจจากธาตุของมันมาก แต่เจ็บขึ้นจากธาตุที่ชนะมัน เลือกให้ตรงกับที่จะไป": [
+"Some shield crystals lower the damage taken from one race. Some weapon crystals hit harder against one element or one size. Crystals that change the armor element cut damage from their own element a lot, but the element that beats it hurts more. Choose for the place you are going to",
+"部分盾牌魂晶降低来自某一种族的伤害，部分武器魂晶对某一属性或某一体型的敌人伤害更高。改变防具属性的魂晶大幅降低自身属性的伤害，但受克制属性的伤害更重。请按要去的地方选择"
+],
+"พลังพิเศษของผลึกมอนสเตอร์ธรรมดา": [
+"Special powers of ordinary monster crystals",
+"普通怪物魂晶的特殊能力"
+],
+"กล่องแต่ละแบบใครทำตก ในกล่องมีอะไร และโอกาสเท่าไหร่": [
+"Who drops each box, what is inside and the chances",
+"各种箱子由谁掉落、里面有什么以及几率"
+],
+"ลังนักจับสัตว์": [
+"Monster Tamer's Crate",
+"驯兽师木箱"
+],
+"{0}มีแต่ของล่อสำหรับจับสัตว์ มอนสเตอร์ทุกตัวในเกมมีโอกาสทำตก แต่หายาก": [
+"{0} holds nothing but lures for catching monsters. Every monster in the game can drop it, but rarely",
+"{0}里只有捕捉用的诱饵。游戏中所有怪物都有机会掉落，但十分稀有"
+],
+"มอนสเตอร์ธรรมดาทุกตัว": [
+"Every ordinary monster",
+"所有普通怪物"
+],
+"บอส MVP": [
+"MVP Bosses",
+"MVP 首领"
+],
+"ใช้จับ": [
+"Catches",
+"用于捕捉"
+],
+"โอกาสต่อลัง": [
+"Chance per crate",
+"每箱几率"
+],
+"โอกาสในลังเท่ากันทุกเลเวล ลังและของล่อขาย แลก และฝากขายได้ตามปกติ": [
+"The chances inside are the same at every level. Crates and lures can be sold, traded and put on the market as usual",
+"箱内几率各等级相同。木箱和诱饵均可正常出售、交换和寄售"
+],
+"ตั้ง % ฮีลได้ หมวกแฟชั่นแยกช่อง และลังนักจับสัตว์": [
+"Healing % setting, a slot for fashion hats and a new crate",
+"治疗百分比可设定、时装帽独立栏位与新木箱"
+],
+"ออโต้ของสายฮีลตั้งได้แล้วว่าให้ฮีลเมื่อ HP ต่ำกว่ากี่ % และเดินไปฮีลเพื่อนในปาร์ตี้ให้ด้วย": [
+"Healers can now set below how much % HP Auto heals, and Auto also walks over to heal party members",
+"治疗职业现在可以设定自动战斗在 HP 低于百分之几时治疗，还会走过去治疗队友"
+],
+"ออโต้เลือกได้ว่าจะให้หลบและถอยให้ไหม สายตีใกล้ปิดแล้วยืนตีติดตัวได้เลย": [
+"You can choose whether Auto dodges and steps back. Melee players can switch it off and stay on the monster",
+"可以选择自动战斗是否躲避和后退，近战玩家关闭后就能一直贴身攻击"
+],
+"หมวกแฟชั่นมีช่องของตัวเองแล้ว ใส่พร้อมหมวกปกติได้ บนตัวละครเห็นหมวกแฟชั่น": [
+"Fashion hats now have their own slot and can be worn together with an ordinary hat. The fashion hat is the one seen on your character",
+"时装帽现在有独立栏位，可与普通帽子同时佩戴，角色身上显示时装帽"
+],
+"ลังนักจับสัตว์ เปิดแล้วได้ของล่อสำหรับจับสัตว์ 1 อย่าง มอนสเตอร์ทุกตัวมีโอกาสทำตก แต่หายาก": [
+"Monster Tamer's Crate: open it for 1 lure for catching monsters. Every monster can drop it, but rarely",
+"驯兽师木箱：打开可得 1 件捕捉用诱饵。所有怪物都有机会掉落，但十分稀有"
+],
+"ผลึกของมอนสเตอร์ธรรมดาหลายดวงมีพลังพิเศษแล้ว และมีผลึกที่กันทั้งเผ่า ตีแรงขึ้นตามธาตุหรือขนาดของศัตรู และเปลี่ยนธาตุเกราะ ดวงเดิมที่มีอยู่ได้ด้วย": [
+"Many crystals of ordinary monsters now have a special power. Others guard against a whole race, hit harder by the element or size of the enemy, or change the element of your armor. Crystals you already have get this too",
+"许多普通怪物的魂晶现在拥有特殊能力，还有的能防护整个种族、按敌人的属性或体型增加伤害，或改变防具属性。已有的魂晶同样生效"
+],
+"มอนสเตอร์ทุกตัว มินิบอส และบอส": [
+"all monsters, Mini Bosses and Bosses",
+"所有怪物、小首领与首领"
+],
+"มีช่องของตัวเอง ใส่พร้อมหมวกปกติได้": [
+"Has its own slot, can be worn with an ordinary hat",
+"有独立栏位，可与普通帽子同时佩戴"
+],
+"เห็นบนตัวละคร ถ้าไม่ได้ใส่หมวกแฟชั่น": [
+"Seen on your character unless you wear a fashion hat",
+"角色身上可见，佩戴时装帽时除外"
+],
+"ใส่พร้อมหมวกปกติได้ ใบนี้จะเห็นบนตัวละคร": [
+"Can be worn with an ordinary hat. This one is seen on your character",
+"可与普通帽子同时佩戴，角色身上显示这一顶"
+],
+"ฮีลเพื่อนด้วย": [
+"Heal others too",
+"也治疗队友"
+],
+"อาชีพที่มีสกิลฮีลตั้งได้ว่าให้ฮีลเมื่อ HP ต่ำกว่ากี่ % ในหัวข้อ \"ฮีลเอง\" ติ๊ก \"ฮีลเพื่อนด้วย\" แล้วจะเดินเข้าไปฮีลเพื่อนที่ HP ต่ำกว่าที่ตั้งไว้ก่อน แล้วค่อยกลับไปตี": [
+"Classes with a healing skill can set below how much % HP to heal, under \"Auto heal\". Tick \"Heal others too\" and Auto walks over to heal members below that value first, then goes back to fighting",
+"拥有治疗技能的职业可在“自动治疗”中设定 HP 低于百分之几时治疗。勾选“也治疗队友”后，会先走过去治疗低于设定值的队友，再回去战斗"
+],
+"ดาเมจที่รับจากมอนสเตอร์ธรรมดาเผ่า{0}": [
+"Damage taken from ordinary {0} monsters",
+"受到{0}种族普通怪物的伤害"
+],
+"ดาเมจที่รับจากมอนสเตอร์ธรรมดาธาตุ{0}": [
+"Damage taken from ordinary {0} element monsters",
+"受到{0}属性普通怪物的伤害"
+],
+"ผลึกเปลี่ยนธาตุเกราะทำให้คุณรับดาเมจจากมอนสเตอร์ธรรมดาธาตุเดียวกันน้อยลงมาก แต่ธาตุที่ชนะมันจะทำให้คุณเจ็บขึ้น ใส่ไปผิดแผนที่จึงแย่กว่าไม่ใส่ ส่วนนี้ไม่มีผลกับบอสและมินิบอส": [
+"A crystal that changes the armor element makes you take far less damage from ordinary monsters of that same element, but the element that beats it hurts more. On the wrong map it is worse than none. It does nothing against Bosses and Mini Bosses",
+"改变防具属性的魂晶能大幅减少同属性普通怪物的伤害，但克制它的属性会让你受伤更重，带错地图反而不如不带。对首领和小首领无效"
+],
+"ส่วนของที่เขียนว่า \"ดาเมจที่รับจากธาตุ\" ช่วยให้คุณเจ็บน้อยลงเมื่อโดนธาตุนั้นตี ผลึกที่ใส่โล่บางดวงลดดาเมจที่รับจากมอนสเตอร์ธรรมดาทั้งเผ่า": [
+"Items that say \"Elemental damage taken from\" make hits of that element hurt less. Some shield crystals lower the damage taken from all ordinary monsters of a race",
+"写有“受到的属性伤害”的物品能减轻该属性攻击的伤害。部分盾牌魂晶可降低来自某一种族所有普通怪物的伤害"
+],
+"การกันเผ่าและธาตุของเกราะใช้ได้กับมอนสเตอร์ธรรมดาเท่านั้น บอสและมินิบอสตีทะลุ": [
+"Guards against a race and the armor element only work against ordinary monsters. Bosses and Mini Bosses hit right through them",
+"种族防护和防具属性只对普通怪物有效，首领和小首领的攻击会直接穿透"
+],
+"พลังที่ลดดาเมจหลายดวงรวมกันลดได้ไม่เกิน {0} ไม่นับม่านศิลากันเวท กระจกจิ้งจอก คำสาปหุ่นฟาง และผ้าพันคำสาป ผลึกแบบเดียวกันสองดวงนับเป็นดวงเดียว": [
+"Powers that reduce damage add up to {0} at most, not counting Stone Spell Veil, Fox Mirror, Strawman's Curse and Cursed Wrappings. Two of the same crystal count as one.",
+"多个减伤能力合计最多减少 {0}，石幕御法、狐镜、稻草人诅咒与诅咒绷带不计在内。两颗相同的魂晶只算一颗。"
 ]
 }

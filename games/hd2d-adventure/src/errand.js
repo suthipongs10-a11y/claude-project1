@@ -3,7 +3,7 @@
 import { TALES, TALE, DONE, REFILL, isTale, stage, taleStep, count, dry, canRefill, giftOf, fee } from './tales.js';
 import { BEASTS } from './bestiary.js';
 import { KINDS } from './beasts.js';
-import { ITEMS, item, shade, why } from './items.js';
+import { ITEMS, item, shade, why, wornAt } from './items.js';
 import { DISH, whyCook } from './food.js';
 import { ready, share } from './eggs.js';
 import { BONDS } from './pets.js';
@@ -175,7 +175,7 @@ export class Errands {
     if (mode === 'offer') { const arms = !T.job && Q.gift.things.some(([k]) => k[0] === '@'), r = box('รางวัล', gifts(giftOf(T, id), `ประสบการณ์ +${num(fee(id, h.F.level))}`, Q.gift.gold, T, h.F.level)); if (arms) r.append(el('p', 'dim', 'ถ้าเลือกอาชีพก่อนส่งเควส จะได้อาวุธประจำอาชีพแทนหมวก')); plan2('', box('สิ่งที่ต้องทำ', steps(h, id, -1, '', 'all')), r); act.append(button('รับเควส', () => this.take(id), 'main'), button('ไว้ก่อน', close)); }
     else if (mode === 'young') { plan2('one', box('', el('p', '', `รับเควสนี้ได้ตอนเลเวล ${Q.lv} ตอนนี้คุณเลเวล ${h.F.level}`))); act.append(button('เข้าใจแล้ว', close, 'main')); }
     else if (mode === 'hand' || mode === 'refill') { const k = mode === 'hand' ? s.id : REFILL[id][0], n = mode === 'hand' ? s.n : REFILL[id][1], r = el('div', 'errand-thing'), b = el('span'); b.append(el('span', '', ITEMS[k].name), el('small', '', `มี ${num(T.bag[k] || 0)} ชิ้น ใช้ ${n} ชิ้น`)); r.append(pic(k), b); plan2('one', box('', r)); act.append(button(mode === 'hand' ? `ส่ง${ITEMS[k].name} ${n} ชิ้น` : `แลก${ITEMS[REFILL[id][2]].name} 2 ชิ้น`, () => { if (mode === 'hand') this.hand(p.f, id); else if (h.act('refill', id)) { h.sound.gem(2); h.note(); this.show('step', p.f, id, fill(h, 'นี่ 2 ชิ้น คราวนี้ตีให้มันอ่อนแรงก่อนนะ แล้วค่อย{catch}')); } }, 'main'), button('ไว้ก่อน', close)); }
-    else if (mode === 'done') { const r = this.won, g = gifts(r.things, r.xp ? `ประสบการณ์ +${num(r.xp)}` : '', r.gold, T, h.F.level), b = box('ได้รับ', g); if (r.up) g.lastChild.append(el('b', '', `เลเวลขึ้นเป็น ${r.up}`)); if (Q.after) b.append(el('p', 'dim', fill(h, Q.after))); plan2('one errand-won', b); const on = r.things.map(q => q[0]).find(k => item(k).slot && !why(T, k, h.F.level) && T[item(k).slot] !== k); if (on) act.append(button('สวมใส่เลย', () => this.equip(on))); act.append(button('ขอบคุณ', close, 'main')); }
+    else if (mode === 'done') { const r = this.won, g = gifts(r.things, r.xp ? `ประสบการณ์ +${num(r.xp)}` : '', r.gold, T, h.F.level), b = box('ได้รับ', g); if (r.up) g.lastChild.append(el('b', '', `เลเวลขึ้นเป็น ${r.up}`)); if (Q.after) b.append(el('p', 'dim', fill(h, Q.after))); plan2('one errand-won', b); const on = r.things.map(q => q[0]).find(k => item(k).slot && !why(T, k, h.F.level) && !wornAt(T, k)); if (on) act.append(button('สวมใส่เลย', () => this.equip(on))); act.append(button('ขอบคุณ', close, 'main')); }
     else { plan2('one', box(mode === 'step' ? 'ต่อไป' : 'ตอนนี้ต้องทำ', steps(h, id, T.tales[id][0], this.now(id).n, 'now'))); way(); }
     w.foot.append(act); if (this.typing) this.letter(); this.portrait(); }
   /** the words come one after another; a tap shows all of them */

@@ -7,7 +7,7 @@ import { isWay, wayNo, vals, UNHOLY, BLESS, blessing } from '../src/ways.js';
 import { petStats, petMight, zeal, powerOf, nature, PETS, FINAL, GREAT } from '../src/pets.js';
 import { greatMight, SOON } from '../src/powers.js';
 import { steedOf, rideStats } from '../src/riding.js';
-import { kindOf, elementOf, against } from '../src/kinds.js';
+import { kindOf, elementOf, against, feud } from '../src/kinds.js';
 import { KINDS } from '../src/beasts.js';
 import { GREEN } from '../src/bout.js';
 import { SOUL_POWERS, powersOn, armourOf } from '../src/soulpowers.js';
@@ -60,7 +60,7 @@ function jewels(t, atk, blow, gap) {
   const on = powersOn(t), L = [], Q = SOUL_POWERS; let k = 1; if (on.has('arachne')) k += Q.arachne.k; if (on.has('fallen')) k *= 1 + Q.fallen.k; if (on.has('warchief')) k *= 1 + Q.warchief.k; for (const s of on) { const q = Q[s], f = atk * 1.1; if (q.dmg) L.push([elementOf(q.el), q.dmg * f + (q.dot || 0) * f, q.dmg * f / (q.wait + 0.3) + (q.dot || 0) * f * 0.5]); else if (q.dot) L.push([elementOf(q.el), q.dot * f, q.dot * f]); }
   if (on.has('oni')) L.push(['', blow * 2, blow * 1.8 / gap * Q.oni.k]); return { k: [k * (on.has('headsman') ? 1 + Q.headsman.k : 1), k], on: [...on], L }; }
 /** [at once, a second] against foes of this kind */
-export function limit(P, kind) { const K = KINDS[kind], { s } = P, great = !!(K?.boss || K?.mini), f = Math.max(...P.with.map(a => against(a, kindOf(kind)))) * (1 - (K?.def || 0) * armourOf(P.soul.on, great)) * P.soul.k[+great] * (P.green && (K?.boss || K?.mini) ? GREEN.give : 1), g = f * (K?.boss || K?.mini ? 1 + s.giant : 1) * (UNHOLY.has(kind) ? 1 + s.holy + P.un : 1) * (1 + (s['v_' + kindOf(kind).race] || 0)); const best = Math.max(...P.with.map(a => against(a, kindOf(kind)))), gem = [0, 1].map(i => P.soul.L.reduce((a, q) => a + q[i + 1] * (q[0] ? against(q[0], kindOf(kind)) / best : 1), 0)); return [0, 1].map(i => (P.own[i] + gem[i]) * g + (P.ride[i] * g + P.aid[i] * f) * MORE[i]); }
+export function limit(P, kind) { const K = KINDS[kind], { s } = P, great = !!(K?.boss || K?.mini), f = Math.max(...P.with.map(a => against(a, kindOf(kind)))) * (1 - (K?.def || 0) * armourOf(P.soul.on, great)) * P.soul.k[+great] * (P.green && (K?.boss || K?.mini) ? GREEN.give : 1), g = f * (K?.boss || K?.mini ? 1 + s.giant : 1) * (UNHOLY.has(kind) ? 1 + s.holy + P.un : 1) * feud(s, kindOf(kind), K?.size || 0.4); const best = Math.max(...P.with.map(a => against(a, kindOf(kind)))), gem = [0, 1].map(i => P.soul.L.reduce((a, q) => a + q[i + 1] * (q[0] ? against(q[0], kindOf(kind)) / best : 1), 0)); return [0, 1].map(i => (P.own[i] + gem[i]) * g + (P.ride[i] * g + P.aid[i] * f) * MORE[i]); }
 
 const LAST = 20000 /* ms: a shot, a wound or a tower of stone still has the strength of the moment it was made */, LOAN = 5000 /* what was only borrowed is given back sooner */;
 /** the strength of one traveller as time goes by: the best of the last twenty seconds counts */

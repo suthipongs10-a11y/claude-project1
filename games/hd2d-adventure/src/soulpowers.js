@@ -1,8 +1,9 @@
-// The powers of the crystals of bosses and mini-bosses: what such a crystal does besides its numbers (souls.js). Only the rules and the words: what it looks
+// The powers of crystals: what one does besides its numbers (souls.js). Every boss and mini-boss has one, and some ordinary creatures a small one of their own. Only the rules and the words: what it looks
 // like in a fight is in soulfight.js, and what a traveller can do with it at most is counted by the server (server/might.mjs).
 //
 // on: when = at any time, 'hit' = his blow has landed, 'near' = somebody has struck him with the body, 'struck' = anything but bad ground has hit him, 'kill' = a foe fell, 'low' = little life is left
-// p = how often (1 = always), wait = seconds until it can happen again, dmg = times his attack, r = metres, t = seconds, k = a share, n = how many foes, el = the aura of it
+// p = how often (1 = always), wait = seconds until it can happen again, dmg = times his attack, r = metres, t = seconds, k = a share, n = how many foes, el = the aura of it, as = what soulfight.js does then, where
+// several do the same (else there is a method with the name of the creature)
 import { soulsOn } from './trios.js';
 
 export const SOUL_TICK = 0.25 /* s: however many foes one blow sweeps over, he rolls no more often than this */, SOUL_MOST = 6 /* so many foes at most in one blast */, SOUL_LIVE = 5 /* s: a crystal answers only for somebody who has struck lately himself */,
@@ -51,8 +52,37 @@ export const SOUL_POWERS = {
   emperor: P('พิษจักรพรรดิ', 'ตีโดนมีโอกาส 8% ติดพิษร้าย 4 วินาที แรงวินาทีละ 1.2 เท่าของพลังโจมตี พร้อมกันได้ไม่เกิน 3 ตัว', { on: 'hit', p: 0.08, dot: 1.2, t: 4, wait: 0, n: 3, el: 'venom' }),
   fallen: P('ปีกตกสวรรค์', 'HP ต่ำกว่า 30% ระหว่างสู้ ดาเมจ +20% นาน 10 วินาที รอ 60 วินาที', { on: 'low', k: 0.2, t: 10, wait: 60 }),
   zenith: P('ทัณฑ์สวรรค์', 'ตีโดนมีโอกาส 4% ลำแสงลงใส่ 3 ตัว แรงตัวละ 6 เท่าของพลังโจมตี และสุ่มให้ช้าลง ติดไฟ ติดพิษ หรือเลือดไหล รอ 3 วินาที', { on: 'hit', p: 0.04, dmg: 6, r: 5, n: 3, dot: 0.8, t: 2, wait: 3, el: 'holy' }),
+  // ---- the small ones of ordinary creatures: about half as likely as those of the great ones, and weaker
+  slime: P('เมือกหนืด', 'ตีโดนมีโอกาส 4% ศัตรูเดินช้าลง 1.5 วินาที บอสและมินิบอสตัวเดิมรอ 6 วินาที', { on: 'hit', as: 'antlion', p: 0.04, t: 1.5, wait: 0, great: 6, el: 'frost' }),
+  wasp: P('เหล็กในต่อ', 'ตีโดนมีโอกาส 3% ติดพิษ 4 วินาที แรงวินาทีละ 0.2 เท่าของพลังโจมตี พร้อมกันได้ไม่เกิน 3 ตัว', { on: 'hit', as: 'gash', p: 0.03, dot: 0.2, t: 4, wait: 0, n: 3, el: 'venom' }),
+  hedgehog: P('ขนหนาม', 'โดนตีใกล้มีโอกาส 50% สะท้อนดาเมจ 0.4 เท่าของพลังโจมตีกลับไป รอ 3 วินาที', { on: 'near', as: 'monolith', p: 0.5, dmg: 0.4, wait: 3, el: 'earth' }),
+  shroom: P('สปอร์พิษ', 'โดนตีใกล้มีโอกาส 20% คนตีติดพิษ 4 วินาที แรงวินาทีละ 0.4 เท่าของพลังโจมตี รอ 4 วินาที', { on: 'near', as: 'centipede', p: 0.2, dot: 0.4, t: 4, wait: 4, el: 'venom' }),
+  spider: P('เขี้ยวแมงมุม', 'ตีโดนมีโอกาส 3% ติดพิษ 4 วินาที แรงวินาทีละ 0.25 เท่าของพลังโจมตี พร้อมกันได้ไม่เกิน 3 ตัว', { on: 'hit', as: 'gash', p: 0.03, dot: 0.25, t: 4, wait: 0, n: 3, el: 'venom' }),
+  steed: P('ฝีเท้านิลมังกร', 'ล้มศัตรูแล้วเดินเร็วขึ้น 8% นาน 3 วินาที', { on: 'kill', k: 0.08, t: 3 }),
+  stump: P('รากเกี่ยวขา', 'โดนตีใกล้มีโอกาส 20% รากตรึงคนตี 1 วินาที รอ 10 วินาที', { on: 'near', as: 'treant', p: 0.2, t: 1, wait: 10 }),
+  scorpion: P('หางแมงป่อง', 'ตีโดนมีโอกาส 3% ติดพิษ 4 วินาที แรงวินาทีละ 0.3 เท่าของพลังโจมตี พร้อมกันได้ไม่เกิน 3 ตัว', { on: 'hit', as: 'gash', p: 0.03, dot: 0.3, t: 4, wait: 0, n: 3, el: 'venom' }),
+  mummy: P('ผ้าพันคำสาป', 'โดนตีใกล้มีโอกาส 20% คนตีโจมตีเบาลง 8% นาน 4 วินาที บอสและมินิบอส 4% รอ 8 วินาที', { on: 'near', as: 'scarecrow', p: 0.2, k: [0.08, 0.04], t: 4, wait: 8 }),
+  cactus: P('หนามย้อน', 'โดนตีใกล้มีโอกาส 50% สะท้อนดาเมจ 0.6 เท่าของพลังโจมตีกลับไป รอ 3 วินาที', { on: 'near', as: 'monolith', p: 0.5, dmg: 0.6, wait: 3, el: 'earth' }),
+  wolf: P('เขี้ยวฉีก', 'ตีโดนมีโอกาส 3% เลือดไหล 4 วินาที แรงวินาทีละ 0.3 เท่าของพลังโจมตี พร้อมกันได้ไม่เกิน 3 ตัว', { on: 'hit', as: 'gash', p: 0.03, dot: 0.3, t: 4, wait: 0, n: 3, el: 'blood' }),
+  yeti: P('หมัดหิมะ', 'โดนตีใกล้มีโอกาส 20% คนตีมึน 0.8 วินาที รอ 10 วินาที', { on: 'near', as: 'bear', p: 0.2, t: 0.8, wait: 10 }),
+  salamander: P('ลิ้นไฟ', 'ตีโดนมีโอกาส 3% ไฟลวก 3 วินาที แรงวินาทีละ 0.35 เท่าของพลังโจมตี พร้อมกันได้ไม่เกิน 3 ตัว', { on: 'hit', as: 'gash', p: 0.03, dot: 0.35, t: 3, wait: 0, n: 3, el: 'fire' }),
+  imp: P('ลูกไฟซน', 'ตีโดนมีโอกาส 3% ลูกไฟระเบิดใส่เป้า แรง 1.5 เท่าของพลังโจมตี รอ 4 วินาที', { on: 'hit', as: 'cerberus', p: 0.03, dmg: 1.5, r: 1.5, wait: 4, el: 'fire' }),
+  turtle: P('ไอร้อนใต้กระดอง', 'โดนโจมตีมีโอกาส 18% ไอร้อนพุ่งรอบตัว แรง 1 เท่าของพลังโจมตี รอ 8 วินาที', { on: 'struck', as: 'vent', p: 0.18, dmg: 1, r: 2.2, wait: 8, el: 'fire' }),
+  dragon: P('ลมหายใจเพลิง', 'ตีโดนมีโอกาส 2% เปลวไฟระเบิดใส่เป้า แรง 2.5 เท่าของพลังโจมตี รอ 5 วินาที', { on: 'hit', as: 'cerberus', p: 0.02, dmg: 2.5, r: 1.8, wait: 5, el: 'fire' }),
+  bat: P('จิบเลือด', 'ตีโดนมีโอกาส 3% ฟื้น HP 2% รอ 10 วินาที', { on: 'hit', as: 'sobek', p: 0.03, heal: 0.02, wait: 10 }),
+  warlock: P('ดูดมนตร์', 'ตีโดนมีโอกาส 5% ได้ SP คืน 1 รอ 4 วินาที', { on: 'hit', as: 'maneater', p: 0.05, sp: 1, wait: 4 }),
+  tigerling: P('ประกายลายเมฆ', 'ตีโดนมีโอกาส 2% ฟ้าผ่าศัตรูใกล้กัน 2 ตัว แรงตัวละ 1.5 เท่าของพลังโจมตี รอ 4 วินาที', { on: 'hit', as: 'tiger', p: 0.02, dmg: 1.5, r: 4, n: 2, wait: 4, el: 'storm' }),
+  eel: P('ไฟฟ้าใต้น้ำ', 'ตีโดนมีโอกาส 2% กระแสไฟช็อตศัตรูใกล้กัน 2 ตัว แรงตัวละ 1.5 เท่าของพลังโจมตี รอ 4 วินาที', { on: 'hit', as: 'tiger', p: 0.02, dmg: 1.5, r: 4, n: 2, wait: 4, el: 'storm' }),
+  puffer: P('พองหนาม', 'โดนตีใกล้มีโอกาส 50% สะท้อนดาเมจ 0.7 เท่าของพลังโจมตีกลับไป รอ 3 วินาที', { on: 'near', as: 'monolith', p: 0.5, dmg: 0.7, wait: 3, el: 'frost' }),
+  shark: P('ฟันฉลาม', 'ตีโดนมีโอกาส 3% เลือดไหล 4 วินาที แรงวินาทีละ 0.45 เท่าของพลังโจมตี พร้อมกันได้ไม่เกิน 3 ตัว', { on: 'hit', as: 'gash', p: 0.03, dot: 0.45, t: 4, wait: 0, n: 3, el: 'blood' }),
+  mantis: P('คมเคียว', 'ตีโดนมีโอกาส 3% เลือดไหล 4 วินาที แรงวินาทีละ 0.4 เท่าของพลังโจมตี พร้อมกันได้ไม่เกิน 3 ตัว', { on: 'hit', as: 'gash', p: 0.03, dot: 0.4, t: 4, wait: 0, n: 3, el: 'blood' }),
+  cobra: P('พิษงูทอง', 'ตีโดนมีโอกาส 4% ติดพิษ 4 วินาที แรงวินาทีละ 0.6 เท่าของพลังโจมตี พร้อมกันได้ไม่เกิน 3 ตัว', { on: 'hit', as: 'gash', p: 0.04, dot: 0.6, t: 4, wait: 0, n: 3, el: 'venom' }),
+  orcaxe: P('ขวานกระแทก', 'ตีโดนมีโอกาส 3% ทำให้มึน 0.8 วินาที รอ 5 วินาที', { on: 'hit', as: 'darkboar', p: 0.03, t: 0.8, wait: 5 }),
+  icefiend: P('ไอเย็นอสูร', 'โดนตีใกล้มีโอกาส 20% แช่แข็งคนตี 1 วินาที รอ 10 วินาที', { on: 'near', as: 'mammoth', p: 0.2, t: 1, wait: 10 }),
+  gorgon: P('ตาศิลา', 'โดนตีใกล้มีโอกาส 20% คนตีกลายเป็นหิน 1 วินาที รอ 10 วินาที', { on: 'near', as: 'petrify', p: 0.2, t: 1, wait: 10 }),
+  skyspear: P('หอกแสง', 'ตีโดนมีโอกาส 2% หอกแสงพุ่งลงใส่เป้า แรง 3 เท่าของพลังโจมตี รอ 5 วินาที', { on: 'hit', as: 'spear', p: 0.02, dmg: 3, r: 1.6, wait: 5, el: 'holy' }),
 };
-/** the power of a crystal, or null: those of ordinary creatures have none */
+/** the power of a crystal, or null: many of ordinary creatures have none */
 export const soulPower = kind => Object.hasOwn(SOUL_POWERS, kind) ? SOUL_POWERS[kind] : null;
 /** the kinds whose power he has now. The same crystal twice is one power */
 export const powersOn = t => new Set([...soulsOn(t)].filter(soulPower));

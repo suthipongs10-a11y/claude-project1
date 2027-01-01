@@ -24,13 +24,16 @@ const MET = Object.fromEntries(LAND.map(id => { const guests = (REALMS[id]?.mobs
 /** as it was before anybody asked for something: way, off = { job: [skills it leaves alone] }, back = hits back at others, gems = picks up crystals,
  *  hp, sp = below how many percent it takes something for them (0 = never), only = nothing but what lies in the quick slots, k = those slots, which are his own whether the auto mode is on or not,
  *  tap = { job: [skills] }: what he may use by himself against the one foe the player has clicked on (mark.js). Nothing unless the player says so,
+ *  heal = below how many percent a healing skill is used (0 = never by itself), team = also for friends of the party near by, dodge = steps aside and back by himself,
  *  l = { land: { t: [kinds, none = all], a: [x, z, metres] or null } } */
 export const QUICK = 4;
-export const usual = () => ({ way: 'wise', off: {}, back: true, gems: true, hp: 0, sp: 0, only: false, k: Array(QUICK).fill(''), tap: {}, l: {} });
+export const usual = () => ({ way: 'wise', off: {}, back: true, gems: true, hp: 0, sp: 0, heal: SHARE.heal, team: true, dodge: true, only: false, k: Array(QUICK).fill(''), tap: {}, l: {} });
 /** what can lie in a quick slot: whatever a traveller uses up by himself */
 export const handy = id => { const I = typeof id === 'string' && own(ITEMS, id) ? ITEMS[id] : null; return !!I && !!(I.eat || I.dish || I.coat || I.tonic); };
 /** the shares it may be told, in steps of five; and what is offered first */
-export const SHARE = { min: 10, max: 90, step: 5, hp: 50, sp: 35 };
+export const SHARE = { min: 10, max: 90, step: 5, hp: 50, sp: 35, heal: 75 };
+/** the skills that heal, of those who have any: { job: [skills] } */
+export const CURES = { novice: ['s3'], priest: ['x12', 's2', 'x15'] };
 const share = v => Number.isFinite(v) && v > 0 ? Math.min(SHARE.max, Math.max(SHARE.min, Math.round(v / SHARE.step) * SHARE.step)) : 0;
 /** puts something into a slot, or nothing. What already lies in another one changes places with it */
 export function lay(k, i, id) { const L = [...k], j = id ? L.indexOf(id) : -1; if (j >= 0) L[j] = L[i]; L[i] = id || ''; return L; }
@@ -38,7 +41,7 @@ export const isUsual = o => JSON.stringify(o) === JSON.stringify(usual());
 export const zone = a => Array.isArray(a) && a.length === 3 && a.every(Number.isFinite) && Math.abs(a[0]) < 2000 && Math.abs(a[1]) < 2000 && a[2] >= 6 && a[2] <= 40 ? a.map(v => Math.round(v * 10) / 10) : null;
 /** what a save says, or whatever else lies there, made into something that can be used */
 export function clean(q) {
-  const o = usual(); if (!q || typeof q !== 'object') return o; if (typeof q.way === 'string' && own(WAYS, q.way)) o.way = q.way; if (q.back === false) o.back = false; if (q.gems === false) o.gems = false; o.hp = share(q.hp); o.sp = share(q.sp === undefined && q.sip === true ? SHARE.sp /* that is how it was said before there was a choice */ : q.sp); if (q.only === true) o.only = true; if (Array.isArray(q.k)) o.k = o.k.map((_, i) => handy(q.k[i]) && q.k.indexOf(q.k[i]) === i ? q.k[i] : '');
+  const o = usual(); if (!q || typeof q !== 'object') return o; if (typeof q.way === 'string' && own(WAYS, q.way)) o.way = q.way; if (q.back === false) o.back = false; if (q.gems === false) o.gems = false; o.hp = share(q.hp); o.sp = share(q.sp === undefined && q.sip === true ? SHARE.sp /* that is how it was said before there was a choice */ : q.sp); if (q.heal !== undefined) o.heal = share(q.heal); if (q.team === false) o.team = false; if (q.dodge === false) o.dodge = false; if (q.only === true) o.only = true; if (Array.isArray(q.k)) o.k = o.k.map((_, i) => handy(q.k[i]) && q.k.indexOf(q.k[i]) === i ? q.k[i] : '');
   for (const j of JOBS) { const L = own(q.off, j) && Array.isArray(q.off[j]) ? SLOTS.filter(s => q.off[j].includes(s)) : []; if (L.length) o.off[j] = L; const M = own(q.tap, j) && Array.isArray(q.tap[j]) ? SLOTS.filter(s => q.tap[j].includes(s)) : []; if (M.length) o.tap[j] = M; }
   for (const id of LAND) { const p = own(q.l, id) ? q.l[id] : null, t = Array.isArray(p?.t) ? MET[id].filter(k => p.t.includes(k)) : [], a = zone(p?.a); if (t.length || a) o.l[id] = { t, a }; } return o; }
 

@@ -302,17 +302,21 @@ export const ITEMS = {
   moonhat: event(chic('งอบจันทร์พเนจร', 1, CBT, 30000, { exp: 0.01, speed: 0.02, solid: true })),
   plumehat: event(chic('หมวกขนนกดาราคราม', 1, CBT, 30000, { exp: 0.01, speed: 0.02, solid: true })),
   // what a new traveller with an account is welcomed with (welcome.js); their colours: pro.js
-  // the three boxes that are opened to see what is in them (chest.js). box = how precious it is, 1 to 3. Their pictures are the last ones in souls.png
-  // what the smith needs to bore a hole into a thing that has none (bore in refine.js). Out of the shop for diamonds or the best of the boxes, and his alone. Its picture is the very last one in souls.png
+  // the three boxes that are opened to see what is in them (chest.js). box = how precious it is, 1 to 3
+  // what the smith needs to bore a hole into a thing that has none (bore in refine.js). Out of the shop for diamonds or the best of the boxes, and his alone. 
   borer: dear({ name: 'ตั๋วเจาะรู', from: 'ร้านเพชร และหีบม่วงราชันย์จากบอส MVP', worth: 100, bore: true, css: '#c79bff' }),
   boxgift: { name: 'กล่องโบว์นำโชค', from: 'มอนสเตอร์ธรรมดาบางชนิด', worth: 1000, box: 1 }, boxblue: { name: 'หีบครามโบราณ', from: 'มินิบอสทุกตัว', worth: 5000, box: 2 }, boxviolet: { name: 'หีบม่วงราชันย์', from: 'บอส MVP ทุกตัว', worth: 10000, box: 3 },
+  // the crate with nothing but lures in it, from every foe there is, but hardly ever. Its picture is the very last one
+  boxlure: { name: 'ลังนักจับสัตว์', from: 'มอนสเตอร์ทุกตัว มินิบอส และบอส', worth: 3000, box: 2, only: 'lure' },
   prohat: pro({ slot: 'hat', name: 'หมวกนักเดินทางมืออาชีพ', hearts: 0.6, def: 0.01 }), profist: pro({ ...fist('สนับมือนักเดินทางมืออาชีพ', 1, 11, '', 'wood', 1, '#ffd76a') }),
   prosuit: pro({ slot: 'armor', name: 'ชุดนักเดินทางมืออาชีพ', hearts: 0.8, def: 0.02 }), proshoes: pro({ slot: 'shoes', name: 'รองเท้านักเดินทางมืออาชีพ', speed: 0.03, hearts: 0.3 }),
 };
 const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
-export const IDS = Object.keys(ITEMS), SLOTS = ['hat', 'mask', 'mouth', 'arm', 'armor', 'shield', 'cape', 'shoes', 'ring', 'ring2'], SLOT = { hat: 'หมวก', mask: 'หน้ากาก', mouth: 'ปาก', arm: 'อาวุธ', armor: 'เกราะ', shield: 'โล่', cape: 'ผ้าคลุม', shoes: 'รองเท้า', ring: 'เครื่องประดับ', ring2: 'เครื่องประดับ 2' };
+export const IDS = Object.keys(ITEMS), SLOTS = ['hat', 'mask', 'mouth', 'arm', 'armor', 'shield', 'cape', 'shoes', 'ring', 'ring2', 'overhat'], SLOT = { hat: 'หมวก', mask: 'หน้ากาก', mouth: 'ปาก', arm: 'อาวุธ', armor: 'เกราะ', shield: 'โล่', cape: 'ผ้าคลุม', shoes: 'รองเท้า', ring: 'เครื่องประดับ', ring2: 'เครื่องประดับ 2', overhat: 'หมวกแฟชั่น' }, nameOfPlace = I => SLOT[I.fashion ? 'overhat' : I.slot];
+/** what sort of thing belongs there: two places for trinkets, and two for hats */
+export const kindAt = s => s === 'ring2' ? 'ring' : s === 'overhat' ? 'hat' : s;
 /** what can be worn, in heaps: wings and the hats of the fashion house have one of their own */
-export const WARDROBE = [['arm', SLOT.arm], ['wing', 'ปีก', 'ใส่ช่องปากหรือช่องหน้ากากก็ได้'], ['hat', SLOT.hat], ['fashion', 'หมวกแฟชั่น'], ['mask', SLOT.mask], ['mouth', SLOT.mouth], ['armor', SLOT.armor], ['shield', SLOT.shield], ['cape', SLOT.cape], ['shoes', SLOT.shoes], ['ring', SLOT.ring, 'ใส่ได้สองชิ้น คนละแบบ']], pile = I => I.wing ? 'wing' : I.fashion ? 'fashion' : I.slot;
+export const WARDROBE = [['arm', SLOT.arm], ['wing', 'ปีก', 'ใส่ช่องปากหรือช่องหน้ากากก็ได้'], ['hat', SLOT.hat], ['fashion', SLOT.overhat, 'มีช่องของตัวเอง ใส่พร้อมหมวกปกติได้'], ['mask', SLOT.mask], ['mouth', SLOT.mouth], ['armor', SLOT.armor], ['shield', SLOT.shield], ['cape', SLOT.cape], ['shoes', SLOT.shoes], ['ring', SLOT.ring, 'ใส่ได้สองชิ้น คนละแบบ']], pile = I => I.wing ? 'wing' : I.fashion ? 'fashion' : I.slot;
 /** what can be seen on the figure when it is put on */
 export const SEEN = { hat: 1, mask: 1, mouth: 1, arm: 1, shield: 1, cape: 1 };
 /** how many crystals fit into a thing */
@@ -360,7 +364,7 @@ const fresh = i => !!ITEMS[i].cash && !ITEMS[i].bore && i !== 'aurorawing' && !I
 /** what heals out of a bottle, from the weakest to the strongest */
 export const CURES = IDS.filter(id => ITEMS[id].cure && ITEMS[id].eat.hp && !ITEMS[id].eat.sp);
 /** what came later stands at the end of assets/wear/icons.png, all others in the order of ITEMS */
-export const LATE = ['fang', 'tyrant', 'weaver', 'sirocco', 'talon', 'stinger', 'lotus', 'seraph', 'silken', 'requiem', 'paw', 'colossus', 'stripes', 'regal', 'eyes', 'veil', ...IDS.filter(i => ITEMS[i].wing && !ITEMS[i].legend && !ITEMS[i].god && !ITEMS[i].edition && !ITEMS[i].event && !ITEMS[i].boxed && !fresh(i)), ...IDS.filter(i => ITEMS[i].fashion && !ITEMS[i].event && !fresh(i)), ...IDS.filter(i => ITEMS[i].way), ...IDS.filter(i => ITEMS[i].legend)], NEW = [...IDS.filter(i => ITEMS[i].ore || ITEMS[i].boost || ITEMS[i].soul), ...IDS.filter(i => ITEMS[i].gear && !ITEMS[i].god && !ITEMS[i].pact && !ITEMS[i].own), ...IDS.filter(i => ITEMS[i].god), ...IDS.filter(fresh), ...IDS.filter(i => ITEMS[i].pro), ...IDS.filter(i => ITEMS[i].brew && !ITEMS[i].cure), ...IDS.filter(i => ITEMS[i].cure === true), ...IDS.filter(i => ITEMS[i].gear && ITEMS[i].pact), 'oath', ...IDS.filter(i => ITEMS[i].gear && ITEMS[i].own).sort((a, b) => ITEMS[a].lv - ITEMS[b].lv), ...IDS.filter(i => ITEMS[i].spoil), ...IDS.filter(i => ITEMS[i].edition), ...IDS.filter(i => ITEMS[i].boxed), ...IDS.filter(i => ITEMS[i].event), ...IDS.filter(i => ITEMS[i].box), 'borer', ...IDS.filter(i => ITEMS[i].cure === 2)], ICONS = [...IDS.filter(i => !LATE.includes(i) && !NEW.includes(i)), ...LATE];
+export const LATE = ['fang', 'tyrant', 'weaver', 'sirocco', 'talon', 'stinger', 'lotus', 'seraph', 'silken', 'requiem', 'paw', 'colossus', 'stripes', 'regal', 'eyes', 'veil', ...IDS.filter(i => ITEMS[i].wing && !ITEMS[i].legend && !ITEMS[i].god && !ITEMS[i].edition && !ITEMS[i].event && !ITEMS[i].boxed && !fresh(i)), ...IDS.filter(i => ITEMS[i].fashion && !ITEMS[i].event && !fresh(i)), ...IDS.filter(i => ITEMS[i].way), ...IDS.filter(i => ITEMS[i].legend)], NEW = [...IDS.filter(i => ITEMS[i].ore || ITEMS[i].boost || ITEMS[i].soul), ...IDS.filter(i => ITEMS[i].gear && !ITEMS[i].god && !ITEMS[i].pact && !ITEMS[i].own), ...IDS.filter(i => ITEMS[i].god), ...IDS.filter(fresh), ...IDS.filter(i => ITEMS[i].pro), ...IDS.filter(i => ITEMS[i].brew && !ITEMS[i].cure), ...IDS.filter(i => ITEMS[i].cure === true), ...IDS.filter(i => ITEMS[i].gear && ITEMS[i].pact), 'oath', ...IDS.filter(i => ITEMS[i].gear && ITEMS[i].own).sort((a, b) => ITEMS[a].lv - ITEMS[b].lv), ...IDS.filter(i => ITEMS[i].spoil), ...IDS.filter(i => ITEMS[i].edition), ...IDS.filter(i => ITEMS[i].boxed), ...IDS.filter(i => ITEMS[i].event), ...IDS.filter(i => ITEMS[i].box && !ITEMS[i].only), 'borer', ...IDS.filter(i => ITEMS[i].cure === 2), 'boxlure'], ICONS = [...IDS.filter(i => !LATE.includes(i) && !NEW.includes(i)), ...LATE];
 /** its place in assets/wear/icons.png, or, for whatever is in NEW (fresh), in assets/wear/souls.png */
 export const recent = key => NEW.includes(split(key)[0]), icon = key => (recent(key) ? NEW : ICONS).indexOf(split(key)[0]);
 export const bare = key => { const [id, , p, S] = split(key); return id ? ITEMS[id].name + (p ? ` +${p}` : '') + (S.length ? ` ผลึก${S.length > 1 ? ' ' + S.length : ''}` : '') : ''; };
@@ -402,14 +406,16 @@ export const give = (t, key, n = 1) => { if (valid(key) && n > 0) t.bag[key] = M
 export const take = (t, key, n = 1) => { if (!(n > 0) || (t.bag[key] || 0) < n) return false; if (!(t.bag[key] -= n)) delete t.bag[key]; return true; };
 export const pay = (t, n) => { if (!(n >= 0) || t.gold < n) return false; t.gold -= Math.round(n); return true; };
 export const earn = (t, n) => { t.gold = Math.min(RICH, Math.max(0, Math.round(t.gold + n))); return t; };
-/** may it be worn in this place: wings fit where the mask is as well */
-export const fits = (key, slot) => { const I = item(key); return !!I && !!slot && (I.slot === slot || (!!I.wing && slot === 'mask') || (I.slot === 'ring' && slot === 'ring2')); };
+/** may it be worn in this place: wings fit where the mask is as well, and hats of the fashion house have a place of their own, over the other hat */
+export const fits = (key, slot) => { const I = item(key); return !!I && !!slot && (I.fashion ? slot === 'overhat' : I.slot === slot || (!!I.wing && slot === 'mask') || (I.slot === 'ring' && slot === 'ring2')); };
+/** One head, one crystal: with a crystal in the hat below, the one in the hat above it sleeps. Is this that place? */
+export const mute = (t, slot) => slot === 'overhat' && !!t?.hat && !!t.overhat && souls(t.hat).length > 0;
 /** the place where it is worn right now, or '' */
 export const wornAt = (t, key) => key && SLOTS.find(s => t[s] === key) || '';
 /** the wings on the back: their key, or null */
 export const wings = t => [t.mouth, t.mask].find(k => item(k)?.wing) || null;
 /** the place it goes to when it is put on. Wings take the place of other wings, else whichever of the two is free */
-export const placeFor = (t, key) => { const I = item(key); return !I?.slot ? '' : I.slot === 'ring' ? trinket(t, key) : !I.wing ? I.slot : wornAt(t, wings(t)) || (!t.mouth || t.mask ? 'mouth' : 'mask'); };
+export const placeFor = (t, key) => { const I = item(key); return !I?.slot ? '' : I.slot === 'ring' ? trinket(t, key) : I.fashion ? 'overhat' : !I.wing ? I.slot : wornAt(t, wings(t)) || (!t.mouth || t.mask ? 'mouth' : 'mask'); };
 /** two trinkets, but never two of the same kind: the new one takes the place of its like, else an empty one, else that of the cheaper */
 const trinket = (t, key) => ['ring', 'ring2'].find(s => base(t[s]) === base(key)) || (!t.ring ? 'ring' : !t.ring2 ? 'ring2' : price(t.ring2) < price(t.ring) ? 'ring2' : 'ring');
 /** puts a key on, whatever is allowed: wings that are in the way step aside when their other place is free */

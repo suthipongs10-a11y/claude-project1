@@ -6,7 +6,7 @@
 // Never in a box: soul crystals (they have one rate for everybody), what belongs to a single land, what only Gods wear, what the shop for diamonds has, presents of the owner. The one exception
 // is the ticket for boring a hole: the best box has it too, and it stays with whoever finds it, as if it had been bought.
 import { ITEMS, IDS, FULL, split, join, price, prized } from './wares.js';
-import { shares, rollGrade, BEASTS } from './bestiary.js';
+import { shares, rollGrade, BEASTS, lureRate } from './bestiary.js';
 import { PETS } from './pets.js';
 import { pocket } from './trade.js';
 import { mark, tellOf } from './ledger.js';
@@ -17,7 +17,9 @@ export const BOXES = {
   boxblue: { as: 'mini', hole: 0.15, low: 15, high: 6, hat: 20000, wing: 65 },
   boxviolet: { as: true, hole: 0.2, low: 12, high: 10, hat: 60000, wing: 120 },
 };
-export const BOX = Object.keys(BOXES), isBox = id => typeof id === 'string' && Object.hasOwn(BOXES, id);
+export const BOX = Object.keys(BOXES);
+/** and the crate: one lure of any of the foes that can be caught, the same for everybody, the rarer ones less often. No secret beyond which one it is, so it stands beside the three */
+export const CRATE = 'boxlure', ALL = [...BOX, CRATE], isBox = id => typeof id === 'string' && ALL.includes(id); BOXES[CRATE] = { as: false, hole: 0, low: 0, high: 0, hat: 0, wing: 0 };
 /** so many at once at the most */
 export const AT_ONCE = 10;
 
@@ -31,6 +33,7 @@ export const TABLE = {
   boxgift: { boxwing: 0.0001, wing: 0.0001, face: 0.0005, egg: 0.004, oath: 0.006, box: 0.01, chic: 0.02, pet: 0.02, lure: 0.03, arm: 0.03, gear: 0.0394, coat: 0.06, ore: 0.15, stuff: 0.29, food: 0.3399 },
   boxblue: { boxwing: 0.001, wing: 0.001, face: 0.002, dragon: 0.006, egg: 0.008, oath: 0.015, box: 0.02, pet: 0.022, lure: 0.026, chic: 0.04, coat: 0.05, ore: 0.12, stuff: 0.14, food: 0.15, arm: 0.17, gear: 0.229 },
   boxviolet: { boxwing: 0.003, divine: 0.003, wing: 0.003, face: 0.005, box: 0.01, egg: 0.01, dragon: 0.024, oath: 0.03, pet: 0.025, bore: 0.04, chic: 0.07, food: 0.08, ore: 0.13, arm: 0.27, gear: 0.297 },
+  boxlure: { lure: 1 },
 };
 
 /** the last row that somebody of level lv has reached */
@@ -57,7 +60,7 @@ export function pool(box, kind, lv) {
     case 'box': return box === 'boxgift' ? [['boxgift', 2, 6], ['boxblue', 1, 3.6], ['boxviolet', 1, 0.4]] : box === 'boxblue' ? [['boxgift', 3, 8], ['boxviolet', 1, 2]] : [['boxblue', 2, 1]];
     case 'egg': return IDS.filter(id => ITEMS[id].egg).map(id => [id, 1, 400 / price(id)]);
     case 'pet': return [...IDS.filter(id => ITEMS[id].pslot).map(id => [id, 1, 1]), ['lamp', 3, 2], ['sunlamp', 1, box === 'boxviolet' ? 6 : 1]];
-    case 'lure': return IDS.filter(id => ITEMS[id].lure).map(id => [id, 1, PETS[ITEMS[id].lure].lv <= lv + 5 ? 3 : 1]);
+    case 'lure': if (box === CRATE) return IDS.filter(id => ITEMS[id].lure).map(id => [id, 1, Math.round(lureRate(PETS[ITEMS[id].lure].lv) * 1e5)]); return IDS.filter(id => ITEMS[id].lure).map(id => [id, 1, PETS[ITEMS[id].lure].lv <= lv + 5 ? 3 : 1]);
     case 'ore': { const main = upTo(lv, [[1, 'bronze'], [15, 'lunar'], [40, 'stellar']]), m = box === 'boxgift' ? 1 : box === 'boxblue' ? 2 : 4; return [[main, main === 'stellar' ? m : 2 * m, 7], ['aegis', m, 3]]; }
     case 'coat': return ['coatfire', 'coatwater', 'coatwind', 'coatearth'].map(id => [id, 1, 2]).concat([['coatholy', 1, 1]]);
     case 'food': return box === 'boxviolet' ? [['dew', 2, 6], ['nectar', 10, 6], ['elixir', 5, 4], ['draught', 3, 3], ['feast', 1, 2], ['moonfruit', 1, 1]]
