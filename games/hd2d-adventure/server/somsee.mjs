@@ -15,7 +15,7 @@ import crypto from 'node:crypto';
 import { No, idOf, name as nameOf } from './accounts.mjs';
 import { words } from './hall.mjs';
 import { house, local, Bucket } from './limits.mjs';
-import { stage } from './count.mjs';
+import { stage, dayOf } from './count.mjs';
 import { WATCH } from './guard.mjs';
 import { TILL } from './cash.mjs';
 import { ID as GID, SECRET as GSECRET } from './google.mjs';
@@ -23,6 +23,7 @@ import { valid, maker, base, item, give, label, split, FULL, RICH } from '../src
 import { mark } from '../src/ledger.js';
 import { isJob, climb, TOP, JOBS, NOVICE } from '../src/jobs.js';
 import { postIn } from '../src/cast.js';
+import { BEASTS } from '../src/bestiary.js';
 
 const MIN = 60e3, HOUR = 36e5, DAY = 864e5, STAY = 30 * DAY /* a computer stays signed in */, READER = 90 * DAY /* so long a key for reading is good */, MUTE = new Set(['spam', 'link', 'kin', 'pass', 'key']) /* here the note of the guard is what somebody said, or somebody's name */, ID = /^[0-9a-f]{40}$/, COOKIE = '__Host-somsee', LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789' /* 32 of them, none that looks like another */;
 const own = (o, k) => Object.hasOwn(o, k), isObj = v => typeof v === 'object' && v !== null && !Array.isArray(v), int = (n, a, b) => Number.isSafeInteger(n) && n >= a && n <= b, sha = s => crypto.createHash('sha256').update(s).digest('hex'), id8 = () => crypto.randomBytes(8).toString('hex');
@@ -84,12 +85,21 @@ export class Somsee {
 
   /** what the key for reading opens. Whoever tries keys is counted like at the door */
   async report(req, ip) {
+    /* ?more=fights: every fight with a great one as it is in the book; ?more=folk: everybody who came within a week, and how he played */ const more = /[?&]more=(fights|folk)(?:&|$)/.exec(req.url || '')?.[1];
     const R = this.q.reader, now = Date.now(), t = plainKey(req.headers['x-report-key']); if (!t) throw new No(401, 'key', 'ต้องใส่กุญแจก่อน'); if (!R || now > R.until || R.key !== (await this.key())?.id || !same(sha('report:' + t), R.h)) { const wait = this.o.tally.hit(`rep:${house(ip)}`, 8 * (local(ip) ? 25 : 1), 15 * MIN); this.o.guard?.mark('key', { ip }); if (wait) throw new No(429, 'slow', 'ถี่เกินไป รอสักครู่', { wait }); throw new No(401, 'key', 'กุญแจไม่ถูกต้อง'); } if (now - (R.seen || 0) > MIN) { R.seen = now; this.later(); }
+    if (more) return this.more(more, now);
     const { count: C, guard: G } = this.o, L = await DO.look.call(this), seat = ip => sha(`${R.salt}:${ip}`).slice(0, 6) /* the same place has the same sign, and whoever has the key cannot find out which: the salt is never told */, marks = M => (M || []).map(m => MUTE.has(m.k) ? { ...m, s: '' } : m.s ? { ...m, s: clean(m.s) } : m);
     const day = [...C.who].filter(([id, e]) => e.tn && (now - e.seen < DAY || this.live(id))).map(([id, e]) => ({ ...C.one(id, e), made: e.made, seen: e.seen })).sort((a, b) => b.lv - a.lv), some = (L, f) => { const M = new Map(); for (const e of L) M.set(f(e), (M.get(f(e)) || 0) + 1); return [...M].sort((a, b) => b[1] - a[1]); };
     return { now, version: L.host.version, build: L.host.build, on: L.on, people: L.people, today: L.today, yesterday: L.yesterday, hours: C.series('hour').L.slice(-36), lands: L.lands, warn: L.warn.map(w => ({ ...w, s: clean(w.s) })), host: { up: L.host.up, lag: L.host.lag, boots: L.host.boots.slice(0, 8), rss: L.host.rss, disk: L.host.disk, backup: L.host.backup },
-      last: { n: day.length, fresh: day.filter(e => now - e.made < DAY).length, jobs: some(day, e => e.job || 'novice'), lvs: some(day, e => stage(e.lv)).sort((a, b) => a[0] - b[0]), top: day.slice(0, 15).map(e => ({ tn: e.tn, lv: e.lv, job: e.job, made: e.made, seen: e.seen, guest: !e.name })) }, heavy: [0, 1].map(back => { const q = DO.heavy.call(this, { back }); return { since: q.since, day: q.to, n: q.n, L: q.L.slice(0, 15).map(p => ({ tn: p.tn, lv: p.lv, job: p.job, guest: !p.name, on: p.on, score: p.score, ...p.s })) }; }), bads: C.lines.filter(e => e.bad).slice(-15).map(e => ({ at: e.at, s: trouble(e.s) })),
+      last: { n: day.length, fresh: day.filter(e => now - e.made < DAY).length, jobs: some(day, e => e.job || 'novice'), lvs: some(day, e => stage(e.lv)).sort((a, b) => a[0] - b[0]), top: day.slice(0, 15).map(e => ({ tn: e.tn, lv: e.lv, job: e.job, made: e.made, seen: e.seen, guest: !e.name })) }, heavy: [0, 1].map(back => { const q = DO.heavy.call(this, { back }); return { since: q.since, day: q.to, n: q.n, L: q.L.slice(0, 15).map(p => ({ tn: p.tn, lv: p.lv, job: p.job, guest: !p.name, on: p.on, score: p.score, ...p.s })) }; }), fights: this.more('few', now), bads: C.lines.filter(e => e.bad).slice(-15).map(e => ({ at: e.at, s: trouble(e.s) })),
       ...(G ? (W => ({ odd: W.odd, sure: W.sure, kinds: W.kinds, folk: W.folk.slice(0, 30).map(p => ({ tn: p.tn, lv: p.lv, on: p.on, score: p.score, ban: p.ban, marks: marks(p.marks) })), places: W.places.slice(0, 30).map(p => ({ net: seat(p.net), score: p.score, n: p.n, ban: !!p.ban, mine: p.mine, marks: marks(p.marks) })), ev: W.ev.map(e => ({ at: e.at, from: e.from, k: e.k, n: e.n, tn: e.tn, lv: e.lv, net: seat(e.ip), s: MUTE.has(e.k) ? '' : clean(e.s || '') })), bans: W.bans.slice(0, 30).map(b => ({ net: seat(b.net), at: b.at, until: b.until, auto: !!b.auto, n: b.n })) }))(DO.watch.call(this)) : {}) }; }
+
+  /** the longer parts of the report. Names of travellers as everybody in the game sees them, never an account, an address or what somebody has said */
+  more(what, now) {
+    const { saga: S, count: C, diary: D } = this.o, plain = ({ id, ...m }) => m, bare = ({ id, b, ...m }) => m, row = f => r => ({ ...r, L: r.L.map(f) });
+    if (what === 'few') { const a = S.list({ n: 60 }), b = S.list({ sort: 'odd', n: 30 }); return { since: a.since, n: a.n, sums: S.sums(), L: a.L.map(row(bare)), odd: b.L.map(row(plain)) }; }
+    if (what === 'fights') { const a = S.list({ n: 1e4 }), ever = {}; for (const k in BEASTS) if (BEASTS[k].boss || BEASTS[k].mini) { const e = C.felled(k, 20); if (e.all) ever[k] = { all: e.all, L: e.L.map(plain) }; } return { now, since: a.since, known: !!C.scanned, sums: S.sums(), ever, L: a.L.map(row(plain)) }; }
+    const to = dayOf(now), from = to - 6 * DAY, all = [...C.who].filter(([id, e]) => e.tn && (this.live(id) || e.seen >= from)).map(([id, e]) => [id, e, D.sum(id, from, to)]).sort((a, b) => (b[2]?.m || 0) - (a[2]?.m || 0)); return { now, since: D.from, from, to, n: all.length, L: all.slice(0, 400).map(([id, e, s]) => { const o = C.one(id, e); return { tn: o.tn, lv: o.lv, job: o.job, adv: o.adv, god: o.god, guest: !e.name, made: e.made, seen: e.seen, kills: o.k, great: e.great, ...s }; }) }; }
 
   // ---- words to everybody
   tell(s) { this.o.hall().shout({ t: 'news', peer: '', n: 'ประกาศ', k: 'say', v: s }); }
@@ -176,6 +186,8 @@ const DO = {
   chat() { return { L: this.said }; },
   /** who plays most: back = 0 today, 1 yesterday; days = so many of them */
   heavy({ back = 0, days = 1 }) { if (!int(back, 0, 13) || !int(days, 1, 14)) bad('คำสั่งไม่ถูกต้อง'); const { diary: D, count: C, guard: G } = this.o, q = D.most(back, days); return { since: D.from, from: q.from, to: q.to, n: q.all, L: q.L.map(([id, s]) => { const e = C.who.get(id); if (!e) return null; const g = G?.who.get(id); return { ...C.one(id, e), adv: this.live(id) ? !!this.live(id).t.adv : e.adv, on: !!this.live(id)?.p, seen: e.seen, made: e.made, score: g ? G.score(g) : 0, s }; }).filter(Boolean) }; },
+  /** how the great ones were fought (saga.mjs); k = one kind: then also who has ever had a share in felling it */
+  fights({ sort = '', k = '', q = '' }) { if (!['', 'boss', 'mini', 'lost', 'odd'].includes(sort) || typeof q !== 'string' || typeof k !== 'string' || (k && !(own(BEASTS, k) && (BEASTS[k].boss || BEASTS[k].mini)))) bad('คำสั่งไม่ถูกต้อง'); const { saga: S, count: C } = this.o; return { ...S.list({ sort, k, q: q.trim().toLowerCase().slice(0, 40), n: 60 }), sums: S.sums(), known: !!C.scanned, ever: k ? C.felled(k) : null }; },
   census({ again }) { const C = this.o.count, c = C.census; if (again === true && !c.busy && Date.now() - c.at > (C.o.fast ? 0 : MIN)) C.scan().catch(e => this.o.log('stats: ' + e.stack)); return { busy: c.busy, done: c.done, of: c.of, at: c.at, T: c.at ? C.all(this.o.realm) : null }; },
   find(b) {
     const q = typeof b.q === 'string' ? b.q.trim().toLowerCase().slice(0, 40) : '', S = { seen: (e, id) => this.live(id) ? 9e15 : e.seen, lv: (e, id) => this.live(id)?.lv || e.lv, gold: (e, id) => this.live(id)?.t.gold || e.gold, made: e => e.made }, f = typeof b.sort === 'string' && own(S, b.sort) ? S[b.sort] : S.seen, page = int(b.page, 0, 1e5) ? b.page : 0; const now = Date.now();
