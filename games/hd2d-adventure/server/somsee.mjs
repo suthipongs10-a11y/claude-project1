@@ -28,6 +28,8 @@ const MIN = 60e3, HOUR = 36e5, DAY = 864e5, STAY = 30 * DAY /* a computer stays 
 const own = (o, k) => Object.hasOwn(o, k), isObj = v => typeof v === 'object' && v !== null && !Array.isArray(v), int = (n, a, b) => Number.isSafeInteger(n) && n >= a && n <= b, sha = s => crypto.createHash('sha256').update(s).digest('hex'), id8 = () => crypto.randomBytes(8).toString('hex');
 const same = (a, b) => typeof a === 'string' && typeof b === 'string' && a.length === b.length && crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b)), bad = why => { throw new No(400, 'bad', why); }, pick = n => Array.from({ length: n }, () => LETTERS[crypto.randomInt(32)]).join(''), num = n => Math.round(n).toLocaleString('en-US');
 /** what somebody typed, as the key was written */
+/** the page of the game over at Facebook: the web site leads there unless the owner has put another link into somsee */
+export const PAGE = 'https://www.facebook.com/GodClassOnline';
 export const plainKey = s => typeof s === 'string' && s.length < 100 ? s.toUpperCase().replace(/[^A-Z0-9]/g, '') : '';
 /** a new key for the owner's page, onto the disk; the old one and every computer that came in with it are out. It is told once and nowhere kept (admin.mjs) */
 export async function newKey(A, dir) { const k = pick(16); await A.put(path.join(dir, 'somsee-key.json'), JSON.stringify({ h: sha('somsee:' + k), id: id8(), at: Date.now() })); return k.match(/.{4}/g).join('-'); }
@@ -133,7 +135,7 @@ export class Somsee {
   /** what everybody may know, for the front page. Made anew every few seconds at most */
   site(now = Date.now()) {
     if (this.siteQ && now - this.siteT < 4000 && now >= this.siteT) return this.siteQ; const S = this.q.site, T = this.o.tongue, name = k => { const [id, , p] = split(k), s = item(k).name; return [s, ...['en', 'zh'].map(l => T?.word(s, l) || s)].map(s => s + (p ? ` +${p}` : '')); }, what = q => ({ items: q.items.filter(([k]) => valid(k)).map(([k, n]) => [name(k), n]), ...(q.gold ? { gold: q.gold } : {}) }), G = this.o.guard;
-    this.siteT = now; return this.siteQ = { shut: !!G?.shut?.on, /* which ways in are open */ gate: { google: !!this.o.google?.on, guest: G ? !!G.rules.guest : true, join: G ? !!G.rules.join : true }, ...(S.n ? { n: [...this.o.game.heroes.values()].filter(h => h.p && h.t).length } : {}), page: S.page, news: S.news.slice(0, 6).map(({ at, s }) => ({ at, s })), clips: S.clips.slice(0, 12).map(({ yt, url, title }) => ({ yt, url, title })),
+    this.siteT = now; return this.siteQ = { shut: !!G?.shut?.on, /* which ways in are open */ gate: { google: !!this.o.google?.on, guest: G ? !!G.rules.guest : true, join: G ? !!G.rules.join : true }, ...(S.n ? { n: [...this.o.game.heroes.values()].filter(h => h.p && h.t).length } : {}), page: S.page || PAGE, news: S.news.slice(0, 6).map(({ at, s }) => ({ at, s })), clips: S.clips.slice(0, 12).map(({ yt, url, title }) => ({ yt, url, title })),
       gifts: this.q.gifts.filter(g => g.to.kind === 'all' && !g.off && now < g.until).slice(-6).reverse().map(g => ({ title: g.title, text: g.text, until: g.until, ...what(g) })), codes: this.q.coupons.filter(c => c.web && c.on && now >= c.from && !(c.until && now > c.until) && !(c.most && c.n >= c.most)).slice(-6).reverse().map(c => ({ code: c.code, title: c.title, until: c.until || 0, min: c.min, ...what(c) })) }; }
 
   // ---- who may not speak, who may not play

@@ -27577,7 +27577,7 @@
 ],
 "ระหว่างเปิดออโต้ EXP และโอกาสดรอปไอเท็มเหลือ {0}% ของการเล่นมือ ยกเว้นของหายากที่โอกาสต่ำกว่า {1}% เช่น ผลึกวิญญาณ ซึ่งตกเท่าเดิม เหรียญเหลือ {2}% ส่วนของขวัญ MVP ได้เท่าเดิม ถ้าตัวเดียวกันตีทั้งมือและออโต้ จะลดตามสัดส่วนดาเมจที่ออโต้ทำ": [
 "While auto is on, EXP and drop chances are {0}% of manual play, except for rare things below {1}% such as soul crystals, which drop as usual. Coins are {2}% and MVP gifts stay the same. If you fight the same monster both by hand and on auto, the loss follows the share of damage auto dealt.",
-"开启自动时，经验和掉落几率为手动的 {0}%，但低于 {1}% 的稀有物品（如灵魂水晶）不变。金币为 {2}%，MVP 礼物不变。若同一只怪物既手动又自动攻击，则按自动造成的伤害比例降低。"
+"开启自动时，经验和掉落几率为手动的 {0}%，但低于 {1}% 的稀有物品（如魂晶）不变。金币为 {2}%，MVP 礼物不变。若同一只怪物既手动又自动攻击，则按自动造成的伤害比例降低。"
 ],
 "ปุ่มขัดท่า": [
 "Interrupt button",
@@ -29930,5 +29930,73 @@
 "ปีกมังกรสุริยันทอง สีส้มทอง คู่ใหม่ อยู่ในร้านเพชรแล้ว ไม่ใช่ของแจกช่วง CBT อย่างที่ประกาศไปก่อนหน้านี้": [
 "Golden Sun Dragon Wings, orange and gold, are new in the Diamond Shop. They are not the CBT gift, as we said earlier",
 "全新橙金色黄金烈日龙翼已在钻石商店上架，并非此前公告所说的CBT赠礼"
+],
+"ติดตามเพจ": [
+"Follow our page",
+"关注主页"
+],
+"ปีกเพื่อนพงไพร": [
+"Wings of the Wild Friend",
+"丛林伙伴之翼"
+],
+"ปีกสายธารศิลา": [
+"Stonebrook Stream Wings",
+"石溪流水之翼"
+],
+"ปีกผลึกนักสำรวจ": [
+"Crystal Seeker's Wings",
+"寻晶者之翼"
+],
+"งอบจันทร์พเนจร": [
+"Wandering Moon Hat",
+"流浪明月斗笠"
+],
+"หมวกขนนกดาราคราม": [
+"Azure Star Plumed Hat",
+"苍蓝星羽帽"
+],
+"ของขวัญจากทีมงานช่วง CBT ไม่มีขาย ไม่มีดรอป": [
+"CBT gift from the team. Never sold, never dropped",
+"CBT期间官方赠礼，不出售，不掉落"
+],
+"กล่องสุ่มทั้ง 3 แบบเท่านั้น หายากมาก": [
+"Only from the 3 kinds of mystery box, very rare",
+"仅从三种神秘箱中开出，非常稀有"
+],
+"ปีกที่มีเฉพาะในกล่อง": [
+"Wings found only in boxes",
+"神秘箱专属翅膀"
+],
+"ของแจกช่วง CBT และปีกใหม่ในกล่องสุ่ม": [
+"CBT gifts, and new wings in the mystery boxes",
+"CBT赠礼与神秘箱新翅膀"
+],
+"ของแจกช่วง CBT คือปีกเพื่อนพงไพร สีเขียว มีรูใส่ผลึกวิญญาณ 1 รู ใส่ได้ตั้งแต่เลเวล 1": [
+"The CBT gift is a pair of green wings, Wings of the Wild Friend. They have 1 socket for a soul crystal and can be worn from level 1",
+"CBT赠礼是绿色的丛林伙伴之翼，带1个魂晶孔，1级即可穿戴"
+],
+"มีหมวกแจกอีก 2 ใบ งอบจันทร์พเนจร และหมวกขนนกดาราคราม ใส่แล้วได้ EXP จากมอนสเตอร์เพิ่ม 1% และเดินเร็วขึ้นเล็กน้อย": [
+"There are 2 gift hats as well, Wandering Moon Hat and Azure Star Plumed Hat. Each gives 1% more EXP from monsters and a little more walking speed",
+"还有2顶赠礼帽子：流浪明月斗笠和苍蓝星羽帽，佩戴后怪物EXP增加1%，移动速度略微提升"
+],
+"ปีกสายธารศิลาและปีกผลึกนักสำรวจมีโอกาสออกจากกล่องสุ่มทั้ง 3 แบบ หายากมาก ไม่มีมอนสเตอร์ตัวไหนทำตก": [
+"Stonebrook Stream Wings and Crystal Seeker's Wings can come out of all 3 kinds of mystery box. They are very rare, and no monster drops them",
+"石溪流水之翼和寻晶者之翼有机会从三种神秘箱中开出，非常稀有，没有怪物会掉落"
+],
+"วิธีรับของแจกจะประกาศตอนเปิด CBT": [
+"How to get the gifts will be announced when the CBT opens",
+"领取方式将在CBT开启时公布"
+],
+"แมพเลเวล 27 ขึ้นไปและดันเจี้ยนใต้ทะเลมีมอนสเตอร์มากขึ้นทุกจุด ตำแหน่งเดิม ตัวหายากที่จับมาขี่ได้มีเท่าเดิม": [
+"Maps from level 27 up and the undersea dungeon have more monsters in every spot. The spots are the same, and there are as many rare ones to ride as before",
+"27级以上的地图和海底迷宫每个刷新点的怪物都增加了，位置不变，可捕捉骑乘的稀有怪物数量不变"
+],
+"หน้าแรกของเกมมีปุ่มไปหน้าเพจ Facebook แล้ว": [
+"The first page of the game now has a button to our Facebook page",
+"游戏首页新增了前往Facebook主页的按钮"
+],
+"{0} และ{1}มีเฉพาะในกล่อง ไม่มีมอนสเตอร์ตัวไหนทำตก ได้แล้วขายหรือแลกได้": [
+"{0} and {1} are found only in boxes. No monster drops them. Once you have a pair you can sell or trade it",
+"{0}和{1}只能从神秘箱中开出，没有怪物会掉落。获得后可以出售或交易"
 ]
 }

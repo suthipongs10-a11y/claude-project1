@@ -61,14 +61,14 @@ for (const p of FAR) CAMPERS[p.id] = p.folk;
 export const KEEPER = { forest: [-61.8, 33.7], desert: [-71.9, 33.5], snow: [-50.6, 35.1], volcano: [-31, 35], graveyard: [-44.7, 35.1], bamboo: [-93.1, 30.5], webs: [-60.6, 33.9], ossuary: [-47.9, 34.1], crimson: [-79.8, 39.5], pantheon: [-47.2, 34], ...Object.fromEntries(FAR.filter(p => REALMS[p.id].keeper).map(p => [p.id, REALMS[p.id].keeper])) };
 
 /** the rhythm of the wild, in seconds and metres: how long after its own fall each one of a camp is back (whatever happens to the others of it), a boss, the golem; from how near and up to how far they are there;
- *  crowd: nobody comes back closer than this to a traveller, if there is a place further off; more: so many are added to every small camp of a far land */
-export const WILD = { camp: 9, boss: 90, golem: 130, first: 60, kills: 55, kills0: 12, see: 52, lose: 64, seeGreat: 56, loseGreat: 78, crowd: 3.5, wake: 20, more: 1, small: 3 };
+ *  crowd: nobody comes back closer than this to a traveller, if there is a place further off; more: so many are added to every small camp of a far land; high, full: where nobody is below this level, so many more in every camp (6 is the most one alone can stand among: with 7 those with little blood fall, and nobody fells more, S/r86); less: lands where five is already the most, for the foes there cost more bottles than anywhere else */
+export const WILD = { camp: 9, boss: 90, golem: 130, first: 60, kills: 55, kills0: 12, see: 52, lose: 64, seeGreat: 56, loseGreat: 78, crowd: 3.5, wake: 20, more: 1, small: 3, high: 25, full: 2, less: { webs: 1 } };
 /** those who are to be ridden (rare) stay as few as they are */
-const crowded = L => L.map(([kind, x, z, n, lv]) => [kind, x, z, n <= WILD.small && !KINDS[kind].rare ? n + WILD.more : n, ...(lv ? [lv] : [])]);
+const crowded = (L, id) => { const full = Math.min(...L.filter(c => !KINDS[c[0]].rare).map(c => c[4] || KINDS[c[0]].lv)) >= WILD.high ? WILD.less[id] ?? WILD.full : 0; return L.map(([kind, x, z, n, lv]) => [kind, x, z, KINDS[kind].rare ? n : n + (n <= WILD.small ? WILD.more : 0) + full, ...(lv ? [lv] : [])]); };
 /** a place for somebody who comes back to his camp: the first of a few which is not under a traveller's feet, else the one furthest from them. spot(): a place in the camp; near(x, z): metres to the nearest traveller */
 export const quietSpot = (spot, near) => { let b = null, bd = -1; for (let i = 0; i < 6; i++) { const q = spot(), d = near(...q); if (d >= WILD.crowd) return q; if (d > bd) { bd = d; b = q; } } return b; };
 /** the foes of a land: camps [[kind, x, z, how many, level?]], the lairs of the great ones, the places of the golem */
-export const wildOf = id => { const R = REALMS[id]; return { camps: R ? R.more ||= crowded(R.mobs) : CAMPS, lairs: [...(!R ? [KING] : R.boss ? [R.boss] : []), ...spotsOf(id), ...(R ? [] : [MONOLITH])] /* the server knows them by their number: new ones at the end */, ...(R ? {} : { golemAt: GOLEM }) }; };
+export const wildOf = id => { const R = REALMS[id]; return { camps: R ? R.more ||= crowded(R.mobs, id) : CAMPS, lairs: [...(!R ? [KING] : R.boss ? [R.boss] : []), ...spotsOf(id), ...(R ? [] : [MONOLITH])] /* the server knows them by their number: new ones at the end */, ...(R ? {} : { golemAt: GOLEM }) }; };
 export const isLand = id => id === 'home' || Object.hasOwn(REALMS, id);
 export const warpsOf = id => REALMS[id]?.warps || WARPS;
 /** the whirlpools that lead into another land (gates.js): [{ land, name, x, z, to, down }] */

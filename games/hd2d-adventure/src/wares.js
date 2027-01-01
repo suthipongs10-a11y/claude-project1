@@ -47,7 +47,9 @@ const dear = (o) => ({ ...o, cash: true, bound: true });
 /** one of the sets that are sold for diamonds: a pair of wings and what goes on the face with it */
 const rare = o => dear({ ...o, edition: true });
 /** a present of the owner to those who were there: his alone, and there is no other way to it */
-const event = o => ({ ...o, event: true, bound: true });
+const CBT = 'ของขวัญจากทีมงานช่วง CBT ไม่มีขาย ไม่มีดรอป', event = o => ({ ...o, event: true, bound: true });
+/** only in the boxes that nobody can look into (chest.js): no foe drops it, nobody makes or sells it. It is an ordinary thing otherwise, to be sold and swapped */
+const boxed = o => ({ ...o, from: 'กล่องสุ่มทั้ง 3 แบบเท่านั้น หายากมาก', boxed: true });
 const raw = (name, worth, from) => ({ name, from, worth, raw: true });
 /** a spoil of one land only; need = how many of them the smith wants for the piece of that land */
 const spoil = (name, worth, own, need) => ({ name, from: '', worth, own, spoil: true, need });
@@ -287,8 +289,14 @@ export const ITEMS = {
   // two pairs of dragon wings, without a set as yet (they were meant for the closed beta and turned out too good to be given away)
   drakewing: rare(wing('ปีกมังกรพายุทมิฬ', 10, GEMS, 80000, '#4fc8ff', { speed: 0.05, might: 0.03, hearts: 1 })),
   solarwing: rare(wing('ปีกมังกรสุริยันทอง', 10, GEMS, 80000, '#ffb02a', { speed: 0.05, might: 0.03, hearts: 1 })),
+  // two pairs that come out of a box and from nowhere else
+  riverwing: boxed(wing('ปีกสายธารศิลา', 10, '', 50000, '#7cd0ff', { speed: 0.04, sp: 20, regen: 0.1 })),
+  crystalwing: boxed(wing('ปีกผลึกนักสำรวจ', 10, '', 50000, '#7ff0dd', { speed: 0.04, luck: 0.1, crit: 0.02 })),
   // for those who play in the closed beta: only the owner gives them (server/somsee.mjs), nothing sells, drops or makes them
   pioneer: event(chic('มงกุฎผู้บุกเบิก', 1, 'ของที่ระลึกเฉพาะคนที่เล่นช่วง CBT ไม่มีขาย ไม่มีดรอป', 50000, { might: 0.02, hearts: 1, luck: 0.1 })),
+  wildwing: event(wing('ปีกเพื่อนพงไพร', 1, CBT, 50000, '#58e08c', { speed: 0.02, hearts: 0.3 })),
+  moonhat: event(chic('งอบจันทร์พเนจร', 1, CBT, 30000, { exp: 0.01, speed: 0.02, solid: true })),
+  plumehat: event(chic('หมวกขนนกดาราคราม', 1, CBT, 30000, { exp: 0.01, speed: 0.02, solid: true })),
   // what a new traveller with an account is welcomed with (welcome.js); their colours: pro.js
   // the three boxes that are opened to see what is in them (chest.js). box = how precious it is, 1 to 3. Their pictures are the last ones in souls.png
   boxgift: { name: 'กล่องโบว์นำโชค', from: 'มอนสเตอร์ธรรมดาบางชนิด', worth: 1000, box: 1 }, boxblue: { name: 'หีบครามโบราณ', from: 'มินิบอสทุกตัว', worth: 5000, box: 2 }, boxviolet: { name: 'หีบม่วงราชันย์', from: 'บอส MVP ทุกตัว', worth: 10000, box: 3 },
@@ -302,8 +310,8 @@ export const WARDROBE = [['arm', SLOT.arm], ['wing', 'ปีก', 'ใส่ช�
 /** what can be seen on the figure when it is put on */
 export const SEEN = { hat: 1, mask: 1, mouth: 1, arm: 1, shield: 1, cape: 1 };
 /** how many crystals fit into a thing */
-const places = (id, I) => I?.pro ? 0 /* a crystal would be lost with it */ : TWO.includes(id) ? 2 : SOCKETS[I?.slot] || 0;
-/** does it come in two kinds, with a hole for a crystal and without? What belongs to one person for good, and what only Gods wear, always has one */
+const places = (id, I) => I?.pro /* a crystal would be lost with it */ || I?.solid /* meant to have none */ ? 0 : TWO.includes(id) ? 2 : SOCKETS[I?.slot] || 0;
+/** does it come in two kinds, with a hole for a crystal and without? What belongs to one person for good, and what only Gods wear, always has one, unless it is solid */
 /** what is worn on the face or on the back, wings included, is as rare as a soul crystal: it falls that seldom (bestiary.js), and nobody sells or makes it. Not the blade of grass that everybody gets from the farmer */
 export const prized = id => { const I = ITEMS[id]; return !!I && (I.slot === 'mask' || I.slot === 'mouth') && !I.bound && id !== 'grass'; };
 export const twofold = id => { const I = ITEMS[id]; return !!I?.slot && places(id, I) > 0 && !I.bound && !I.god && !I.cash; };
@@ -337,14 +345,14 @@ export const base = key => split(key)[0], grade = key => split(key)[1], plus = k
 /** the same thing without a hole: what the shops sell, and whatever is made without dice */
 export const shut = key => { const [id, g, p, S, m] = split(key); return id === null ? key : join(id, g, p, S, m, true); };
 /** 'open' = there is a place for a crystal in it, 'set' = and one sits there, 'shut' = it has no hole, '' = it never has one (herbs, eggs, the welcome set) */
-export const hole = key => { const [id, , , S, , no] = split(key); return !id || !ITEMS[id].slot ? '' : S.length ? 'set' : no ? 'shut' : places(id, ITEMS[id]) ? 'open' : ''; };
+export const hole = key => { const [id, , , S, , no] = split(key); return !id || !ITEMS[id].slot ? '' : S.length ? 'set' : no || ITEMS[id].solid ? 'shut' : places(id, ITEMS[id]) ? 'open' : ''; };
 /** things to wear and eggs come in grades; the rest does not */
 export const graded = id => !!(ITEMS[id]?.slot || ITEMS[id]?.pslot || ITEMS[id]?.egg);
 export const item = key => ITEMS[split(key)[0]];
 /** of the shop for diamonds, and new with it */
 const fresh = i => !!ITEMS[i].cash && i !== 'aurorawing' && !ITEMS[i].edition;
 /** what came later stands at the end of assets/wear/icons.png, all others in the order of ITEMS */
-export const LATE = ['fang', 'tyrant', 'weaver', 'sirocco', 'talon', 'stinger', 'lotus', 'seraph', 'silken', 'requiem', 'paw', 'colossus', 'stripes', 'regal', 'eyes', 'veil', ...IDS.filter(i => ITEMS[i].wing && !ITEMS[i].legend && !ITEMS[i].god && !ITEMS[i].edition && !ITEMS[i].event && !fresh(i)), ...IDS.filter(i => ITEMS[i].fashion && !ITEMS[i].event && !fresh(i)), ...IDS.filter(i => ITEMS[i].way), ...IDS.filter(i => ITEMS[i].legend)], NEW = [...IDS.filter(i => ITEMS[i].ore || ITEMS[i].boost || ITEMS[i].soul), ...IDS.filter(i => ITEMS[i].gear && !ITEMS[i].god && !ITEMS[i].pact && !ITEMS[i].own), ...IDS.filter(i => ITEMS[i].god), ...IDS.filter(fresh), ...IDS.filter(i => ITEMS[i].pro), ...IDS.filter(i => ITEMS[i].brew && !ITEMS[i].cure), ...IDS.filter(i => ITEMS[i].cure), ...IDS.filter(i => ITEMS[i].gear && ITEMS[i].pact), 'oath', ...IDS.filter(i => ITEMS[i].gear && ITEMS[i].own).sort((a, b) => ITEMS[a].lv - ITEMS[b].lv), ...IDS.filter(i => ITEMS[i].spoil), ...IDS.filter(i => ITEMS[i].edition), ...IDS.filter(i => ITEMS[i].event), ...IDS.filter(i => ITEMS[i].box)], ICONS = [...IDS.filter(i => !LATE.includes(i) && !NEW.includes(i)), ...LATE];
+export const LATE = ['fang', 'tyrant', 'weaver', 'sirocco', 'talon', 'stinger', 'lotus', 'seraph', 'silken', 'requiem', 'paw', 'colossus', 'stripes', 'regal', 'eyes', 'veil', ...IDS.filter(i => ITEMS[i].wing && !ITEMS[i].legend && !ITEMS[i].god && !ITEMS[i].edition && !ITEMS[i].event && !ITEMS[i].boxed && !fresh(i)), ...IDS.filter(i => ITEMS[i].fashion && !ITEMS[i].event && !fresh(i)), ...IDS.filter(i => ITEMS[i].way), ...IDS.filter(i => ITEMS[i].legend)], NEW = [...IDS.filter(i => ITEMS[i].ore || ITEMS[i].boost || ITEMS[i].soul), ...IDS.filter(i => ITEMS[i].gear && !ITEMS[i].god && !ITEMS[i].pact && !ITEMS[i].own), ...IDS.filter(i => ITEMS[i].god), ...IDS.filter(fresh), ...IDS.filter(i => ITEMS[i].pro), ...IDS.filter(i => ITEMS[i].brew && !ITEMS[i].cure), ...IDS.filter(i => ITEMS[i].cure), ...IDS.filter(i => ITEMS[i].gear && ITEMS[i].pact), 'oath', ...IDS.filter(i => ITEMS[i].gear && ITEMS[i].own).sort((a, b) => ITEMS[a].lv - ITEMS[b].lv), ...IDS.filter(i => ITEMS[i].spoil), ...IDS.filter(i => ITEMS[i].edition), ...IDS.filter(i => ITEMS[i].boxed), ...IDS.filter(i => ITEMS[i].event), ...IDS.filter(i => ITEMS[i].box)], ICONS = [...IDS.filter(i => !LATE.includes(i) && !NEW.includes(i)), ...LATE];
 /** its place in assets/wear/icons.png, or, for whatever is in NEW (fresh), in assets/wear/souls.png */
 export const recent = key => NEW.includes(split(key)[0]), icon = key => (recent(key) ? NEW : ICONS).indexOf(split(key)[0]);
 export const bare = key => { const [id, , p, S] = split(key); return id ? ITEMS[id].name + (p ? ` +${p}` : '') + (S.length ? ` ผลึก${S.length > 1 ? ' ' + S.length : ''}` : '') : ''; };
@@ -354,7 +362,7 @@ export const tint = key => GRADES[shade(key)].css;
 /** the number of the colour a thing is shown in: its grade; crystals and what is meant for the anvil have none, but some of them are rarer than any grade */
 export const shade = key => { const [id, g] = split(key), I = ITEMS[id]; return !I ? 0 : I.soul ? 4 : I.boost ? (I.boost > 0.15 ? 3 : 2) : I.ore ? Math.min(2, ['bronze', 'lunar', 'stellar'].indexOf(id) + (id === 'aegis' ? 2 : 0)) : I.tonic ? I.size : id === 'oath' ? 3 : I.box || g; };
 /** a number of a thing with its grade in it, and what its maker adds (ward and the like stay what they are). The bonus attributes, a plus and crystals are the same for everybody's work */
-export const gives = (key, k) => { const I = item(key); return I && I[k] ? I[k] * (k === 'ward' || k === 'twin' ? 1 : GRADES[grade(key)].k * (1 + bonus(key))) : 0; };
+export const gives = (key, k) => { const I = item(key); return I && I[k] ? I[k] * (k === 'ward' || k === 'twin' || k === 'exp' ? 1 : GRADES[grade(key)].k * (1 + bonus(key))) : 0; };
 
 /** the attributes that hats, masks and the like bring along in the better grades (weapons: see ofArm) */
 const FOUR = { straw: 'vit luk agi dex', prohat: 'vit luk agi dex', prosuit: 'vit agi luk int', proshoes: 'agi vit luk dex', crown: 'int vit luk str', cap: 'vit int str luk', wolf: 'agi vit str luk', dragon: 'vit str int dex', goggles: 'dex luk int agi', bandit: 'luk agi dex str', shades: 'vit dex luk int', fox: 'int agi dex luk', bone: 'str int dex vit', stripes: 'agi str dex vit', regal: 'vit str int dex', eyes: 'int dex luk vit', veil: 'dex agi luk str',
@@ -364,7 +372,7 @@ const FOUR = { straw: 'vit luk agi dex', prohat: 'vit luk agi dex', prosuit: 'vi
   fairywing: 'int agi luk vit', mechwing: 'vit dex str agi', leafwing: 'agi int vit luk', sakurawing: 'luk agi int vit', clockwing: 'dex int agi luk', frostwing: 'int vit dex agi', oceanwing: 'vit int agi luk', dragonwing: 'str vit agi dex', phoenixwing: 'vit str int agi', angelwing: 'vit int luk agi', fallenwing: 'luk str agi int', aurorawing: 'int dex vit agi', stormwing: 'agi dex str luk', bladewing: 'str agi dex vit', butterflywing: 'agi luk int dex', seraphwing: 'vit int str luk', bonewing: 'str vit luk dex', demonwing: 'str luk agi vit', garudawing: 'agi str vit luk', galaxywing: 'luk str int dex',
   warcrown: 'str vit agi dex', starcrown: 'int dex vit luk', galecrown: 'dex agi luk str', suncrown: 'int vit dex luk', nightcrown: 'agi luk str dex', forgecrown: 'str luk vit dex', godknightwing: 'str vit agi dex', godmagewing: 'int dex vit luk', godarcherwing: 'dex agi luk str', godpriestwing: 'int vit dex luk', godassassinwing: 'agi luk str dex', godmerchantwing: 'str luk vit dex',
   cobra: 'agi luk str dex', owl: 'int dex vit luk', neko: 'luk vit agi int', wyrmling: 'str vit agi luk', turtle: 'vit str int dex', chick: 'int vit luk agi', prismwing: 'int dex agi luk', rosewing: 'luk str agi dex', neonwing: 'agi dex luk int', royalwing: 'str vit luk agi',
-  drakewing: 'str agi int vit', solarwing: 'str vit int agi', pioneer: 'vit luk str int', moonwing: 'luk agi int vit', kitsune: 'int agi dex luk', dawnwing: 'vit int luk agi', whiterose: 'luk int vit agi', duskwing: 'str vit int agi', kage: 'agi dex luk str',
+  drakewing: 'str agi int vit', solarwing: 'str vit int agi', riverwing: 'int vit agi luk', crystalwing: 'dex luk int agi', wildwing: 'agi vit luk dex', moonhat: 'agi dex luk vit', plumehat: 'agi str luk dex', pioneer: 'vit luk str int', moonwing: 'luk agi int vit', kitsune: 'int agi dex luk', dawnwing: 'vit int luk agi', whiterose: 'luk int vit agi', duskwing: 'str vit int agi', kage: 'agi dex luk str',
   helm: 'vit str agi luk', witch: 'int dex luk vit', ranger: 'dex agi luk vit', coif: 'int vit luk dex', hood: 'agi luk str dex', trader: 'luk vit str dex' };
 /** the bonus attributes of a key: [[attribute, how much], ...], [] for an ordinary thing and for what is not worn */
 export const adds = key => { const [id, g] = split(key), I = ITEMS[id]; return !g || !I.slot ? [] : I.gear ? lines(GEAR[id].four.split(' '), I.lv, g).map(([k, n]) => [k, Math.ceil(n / 2)]) /* there are many places on a body */ : lines(I.slot === 'arm' ? ofArm(I.cls, I.aura) : FOUR[id].split(' '), I.lv, g); };

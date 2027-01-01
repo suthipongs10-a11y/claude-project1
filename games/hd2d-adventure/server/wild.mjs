@@ -84,9 +84,9 @@ const TICK = 100, CARE = 500 /* ms between two looks at who is where */, SEE = 7
    *  honest pages (S/r28/fin): never 7.1 m from home without a target, never more than 3.3 m at once */
   YARD = [7, 10], HUNT = 28 /* m to its owner: the page gives up at 17, his companions stand beside him, and from here his blows reach it anyway */, RUSH = 3000 /* ms: a charge goes on when he is gone already */, SPRING = [6, 18], STRAY = [0.2, 2] /* and so much further off, a second and at once, whatever the reason */,
   /** what one traveller is paid for: at once, and a second; what is far below his level (price) counts less, down to 0.4. Ordinary ones: 28 in a minute was the most ever seen on an honest page, on foot from camp to camp
-   *  without a pause it could be 0.78 a second, on the fastest animal among foes that fall at a touch 1.6; since every one of a camp comes back by itself, 46 in a minute was seen on the auto mode (S/r68). Great ones: the best geared four who ride from one to the next all over the world would need 4.4 at once and one
+   *  without a pause it could be 0.78 a second, on the fastest animal among foes that fall at a touch 1.6; since every one of a camp comes back by itself, 46 in a minute was seen on the auto mode (S/r68), and since six stand in the camps of the high lands 75 (S/r86), 1.25 a second. Great ones: the best geared four who ride from one to the next all over the world would need 4.4 at once and one
    *  every 12 s (S/r28/fin/round.mjs, tour.mjs). Whoever is quicker does not walk */
-  WAGE = [30, 1.2], PRIZE = [10, 1 / 12], price = (lv, foe) => Math.min(1, Math.max(0.4, 1 - (lv - foe - 5) * 0.025)),
+  WAGE = [45, 1.8], PRIZE = [10, 1 / 12], price = (lv, foe) => Math.min(1, Math.max(0.4, 1 - (lv - foe - 5) * 0.025)),
   /** ms a place he has left is still good for a blow: a shot, a wound, a companion who stayed behind. Longer for who can put something down that fights by itself: a turret, a guardian, a trap */
   TRAIL = 12000, TOWER = 24000, TOWERS = { merchant: 'x14', mage: 'x45', archer: 'x24' },
   /** who may call whom, and how many at once */

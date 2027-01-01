@@ -14,7 +14,7 @@ const what = q => [...q.items.map(([n, k]) => `${n[at]} x${num(k)}`), ...(q.gold
 const drawn = {}; /** draws only what is new, so nothing jumps while one reads */ const fresh = (k, v) => { const s = JSON.stringify(v); if (drawn[k] === s) return false; drawn[k] = s; return true; };
 function show(q) {
   if (q.shut) state('shut', W.shut); else state('up', q.n > 0 ? `${W.up} · ${put(W.on, { n: num(q.n) })}` : W.up);
-  const p = $('.page'); if (p) { p.hidden = !q.page; if (q.page) p.href = q.page; }
+  for (const p of document.querySelectorAll('.page')) { p.hidden = !q.page; if (q.page) p.href = q.page; }
   const news = $('.news'); if (news && fresh('news', q.news)) { news.hidden = !q.news.length; $('ul', news).replaceChildren(...q.news.map(e => { const l = el('li'), t = el('time', '', day(e.at)); t.dateTime = new Date(e.at).toISOString(); l.append(t, el('p', '', e.s)); return l; })); }
   const now = $('.now'); if (now && fresh('now', [q.gifts, q.codes])) {
     const L = [], list = (name, q, row) => { if (!q.length) return; const u = el('ul'); u.append(...q.map(row)); L.push(el('h3', '', name), u); }, end = t => t ? el('small', '', put(W.until, { d: day(t) })) : '';

@@ -22,14 +22,14 @@ export const AT_ONCE = 10;
 
 /** what kinds of things there are: [what the window calls it, a picture for it] */
 export const KINDS = {
-  wing: ['ปีก', 'leafwing'], face: ['หน้ากากและของที่ปาก', 'goggles'], divine: ['แร่เทวะ', 'divinite'], dragon: ['แร่มังกร', 'dragonite'], arm: ['อาวุธ', 'iron'], gear: ['หมวก เกราะ โล่ ผ้าคลุม รองเท้า และเครื่องประดับ', 'chainmail'],
+  boxwing: ['ปีกที่มีเฉพาะในกล่อง', 'riverwing'], wing: ['ปีก', 'leafwing'], face: ['หน้ากากและของที่ปาก', 'goggles'], divine: ['แร่เทวะ', 'divinite'], dragon: ['แร่มังกร', 'dragonite'], arm: ['อาวุธ', 'iron'], gear: ['หมวก เกราะ โล่ ผ้าคลุม รองเท้า และเครื่องประดับ', 'chainmail'],
   chic: ['หมวกแฟชั่น', 'beanie'], oath: ['ผลึกพันธสัญญา', 'oath'], box: ['กล่องสุ่ม', 'boxblue'], egg: ['ไข่คู่หู', 'eslime'], pet: ['อุปกรณ์คู่หูและตะเกียง', 'bell'], lure: ['ของล่อมอนสเตอร์', 'lslime'],
   ore: ['แร่ตีบวก', 'lunar'], coat: ['น้ำมันเคลือบอาวุธ', 'coatfire'], food: ['ยาและอาหาร', 'cureleaf'], stuff: ['วัสดุและวัตถุดิบ', 'jelly'] };
 /** how likely each kind is, the rarest first */
 export const TABLE = {
-  boxgift: { wing: 0.0001, face: 0.0005, egg: 0.004, oath: 0.006, box: 0.01, chic: 0.02, pet: 0.02, lure: 0.03, arm: 0.03, gear: 0.0394, coat: 0.06, ore: 0.15, stuff: 0.29, food: 0.34 },
-  boxblue: { wing: 0.001, face: 0.002, dragon: 0.006, egg: 0.008, oath: 0.015, box: 0.02, pet: 0.022, lure: 0.026, chic: 0.04, coat: 0.05, ore: 0.12, stuff: 0.14, food: 0.15, arm: 0.17, gear: 0.23 },
-  boxviolet: { divine: 0.003, wing: 0.003, face: 0.005, box: 0.01, egg: 0.01, dragon: 0.024, oath: 0.03, pet: 0.025, chic: 0.07, food: 0.08, ore: 0.13, arm: 0.28, gear: 0.33 },
+  boxgift: { boxwing: 0.0001, wing: 0.0001, face: 0.0005, egg: 0.004, oath: 0.006, box: 0.01, chic: 0.02, pet: 0.02, lure: 0.03, arm: 0.03, gear: 0.0394, coat: 0.06, ore: 0.15, stuff: 0.29, food: 0.3399 },
+  boxblue: { boxwing: 0.001, wing: 0.001, face: 0.002, dragon: 0.006, egg: 0.008, oath: 0.015, box: 0.02, pet: 0.022, lure: 0.026, chic: 0.04, coat: 0.05, ore: 0.12, stuff: 0.14, food: 0.15, arm: 0.17, gear: 0.229 },
+  boxviolet: { boxwing: 0.003, divine: 0.003, wing: 0.003, face: 0.005, box: 0.01, egg: 0.01, dragon: 0.024, oath: 0.03, pet: 0.025, chic: 0.07, food: 0.08, ore: 0.13, arm: 0.28, gear: 0.327 },
 };
 
 /** the last row that somebody of level lv has reached */
@@ -40,7 +40,7 @@ export function draw(L, rnd) { let r = rnd() * L.reduce((s, q) => s + q[1], 0); 
 const LOOSE = IDS.filter(id => { const I = ITEMS[id]; return I.slot && !I.god && !I.legend && !I.own && !I.bound && !I.cash && !I.event && !I.pro && !I.pact; });
 const ARMS = LOOSE.filter(id => ITEMS[id].slot === 'arm'), GEARS = LOOSE.filter(id => ITEMS[id].slot !== 'arm' && !ITEMS[id].fashion && !prized(id) && id !== 'grass'), CHIC = LOOSE.filter(id => ITEMS[id].fashion);
 /** what a foe carries still: what nobody gets any more is not in a box either */
-const FOUND = new Set(Object.values(BEASTS).flatMap(b => b.drops.map(d => d[0]))), PRIZED = LOOSE.filter(id => prized(id) && FOUND.has(id)), WINGS = PRIZED.filter(id => ITEMS[id].wing), FACES = PRIZED.filter(id => !ITEMS[id].wing);
+const FOUND = new Set(Object.values(BEASTS).flatMap(b => b.drops.map(d => d[0]))), PRIZED = LOOSE.filter(id => prized(id) && FOUND.has(id)), WINGS = PRIZED.filter(id => ITEMS[id].wing), ALONE = LOOSE.filter(id => ITEMS[id].boxed), FACES = PRIZED.filter(id => !ITEMS[id].wing);
 /** those near his level; if there are none, the nearest ones */
 function near(L, lv, B) { const N = L.filter(id => ITEMS[id].lv >= lv - B.low && ITEMS[id].lv <= lv + B.high); if (N.length) return N; const far = id => Math.abs(ITEMS[id].lv - lv), d = Math.min(...L.map(far)); return L.filter(id => far(id) === d); }
 
@@ -49,6 +49,7 @@ export function pool(box, kind, lv) {
   const B = BOXES[box], n = box === 'boxviolet' ? 2 : 1, even = L => L.map(id => [id, 1, 1]), cure = upTo(lv, [[1, 'cureleaf'], [50, 'cureroot'], [85, 'curebloom']]);
   switch (kind) {
     /* the dearer a pair of wings, the rarer */ case 'wing': return WINGS.filter(id => ITEMS[id].lv <= B.wing).map(id => [id, 1, 1e4 / price(id)]);
+    case 'boxwing': return ALONE.map(id => [id, 1, 1]);
     case 'face': return FACES.map(id => [id, 1, 1]);
     case 'divine': return [['divinite', 1, 1]]; case 'dragon': return [['dragonite', 1, 1]]; case 'oath': return [['oath', n, 1]];
     case 'arm': return even(near(ARMS, lv, B)); case 'gear': return even(near(GEARS, lv, B)); case 'chic': return even(CHIC.filter(id => price(id) <= B.hat));

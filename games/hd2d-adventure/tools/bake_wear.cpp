@@ -34,6 +34,8 @@ namespace cl {
 #include "wear/premium.h"
 #include "wear/editions.h"
 #include "wear/pioneer.h"
+#include "wear/wander.h"
+#include "wear/plumed.h"
 #else
 #include HAT_SET
 #endif
