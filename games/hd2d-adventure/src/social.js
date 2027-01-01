@@ -129,3 +129,13 @@ export class Social {
     if (this.lead) { for (const m of P.men) if ((m.gone && t - m.gone > GONE) || (m.off && t - m.off > SLEPT)) { this.cut(m); this.o.news('gone', m); if (!this.party) return; this.state(); } for (const [k, at] of this.sent) if (t - at > CALL) { this.sent.delete(k); if (!P.men.length && !this.sent.size) { this.party = null; return; } } if (P.men.length && t - this.beatT > 5000 && t - this.wake > 9000) { this.beatT = t; this.state(); } }
     if (P.men.length) { const s = [+me.h.toFixed(2), +me.s.toFixed(2), Math.round(me.x), Math.round(me.z), me.lv], k = s.join(), old = t - this.toldT; if (old > 2500 || (k !== this.told && old > 900)) { this.told = k; this.toldT = t; this.tell('ps', s); } } }
 }
+
+/* ---- feelings over the head (emotes.js draws them) ---- */
+/** [what is sent, what it is called]: the rows of assets/emotes.png from top to bottom. New ones only at the end */
+export const EMOTES = [['lol', 'ขำกลิ้ง'], ['love', 'ตาหัวใจ'], ['cry', 'ร้องไห้โฮ'], ['rage', 'ควันออกหู'], ['wow', 'ตาถลน'], ['huh', 'งงจัง'], ['zzz', 'หลับปุ๋ย'], ['rich', 'เห็นเงินตาโต'], ['cool', 'เท่ไม่ไหว'], ['oops', 'เหงื่อตก'], ['dead', 'วิญญาณหลุด'], ['gg', 'จีจี'], ['hi', 'สวัสดี'], ['plead', 'ขอร้องล่ะ'], ['dance', 'เต้นโลด'], ['run', 'เผ่นก่อนนะ']];
+const AT = new Map(EMOTES.map(([id], i) => [id, i]));
+export const rowOfEmote = id => AT.get(id) ?? -1;
+/** 'em_lol' -> which row, or -1 */
+export const rowOfWord = k => typeof k === 'string' && k.startsWith('em_') ? AT.get(k.slice(3)) ?? -1 : -1;
+/** '/lol' -> 'lol' */
+export const typed = s => { const m = /^\/([a-z]{2,5})$/i.exec(s), id = m?.[1].toLowerCase(); return AT.has(id) ? id : ''; };

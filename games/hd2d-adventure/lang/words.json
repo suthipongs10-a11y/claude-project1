@@ -30262,5 +30262,217 @@
 "เจาะรูสำเร็จให้ของระดับตำนาน ปีก หน้ากาก หรือของที่ปาก": [
 "Adding a socket to a legendary item, wings, a mask or a mouth item",
 "为传说品质装备、翅膀、面具或嘴叼物打孔成功"
+],
+"โบนัสเซ็ต": [
+"Set Bonus",
+"套装加成"
+],
+"ใส่อยู่ {0} จาก {1} ชิ้น": [
+"{0} of {1} equipped",
+"已装备 {0}/{1} 件"
+],
+"ขำกลิ้ง": [
+"LOL",
+"笑翻了"
+],
+"ตาหัวใจ": [
+"Love It",
+"爱心眼"
+],
+"ร้องไห้โฮ": [
+"Bawling",
+"嚎啕大哭"
+],
+"ควันออกหู": [
+"Steaming",
+"气冒烟"
+],
+"ตาถลน": [
+"Shocked",
+"惊呆了"
+],
+"งงจัง": [
+"Huh?",
+"好懵"
+],
+"หลับปุ๋ย": [
+"Zzz",
+"睡着了"
+],
+"เห็นเงินตาโต": [
+"Money!",
+"见钱眼开"
+],
+"เท่ไม่ไหว": [
+"Too Cool",
+"太酷了"
+],
+"เหงื่อตก": [
+"Oops",
+"流汗"
+],
+"วิญญาณหลุด": [
+"I'm Dead",
+"灵魂出窍"
+],
+"จีจี": [
+"GG",
+"GG"
+],
+"สวัสดี": [
+"Hello",
+"你好"
+],
+"ขอร้องล่ะ": [
+"Please!",
+"拜托啦"
+],
+"เต้นโลด": [
+"Dance",
+"跳舞"
+],
+"เผ่นก่อนนะ": [
+"Run Away",
+"先溜了"
+],
+"อีโมชัน (กด /)": [
+"Emotes (press /)",
+"表情（按 /）"
+],
+"อีโมชัน": [
+"Emotes",
+"表情"
+],
+"พิมพ์ในแชทก็ได้ เช่น /lol": [
+"Or type /lol in chat",
+"也可在聊天输入 /lol"
+],
+"เห็นของคนอื่น เปิด": [
+"Others: On",
+"他人表情：开"
+],
+"เห็นของคนอื่น ปิด": [
+"Others: Off",
+"他人表情：关"
+],
+"ของบางชิ้นเป็นชุดเดียวกัน ใส่ตั้งแต่ 2 ชิ้นขึ้นไปได้โบนัสเพิ่มทันที ยิ่งใส่หลายชิ้นยิ่งได้เพิ่ม และโบนัสของจำนวนที่น้อยกว่ายังอยู่": [
+"Some items belong to the same set. Wear 2 or more pieces to get a bonus at once. More pieces give more, and the smaller bonuses stay.",
+"有些装备属于同一套装。穿戴 2 件以上立即获得加成，件数越多加成越多，较少件数的加成仍然保留。"
+],
+"นับตามชนิดของ ระดับสีไหน บวกเท่าไร มีรูหรือไม่มีรูก็นับเหมือนกัน เครื่องประดับชิ้นเดียวกันสองวงนับเป็นชิ้นเดียว": [
+"Only the item itself counts. Color grade, refinement and sockets make no difference. Two of the same accessory count as one piece.",
+"只看装备种类，颜色品质、精炼等级、有孔无孔都一样。两个相同的饰品只算一件。"
+],
+"ใส่คนละชุดพร้อมกันได้ เช่น ชุดหนึ่ง 3 ชิ้นกับอีกชุด 2 ชิ้น ได้โบนัสทั้งสองชุด": [
+"You can mix sets. For example, 3 pieces of one set and 2 of another give both bonuses.",
+"可以混搭套装。例如一套 3 件加另一套 2 件，两套加成都能获得。"
+],
+"กดดูของชิ้นไหนก็ได้ ถ้าอยู่ในชุด การ์ดจะบอกชื่อชุด ชิ้นที่ยังขาด และโบนัสที่ได้ ชิ้นที่ใส่อยู่มีเครื่องหมายถูก": [
+"Open any item. If it belongs to a set, its card shows the set name, the missing pieces and the bonuses. Pieces you wear have a check mark.",
+"点开任意装备，若属于套装，卡片会显示套装名称、缺少的部件和加成。已穿戴的部件带有对勾。"
+],
+"{0} เลเวล {1} ถึง {2}": [
+"{0}, levels {1} to {2}",
+"{0}，等级 {1} 至 {2}"
+],
+"ชิ้นในชุด": [
+"Pieces",
+"套装部件"
+],
+"แตะปุ่มหน้ายิ้มข้างปุ่มแชท แล้วเลือกท่า สไลม์จะเด้งขึ้นเหนือหัวคุณให้คนที่อยู่ใกล้เห็น": [
+"Tap the smiley button next to the chat button and pick one. A slime pops up over your head for everyone nearby to see.",
+"点击聊天按钮旁的笑脸按钮并选择表情，史莱姆会出现在你头顶，附近的人都能看到。"
+],
+"กดปุ่ม / หรือปุ่มหน้ายิ้มข้างปุ่มแชท แล้วเลือกท่า สไลม์จะเด้งขึ้นเหนือหัวคุณให้คนที่อยู่ใกล้เห็น": [
+"Press / or the smiley button next to the chat button and pick one. A slime pops up over your head for everyone nearby to see.",
+"按 / 键或聊天按钮旁的笑脸按钮并选择表情，史莱姆会出现在你头顶，附近的人都能看到。"
+],
+"พิมพ์คำสั่งในช่องแชทก็ได้": [
+"You can also type a command in chat",
+"也可以在聊天栏输入指令"
+],
+"ถ้าไม่อยากเห็นของคนอื่น กดปิดได้ที่มุมล่างของหน้าต่างอีโมชัน คนที่คุณปิดเสียงไว้ก็ไม่ขึ้นเช่นกัน": [
+"To hide other players' emotes, use the switch at the bottom of the emote window. Players you muted are hidden too.",
+"不想看到他人的表情，可在表情窗口底部关闭。被你屏蔽的玩家也不会显示。"
+],
+"อีโมชันบนหัว และโบนัสใส่ครบชุด": [
+"Emotes and Set Bonuses",
+"头顶表情与套装加成"
+],
+"มีอีโมชันสไลม์ 16 ท่า กดปุ่มหน้ายิ้มข้างปุ่มแชท หรือกด / บนคอม คนที่อยู่ใกล้เห็นทุกคน": [
+"16 slime emotes are here. Press the smiley button next to chat, or / on a computer. Everyone nearby can see them.",
+"新增 16 种史莱姆表情。点击聊天旁的笑脸按钮，或在电脑上按 /，附近的人都能看到。"
+],
+"พิมพ์ในแชทก็ได้ เช่น /lol /cry /gg": [
+"You can also type them in chat, such as /lol /cry /gg",
+"也可在聊天中输入，例如 /lol /cry /gg"
+],
+"ของสวมใส่ 15 ชุดมีโบนัสเซ็ตแล้ว ใส่ 2 ชิ้นขึ้นไปของชุดเดียวกันได้โบนัสเพิ่ม ของที่มีอยู่แล้วนับด้วย": [
+"15 equipment sets now give set bonuses. Wear 2 or more pieces of the same set to get extra stats. Items you already own count too.",
+"15 套装备现在拥有套装加成。穿戴同一套装 2 件以上即可获得额外属性，已有的装备同样有效。"
+],
+"กดดูของในกระเป๋าเพื่อดูว่าอยู่ชุดไหน ขาดชิ้นไหน และได้โบนัสอะไร": [
+"Open an item in your bag to see its set, the missing pieces and the bonuses.",
+"在背包中点开装备，即可查看所属套装、缺少的部件和加成。"
+],
+"ชุดเริ่มเดินทาง": [
+"Traveler's Set",
+"旅行者套装"
+],
+"ชุดพรานพงไพร": [
+"Woodland Hunter Set",
+"林地猎人套装"
+],
+"ชุดนักรบทะเลทราย": [
+"Desert Warrior Set",
+"沙漠战士套装"
+],
+"ชุดนักล่าชายแดน": [
+"Frontier Hunter Set",
+"边境猎人套装"
+],
+"ชุดเหมันต์นิรันดร์": [
+"Eternal Winter Set",
+"永冬套装"
+],
+"ชุดมังกรเพลิง": [
+"Flame Dragon Set",
+"炎龙套装"
+],
+"ชุดเงาราตรีกาล": [
+"Midnight Shadow Set",
+"子夜暗影套装"
+],
+"ชุดพยัคฆ์ไผ่เขียว": [
+"Bamboo Tiger Set",
+"竹林猛虎套装"
+],
+"ชุดใยผลึกราตรี": [
+"Night Web Set",
+"夜幕蛛网套装"
+],
+"ชุดเจ้าสมุทร": [
+"Sea Lord Set",
+"海洋之主套装"
+],
+"ชุดนักสำรวจแดนลับ": [
+"Hidden Lands Explorer Set",
+"秘境探险家套装"
+],
+"ชุดราชันอมตะ": [
+"Immortal King Set",
+"不朽之王套装"
+],
+"ชุดสุริยคราส": [
+"Solar Eclipse Set",
+"日蚀套装"
+],
+"ชุดธงกิลด์": [
+"Guild Banner Set",
+"公会旗帜套装"
+],
+"ชุดพันธสัญญา": [
+"Oath Set",
+"誓约套装"
 ]
 }

@@ -1,6 +1,6 @@
 // Friends and parties without a browser: a handful of pages that hear each other over a line made of arrays, and a clock that is moved by hand.
 //   node test/social.mjs
-import { Social, keepFriends, FRIENDS, SIZE } from '../src/social.js';
+import { Social, keepFriends, FRIENDS, SIZE, EMOTES, rowOfWord, rowOfEmote, typed } from '../src/social.js';
 let n = 0, bad = 0, clock = 1.8e12; Date.now = () => clock; const ok = (c, s) => { n++; if (!c) { bad++; console.log('FAIL', s); } }, eq = (a, b, s) => ok(JSON.stringify(a) === JSON.stringify(b), `${s}: ${JSON.stringify(a)} instead of ${JSON.stringify(b)}`);
 const world = new Map(); let count = 0;
 class Page {
@@ -57,4 +57,6 @@ for (const sec of [20, 50, 120]) { // the server itself is away
   const [A, B, C] = ids.slice(0, 3).map(id => new Page(id)); join(A, B); join(A, C); C.land = 'snow'; run(3); eq([A.s.beside.length, A.s.won(50, 100, 'slime')], [1, 1.1], 'only who is close by'); ok(B.last === 'exp' && !C.said.includes('exp'), 'one of them learns'); C.land = 'home'; C.x = 200; run(3); eq(A.s.beside.length, 1, 'too far'); let k = B.said.filter(s => s === 'exp').length; for (let i = 0; i < 500; i++) A.s.won(50, 1, 'x'); ok(B.said.filter(s => s === 'exp').length - k <= 20, 'not without end'); C.mail(A.peer, 'px', { e: 1e9, l: 50 }); ok(!C.said.includes('exp'), 'from afar nothing'); clean(); }
 { // the save
   const t = { id: ids[0] }; keepFriends(t, {}); eq(t, { id: ids[0], friends: [], asked: [] }, 'an old save'); keepFriends(t, { friends: [null, 5, { id: '<b>' }, { id: ids[0] }, { id: ids[1], name: '<img>' + 'x'.repeat(99), job: '__proto__', adv: true, lv: 1e9, by: {} }, { id: ids[1] }, ...Array.from({ length: 200 }, (_, i) => ({ id: 'friend' + String(i).padStart(4, '0'), name: 'a', job: 'mage', adv: true, lv: 5, at: 3 }))], asked: 'x', shy: 'yes' }); ok(t.friends.length <= FRIENDS && t.friends[0].id === ids[1] && t.friends[0].job === null && t.friends[0].lv === 120 && !t.friends[0].adv && [...t.friends[0].name].length <= 14 && t.friends[1].adv && !t.shy, 'whoever wrote it ' + JSON.stringify(t.friends[0])); const u = { id: ids[0] }; keepFriends(u, JSON.parse(JSON.stringify(t))); eq(u.friends, t.friends, 'round trip'); }
+// feelings: what goes over the line fits the server's word for a deed, and nonsense is none
+{ ok(EMOTES.length === 16 && new Set(EMOTES.map(q => q[0])).size === 16, 'sixteen'); EMOTES.forEach(([id, name], i) => { ok(/^[A-Za-z0-9_-]{1,16}$/.test('em_' + id) && rowOfWord('em_' + id) === i && rowOfEmote(id) === i && typed('/' + id) === id && typed('/' + id.toUpperCase()) === id && name, id); }); for (const k of ['em_constructor', 'em___proto__', 'em_', 'lol', 's1', '', null, undefined, 3, {}]) eq(rowOfWord(k), -1, 'no feeling ' + k); for (const s of ['/lo', 'lol', '/lol ha', '/get', '/wave', '/', '']) eq(typed(s), '', 'only chat: ' + s); }
 console.log(bad ? `${bad} FAILED of ${n}` : `ALL ${n} OK`); process.exit(bad ? 1 : 0);

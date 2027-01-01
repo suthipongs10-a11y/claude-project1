@@ -2,7 +2,7 @@
 // change, and the buttons to put it on, eat it or have it refined; a double click puts it on at once. The figure between the worn things (and
 // the one in the world) changes with it. What you do not own yet can be tried on: it is seen, but gives nothing. What another class
 // or a higher level needs says so. The colour of a tile is its grade.
-import { ITEMS, SLOT, IDS, quote, whyForge, rowName, hosts, gemsFor, gemFacts, souls, split, handOf, maker, SEEN, look, mine, why, whose, item, base, plus, label, order, graded, GRADES, grade, join, sheet, wornAt, WARDROBE, pile, bare } from './items.js';
+import { ITEMS, SLOT, IDS, quote, whyForge, rowName, hosts, gemsFor, gemFacts, setFacts, souls, split, handOf, maker, SEEN, look, mine, why, whose, item, base, plus, label, order, graded, GRADES, grade, join, sheet, wornAt, WARDROBE, pile, bare } from './items.js';
 import { title } from './jobs.js';
 import { attrPoints } from './attr.js';
 import { nests } from './eggs.js';
@@ -10,6 +10,8 @@ import { edible } from './care.js';
 import { BREWS } from './food.js';
 import { paint, ready } from './look.js';
 import { itemCard, gemRow } from './card.js';
+import { SETS, setOf, wornSets } from './sets.js';
+import { SLOTS } from './wares.js';
 import { gemi } from './gemshop.js';
 import { slotTile } from './quick.js';
 import { handy } from './orders.js';
@@ -71,7 +73,7 @@ export class Bag {
     const one = key => { const I = item(key), n = T.bag[key] || 0, my = !I.slot || mine(T, base(key)), on = !!wornAt(T, key), no = I.slot ? why(T, key, lv) : ''; const b = tile(key, { n, any: !n, all: !graded(base(key)), dim: !n, note: !I.slot ? '' : !my ? whose(I.cls) : lv < I.lv ? `Lv ${I.lv}` : I.adv && !T.adv ? 'ขั้นสูง' : '', on: I.slot ? on : undefined, click: e => this.tap(key, e) }); b.classList.toggle('other', !my); b.classList.toggle('sel', key === this.sel); const g = n && graded(base(key)) ? ` ${GRADES[grade(key)].name}` : ''; b.setAttribute('aria-label', `${n ? label(key) : bare(key)}${g}${maker(key) ? ' ' + handOf(key)[0] : ''} ${I.slot ? (on ? 'ใส่อยู่' : no || (n ? 'มีแล้ว' : 'ยังไม่มี')) : n + ' ชิ้น'}`); return this.tell(b, key); };
     // what is worn, on both sides of the figure: one place for each kind
     [LEFT, RIGHT].forEach((L, i) => this.d.querySelectorAll('.bOn')[i].replaceChildren(...L.map(s => { const k = T[s], b = k ? this.tell(tile(k, { click: e => this.tap(k, e) }), k) : button('', () => { }, 'tile none'); if (!k) { b.append(el('small', '', BRIEF[s])); b.disabled = true; } b.classList.toggle('sel', !!k && k === this.sel); b.setAttribute('aria-label', `${SLOT[s]} ${k ? `${label(k)} ใส่อยู่` : 'ยังไม่ได้ใส่'}`); return b; })));
-    if (this.tab === 'wear') { for (const [q, name, small = ''] of WARDROBE) { const have = keys.filter(k => pile(item(k)) === q).sort((a, b) => mine(T, base(b)) - mine(T, base(a)) || order(a, b)), none = this.all ? IDS.filter(i => pile(ITEMS[i]) === q && !own.has(i)).sort((a, b) => mine(T, b) - mine(T, a)) : []; if (have.length + none.length) box(name, this.all ? small : '', [...have, ...none].map(one)); }
+    if (this.tab === 'wear') { const W = wornSets(T), L = Object.keys(W).filter(s => W[s] >= 2); if (L.length) { /* what the pieces give that belong together; a touch shows all of it */ const h = el('h3', '', 'โบนัสเซ็ต'), d = el('div', 'bSets'); for (const s of L) { const Q = SETS[s], b = button('', () => { const k = T[SLOTS.find(q => T[q] && setOf[base(T[q])] === s)]; if (!k) return; this.hide(); /* what was begun with another thing must not go on with this one */ this.sel = k; this.born = performance.now(); this.fill(); this.box.querySelector('.cd-set')?.scrollIntoView({ block: 'nearest' }); }); b.append(el('b', '', `${Q.name} ${W[s]}/${Q.of.length}`), el('span', '', Q.at.filter(q => W[s] >= q[0]).flatMap(q => setFacts(q[1]).map(w => w.join(' '))).join('  '))); d.append(b); } out.push(h, d); } for (const [q, name, small = ''] of WARDROBE) { const have = keys.filter(k => pile(item(k)) === q).sort((a, b) => mine(T, base(b)) - mine(T, base(a)) || order(a, b)), none = this.all ? IDS.filter(i => pile(ITEMS[i]) === q && !own.has(i)).sort((a, b) => mine(T, b) - mine(T, a)) : []; if (have.length + none.length) box(name, this.all ? small : '', [...have, ...none].map(one)); }
       const more = button(this.all ? 'ซ่อนของที่ยังไม่มี' : 'ดูของที่ยังไม่มี ลองใส่ได้', () => { this.all = !this.all; this.fill(); }), w = el('div', 'acts'); more.id = 'bMore'; w.append(more); out.push(w); }
     else for (const [name, is] of LEAVES.find(q => q[0] === this.tab)[2]) { const have = keys.filter(k => is(item(k)) && !item(k).slot); if (have.length) box(name, '', have.map(one)); }
     if (!out.length) { const p = el('p', '', 'ยังไม่มีของในช่องนี้'); p.id = 'bEmpty'; out.push(p); } if (this.tab === 'use') out.unshift(this.row(T)); all.replaceChildren(...out); all.scrollTop = y; if (focus) this.find(focus)?.focus({ preventScroll: true }); if (inRow) all.querySelector(`.qRow .qs[data-q="${inRow}"]`)?.focus({ preventScroll: true }); this.tip(); this.card(T, lv); }
