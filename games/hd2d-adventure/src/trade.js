@@ -5,11 +5,10 @@
 //   rug: 1 = no stall of wood, but goods on a cloth before somebody who sits there himself,
 //   want: [[key, how many more, what he pays for one], ...] what a merchant buys from other players; there is none = no such field }   vend: 1 = has learned to keep a shop   sign: what stands on it
 import { keepCargo } from './cargo.js';
-import { ITEMS, IDS, GRADES, FULL, RICH, SLOTS, valid, item, base, grade, plus, souls, split, join, hole, shut, graded, give, spare, price, prized, label } from './wares.js';
-import { JOBS, JOB, TOP } from './jobs.js';
-import { BEASTS, rollGrade } from './bestiary.js';
-import { DISH, DISHES } from './food.js';
-import { PET, PETS, lure, egg } from './pets.js';
+import { ITEMS, IDS, GRADES, FULL, RICH, SLOTS, valid, item, base, grade, plus, souls, split, join, hole, shut, give, spare, price, prized, label } from './wares.js';
+import { JOBS } from './jobs.js';
+import { BEASTS } from './bestiary.js';
+import { egg } from './pets.js';
 import { mark, tellOf } from './ledger.js';
 import { Fair, TAG, THING, feeOf } from './clan.js';
 
@@ -149,14 +148,4 @@ export function swap(t, out, got, who = '') { if (!covers(t, out) || !fitsIn(t, 
 export const worth = (o, k = () => 1) => o.gold + Object.entries(o.items).reduce((s, [key, n]) => s + price(key) * n * k(key), 0);
 /** the same on both sides, whoever writes it down: for two people to compare that they agreed to the same thing */
 export const seal = o => `${o.gold}|${Object.keys(o.items).sort().map(k => `${k}*${o.items[k]}`).join(',')}`;
-
-// ---- travellers one meets in town. They are made up by the game, not people
-const WHO = ['ภูผา', 'ใบชา', 'น้ำค้าง', 'ขุนเขา', 'ดาวเรือง', 'สายหมอก', 'ตะวัน', 'พิรุณ', 'กล้วยไม้', 'ศิลา'], pick = (a, r) => a[Math.min(a.length - 1, Math.floor(r() * a.length))];
-/** somebody with things to swap, about as far as you are */
-export function visitor(lv, rnd = Math.random) {
-  const job = pick(JOB, rnd), v = { name: pick(WHO, rnd), sex: rnd() < 0.5 ? 'f' : 'm', job, lv: Math.min(TOP, Math.max(10, lv + Math.floor(rnd() * 9) - 3)), gold: Math.round((60 + lv * 45) * (0.6 + rnd() * 1.6)), bag: {}, likes: [] }, near = IDS.filter(id => graded(id) && !ITEMS[id].egg && !ITEMS[id].wing && !prized(id) && !ITEMS[id].bound && ITEMS[id].cls !== 'novice' && !ITEMS[id].adv && ITEMS[id].lv <= lv + 6 && ITEMS[id].lv >= Math.min(lv - 22, 10)), goods = IDS.filter(id => { const I = ITEMS[id]; return I.stuff || I.raw || (I.eat && !I.dish) || (I.part && lv > 15); }), own = goods.filter(id => !found(id)), pets = PET.filter(k => PETS[k].lv <= lv + 4);
-  for (let i = 0; i < 3; i++) { const id = pick(near, rnd); if (id) give(v, join(id, rollGrade(lv, true, 1, rnd), 0, [], '', true)); } for (let i = 0; i < 3; i++) give(v, pick(own, rnd), 2 + Math.floor(rnd() * 9)); if (rnd() < 0.5) give(v, pick(DISH.filter(d => DISHES[d].lv <= 3), rnd), 1 + Math.floor(rnd() * 2)); if (pets.length && rnd() < 0.3) give(v, lure(pick(pets, rnd))); if (pets.length && rnd() < 0.4) give(v, join(egg(pick(pets, rnd)), rollGrade(lv, true, 1, rnd)));
-  while (v.likes.length < 3) { const id = pick(goods, rnd); if (!v.bag[id] && !v.likes.includes(id)) v.likes.push(id); } return v; }
-/** what the other one thinks: { ok, r: how good it is for them, say }. mine = what you give, theirs = what you want */
-export function judge(v, mine, theirs) { const dear = k => v.likes.includes(base(k)) ? 1.4 : item(k).slot && item(k).cls === v.job ? 1.15 : 0.85, a = worth(mine, dear), b = worth(theirs, k => 1.05 * Math.max(1, dear(k))) /* what they like is not handed back for less than they gave */; if (!a && !b) return { ok: false, r: 0, say: 'อยากแลกอะไรดี เลือกดูได้เลย' }; if (!b) return { ok: true, r: 9, say: 'ให้เราเหรอ ใจดีจัง ขอบคุณนะ' }; const r = a / b; return { ok: r >= 1, r, say: !a ? 'ของเราไม่ได้แจกนะ ขออะไรแลกหน่อยสิ' : r >= 1.4 ? 'ตกลงเลย คุ้มมาก' : r >= 1 ? 'แบบนี้โอเค ตกลงแลกกัน' : r >= 0.8 ? 'เกือบได้แล้ว ขอเพิ่มอีกนิด' : r >= 0.45 ? 'ยังน้อยไปหน่อยนะ' : 'ไม่ไหวหรอก ของเราแพงกว่านั้นเยอะ' }; }
 export { label, GRADES, BEASTS, SLOTS };

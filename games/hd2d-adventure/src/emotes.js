@@ -29,7 +29,7 @@ export class Emotes {
     this.h.crowd.chat.open(false); this.h.input.keys.clear(); const W = innerWidth, H = innerHeight, n = this.n = H < 480 ? 8 : 4, w = Math.min(W - 16, n * 74 + 28), r = this.b.getBoundingClientRect(); P.style.setProperty('--n', n); P.style.width = w + 'px'; const h = P.offsetHeight, up = r.top > H / 2; P.style.left = clamp(r.left - 8, 8, Math.max(8, W - w - 8)) + 'px'; P.style.top = clamp(up ? r.top - h - 8 : r.bottom + 8, 8, Math.max(8, H - h - 8)) + 'px'; if (keys) P.querySelector('.g button').focus({ preventScroll: true }); }
   /** mine: for everybody near. The companions that the game makes up answer with the same */
   play(id) {
-    const r = rowOfEmote(id), h = this.h; if (r < 0 || !this.may || this.clock - this.last < WAIT) return false; this.last = this.clock; this.live.set('me', { r, t: 0 }); h.crowd.net.act('em_' + id, h.P.heading); h.sound.tone?.(740, 1180, 0.09, 0.035, 'sine'); let d = 0.7; for (const q of h.party || []) if (q.here) { this.live.set(q, { r, t: -d }); d += 0.35; } return true; }
+    const r = rowOfEmote(id), h = this.h; if (r < 0 || !this.may || this.clock - this.last < WAIT) return false; this.last = this.clock; this.live.set('me', { r, t: 0 }); h.crowd.net.act('em_' + id, h.P.heading); h.sound.tone?.(740, 1180, 0.09, 0.035, 'sine'); return true; }
   /** somebody else's */
   heard(peer, k) { const r = rowOfWord(k), c = this.h.crowd, o = c.men.get(peer), was = this.live.get(peer); if (r < 0 || !this.all || !o?.shown || c.chat.muted.has(o.who?.name) || c.chat.deaf.has(peer) || (was && was.t < LEAST)) return; this.live.set(peer, { r, t: 0 }); }
   leave() { this.open(false, false); this.live.clear(); }

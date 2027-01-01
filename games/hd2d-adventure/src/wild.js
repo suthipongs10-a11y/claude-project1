@@ -100,7 +100,7 @@ export class Wild {
 
   // ---- what I do
   /** who struck: 0 me, 1 to 3 my made-up companions, 4 my animal */
-  by(f) { if (f === this.h.F) return 0; if (f.master || f.pet) return 4; const i = this.h.party.findIndex(q => q.f === f); return i < 0 ? 0 : i + 1; }
+  by(f) { if (f === this.h.F) return 0; return f.master || f.pet ? 4 : 0; }
   bundle(i) { let b = this.heap.get(i); if (!b) this.heap.set(i, b = { life: 0, m: new Map() }); return b; }
   /** v = life taken, or for how 2 the share of its whole life */
   hit(m, f, v, how) { const r = m.row; const far = !!f?.far; if (!r || !(v > 0) || (far && how !== 2 /* what the island does to a foe of mine is mine to tell, even if a friend threw it there: the server knows whose push it was */)) return; const by = f && !far ? this.by(f) : 0, b = this.bundle(r.i), k = by * 10 + how, e = b.m.get(k); b.life += how === 2 ? v * m.max : v; if (e) e[1] += v; else b.m.set(k, [r.i, v, by, how]); if (f && !far) m.felledBy = f; }
@@ -151,6 +151,6 @@ export class Wild {
     for (const l of D.lairs) { const r = den.get(l.kind), q = same && this.at[l.kind]; if (q && (q[0] !== l.x || q[1] !== l.z)) { l.x = q[0]; l.z = q[1]; l.goal = null; } l.m = r?.m?.alive ? r.m : null; l.t = r ? 0 : Math.max(0.5, ((this.next[l.kind] || 0) - now) / 1000); if (l.mini) { if (r) D.away.delete(l.kind); else if (this.next[l.kind] > now) D.away.set(l.kind, this.next[l.kind]); if (l.m && l.m.birth <= 0 && Math.hypot(P.x - l.x, P.z - l.z) < NEAR) D.near?.(l); } }
     if (D.golemAt) { const w = den.get('G'); D.golemOn = w && this.at.golem || null; /* awake, though too far away for a body here */ D.bossT = w ? 0 : Math.max(1, ((this.next.golem || 0) - now) / 1000); D.bossK = A.kills + 999; } }
   /** who plays with me, for what friends learn from each other. Counts only when the others say so, too */
-  band() { const h = this.h, S = h.people?.soc; return JSON.stringify([(S?.men || []).filter(m => !m.off && m.peer).map(m => m.peer).sort().slice(0, 8), h.party.filter(q => q.here).length]); }
-  tellCrew(t) { this.crew = this.band(); this.crewT = t + 20; const [p, b] = JSON.parse(this.crew); this.out({ t: 'wy', p, b }); }
+  band() { const h = this.h, S = h.people?.soc; return JSON.stringify([(S?.men || []).filter(m => !m.off && m.peer).map(m => m.peer).sort().slice(0, 8)]); }
+  tellCrew(t) { this.crew = this.band(); this.crewT = t + 20; const [p] = JSON.parse(this.crew); this.out({ t: 'wy', p }); }
 }

@@ -1,6 +1,6 @@
 // The storehouse, the guilds and the central market without a browser: node test/clan.mjs
 import { fresh, revive, stats, ITEMS, IDS } from '../src/items.js';
-import { ROOM, STORE, stash, fetchBack, pocket, toSell, toBuy, settled, collectAll, keepFair, bustle, atHome, fairOf, visitor } from '../src/trade.js';
+import { ROOM, STORE, stash, fetchBack, pocket, toSell, toBuy, settled, collectAll, keepFair, bustle, atHome, fairOf } from '../src/trade.js';
 import { Clans, Fair, pack, unpack, compose, pieces, anyCrest, isCrest, mark, tidy, boon, rung, room, title, line, net, feeOf, LOTS, WEEK, NEED, COST, ARTS, ART, TOLL, FLOOR, PEAK, DAILY, POT, whyArt, STEPS, SIDE, DOTS, INK } from '../src/clan.js';
 import * as Q from '../src/bond.js';
 import { BEASTS, BEAST } from '../src/bestiary.js';

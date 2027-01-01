@@ -1,7 +1,7 @@
 // Money and things: shops, the smith, the bench, the kitchen, the store room, the stall, strangers who swap. One part of src/acts.js, which says how an act looks.
 import { add, TICKS, own, int, key, holds, SMITH } from './acts.js';
 import { ITEMS, FULL, RICH, base, spare, stats, valid } from './items.js';
-import { SHOPS, STORE, buy, sell, stash, fetchBack, canStall, openStall, offer, recall, want, unwant, aside, serve, catchUp, collect, closeStall, signed, fromShop, isBasket, SIT, visitor, judge, fitOffer, covers, fitsIn, swap } from './trade.js';
+import { SHOPS, STORE, buy, sell, stash, fetchBack, canStall, openStall, offer, recall, want, unwant, aside, serve, catchUp, collect, closeStall, signed, fromShop, isBasket, SIT } from './trade.js';
 import { SMELT, smelt, BLEND, blend } from './refine.js';
 import { SCHOLAR, deliver } from './cargo.js';
 import { MADE, isSmith, make, choices } from './craft.js';
@@ -100,14 +100,3 @@ export const minds = w => { const S = w.t.stall; return !!S?.open && S.land === 
 /** Customers come whether the owner looks or not. On the server only: a page without one does it by itself (stall.js) */
 TICKS.push(w => { const { t } = w, S = t.stall; if (!S?.open || !canStall(t)) return false; const now = w.now(), dt = (now - S.when) / 1000; if (!(dt >= 0)) { S.when = now; /* written down by a clock that was wrong */ return false; } const here = S.land === w.land && dt < 60; if (dt < (here ? BEAT : IDLE)) return false; if (S.rug && !(minds(w) && here)) { /* nobody sells for him while he is away from his cloth */ S.when = now; return false; }
   const g = stats(t).gold, L = here ? serve(t, dt, g, w.rnd) : catchUp(t, now, g, w.rnd); S.when = now; if (L.length) w.hero?.push({ ev: [{ t: 'sold', L, slept: dt >= 60 }] }); return false; });
-
-// ---- travellers made up by the game, who wait at the fountain with something to swap. Whoever plays has his own three: what is in their bags is not for the page to say
-const MEN = new WeakMap(), CREW = ['มาลี', 'ภูผา'] /* the two who may walk along have names of the same kind */;
-const menOf = w => { if (!w.game) { let L = MEN.get(w.t); if (!L) MEN.set(w.t, L = [null, null, null]); return L; } /* a page that is loaded again meets the same three */ const M = w.game.men ||= new Map(), id = `${w.hero.id} ${w.t.id}`; let e = M.get(id); if (!e) { if (M.size > 5000) for (const [k, q] of M) if (q.at < w.now() - 36e5) M.delete(k); M.set(id, e = { L: [null, null, null] }); } e.at = w.now(); return e.L; };
-add({
-  /** the one in place i (0..2). Somebody else is there when his time is up. { id, v: who he is and what he has, left: ms he still waits } */
-  stranger: (w, i) => { if (!int(i, 0, 2)) return null; const L = menOf(w), now = w.now(); let m = L[i]; if (!m || m.until <= now) { const others = L.filter((q, j) => q && j !== i); let v; do v = visitor(w.lv, w.rnd); while (v.job === 'merchant' || CREW.includes(v.name) || others.some(q => q.v.name === v.name || q.v.job === v.job)); m = L[i] = { id: Math.floor(w.rnd() * 1e9), v, until: now + (200 + w.rnd() * 200) * 1000 }; } return { id: m.id, v: m.v, left: m.until - now }; },
-  /** give against get with that very one. { v: what he has now }, or null */
-  swapwith: (w, id, give, get) => { const m = Number.isSafeInteger(id) && w.land === 'home' && gap(w, ...SQUARE) < 30 && menOf(w).find(q => q?.id === id), a = m && fitOffer(give), b = m && fitOffer(get), { t } = w; if (!a || !b || (!a.gold && !b.gold && !Object.keys(a.items).length && !Object.keys(b.items).length)) return null;
-    if (!judge(m.v, a, b).ok || !covers(t, a) || !fitsIn(t, b, a) || !covers(m.v, b) || !swap(m.v, b, a)) return null; swap(t, a, b, m.v.name); for (const k in b.items) w.tell({ do: 'get', id: base(k) }); return { v: m.v }; },
-}, ['stranger', 'swapwith']);

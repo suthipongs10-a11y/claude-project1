@@ -547,10 +547,6 @@
 " and {0} more dishes",
 " 另有{0}道菜"
 ],
-" และเลือกของของเขาที่อยากได้": [
-" and choose what you want from them",
-" 并选择想要的对方物品"
-],
 " โจมตี": [
 " Attack",
 " 攻击"
@@ -971,10 +967,6 @@
 "W A S D or arrow keys",
 "W A S D或方向键"
 ],
-"{0} (จำลอง)": [
-"{0} (Simulated)",
-"{0}（模拟）"
-],
 "{0} / {1} จุด": [
 "Spots {0}/{1}",
 "{0}/{1}处"
@@ -1038,10 +1030,6 @@
 "{0} ก้อน (มี {1})": [
 "{0} pcs (owned: {1})",
 "{0}块（持有{1}）"
-],
-"{0} ขอ{1}ได้ไหม": [
-"{0}. Could I have {1}?",
-"{0}，能给我{1}吗？"
 ],
 "{0} ของ{1}": [
 "{0} for {1}",
@@ -1623,10 +1611,6 @@
 "{0} offers",
 "{0}提供"
 ],
-"{0} ไปต่อแล้ว": [
-"{0} moved on",
-"{0}已离开"
-],
 "{0} ไม่อยู่แล้ว": [
 "{0} is gone",
 "{0}已离开"
@@ -1734,10 +1718,6 @@
 "{0}กิน{1}แล้ว": [
 "{0} ate {1}",
 "{0}吃了{1}"
-],
-"{0}ของในกระเป๋ามาวางฝั่งเรา{1}": [
-"{0} bag items to add them to our side{1}",
-"{0}背包物品放到我方{1}"
 ],
 "{0}ขายได้ {1} ชิ้น": [
 "{0}Available to sell: {1}",
@@ -2307,10 +2287,6 @@
 "Select {0}",
 "点选{0}"
 ],
-"กดเลข 0 เลือกได้ว่าจะให้ตีตัวไหนนะคะ": [
-"Press 0 to pick which monsters to attack",
-"按0就能选择打哪些怪啦"
-],
 "กดเลิกแลกตรงนี้ก่อน": [
 "Cancel this trade first",
 "先取消当前交易"
@@ -2871,10 +2847,6 @@
 "Good and tight, this box. Not a drop gets in. But the log itself is still mixed in among the chests, and the chests round there can walk",
 "这盒子结实严密，水一点也渗不进了。可日志本身还混在那堆箱子里，而那一带的箱子是会走路的"
 ],
-"กล้วยไม้": [
-"Orchid",
-"兰花"
-],
 "กวาดกระบองหนาม": [
 "Spiked Club Sweep",
 "狼牙棒横扫"
@@ -3086,10 +3058,6 @@
 "กำลังขี่อยู่": [
 "Riding now",
 "骑乘中"
-],
-"กำลังคิด": [
-"Thinking",
-"考虑中"
 ],
 "กำลังจะคืนชีพ": [
 "Reviving soon",
@@ -3467,10 +3435,6 @@
 "Previous: {0}",
 "上一节：{0}"
 ],
-"ก่อนเข้าไปหาบอส กินอาหารเพิ่มพลังกันก่อนนะคะ": [
-"Let's eat something for a boost before we face the boss",
-"打首领前，先吃点东西增强实力吧"
-],
 "ก้นสมุทรที่ทองคำยังส่องแสง บัลลังก์ของเลเวียธานเลเวล 99": [
 "Gold still shines on the seabed, home to the throne of Lv. 99 Leviathan",
 "海底黄金依旧闪耀，这里是99级利维坦的王座"
@@ -3723,10 +3687,6 @@
 "Your gifts are safe. Try again",
 "礼物还在，请重试"
 ],
-"ของของ {0}": [
-"{0}'s items",
-"{0}的物品"
-],
 "ของคาบปาก": [
 "Mouth items",
 "嘴叼物"
@@ -3971,10 +3931,6 @@
 "Items go straight to your bag. Any excess of an item you’ve maxed out goes to storage",
 "物品直接进入背包。某种物品达到上限后，多出的部分会存入仓库"
 ],
-"ของเราไม่ได้แจกนะ ขออะไรแลกหน่อยสิ": [
-"Mine aren't free. Offer something in return!",
-"我的东西可不白送，拿点东西来换吧！"
-],
 "ของและเงิน": [
 "Items and money",
 "物品与金钱"
@@ -4038,10 +3994,6 @@
 "ขอบคุณ": [
 "Thanks",
 "谢谢"
-],
-"ขอบคุณที่รับเป็นเพื่อนนะคะ ชวนเข้าปาร์ตี้ได้ตลอดเลย": [
-"Thanks for adding me! Invite me to your party anytime",
-"谢谢你加我为好友，随时都能邀我加入队伍哦"
 ],
 "ขอบอาวุธจะเริ่มเรืองแสง": [
 "The weapon's edge starts glowing",
@@ -4431,10 +4383,6 @@
 "Heavencleaver Warlord",
 "裂天战将"
 ],
-"ขุนเขา": [
-"Ridge",
-"山岭"
-],
 "ข้อความ": [
 "Message",
 "消息"
@@ -4639,10 +4587,6 @@
 "The game generates sellers and buyers marked “Simulated”. The market selection changes periodically",
 "买卖双方均由游戏生成，带有“模拟”标记。集市上的商品会定期更换"
 ],
-"คนจริง": [
-"Real players",
-"真人玩家"
-],
 "คนตัดไผ่": [
 "Bamboo Cutter",
 "伐竹人"
@@ -4650,10 +4594,6 @@
 "คนที่ผ่านมากดป้าย หยิบของใส่ตะกร้า แล้วกดซื้อ": [
 "Passersby select the sign, add goods to their basket and buy",
 "路人点店招，把商品放入购物篮再购买"
-],
-"คนที่มาซื้อเป็นลูกค้าจำลองของเกม ไม่ใช่ผู้เล่นจริง": [
-"All buyers are simulated customers, not real players",
-"买家都是游戏模拟顾客，并非真人玩家"
 ],
 "คนที่มีบัญชีรับชุดต้อนรับได้ฟรี ตัวละครละ 1 ครั้ง ที่เลเวลไม่เกิน {0} มีครบทั้งอาวุธ ชุด รองเท้า และหมวก": [
 "Account holders can claim a free welcome set 1 time per character up to Lv. {0}, including a weapon, outfit, shoes and hat",
@@ -4682,10 +4622,6 @@
 "คนนี้ไม่ได้เล่นด้วยบัญชี จึงยังเข้ากิลด์ไม่ได้": [
 "This player needs an account to join a guild",
 "该玩家未使用账号，暂时无法加入公会"
-],
-"คนยิ่งเยอะ บอสยิ่งอึด HP เพิ่ม {0} ต่อคนที่มาช่วยหนึ่งคน นับเพื่อนร่วมทีมจำลองด้วย มินิบอสเพิ่มน้อยกว่านี้ ส่วนเซนิธเพิ่มแค่ {1} เพราะ HP เยอะมากตั้งแต่แรก ไปหลายคนจึงคุ้มกว่า": [
-"More fighters make bosses tougher. Each helper, including simulated teammates, adds {0} HP to the boss. Mini bosses gain less. Zenith already has enormous HP and gains just {1}, so bringing friends pays off",
-"人越多，首领越耐打。每多一人助战，首领HP增加{0}，模拟队友也算。小首领增幅更低。泽尼斯本身HP极高，每人只增加{1}，多人一起打更划算"
 ],
 "คนละช่องสวมใส่": [
 "Wrong gear slot",
@@ -5675,10 +5611,6 @@
 "Ironhorn Lift",
 "铁角上挑"
 ],
-"งั้นมาลีไปรอที่เมืองนะคะ": [
-"Malee will wait in town, then",
-"那玛莉先去镇上等你啦"
-],
 "งานนี้อันตรายเกินไปสำหรับเจ้า ฝึกมาอีกหน่อยแล้วเราค่อยคุยกัน": [
 "Too dangerous for you. Get some more training, then we'll talk",
 "这活对你太危险，再练练咱们再谈"
@@ -5730,10 +5662,6 @@
 "จบบทเรียน {0} ข้อแล้ว งานต่อไปคือเก็บเลเวลให้ถึง {1} ช่วงนี้มีสกิลเล็ก ๆ ให้เรียน {2} ท่า คือ{3} ปุ่มของแต่ละท่าจะขึ้นบนจอหลังจากคุณเรียนแล้ว": [
 "After {0} lessons, aim for Lv. {1}. Learn {2} simple moves along the way ({3}). Each button appears once you learn the move",
 "完成{0}项教学后，下一步是升到{1}级。期间可学习{2}招基础技能（{3}），学会后对应按钮才会出现"
-],
-"จบบทเรียนแล้ว มาลีกับภูผาจะมาช่วยคุณสู้ ทั้งคู่เป็นเพื่อนร่วมทีมจำลอง ไม่ใช่ผู้เล่นจริง": [
-"After the tutorial, Malee and Phupha join your fights. Both are simulated teammates controlled by the game",
-"教学结束后，玛莉和普帕会来帮你战斗。他们都是游戏模拟队友，并非真人玩家"
 ],
 "จมน้ำ!": [
 "Drowned!",
@@ -5826,10 +5754,6 @@
 "จัดแต้มให้": [
 "Assign points",
 "分配点数"
-],
-"จัดไปค่ะ": [
-"On it!",
-"这就来！"
 ],
 "จันทร์คู่": [
 "Twin Moons",
@@ -5934,14 +5858,6 @@
 "จำนวนรัง": [
 "Nest count",
 "巢的数量"
-],
-"จำลอง": [
-"Simulated",
-"模拟"
-],
-"จำลอง มี {0} เหรียญ": [
-"Simulated, {0} Gold",
-"模拟角色，持有{0}金币"
 ],
 "จิตวิหค": [
 "Avian Spirit",
@@ -6142,14 +6058,6 @@
 "ชวนแล้ว": [
 "Invited",
 "已邀请"
-],
-"ชอบ": [
-"Likes",
-"喜欢"
-],
-"ชอบ {0}": [
-"Likes {0}",
-"喜欢{0}"
 ],
 "ชั้น": [
 "Floor",
@@ -7011,10 +6919,6 @@
 "Increases to 17 meteors",
 "流星增至17颗"
 ],
-"ดาวเรือง": [
-"Marigold",
-"金盏花"
-],
 "ดาเมจ": [
 "Damage",
 "伤害"
@@ -7479,10 +7383,6 @@
 "Deal. I'll sell it on in the next town",
 "成交，下一座城再转手"
 ],
-"ตกลงเลย คุ้มมาก": [
-"Deal! What a bargain!",
-"成交！太划算了！"
-],
 "ตกลาวา!": [
 "Fell in lava!",
 "掉入熔岩！"
@@ -7695,10 +7595,6 @@
 "None now. Wait for new ones",
 "暂无，请稍候刷新"
 ],
-"ตอนนี้ยังไม่มีผู้เล่นอื่นออนไลน์ ลองทักตัวจำลองดูก่อนได้": [
-"No other players online. Try greeting a simulated character",
-"暂无其他玩家在线，先和模拟角色打招呼吧"
-],
 "ตอนนี้ยังไม่มีใครฝากของขาย ลองเป็นคนแรกได้เลย": [
 "No listings yet. Be the first!",
 "暂无人寄售，来做第一个吧！"
@@ -7811,10 +7707,6 @@
 "Hellgate Rush",
 "突闯地狱之门"
 ],
-"ตะวัน": [
-"Sun",
-"朝阳"
-],
 "ตะวันที่นี่ไม่ยอมตกมาร้อยปีแล้ว ตั้งแต่จักรพรรดิแมงป่องนั่งบัลลังก์": [
 "The sun hasn't set here for a hundred years, ever since the Scorpion Emperor took the throne",
 "自从蝎帝登上王座，这里的太阳已有一百年没落下了"
@@ -7854,10 +7746,6 @@
 "ตัว": [
 "",
 "只"
-],
-"ตัวจำลองของเกม": [
-"Simulated character",
-"游戏模拟角色"
 ],
 "ตัวทดลอง กด C เลือกอาชีพได้เลย กด U ดูสกิล กด B ลองของสวมใส่": [
 "Trial character: Press C to choose a class, U to view skills and B to try on gear",
@@ -7947,10 +7835,6 @@
 "Your characters",
 "你的角色"
 ],
-"ตัวละครทดลองคุยและตั้งปาร์ตี้ได้กับตัวจำลองเท่านั้น ถ้าอยากเจอคนจริงให้เล่นด้วยตัวละครของคุณเอง": [
-"Trial characters can chat and party only with simulated characters. Use your own character to meet real players",
-"试玩角色只能与模拟角色聊天和组建队伍。想遇见真人，请使用自己的角色"
-],
 "ตัวละครทดลองยังเข้ากิลด์ไม่ได้ กลับไปหน้าแรกแล้วเล่นด้วยตัวละครของคุณเองก่อน": [
 "Trial characters can't join guilds. Return to the start screen and use your own character",
 "试玩角色无法加入公会，请返回首页使用自己的角色"
@@ -7962,10 +7846,6 @@
 "ตัวละครทดลองเข้ากิลด์ไม่ได้ ให้เล่นด้วยตัวละครของคุณเอง": [
 "Trial characters can’t join guilds. Use your own character",
 "试玩角色无法加入公会，请使用自己的角色"
-],
-"ตัวละครทดลองแลกได้เฉพาะกับนักเดินทางจำลอง ถ้าอยากแลกกับคนจริง ให้เล่นด้วยตัวละครของตัวเอง": [
-"Trial characters can trade only with simulated Travelers. Use your own character to trade with real players",
-"试玩角色只能与模拟旅行者交易。想和真人交易，请使用自己的角色"
 ],
 "ตัวละครทุกตัวในบัญชีใช้คลังนี้ร่วมกัน ฝากด้วยตัวหนึ่งแล้วให้อีกตัวมาถอนได้": [
 "All characters on your account share storage. Deposit with one and withdraw with another",
@@ -7982,10 +7862,6 @@
 "ตัวละครนี้เปิดอยู่อีกหน้าหนึ่ง จึงแลกกับคนอื่นไม่ได้": [
 "Character open in another tab. Trading unavailable",
 "此角色已在其他页面打开，无法与他人交易"
-],
-"ตัวละครนี้เปิดอยู่อีกหน้าหนึ่ง ปิดหน้านั้นก่อน แล้วจะแลกกับคนจริงได้": [
-"This character is open in another tab. Close it to trade with real players",
-"角色已在其他页面打开，请先关闭该页面才能与真人交易"
 ],
 "ตัวละครลองอาชีพใช้ได้ทุกสกิลแล้ว": [
 "Class trial characters can already use all skills",
@@ -8819,10 +8695,6 @@
 "Withdraw all in category",
 "取出此类全部物品"
 ],
-"ถอยมาตั้งหลักก่อน นั่งพักกด F ก็ได้": [
-"Fall back and regroup. Press F to sit and rest",
-"先退回来稳一稳，按F也能坐下休息"
-],
 "ถัดไป {0}": [
 "Next: {0}",
 "下一节：{0}"
@@ -8986,10 +8858,6 @@
 "ถ้าสำเร็จ{0}": [
 "On success{0}",
 "成功时{0}"
-],
-"ถ้าหน้าที่คุณเล่นยังไม่ได้เชื่อมกับผู้เล่นคนอื่น จะเจอเฉพาะเพื่อนและนักเดินทางจำลอง": [
-"If your page isn’t connected to other players, you’ll only meet simulated friends and Travelers",
-"如果当前页面尚未连接其他玩家，你只会遇到模拟好友和模拟旅行者"
 ],
 "ถ้าหน้าเกมมีระบบบัญชี ให้กลับหน้าแรกแล้วสมัครบัญชีก่อนใช้ตลาด ตัวละครที่เล่นอยู่จะย้ายเข้าบัญชีให้เลย": [
 "If the game supports accounts, return to the home screen and register before using the market. Your current character will transfer to your account automatically",
@@ -10055,18 +9923,6 @@
 "Traveler",
 "旅行者"
 ],
-"นักเดินทางจำลองที่ลานน้ำพุ": [
-"Simulated Travelers at Fountain Square",
-"喷泉广场的模拟旅行者"
-],
-"นักเดินทางที่ลานน้ำพุซึ่งมีคำว่า \"จำลอง\" เป็นคนที่เกมสร้างขึ้น ลองแลกกับพวกเขาเพื่อฝึกได้ ตัวละครทดลองแลกได้เฉพาะกับคนกลุ่มนี้ ส่วนการเจอผู้เล่นจริง ดูบท \"เพื่อน ปาร์ตี้ และแชท\"": [
-"Travelers marked “Simulated” in Fountain Square are computer-controlled. Practice trades with them. Trial characters can only trade with them. To meet real players, see “Friends, parties and chat”",
-"喷泉广场标有“模拟”的旅行者由系统生成，可以找他们练习交易。试玩角色只能和他们交易。想遇到真人玩家，请看“好友、队伍与聊天”"
-],
-"นักเดินทางรออยู่ที่ลานน้ำพุในเมืองธารศิลา": [
-"Travelers await at Fountain Square in Stonebrook Town",
-"旅行者在石溪镇喷泉广场等候"
-],
 "นักเวทตัวจิ๋ว ยิงน้ำแข็งและเติมพลัง": [
 "Tiny mage firing ice and restoring energy",
 "发射寒冰、补充能量的小法师"
@@ -10215,10 +10071,6 @@
 "Water",
 "水"
 ],
-"น้ำค้าง": [
-"Dew",
-"露珠"
-],
 "น้ำตกพงไพร": [
 "Woodland Falls",
 "密林瀑布"
@@ -10351,10 +10203,6 @@
 "The mountain is cold and cruel. Come back stronger",
 "山上严寒凶险，等你更强了再来"
 ],
-"บนเซิร์ฟเวอร์ของเกม ต้องอยู่แผนที่เดียวกันและยืนห่างกันไม่เกิน 8 เมตรจึงแลกได้ อยากฝึกก่อน ที่ลานน้ำพุมีนักเดินทางจำลองให้ลอง ตัวละครทดลองแลกได้กับพวกเขาเท่านั้น": [
-"On the game server, trade on the same map within 8 meters of each other. Practice with simulated Travelers in Fountain Square. Trial characters can trade only with them",
-"在游戏服务器上，双方必须在同一地图且相距不超过8米才能交易。可以先找喷泉广场的模拟旅行者练习。试玩角色只能与他们交易"
-],
 "บนเซิร์ฟเวอร์ของเกม มอนสเตอร์ธรรมดาก็เป็นตัวเดียวกันของทุกคน ใครช่วยตีได้ส่วนแบ่งตามผลงานแบบเดียวกันนี้": [
 "On the game server, everyone fights the same normal monsters too. Anyone who helps gets a share based on contribution under the same rules",
 "在游戏服务器上，普通怪物也由所有玩家共享。参与战斗的人同样按贡献分配奖励"
@@ -10450,10 +10298,6 @@
 "บอสเสียหลัก {0} วินาที": [
 "Staggers bosses for {0} sec",
 "首领失衡{0}秒"
-],
-"บอสเหรอ ผมล่อให้ คุณตีหลังเลย": [
-"A boss? I'll draw it out. Hit it from behind!",
-"首领？我去引，你绕后打！"
 ],
 "บอสและมินิบอส": [
 "Bosses and mini bosses",
@@ -11587,10 +11431,6 @@
 "Adventure together",
 "结伴冒险"
 ],
-"ผมเป็นตัวจำลอง คุยเก่งแค่นี้แหละ": [
-"I'm simulated. That's about all I can say",
-"我是模拟角色，就会聊这么多啦"
-],
 "ผลงานต่ำกว่า {0} ถือว่ายืนดู ไม่ได้ของ เว้นแต่ตีไปเกินหนึ่งในสิบของ HP บอส": [
 "Below {0} contribution you count as a spectator and get no loot, unless you dealt more than a tenth of the boss’s HP in damage",
 "贡献低于{0}会被视为旁观者，无法获得战利品，除非你造成的伤害超过首领HP的十分之一"
@@ -11795,17 +11635,9 @@
 "Oasis Elder",
 "绿洲长老"
 ],
-"ผู้เล่นคนอื่นกดป้ายร้านเพื่อเลือกซื้อได้ และมีลูกค้าจำลองของเกมแวะมาด้วย": [
-"Players can select the sign to shop. Simulated customers visit too",
-"其他玩家可点店招购物，游戏里的模拟顾客也会光顾"
-],
 "ผู้เล่นคนอื่นขายให้ร้านได้ตอนคุณอยู่ในเกม เลิกเมื่อไรก็ได้ เงินคืนครบ": [
 "Players can sell to your shop while you're online. Cancel anytime for a full refund",
 "在线时其他玩家可向店里卖货，随时取消，全额退款"
-],
-"ผู้เล่นจริงเห็นป้ายและซื้อได้เฉพาะตอนที่คุณอยู่ในเกมและล็อกอินบนเซิร์ฟเวอร์ ตัวละครทดลองและลิงก์ที่ไม่มีระบบบัญชีมีแต่ลูกค้าจำลอง และซื้อได้เฉพาะแผงของเจ๊ทองใบ": [
-"Real players can see your sign and buy only while you’re signed in and playing on the server. Trial characters and links without accounts have only simulated customers and can shop only at Auntie Thongbai’s Stall",
-"只有登录服务器并在线时，真实玩家才能看到招牌并购物。试玩角色和不支持账号的链接只有模拟顾客，也只能在通拜大姐的摊位购物"
 ],
 "ผู้เล่นที่เปิดเกมอยู่ตอนนี้": [
 "Players online now",
@@ -11818,10 +11650,6 @@
 "ผู้เล่นทุกคนเห็นเม็ดเดียวกันและเก็บได้คนละเม็ด ไม่ต้องแย่งกัน เก็บแล้วเอาไปแลกของกับ{0}ข้างน้ำพุในเมืองธารศิลา มียา น้ำมันเคลือบอาวุธ แร่ตีบวก ตะเกียง และของล่อมอนสเตอร์": [
 "Everyone sees the same Crystals and can collect each independently. No need to race! Trade them with {0} by the fountain in Stonebrook Town for potions, Weapon Oil, refining ore, lanterns and monster lures",
 "所有人看到的水晶相同，每人都能各拿一颗，无需争抢。到石溪镇喷泉旁找{0}交易，可换药水、武器油、精炼矿石、提灯和诱饵"
-],
-"ผู้เล่นนักบวชที่เรียนสกิล \"ชุบชีวิต\" ปลุกคุณตรงที่ล้มได้เลย และปลุกตัวเองได้ทุก {0} นาที เพื่อนร่วมทีมจำลองปลุกคุณไม่ได้": [
-"Priest players who know Resurrection can revive you on the spot and revive themselves every {0} min. Simulated teammates can't revive you",
-"学会复活术的牧师玩家可以原地救起你，每{0}分钟还能自救一次。模拟队友无法救你"
 ],
 "ผู้เล่นอื่น": [
 "Other players",
@@ -12659,10 +12487,6 @@
 "Enter your code",
 "输入收到的兑换码"
 ],
-"พิรุณ": [
-"Rain",
-"雨霖"
-],
 "พิษ": [
 "Poison",
 "毒"
@@ -13171,14 +12995,6 @@
 "About one Ice Flake drops per four Frost Spirits",
 "每四只霜之精灵约掉一片冰晶片"
 ],
-"ภูผา": [
-"Phupha",
-"普帕"
-],
-"ภูผา (จำลอง)": [
-"Phupha (Simulated)",
-"普帕（模拟）"
-],
 "ภูผาไฟปะทุ": [
 "Volcanic Eruption",
 "火山喷发"
@@ -13547,26 +13363,6 @@
 "Lv. 21 mummies roam among the ruined pillars",
 "21级木乃伊在残柱间徘徊"
 ],
-"มาลี": [
-"Malee",
-"玛莉"
-],
-"มาลี (จำลอง)": [
-"Malee (Simulated)",
-"玛莉（模拟）"
-],
-"มาลีเป็นเพื่อนจำลอง ตอบได้นิดหน่อยนะคะ": [
-"I'm Malee, a simulated friend. I only know a few replies",
-"玛莉是模拟好友，只会回几句话哦"
-],
-"มาแล้ว ลุยกันเลย": [
-"I'm here. Let's fight!",
-"来了，开打吧！"
-],
-"มาแล้วค่ะ พร้อมช่วยเต็มที่": [
-"I'm here! Ready to help",
-"我来啦，全力帮你！"
-],
 "มาใหม่ก่อน": [
 "Newest first",
 "最新优先"
@@ -13666,10 +13462,6 @@
 "มีของที่ใส่ได้อยู่ในกระเป๋าแล้ว ใส่ไว้ดีกว่าเก็บ": [
 "Your bag already holds gear you can wear. Put it on to make use of it",
 "背包里已有可穿戴的装备，穿上比放着更有用"
-],
-"มีของมาแลก กำลังหา{0}กับ{1}อยู่": [
-"I've got goods to trade. Looking for {0} and {1}",
-"我带了东西来换，正找{0}和{1}"
 ],
 "มีของรออยู่ในกล่องรับของตลาดกลาง": [
 "Items waiting in your Central Market inbox",
@@ -13862,10 +13654,6 @@
 "มีเงินรอเก็บ {0} เหรียญ": [
 "{0} Gold to collect",
 "有{0}金币待领取"
-],
-"มีเพื่อนร่วมทางแล้ว": [
-"You've got company",
-"有同伴了"
 ],
 "มีแต้ม ": [
 "Points left ",
@@ -14127,10 +13915,6 @@
 "Learn to ride from Uncle Chuen in Stonebrook Town first",
 "还不会骑乘，先找石溪镇的春叔学习"
 ],
-"ยังน้อยไปหน่อยนะ": [
-"Still a little low",
-"还是少了点"
-],
 "ยังส่งไม่ได้": [
 "Can't send yet",
 "暂时无法发送"
@@ -14157,10 +13941,6 @@
 ],
 "ยังไม่พอ": [
 "Not enough",
-"还不够"
-],
-"ยังไม่พอนะ": [
-"Still too low",
 "还不够"
 ],
 "ยังไม่พอนะ ไม่เป็นไร คาราวานอยู่ตรงนี้อีกนาน": [
@@ -14503,10 +14283,6 @@
 "Fast, powerful shots from afar. Agile and good at dodging, but low HP makes every hit hurt",
 "远程射击又快又狠，脚步轻快，闪避率高。但HP低，挨一下就很痛"
 ],
-"ยินดีค่ะ": [
-"My pleasure!",
-"不客气呀！"
-],
 "ยินดีต้อนรับสู่เมืองธารศิลา ในกำแพงไม่มีมอนสเตอร์ พักให้เต็มที่": [
 "Welcome to Stonebrook Town. There are no monsters inside the walls, so get some rest",
 "欢迎来到石溪镇。城墙内没有怪物，安心休息吧"
@@ -14518,10 +14294,6 @@
 "ยิ่งทำยิ่งเก่ง ฝีมือมี {0} ระดับ ระดับสูงขึ้นทำจานใหม่ได้ และมีโอกาสได้สองจานจากวัตถุดิบชุดเดียวมากขึ้น": [
 "Practice makes perfect. There are {0} proficiency levels. Each level unlocks new dishes and improves your chances of making two servings from one set of ingredients",
 "做得越多，厨艺越好。厨艺共{0}级，升级可解锁新菜，还能提高一份食材做出两份菜的概率"
-],
-"ยิ่งใกล้ราคากลางยิ่งขายเร็ว และของแพงขายช้ากว่าของถูกเสมอ ตารางนี้คือเวลารอโดยประมาณต่อลูกค้าจำลองหนึ่งคนที่ร้านไม้ ร้านปูผ้ารอนานเป็นสองเท่า": [
-"The closer you are to the market price, the faster you sell. Expensive items always sell more slowly than cheap ones. This table estimates the wait per simulated customer at a wooden stall. Cloth stalls take twice as long",
-"越接近市场价，卖得越快。贵重物品总比便宜货卖得慢。表中列出木摊每等来一位模拟顾客的大致时间，布摊需要两倍时间"
 ],
 "ยืนบนพื้นราบก่อน": [
 "Stand on flat ground",
@@ -14590,10 +14362,6 @@
 "ยืนใกล้ครูคนไหนก็ได้ เปิดหน้าต่างอีกครั้ง แล้วกดปุ่มของอาชีพที่เลือก เช่น \"เป็น{0}\"": [
 "Stand near any trainer, reopen the window and select your class button, such as “Become {0}”",
 "站在任意导师旁重新打开窗口，点所选职业的按钮，如“成为{0}”"
-],
-"ยืนใกล้ๆ มาลีไว้นะคะ เดี๋ยวฟื้นให้": [
-"Stay close to me. Malee's got your healing covered",
-"靠近玛莉吧，我来帮你治疗"
 ],
 "ยืนไกลหรือวิ่งหนี": [
 "Keeping your distance or fleeing",
@@ -14818,14 +14586,6 @@
 "รออยู่ {0} ฉบับ": [
 "Waiting: {0}",
 "待领取{0}份"
-],
-"รออยู่ที่ลานน้ำพุ": [
-"Waiting at Fountain Square",
-"在喷泉广场等候"
-],
-"รออยู่ที่เมือง": [
-"Waiting in town",
-"在镇上等候"
 ],
 "รอเขากดรับ เขาจะเห็นการ์ดคำขอขึ้นกลางจอด้านบน": [
 "Wait for acceptance. The request appears at the top center of their screen",
@@ -15162,10 +14922,6 @@
 "รับดาเมจแทนเรา ฝึกสูงขึ้นโดนตีก็ไม่ตกหลัง": [
 "Takes damage for you. Train further to stay mounted when hit",
 "替你承伤，进一步训练后挨打也不会落马"
-],
-"รับทราบค่ะ": [
-"Understood!",
-"收到啦！"
 ],
 "รับทั้งหมด": [
 "Claim all",
@@ -16315,10 +16071,6 @@
 "Uncle Khem is beside the brass bell in Bubble Camp",
 "针叔在气泡营地的黄铜钟旁"
 ],
-"ลุยเลย ผมคุมหลังให้": [
-"Go! I've got your back",
-"冲吧，我来断后"
-],
 "ลูกกลิ้งเมาส์": [
 "Mouse wheel",
 "鼠标滚轮"
@@ -16407,10 +16159,6 @@
 "Locked",
 "已锁定"
 ],
-"ล็อกแล้ว ยืนยันได้เลย": [
-"Locked. Confirm now",
-"已锁定，可以确认了"
-],
 "ล่อด้วย{0}": [
 "Lure with {0}",
 "用{0}引诱"
@@ -16438,10 +16186,6 @@
 "ล้มที่เดิมซ้ำ ๆ แปลว่าที่นั่นยังแรงไป ลองลดลงมาหนึ่งแผนที่ เพิ่มสเตตัส หรือตีบวกก่อน แล้วค่อยกลับไปเอาคืน": [
 "Keep falling in the same spot? It's too tough for now. Go back one map, raise your stats or refine your gear, then return for payback",
 "总在同一个地方倒下？这里暂时太难。先退回上一张地图，提升属性或精炼装备，再回来报仇"
-],
-"ล้มบอสใหญ่คนเดียวก็ได้เป็น MVP เพื่อนร่วมทีมจำลองไม่แย่งส่วนแบ่งของคุณ": [
-"Defeat a major boss solo to earn MVP too. Simulated teammates never take your share",
-"单独击败大型首领也能获得MVP。模拟队友不会分走你的奖励"
 ],
 "ล้มมอนสเตอร์ {0} ตัว เริ่มจาก{1}ที่ทุ่งใกล้ ๆ": [
 "Defeat {0} monsters, starting with {1} in the nearby field",
@@ -16931,10 +16675,6 @@
 "Swim ashore or grab a cliff and climb up",
 "游到岸边，或抓住崖壁爬上去"
 ],
-"ว่าไง พร้อมลุยแล้ว": [
-"Hey! Ready to roll",
-"嗨，准备好开打了"
-],
 "ว้าว มันเดินตามพี่จริงด้วย หนูให้โบว์ไปผูกให้มันนะ น่ารักจะตาย": [
 "Wow, it really follows you! Here's a bow for it. It'll look sooo cute!",
 "哇，它真的跟着你耶！送你个蝴蝶结给它系上，肯定超可爱！"
@@ -17010,10 +16750,6 @@
 "ศาสตราตำนาน": [
 "Legendary Armament",
 "传说兵器"
-],
-"ศิลา": [
-"Stone",
-"磐石"
 ],
 "ศิลาถล่มฟ้า": [
 "Skyfall Boulders",
@@ -17234,10 +16970,6 @@
 "สนิท": [
 "Close",
 "亲近"
-],
-"สนใจ{0} มีไหม": [
-"Interested in {0}. Got any?",
-"想要{0}，你有吗？"
 ],
 "สปอร์ลอย": [
 "Drifting Spores",
@@ -17487,10 +17219,6 @@
 "Equip now",
 "立即装备"
 ],
-"สวัสดีค่ะ วันนี้ไปลุยแมพไหนดีคะ": [
-"Hi! Which map shall we explore today?",
-"你好呀，今天去哪张地图冒险呢？"
-],
 "สองฝั่งราคาใกล้กัน": [
 "Offers are close in value",
 "双方价值相近"
@@ -17682,10 +17410,6 @@
 "สายหน้าไม้กับดัก": [
 "Crossbow & Trap Path",
 "弩与陷阱系"
-],
-"สายหมอก": [
-"Mist",
-"晨雾"
 ],
 "สายหลุด": [
 "Disconnected",
@@ -17943,10 +17667,6 @@
 "Sent to",
 "送给"
 ],
-"ส่งคำขอถึง {0} แล้ว": [
-"Request sent to {0}",
-"已向{0}发送申请"
-],
 "ส่งคำขอถึง {0} แล้ว รออีกฝ่ายกดรับ": [
 "Request sent to {0}. Awaiting acceptance",
 "已向{0}发送申请，等待对方接受"
@@ -18179,17 +17899,9 @@
 "No central server here yet. Guilds are saved by members, capped at 12. The leader must be online to admit members or change ranks",
 "本页暂无中央服务器，公会数据由成员保存，限12人。接收成员或调整职位时会长必须在线"
 ],
-"หน้านี้ยังไม่ได้ต่อกับผู้เล่นอื่น ลองระบบกับตัวจำลองได้ก่อน": [
-"This page isn't connected to others yet. Try features with simulated characters",
-"本页面尚未连接其他玩家，可先和模拟角色体验功能"
-],
 "หน้านี้ยังไม่ได้เข้ารหัส (http) อย่าใช้รหัสผ่านเดียวกับที่ใช้ในเว็บอื่น": [
 "This page is unencrypted (http). Don't reuse a password from another site",
 "此页面未加密（http），请勿使用与其他网站相同的密码"
-],
-"หน้านี้ยังไม่ได้เชื่อมกับผู้เล่นคนอื่น ตอนนี้จึงแลกได้กับนักเดินทางจำลองด้านล่าง": [
-"This page isn't connected to other players yet. Trade with the simulated Travelers below for now",
-"此页面尚未连接其他玩家，目前可与下方的模拟旅行者交易"
 ],
 "หน้านี้เล่นแบบไม่ได้เชื่อมต่อ ดูและลองใส่ได้ แต่ซื้อได้ในเกมออนไลน์เท่านั้น": [
 "Offline mode allows browsing and previews. Go online to buy",
@@ -19275,10 +18987,6 @@
 "Move or attack anytime to take over instantly. Auto resumes shortly after you let go",
 "随时移动或攻击即可接管，松手片刻后自动战斗继续"
 ],
-"อยากแลกอะไรดี เลือกดูได้เลย": [
-"What shall we trade? Take your pick!",
-"想换点什么？随便挑吧！"
-],
 "อยากให้ SP ขึ้นทันทีต้องกินองุ่นป่า สมุนไพรสีคราม น้ำผึ้ง หรือดื่มยา SP แบบขวด ดูบท \"ทำอาหาร\" ของที่ฟื้น SP กินต่อกันไม่ได้ ต้องเว้น {0} วินาที": [
 "To gain SP instantly, eat Wild Grapes, Indigo Herb or honey, or drink a bottled SP potion. See “Cooking”. SP items can't be used back to back. Wait {0} sec between them",
 "想立刻回SP，就吃野葡萄、靛蓝草药、蜂蜜，或喝瓶装SP药水，详见“烹饪”。SP恢复物品不能连续使用，需间隔{0}秒"
@@ -19298,10 +19006,6 @@
 "อยู่ {0} วินาที": [
 "Lasts {0} sec",
 "持续{0}秒"
-],
-"อยู่กับคุณ": [
-"With you",
-"在你身边"
 ],
 "อยู่คนละแมพ": [
 "Different map",
@@ -19891,10 +19595,6 @@
 "{0} more",
 "还需{0}件"
 ],
-"อีก {0} เหรียญ": [
-"another {0} Gold",
-"再加{0}金币"
-],
 "อีก{0}": [
 "{0} left",
 "还剩{0}"
@@ -19938,10 +19638,6 @@
 "อึดที่สุดในหมู่นักเวทย์ มีตัวช่วย": [
 "Toughest Mage build, with a helper",
 "最耐打的法师流派，有帮手助阵"
-],
-"อืม เข้าใจแล้ว": [
-"Yeah, got it",
-"嗯，明白了"
 ],
 "อื่นๆ": [
 "Other",
@@ -20222,10 +19918,6 @@
 "เกือบได้แล้ว": [
 "Almost there",
 "快够了"
-],
-"เกือบได้แล้ว ขอเพิ่มอีกนิด": [
-"Almost there. A little more?",
-"差不多了，再加一点吧"
 ],
 "เก็บ": [
 "Collect",
@@ -21507,10 +21199,6 @@
 "Auto hunts monsters needed for your tracked quest first",
 "自动战斗会优先狩猎追踪任务所需的怪物"
 ],
-"เปิดออโต้แล้วนั่งจิบน้ำสบายเลย": [
-"Turn on Auto and sit back with a drink",
-"开了自动就能悠闲地喝水啦"
-],
 "เปิดออโต้แล้วพักหน้าจอ": [
 "Rest screen during Auto",
 "自动战斗时休眠屏幕"
@@ -21610,10 +21298,6 @@
 "เป็นเพื่อนกันแล้ว": [
 "Already friends",
 "已是好友"
-],
-"เป็นเพื่อนกันแล้วนะ มีอะไรกระซิบมาได้": [
-"We're friends now. Whisper me anytime",
-"咱们是好友啦，有事随时私聊我"
 ],
 "เป่าแตรเรียกทหารราบตอนเลือดเหลือ 70% และคลั่งตอนเหลือ 33%": [
 "Blows a horn to summon infantry at 70% health and becomes enraged at 33%",
@@ -21767,10 +21451,6 @@
 "Add friend",
 "添加好友"
 ],
-"เพิ่มให้": [
-"Add more",
-"追加"
-],
 "เพื่อน": [
 "Friend",
 "好友"
@@ -21798,18 +21478,6 @@
 "เพื่อนร่วมทีมจำลอง ": [
 "Simulated teammates ",
 "模拟队友 "
-],
-"เพื่อนร่วมทีมจำลอง ช่วยสู้ได้จริง": [
-"Simulated teammates who really fight",
-"能实际参战的模拟队友"
-],
-"เพื่อนร่วมทีมจำลองของเกม": [
-"Simulated teammates",
-"游戏模拟队友"
-],
-"เพื่อนร่วมทีมมาสมทบแล้ว {0} ดูจุดล่ามอนสเตอร์และดินแดนอื่น": [
-"Your teammates have joined you. {0} to find hunting spots and other regions",
-"队友已会合。{0}查看狩猎点和其他地区"
 ],
 "เพื่อนล้มมอนสเตอร์ คุณได้ EXP {0} ของตัวนั้นด้วย ถ้าเลเวลใกล้เคียงกับมัน": [
 "When a teammate defeats a monster close to your level, you also earn {0} of its EXP",
@@ -22162,10 +21830,6 @@
 "เรื่องอื่นที่ควรรู้": [
 "Other things to know",
 "其他须知"
-],
-"เรื่องเล็ก": [
-"No big deal",
-"小事一桩"
 ],
 "เร็วกว่าวิ่งเอง {0}%": [
 "{0}% faster than running",
@@ -22667,10 +22331,6 @@
 "Leviathan is in the middle of Maelstrom Court before the throne at the far north. When a ring of waves closes in, run through the gap",
 "利维坦在最北边王座前涡流广场的中央。波环合拢过来时从缺口跑出去"
 ],
-"เล่นคนเดียวก็มีเพื่อนไปด้วยได้ ในหน้าปาร์ตี้กด \"ชวน\" แล้วมาลีกับภูผาจะมาช่วยสู้": [
-"Even solo, you can bring company. Select “Invite” on the party screen and Malee and Phupha will join the fight",
-"独自游玩也能有同伴。在队伍页面选择“邀请”，玛莉和普帕就会来帮忙战斗"
-],
 "เล่นต่อ": [
 "Continue",
 "继续游戏"
@@ -22954,10 +22614,6 @@
 "เหรียญทองคำไฟ": [
 "Flaming Gold Coin",
 "烈焰金币"
-],
-"เหรียญที่ขอ": [
-"Gold wanted",
-"索要金币"
 ],
 "เหรียญที่บริจาคแล้วเอาคืนไม่ได้ เก็บไว้ซื้อของกินและตีบวกให้พอก่อน": [
 "Donations can’t be refunded. Keep enough Gold for food and refining first",
@@ -23667,10 +23323,6 @@
 "Recommended for you now",
 "当前推荐"
 ],
-"แบบนี้โอเค ตกลงแลกกัน": [
-"Sounds good. Let's trade",
-"这样不错，换吧"
-],
 "แบล็กสมิธ": [
 "Blacksmith",
 "铁匠大师"
@@ -24043,17 +23695,9 @@
 "Trade with {0} complete",
 "与{0}交易完成"
 ],
-"แลกกับคนจริงได้เฉพาะคนที่ล็อกอินและได้รับเชิญจากเจ้าของเกม คนที่เปิดจากลิงก์สาธารณะจะไม่เห็นกัน": [
-"Real trades require login and an invitation from the game owner. Public-link players can't see each other",
-"真人交易需要登录并获得游戏所有者邀请。通过公开链接进入的玩家互相不可见"
-],
 "แลกของ": [
 "Trade",
 "交易"
-],
-"แลกของกับ {0}": [
-"Trade with {0}",
-"与{0}交易"
 ],
 "แลกของกับคนอื่น": [
 "Trading with others",
@@ -24070,10 +23714,6 @@
 "แลกคริสตัล": [
 "Trade Crystals",
 "兑换水晶"
-],
-"แลกอีก": [
-"Trade again",
-"再次交易"
 ],
 "แลกเปลี่ยน": [
 "Trade",
@@ -25127,10 +24767,6 @@
 "pcs",
 "枚"
 ],
-"ใบชา": [
-"Tea Leaf",
-"茶叶"
-],
 "ใบมีดลม": [
 "Wind Blade",
 "风刃"
@@ -25331,10 +24967,6 @@
 "to",
 "给"
 ],
-"ให้กลับ": [
-"Send back",
-"让其返回"
-],
 "ให้ของโปรดแล้วผูกพันเร็วกว่ามาก เช่น {0}ชอบ {1} ส่วนตัวอื่นดูได้ในหน้าต่างคู่หู": [
 "Favorite foods build your bond much faster. For example, {0} loves {1}. Check other favorites in the companion window",
 "喂喜欢的食物能更快增进羁绊。例如{0}喜欢{1}，其他伙伴的喜好可在伙伴窗口查看"
@@ -25418,10 +25050,6 @@
 "ให้เดินตาม": [
 "Have it follow",
 "让它跟随"
-],
-"ให้เราเหรอ ใจดีจัง ขอบคุณนะ": [
-"For me? How kind! Thanks!",
-"给我的？你真好，谢谢！"
 ],
 "ให้แบล็กสมิธใช้สร้างอาวุธและอุปกรณ์": [
 "Blacksmiths use this to craft weapons and gear",
@@ -25799,10 +25427,6 @@
 "Bring friends. Having someone up front and someone healing makes things much easier",
 "可以组队挑战。有人在前面扛伤害，有人负责治疗，就轻松多了"
 ],
-"ไปกันเลยค่ะ มาลีตามไปติดๆ": [
-"Let's go! Malee's right behind you",
-"走吧！玛莉紧跟着你"
-],
 "ไปคุยกับ{0}{1} ป้าจะสอนทำอาหารให้": [
 "Talk to {0} {1} to learn cooking from her",
 "去和{0}交谈吧，她{1}教你烹饪"
@@ -25822,10 +25446,6 @@
 "ไปที่ร้าน": [
 "To shop",
 "前往商店"
-],
-"ไปที่ลานน้ำพุ": [
-"To Fountain Square",
-"前往喷泉广场"
 ],
 "ไปที่เตาข้างแผงผักหรือกองไฟตามค่าย แล้วเลือกแท็บ \"ปรุงยา SP\"": [
 "Go to the stove by the vegetable stall or a campfire at any camp, then select the “Brew SP potions” tab",
@@ -26267,10 +25887,6 @@
 "No gear equipped",
 "未穿戴物品"
 ],
-"ไม่ไหวหรอก ของเราแพงกว่านั้นเยอะ": [
-"No deal. Mine's worth much more",
-"不行，我的东西贵多了"
-],
 "ไม้เท้า": [
 "Staff",
 "法杖"
@@ -26398,10 +26014,6 @@
 "ไว้ก่อน": [
 "Later",
 "稍后"
-],
-"ไว้เรียกใหม่ได้ตลอด": [
-"Call me back anytime",
-"随时叫我回来"
 ],
 "ไว้แวะมาใหม่": [
 "I'll come back",
@@ -27242,10 +26854,6 @@
 "\"เพื่อนและปาร์ตี้\" ในเมนูสามขีด": [
 "“Friends and party” in the three-line menu",
 "三横线菜单中的“好友与队伍”"
-],
-"อยากลุยคนเดียว {0}{1}แล้วไปที่หน้าปาร์ตี้ แล้วกด \"ให้กลับ\" ที่ชื่อของเขา จะเรียกมาใหม่ก็กด \"ชวน\" ที่หน้าเดียวกัน": [
-"To go alone: {0}{1}, go to the party tab and press “Send back” by their name. To call them back press “Invite” on the same tab",
-"想独自冒险：{0}{1}，进入队伍页，点击其名字旁的“让其返回”。想再叫来时，在同一页点击“邀请”"
 ],
 "เมนูสามขีด": [
 "Three-line menu",
@@ -30367,10 +29975,6 @@
 "You can mix sets. For example, 3 pieces of one set and 2 of another give both bonuses.",
 "可以混搭套装。例如一套 3 件加另一套 2 件，两套加成都能获得。"
 ],
-"กดดูของชิ้นไหนก็ได้ ถ้าอยู่ในชุด การ์ดจะบอกชื่อชุด ชิ้นที่ยังขาด และโบนัสที่ได้ ชิ้นที่ใส่อยู่มีเครื่องหมายถูก": [
-"Open any item. If it belongs to a set, its card shows the set name, the missing pieces and the bonuses. Pieces you wear have a check mark.",
-"点开任意装备，若属于套装，卡片会显示套装名称、缺少的部件和加成。已穿戴的部件带有对勾。"
-],
 "{0} เลเวล {1} ถึง {2}": [
 "{0}, levels {1} to {2}",
 "{0}，等级 {1} 至 {2}"
@@ -30542,10 +30146,6 @@
 "ชุดที่ต้องใช้ผลึกของมินิบอสหรือบอสหายากกว่ามาก และให้โบนัสมากกว่า": [
 "Sets that need a mini-boss or boss crystal are much rarer and give a bigger bonus",
 "需要小首领或首领魂晶的组合稀有得多，加成也更高"
-],
-"กดดูผลึกหรือของที่ใส่ผลึกแล้ว การ์ดจะบอกว่าเข้าชุดกับผลึกไหน ใส่ที่ช่องไหน และครบแล้วได้อะไร": [
-"Open a crystal, or an item with a crystal in it. The card shows which crystals it goes with, which slots they fit and what the full set gives",
-"点开魂晶或已镶嵌魂晶的装备，卡片会显示它与哪些魂晶成组、镶嵌在哪个部位，以及集齐后的效果"
 ],
 "ชุดผลึกของมอนสเตอร์ทั่วไป": [
 "Crystal sets from ordinary monsters",
@@ -30866,5 +30466,121 @@
 "กด G เปิดออโต้ หรือคลิกเพื่อโจมตี กด Q E เพื่อหมุนมุมมอง": [
 "Press G for Auto or click to attack. Press Q E to rotate the camera",
 "按G开启自动战斗，或点击攻击。按Q E旋转视角"
+],
+"สีใหม่ของชุดเซ็ต และเอาตัวละครจำลองออก": [
+"New set colors, and no more simulated characters",
+"套装新配色，并移除模拟角色"
+],
+"กดดูของหรือผลึกที่เข้าชุด กรอบสีส้มคือของที่ต้องมีให้ครบเซ็ต ชิ้นที่ใส่อยู่แล้วเป็นสีเขียว ส่วนกรอบสีม่วงคือโบนัส": [
+"Select a set item or crystal to see it: the orange box lists what the set needs, with worn pieces in green, and the purple box shows the bonus",
+"点选套装物品或魂晶查看：橙色框是集齐所需，已穿戴的为绿色，紫色框是加成"
+],
+"เพื่อนร่วมทีมจำลอง มาลีกับภูผา และนักเดินทางจำลองที่ลานน้ำพุ ไม่อยู่ในเกมแล้ว ปาร์ตี้และแลกของกับผู้เล่นจริงได้ตามเดิม": [
+"The simulated teammates Malee and Phupha and the simulated Travelers at Fountain Square have left the game. Party up and trade with real players as before",
+"模拟队友玛莉和普帕，以及喷泉广场的模拟旅行者已离开游戏。与真实玩家组队和交易照常"
+],
+"ของที่ต้องมีให้ครบเซ็ต": [
+"Needed for the full set",
+"集齐所需部件"
+],
+"ผลึกที่ต้องมีให้ครบเซ็ต": [
+"Crystals needed for the full set",
+"集齐所需魂晶"
+],
+"โบนัสที่ได้เมื่อใส่": [
+"Bonus when worn",
+"穿戴后获得的加成"
+],
+"ตัวละครทดลองแลกของไม่ได้ เล่นด้วยตัวละครของตัวเองก่อน": [
+"Trial characters can't trade. Play your own character first",
+"试玩角色无法交易，请先使用自己的角色"
+],
+"ตัวละครนี้เปิดอยู่อีกหน้าหนึ่ง ปิดหน้านั้นก่อน แล้วจะแลกของได้": [
+"This character is open on another page. Close it first to trade",
+"该角色已在另一页面打开，请先关闭那个页面再交易"
+],
+"หน้านี้ยังไม่ได้เชื่อมกับผู้เล่นคนอื่น จึงยังแลกของไม่ได้": [
+"This page isn't connected to other players, so trading isn't available yet",
+"此页面尚未连接其他玩家，暂时无法交易"
+],
+"แลกได้เฉพาะกับคนที่ล็อกอินและได้รับเชิญจากเจ้าของเกม คนที่เปิดจากลิงก์สาธารณะจะไม่เห็นกัน": [
+"Trade only with people who are signed in and invited by the game's owner. People who open the public link can't see each other",
+"只能与已登录并受游戏主人邀请的人交易。通过公开链接打开的人互相看不到"
+],
+"ตัวละครทดลองคุยและตั้งปาร์ตี้ไม่ได้ เล่นด้วยตัวละครของคุณเองก่อน": [
+"Trial characters can't chat or form parties. Play your own character first",
+"试玩角色无法聊天或组队，请先使用自己的角色"
+],
+"ตอนนี้ยังไม่มีผู้เล่นอื่นออนไลน์": [
+"No other players online right now",
+"目前没有其他玩家在线"
+],
+"หน้านี้ยังไม่ได้ต่อกับผู้เล่นอื่น": [
+"This page isn't connected to other players",
+"此页面尚未连接其他玩家"
+],
+"ผู้เล่นคนอื่นกดป้ายร้านเพื่อเลือกซื้อได้ และมีลูกค้าชาวเมืองแวะมาด้วย": [
+"Players can select the sign to shop. Townsfolk stop by to buy too",
+"其他玩家可点击招牌购买，镇民顾客也会光顾"
+],
+"คนที่มาซื้อเป็นลูกค้าชาวเมือง ไม่ใช่ผู้เล่นจริง": [
+"Buyers here are townsfolk, not real players",
+"来购买的是镇民顾客，不是真实玩家"
+],
+"จบบทเรียนแล้ว": [
+"After the tutorial",
+"完成教程之后"
+],
+"ถ้าหน้าที่คุณเล่นยังไม่ได้เชื่อมกับผู้เล่นคนอื่น จะยังแลกของไม่ได้": [
+"If your page isn't connected to other players, you can't trade yet",
+"若您的页面尚未连接其他玩家，则暂时无法交易"
+],
+"ล้มบอสใหญ่คนเดียวก็ได้เป็น MVP": [
+"Defeat a major boss solo to earn MVP too",
+"单独击败大首领也能获得 MVP"
+],
+"คนยิ่งเยอะ บอสยิ่งอึด HP เพิ่ม {0} ต่อคนที่มาช่วยหนึ่งคน มินิบอสเพิ่มน้อยกว่านี้ ส่วนเซนิธเพิ่มแค่ {1} เพราะ HP เยอะมากตั้งแต่แรก ไปหลายคนจึงคุ้มกว่า": [
+"More fighters make bosses tougher. Each helper adds {0} HP to the boss. Mini bosses gain less. Zenith already has enormous HP and gains just {1}, so bringing friends pays off",
+"人越多，首领越耐打。每多一人助战，首领HP增加{0}。小首领增幅更低。泽尼斯本身HP极高，每人只增加{1}，多人一起打更划算"
+],
+"บนเซิร์ฟเวอร์ของเกม ต้องอยู่แผนที่เดียวกันและยืนห่างกันไม่เกิน 8 เมตรจึงแลกได้": [
+"On the game server, trade on the same map within 8 meters of each other",
+"在游戏服务器上，双方必须在同一地图且相距不超过8米才能交易"
+],
+"ผู้เล่นจริงเห็นป้ายและซื้อได้เฉพาะตอนที่คุณอยู่ในเกมและล็อกอินบนเซิร์ฟเวอร์ ตัวละครทดลองและลิงก์ที่ไม่มีระบบบัญชีมีแต่ลูกค้าชาวเมือง และซื้อได้เฉพาะแผงของเจ๊ทองใบ": [
+"Real players can see your sign and buy only while you’re signed in and playing on the server. Trial characters and links without accounts have only townsfolk as customers and can shop only at Auntie Thongbai’s Stall",
+"只有登录服务器并在线时，真实玩家才能看到招牌并购物。试玩角色和不支持账号的链接只有镇民顾客，也只能在通拜大姐的摊位购物"
+],
+"ผู้เล่นนักบวชที่เรียนสกิล \"ชุบชีวิต\" ปลุกคุณตรงที่ล้มได้เลย และปลุกตัวเองได้ทุก {0} นาที": [
+"Priest players who know Resurrection can revive you on the spot and revive themselves every {0} min",
+"学会复活术的牧师玩家可以原地救起你，每{0}分钟还能自救一次"
+],
+"ยิ่งใกล้ราคากลางยิ่งขายเร็ว และของแพงขายช้ากว่าของถูกเสมอ ตารางนี้คือเวลารอโดยประมาณต่อลูกค้าชาวเมืองหนึ่งคนที่ร้านไม้ ร้านปูผ้ารอนานเป็นสองเท่า": [
+"The closer you are to the market price, the faster you sell. Expensive items always sell more slowly than cheap ones. This table estimates the wait per customer from the town at a wooden stall. Cloth stalls take twice as long",
+"越接近市场价，卖得越快。贵重物品总比便宜货卖得慢。表中列出木摊每等来一位镇民顾客的大致时间，布摊需要两倍时间"
+],
+"{0} ดูจุดล่ามอนสเตอร์และดินแดนอื่น": [
+"{0} to find hunting spots and other regions",
+"{0}查看狩猎点和其他地区"
+],
+"อยากมีเพื่อนไปด้วย {0}{1}แล้วชวนผู้เล่นที่ออนไลน์อยู่เข้าปาร์ตี้ได้เลย": [
+"Want company? {0}{1}, then invite players who are online to your party",
+"想结伴同行？{0}{1}，即可邀请在线玩家加入队伍"
+],
+"กดดูของชิ้นไหนก็ได้ ถ้าอยู่ในชุด กรอบสีส้มบอกของที่ต้องมีให้ครบเซ็ต ชิ้นที่ใส่อยู่แล้วเป็นสีเขียว ส่วนกรอบสีม่วงคือโบนัส แถวที่ม่วงเข้มคือได้อยู่ตอนนี้": [
+"Open any item. If it belongs to a set, the orange box lists what the full set needs, with pieces you wear in green. The purple box shows the bonuses; the darker rows are the ones you have now",
+"点开任意装备，若属于套装，橙色框列出集齐所需的部件，已穿戴的为绿色。紫色框是加成，深紫色的行是现在已生效的"
+],
+"กดดูผลึกหรือของที่ใส่ผลึกแล้ว กรอบสีส้มบอกผลึกที่ต้องมีให้ครบเซ็ตและช่องที่ใส่ ดวงที่ใส่แล้วเป็นสีเขียว กรอบสีม่วงคือโบนัสเมื่อครบ": [
+"Open a crystal, or an item with a crystal in it. The orange box lists the crystals the full set needs and their slots, with those you have set in green. The purple box is the bonus for the full set",
+"点开魂晶或已镶嵌魂晶的装备，橙色框列出集齐所需的魂晶和部位，已镶嵌的为绿色。紫色框是集齐后的加成"
+],
+"{0}ของในกระเป๋ามาวางฝั่งเรา": [
+"{0} bag items to add them to our side",
+"{0}背包物品放到我方"
+],
+"หัวข้อโบนัสเซ็ตในกระเป๋าบอกชิ้นที่ยังขาดของชุดที่ใส่อยู่ตั้งแต่ 2 ชิ้นขึ้นไป": [
+"Set Bonus in the bag now lists the missing pieces of every set you wear at least 2 pieces of",
+"背包的套装加成现在会列出已穿戴2件以上的套装还缺的部件"
 ]
 }

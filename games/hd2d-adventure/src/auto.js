@@ -1,5 +1,5 @@
 // The AUTO button: finds a way over the island (walk, climb, drop, swim), fights with every
-// skill (each class says which one suits the moment), steps out of red circles, and dives off ledges whenever it can. Party members use it too.
+// skill (each class says which one suits the moment), steps out of red circles, and dives off ledges whenever it can.
 import { heightAt, waterAt, inTown, X0, Z0, SX, SZ, bounds, realm } from './map.js';
 import { colliders, features } from './props.js';
 import { groundAt } from './player.js';
@@ -37,7 +37,7 @@ export class Nav {
 }
 
 export class Brain {
-  constructor(f, nav, { gems = null, lead = null } = {}) { this.f = f; this.nav = nav; this.gems = gems; this.lead = lead; this.out = { x: 0, y: 0, run: true, jumpPressed: false, jumpHeld: true, dropPressed: false }; this.reset(); }
+  constructor(f, nav, { gems = null } = {}) { this.f = f; this.nav = nav; this.gems = gems; this.out = { x: 0, y: 0, run: true, jumpPressed: false, jumpHeld: true, dropPressed: false }; this.reset(); }
   reset() { this.vain = 0; this.mark = null; this.goal = this.lure = this.base = null; this.pickT = 0; this.path = null; this.pathT = 0; this.i = 0; this.stuckT = 0; this.stuck = 0; this.lx = this.lz = this.ly = 0; this.side = this.roundT = this.restT = 0; this.skip = new Map(); this.seenWarn = new WeakMap(); this.hopT = 1; this.leapT = 2; this.nearT = 0; this.weary = false; }
   go(dx, dz, run = true) { let l = Math.hypot(dx, dz) || 1; const m = this.goal, D = m?.K?.den; if (D && m.target === this.f) { /* a fight that counts only inside his arena: along its edge, not out of it */ const P = this.f.P, u = P.x - m.hx, v = P.z - m.hz, r = Math.hypot(u, v), k = (dx * u + dz * v) / (r * l || 1); if (r > D - 7 && k > -0.2) { dx = dx / l - u / r * (k + 0.35); dz = dz / l - v / r * (k + 0.35); l = Math.hypot(dx, dz) || 1; } } this.out.x = dx / l; this.out.y = -dz / l; this.out.run = run; }
 
@@ -46,7 +46,7 @@ export class Brain {
   /** is there still something to strike? Whoever cannot be reached is given up */
   marked() { const m = this.mark, P = this.f.P; return !!m && m.alive && !m.gone && !((this.skip.get(m) || 0) > this.f.arena.time) && Math.hypot(m.x - P.x, m.z - P.z) < 55; }
   /** what the player allows (duty.js); companions use their skills as they like */
-  may(n) { return !!this.lead || ((!this.f.keys || this.f.keys.includes(n)) /* a traveller's auto mode uses what is on the buttons */ && (this.semi ? !!this.duty?.lets(n) : !this.duty || this.duty.may(n))); }
+  may(n) { return (!this.f.keys || this.f.keys.includes(n)) /* a traveller's auto mode uses what is on the buttons */ && (this.semi ? !!this.duty?.lets(n) : !this.duty || this.duty.may(n)); }
   /** the skills of a way, for whoever has some on the buttons. True = one of them has begun */
   /** a normal blow. Nobody asks for the next one while this one lasts: else it would always come before the skills have their turn */
   hit(dir) { const f = this.f; if (!f.busy) f.press('atk', dir); }
@@ -54,10 +54,10 @@ export class Brain {
     const f = this.f, K = f.keys; if (!K || f.bare || f.busy || !f.cls.arts) return false; if (K !== this.keysWas) { this.keysWas = K; this.turnOf = null; } const L = this.turnOf && this.turnOf.sig === K.join() ? this.turnOf : Object.assign(this.turnOf = inTurn(K), { sig: K.join() });
     for (const n of L) { const s = f.skills[n]; if (s && this.may(n) && f.ready(n) && fit(f, n, s, q) && f.press(n, dir)) return true; } return false; }
   /** it plays for a traveller, not for one of the made-up friends or a class to try out */
-  get helper() { return !this.lead && this.f.cls.own; }
+  get helper() { return this.f.cls.own; }
   /** badly hurt, and nobody after him: he sits down until it is better. Nothing mends in a fight any more */
   rest(P, A) { if (!this.helper || !this.duty || this.lure || this.semi) return false; const k = P.hearts / P.max; if (k >= REST[1] || A.mobs.some(m => m.alive && m.target === this.f)) return this.weary = false; if (k >= REST[0] && !this.weary || !P.sit && !P.restful) return false; this.weary = true; if (!P.sit && P.rest(true)) A.hud?.hint?.('ออโต้นั่งพัก รอให้ HP ฟื้นก่อน', 4, 'weary'); return true; }
-  get eager() { return !this.lead && (this.semi || this.duty?.o.way === 'full'); }
+  get eager() { return this.semi || this.duty?.o.way === 'full'; }
 
   /** does one of the team lie near by */
   down() { const { P, arena: A } = this.f; return A.fighters.some(q => q !== this.f && !q.P.hearts && Math.hypot(q.P.x - P.x, q.P.z - P.z) < 11) || !!this.fallen?.(); }
@@ -66,7 +66,7 @@ export class Brain {
   /** fighting as anything but the swordsman; false = keep travelling */
   duel(dt, mob, e, dx, dz, dir, close, strong) {
     const o = this.out, f = this.f, P = f.P, A = f.arena, c = f.cls, reach = f.range, far = reach > 3, dy = Math.abs(mob.y - P.y); if (e > (far ? reach + 1.5 : 9) || dy > (far ? 5 : 1.7) || !(far ? this.sight(P, mob) : e < 2.6 || this.nav.clear(P.x, P.z, mob.x - dir[0] * mob.size, mob.z - dir[1] * mob.size, P.y))) return false; if (e < reach) this.free(P); this.path = null; if (far && mob.great && beyond(mob, P, inTown)) { /* from here nothing counts: in first */ this.go(dx, dz); this.watch(dt, true); return true; }
-    const hurt = A.fighters.some(q => q.P.hearts && q.P.hearts < q.P.max * (f.bot ? 0.55 : 0.75) && Math.hypot(q.P.x - P.x, q.P.z - P.z) < 4), pack = A.mobs.filter(m => m.alive && Math.hypot(m.x - mob.x, m.z - mob.z) < 4).length; if (f.busy) { if (far && e < 3 && !this.semi) this.go(-dx, -dz); return true; }
+    const hurt = A.fighters.some(q => q.P.hearts && q.P.hearts < q.P.max * 0.75 && Math.hypot(q.P.x - P.x, q.P.z - P.z) < 4), pack = A.mobs.filter(m => m.alive && Math.hypot(m.x - mob.x, m.z - mob.z) < 4).length; if (f.busy) { if (far && e < 3 && !this.semi) this.go(-dx, -dz); return true; }
     const all = this.eager, q = { e, close, pack: all ? Math.max(2, pack) : pack, strong: strong || all, hurt, down: this.down() }; if (this.ways(q, dir)) return true; if (e < reach + 2 && (all || mob.heavy || pack > 1 || mob.strong) && this.may('ult') && f.ready('ult') && f.press('ult', dir)) return true; if (!f.bare) for (const n of c.auto(all ? { e, close: Math.max(2, close), strong: true, pack: Math.max(2, pack), hurt, far } : { e, close, strong, pack, hurt, far })) if (n && this.may(n) && f.ready(n) && f.press(n, dir)) return true;
     if (far && e < 2.6 && (this.backT = (this.backT ?? 0) - dt) < -0.5) this.backT = 0.55; if (this.semi) this.backT = 0; if (far && this.backT > 0) { this.backT -= dt; for (const a of [0, 0.7, -0.7, 1.4, -1.4]) { const b = Math.atan2(-dx, -dz) + a, x = P.x + Math.sin(b) * 2.4, z = P.z + Math.cos(b) * 2.4; if (this.nav.clear(P.x, P.z, x, z, P.y) && !(waterAt(x, z) > -9)) { this.go(Math.sin(b), Math.cos(b)); return true; } } this.backT = 0; }
     if (e < reach) this.hit(dir); else { this.go(dx, dz); this.watch(dt, true); /* a rail in between: over it */ } return true; }
@@ -76,16 +76,16 @@ export class Brain {
     const y = this.view(), s = Math.sin(y), c = Math.cos(y), front = -(dx * s + dz * c) / d; if (!this.roundT) { if (front > -0.35) return false; this.roundT = now + 2.4; this.roundK = dx * c - dz * s < 0 ? -1 : 1; } if (front > 0.15 || now > this.roundT) return stop();
     const k = this.roundK, out = clamp(m.size + 1.7 - d, -1, 1) * 0.5, x = (-dz * k - dx * out) / d, z = (dx * k - dz * out) / d; if (!this.nav.clear(P.x, P.z, P.x + x * 1.6, P.z + z * 1.6, P.y)) return stop(); this.stuck = 0; this.path = null; this.go(x, z); return true; }
   pick() {
-    if (this.lure) return this.lure; /* on an errand: nothing else counts */ if (this.mark) return this.mark; const f = this.f, P = f.P, A = f.arena, L = this.lead?.P, now = A.time, own = f.cls.own, O = this.duty?.rule || null; /* a traveller alone keeps to foes of its own size, unless the player says which ones or where */
+    if (this.lure) return this.lure; /* on an errand: nothing else counts */ if (this.mark) return this.mark; const f = this.f, P = f.P, A = f.arena, now = A.time, own = f.cls.own, O = this.duty?.rule || null; /* a traveller alone keeps to foes of its own size, unless the player says which ones or where */
     let b = null, bd = 1e9; const struck = (q, m) => now - (m.struck?.get(q) ?? -99) < (m.target ? 40 : 8) /* one who still hunts somebody is not forgotten half beaten */; for (const m of A.mobs) {
-      if (!m.alive || (this.skip.get(m) || 0) > now || (L && Math.hypot(m.x - L.x, m.z - L.z) > 15)) continue; const fresh = m.hp >= m.max && !m.target, over = m.great && !(m.mini && struck(f, m)) && (own ? f.cls.novice || !dares(m.lv, f.lv, this.mates?.(), m.K.mild) : fresh || m.lv > f.lv + 4) /* no match for any of them; a companion never begins it */; if (O && !wanted(O, m, { goal: m === this.goal, foe: L ? A.fighters.some(q => struck(q, m)) : struck(f, m), over })) continue;
+      if (!m.alive || (this.skip.get(m) || 0) > now) continue; const fresh = m.hp >= m.max && !m.target, over = m.great && !(m.mini && struck(f, m)) && (own ? f.cls.novice || !dares(m.lv, f.lv, this.mates?.(), m.K.mild) : fresh || m.lv > f.lv + 4) /* no match for it */; if (O && !wanted(O, m, { goal: m === this.goal, foe: struck(f, m), over })) continue;
       const must = O?.t ? O.t.has(m.kind) : m.kind === this.want /* what the errand asks for goes first */, prize = !m.great ? 0 : over && !(O?.t && must) ? -60 : this.want && !must ? 0 : 40, size = m.great || O || must ? 0 : Math.max(0, own ? (m.lv - f.lv - 2) * 3 : m.lv - f.lv - 4, must ? 0 : (f.lv - m.lv - 5) * 0.7) * 6; if (over && fresh && !must) continue;
       const d = Math.hypot(m.x - P.x, m.z - P.z) + Math.abs(m.y - P.y) * 2.2 - (m === this.goal ? 3 : 0) - prize + size - (must && !O?.t ? 60 : 0) + (m.under ? 6 : 0) - (m.target === this.f ? 2 : 0); if (d < bd) { bd = d; b = m; } }
     if (this.gems && !this.hunt && (!this.duty || this.duty.o.gems)) { for (const q of this.gems.items) { if (!q.on || (this.skip.get(q) || 0) > now) continue; const l = Math.hypot(q.x - P.x, q.z - P.z); if (O && (O.a ? Math.hypot(q.x - O.a[0], q.z - O.a[1]) > O.a[2] : l > 10)) continue; const d = (l + Math.abs(q.y - P.y) * 2) * (b ? 1.7 : 1); if (d < bd) { bd = d; b = q; } } }
     const place = c => c.goal ||= { x: c.x, z: c.z, y: heightAt(c.x, c.z), camp: true, on: true };
-    if ((!b || bd > 30) && !L && this.roam) { /* nobody near who is worth it: on to the next camp */ const [c, cost, wait] = this.roam(P, own ? f.lv - 1 : f.lv, O); if (c && (wait ? !b : cost < bd)) b = place(c); }
-    if (!O && !L && !this.hunt && this.want && this.roam && b?.target !== f && !A.mobs.some(m => m.alive && m.kind === this.want)) { /* none of the wanted kind is awake near by: to where they live */ const [c, , wait] = this.roam(P, f.lv, { t: new Set([this.want]), a: null }); if (c && !wait && c.live) b = place(c); }
-    if (!b && !L && O?.a) { /* pushed or led out of the place it was given: back into it */ const [x, z, r] = O.a, h = this.base; if (!h || h.x !== x || h.z !== z) this.base = { x, z }; if (Math.hypot(P.x - x, P.z - z) > (this.goal && this.goal === this.base.goal ? r * 0.5 : r)) b = place(this.base); }
+    if ((!b || bd > 30) && this.roam) { /* nobody near who is worth it: on to the next camp */ const [c, cost, wait] = this.roam(P, own ? f.lv - 1 : f.lv, O); if (c && (wait ? !b : cost < bd)) b = place(c); }
+    if (!O && !this.hunt && this.want && this.roam && b?.target !== f && !A.mobs.some(m => m.alive && m.kind === this.want)) { /* none of the wanted kind is awake near by: to where they live */ const [c, , wait] = this.roam(P, f.lv, { t: new Set([this.want]), a: null }); if (c && !wait && c.live) b = place(c); }
+    if (!b && O?.a) { /* pushed or led out of the place it was given: back into it */ const [x, z, r] = O.a, h = this.base; if (!h || h.x !== x || h.z !== z) this.base = { x, z }; if (Math.hypot(P.x - x, P.z - z) > (this.goal && this.goal === this.base.goal ? r * 0.5 : r)) b = place(this.base); }
     return b; }
 
   update(dt) {
@@ -101,7 +101,7 @@ export class Brain {
     if ((this.pickT -= dt) < 0) { this.pickT = 0.35 + R() * 0.2; const g = this.pick(); if (g !== this.goal) { this.goal = g; this.path = null; this.stuck = this.nearT = this.vain = 0; } }
     if (P.state === 'climb') { const c = P.climbN; this.go(-c.nx, -c.nz); if ((this.hopT -= dt) < 0) { this.hopT = 0.7 + R() * 0.7; o.jumpPressed = !P.lad; } this.watch(dt, true); return o; }
 
-    let tx, tz, ty, mob = null; const L = this.lead?.P, g = this.goal; if (L && (!g || Math.hypot(P.x - L.x, P.z - L.z) > 17)) { tx = L.x + (this.slot || 1.6); tz = L.z + 1.6; ty = L.y; if (Math.hypot(tx - P.x, tz - P.z) < 2) return o; } else if (!g) return o; else { tx = g.x; tz = g.z; ty = g.y; if (g.kind) mob = g; }
+    let tx, tz, ty, mob = null; const g = this.goal; if (!g) return o; { tx = g.x; tz = g.z; ty = g.y; if (g.kind) mob = g; }
     const dx = tx - P.x, dz = tz - P.z, d = Math.hypot(dx, dz), dir = [dx / (d || 1), dz / (d || 1)];
     if (mob && this.round(mob, dx, dz, d)) return o; if (mob) { const e = d - mob.size, level = Math.abs(mob.y - P.y) < 1.7, close = A.mobs.filter(m => m.alive && Math.hypot(m.x - P.x, m.z - P.z) < 3.4 && Math.abs(m.y - P.y) < 1.6).length, open = level && nav.clear(P.x, P.z, tx - dir[0] * mob.size, tz - dir[1] * mob.size, P.y); if (f.cls.kit || f.bare) { if (P.state === 'ground' && this.duel(dt, mob, e, dx, dz, dir, close, mob.heavy || mob.hp > f.atk * 3)) return o; } else
       if (P.state !== 'swim' /* out of the water first */ && ((level && e < 2.6) || (open && e < 9))) { this.stuck = this.vain = 0; this.path = null; const strong = mob.heavy || mob.hp > f.atk * 3; if (f.act?.name === 's2') { this.go(dx, dz); return o; }
@@ -112,7 +112,7 @@ export class Brain {
       if (d < 8 && !f.busy && (this.vain += dt) > 14) { /* so near for so long, and no way to it: below the bridge in deep water, say. Something else first */ this.skip.set(mob, A.time + 25); this.goal = null; return o; }
       if (!level && mob.y < P.y - 2 && d < 5 && P.state === 'ground' && this.vain < 3 && nav.cell(P.x, P.z, P.y) < UP /* no jumping through the planks of a bridge: he walks round */) { this.go(dx, dz); this.watch(dt, true); return o; } }
     else if (g && g === this.lure) { if (d < (g.near || 1.2)) { this.lure = this.goal = null; return o; } }
-    else if (g && !g.kind && !L && (d < 1.2 || (d < 4 && g.y > P.y + 2 && (this.nearT += dt) > 8 /* walking to and fro under a roof it lies on */))) { this.skip.set(g, A.time + (g.y > P.y + 2 ? 300 /* on a wall far over my head: no way up from here */ : 3)); this.goal = null; }
+    else if (g && !g.kind && (d < 1.2 || (d < 4 && g.y > P.y + 2 && (this.nearT += dt) > 8 /* walking to and fro under a roof it lies on */))) { this.skip.set(g, A.time + (g.y > P.y + 2 ? 300 /* on a wall far over my head: no way up from here */ : 3)); this.goal = null; }
     // --- travel
     this.pathT -= dt; if (!this.path || this.pathT < 0) { if (P.state === 'ground' || P.state === 'swim') { this.path = nav.path(P.x, P.z, tx, tz, P.y, ty); this.i = 1; this.pathT = 1.6 + R() * 0.8; } else if (!this.path) return this.go(dx, dz), o; }
     const p = this.path, here = nav.cell(P.x, P.z, P.y); let i = this.i; while (i < p.length - 1 && (p[i] === here || Math.hypot(X(p[i]) - P.x, Z(p[i]) - P.z) < 0.55)) i++; for (let k = Math.min(p.length - 1, i + 6); k > i; k--) if (nav.clear(P.x, P.z, X(p[k]), Z(p[k]), P.y)) { i = k; break; } this.i = i;
