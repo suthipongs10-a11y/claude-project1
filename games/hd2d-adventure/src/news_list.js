@@ -2,6 +2,11 @@
 // itself (news.js): a banner and a line in the chat for whoever is on, and a window, once, for everybody. Short sentences in the words of the players, no numbers of files or builds.
 // Every text needs its English and Chinese in lang/words.json, as everywhere.
 export const NEWS = [
+  { id: 31, day: '2027-01-02', t: 'วิ่งเร็วเท่ากันทุกเครื่อง', L: [
+    'บนคอมกด W A S D แล้ววิ่งเลย เร็วเท่ากับบนมือถือและไอแพด ไม่ต้องกด Shift ค้างแล้ว',
+    'ใครอยากเดินช้า ๆ แบบเดิม เปิดเมนูสามขีด เลือก "ตั้งปุ่มและการเดิน" แล้วปิด "วิ่งเองตลอด"',
+    'เครื่องที่ภาพกระตุก ตัวละครไม่วิ่งช้าลงตามภาพแล้ว',
+  ] },
   { id: 30, day: '2027-01-02', t: 'แก้เควสเพลงกล่อมเทพสมุทร และคำพูดชาวเมืองบาดาล', L: [
     'แก้เควส “เพลงกล่อมเทพสมุทร” ที่นครบาดาล ไปส่งก้ามปูหินให้ครูสังข์แล้วไม่มีปุ่มคุยขึ้น ตอนนี้ส่งได้แล้ว',
     'ใครค้างอยู่ตรงนี้ไม่ต้องเริ่มใหม่ เดินไปหาครูสังข์แล้วกดคุยได้เลย',

@@ -1915,10 +1915,6 @@
 "{0} boosts stats only and doesn’t change your appearance",
 "{0}只提升属性，不改变角色外观"
 ],
-"{0}เพื่อวิ่ง เร็วกว่าเดินราวสองเท่า และวิ่งได้ไม่มีวันเหนื่อย": [
-"{0} to run. You move about twice as fast as walking and never tire",
-"{0}即可奔跑，速度约为步行的两倍，跑多久都不累"
-],
 "{0}เลือกได้ {1} สาย ดูตัวเลขของแต่ละระดับได้ในหน้าต่างสกิล": [
 "{0} has {1} paths. Check the skills window for values at each level",
 "{0}有{1}条路线，各级数值可在技能窗口查看"
@@ -2106,18 +2102,6 @@
 "กด O": [
 "Press O",
 "按O"
-],
-"กด Shift ค้าง": [
-"Hold Shift",
-"按住Shift"
-],
-"กด Shift ค้างเพื่อปีนเร็วขึ้น": [
-"Hold Shift to climb faster",
-"按住Shift加快攀爬"
-],
-"กด Shift ค้างเพื่อวิ่ง กด Space กระโดด กด K พุ่งหลบ": [
-"Hold Shift to run, press Space to jump and K to Dodge Dash",
-"按住Shift奔跑，按Space跳跃，按K闪避冲刺"
 ],
 "กด Space หรือ T": [
 "Press Space or T",
@@ -16534,10 +16518,6 @@
 "วิหารแสง": [
 "Temple of Light",
 "光之圣殿"
-],
-"วิ่ง ใช้ตอนปีนและว่ายน้ำก็เร็วขึ้น": [
-"Run, climb faster or swim faster",
-"奔跑，加快攀爬或游泳"
 ],
 "วิ่งขวิดศัตรูทุกตัวในแนวจนกระเด็นและมึน": [
 "Gores all enemies in a line, knocking them back and stunning them",
@@ -34098,5 +34078,57 @@
 "ชาวเมืองในนครบาดาลพูดทีละประโยค ไม่ยาวเป็นก้อนเดียวแล้ว เข้าไปหาครั้งใหม่จะได้ฟังเรื่องใหม่": [
 "The people of the Sunken City now say one thing at a time instead of one huge block. Come back again to hear something new",
 "海底之城的居民现在一次只说一句，不再挤成一大段。再次靠近会听到新的话"
+],
+"วิ่งเร็วเท่ากันทุกเครื่อง": [
+"Everybody runs at the same speed now",
+"所有设备跑步速度一致"
+],
+"บนคอมกด W A S D แล้ววิ่งเลย เร็วเท่ากับบนมือถือและไอแพด ไม่ต้องกด Shift ค้างแล้ว": [
+"On a computer, press W A S D and you run at once, as fast as on a phone or an iPad. No need to hold Shift any more",
+"电脑上按W A S D直接奔跑，速度与手机和iPad一样，不用再按住Shift"
+],
+"ใครอยากเดินช้า ๆ แบบเดิม เปิดเมนูสามขีด เลือก \"ตั้งปุ่มและการเดิน\" แล้วปิด \"วิ่งเองตลอด\"": [
+"If you like to walk slowly as before, open the three-line menu, choose \"Keys and walking\" and turn off \"Always run\"",
+"想像以前一样慢走，打开三条线菜单，选择“按键与行走”，关闭“始终奔跑”"
+],
+"เครื่องที่ภาพกระตุก ตัวละครไม่วิ่งช้าลงตามภาพแล้ว": [
+"On a slow machine the hero no longer slows down along with the picture",
+"画面卡顿的设备上，角色不再跟着变慢"
+],
+"วิ่งเองตลอด": [
+"Always run",
+"始终奔跑"
+],
+"กดเดินแล้ววิ่งเลย ถ้าปิด จะเดินช้า ๆ และกด Shift ค้างเพื่อวิ่ง": [
+"Moving means running. If off, you walk slowly and hold Shift to run",
+"移动即奔跑。关闭后会慢走，按住Shift奔跑"
+],
+"กด W A S D เพื่อวิ่ง กด Space กระโดด กด K พุ่งหลบ": [
+"Press W A S D to run, press Space to jump and K to Dodge Dash",
+"按W A S D奔跑，按Space跳跃，按K闪避冲刺"
+],
+"วิ่ง ปีน และว่ายน้ำ": [
+"Run, climb and swim",
+"奔跑、攀爬和游泳"
+],
+"วิ่ง เมื่อปิด \"วิ่งเองตลอด\" ไว้": [
+"Run, when \"Always run\" is off",
+"奔跑（关闭“始终奔跑”时）"
+],
+"ดันคันบังคับจนสุดเพื่อวิ่ง เร็วกว่าเดินราวสองเท่า และวิ่งได้ไม่มีวันเหนื่อย": [
+"Push the stick all the way to run, about twice as fast as walking. You never get tired",
+"将摇杆推到底即可奔跑，速度约为步行的两倍，而且永不疲劳"
+],
+"กด W A S D แล้ววิ่งเลย และวิ่งได้ไม่มีวันเหนื่อย อยากเดินช้า ๆ ให้ปิด \"วิ่งเองตลอด\" ที่เมนูสามขีด ในหน้า \"ตั้งปุ่มและการเดิน\"": [
+"Press W A S D and you run, and you never get tired. To walk slowly, turn off \"Always run\" in the three-line menu under \"Keys and walking\"",
+"按W A S D直接奔跑，永不疲劳。想慢走，请在三条线菜单的“按键与行走”中关闭“始终奔跑”"
+],
+"กดทิศทางค้างไว้ ตัวละครปีนเร็วเอง": [
+"Hold a direction and the hero climbs fast by itself",
+"按住方向，角色会自动快速攀爬"
+],
+"บันไดก็แค่เดินเข้าหา ขาลงให้เดินข้ามขอบตรงบันได ตัวละครจะเกาะเอง": [
+"For ladders, just walk up to them. To go down, step over the edge at the ladder and the hero takes hold by itself",
+"走近梯子即可攀爬。下去时从梯子处越过边缘，角色会自动抓住"
 ]
 }

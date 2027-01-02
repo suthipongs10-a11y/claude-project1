@@ -19,17 +19,18 @@ export const cap = c => Object.hasOwn(SIGNS, c) ? SIGNS[c] : /^Numpad/.test(c) ?
 const NAMED = Object.fromEntries(ALL.map(c => [cap(c), c]));
 
 /** own = { the key from the start: the one he wants }, only what differs */
-let own = {}, to = new Map(), dead = new Set(), walk = 'keys'; const heard = [];
+let own = {}, to = new Map(), dead = new Set(), walk = 'keys', run = true /* he runs without a key held for it, as he does under a finger that pushes the stick all the way */; const heard = [];
 const at = c => own[c] || c;
 function lay(m) { const L = ALL.map(c => Object.hasOwn(m, c) ? m[c] : c); if (!L.every(allowed) || new Set(L).size !== L.length) return false; own = Object.fromEntries(ALL.map((c, i) => [c, L[i]]).filter(([c, k]) => c !== k)); to = new Map(Object.entries(own).map(([c, k]) => [k, c])); dead = new Set(Object.keys(own).filter(c => !to.has(c))); return true; }
 /** reads what was kept: rubbish changes nothing */
-export function read(s) { let q = null; try { q = JSON.parse(s); } catch { /* as it comes */ } const m = q && typeof q.m === 'object' && q.m ? q.m : {}; lay({}); lay(m); walk = q?.walk === 'mouse' ? 'mouse' : 'keys'; }
-const keep = () => { try { localStorage.setItem(KEEP, JSON.stringify({ m: own, walk })); } catch { /* until the page is closed */ } for (const f of heard) f(); };
+export function read(s) { let q = null; try { q = JSON.parse(s); } catch { /* as it comes */ } const m = q && typeof q.m === 'object' && q.m ? q.m : {}; lay({}); lay(m); walk = q?.walk === 'mouse' ? 'mouse' : 'keys'; run = q?.run !== false; }
+const keep = () => { try { localStorage.setItem(KEEP, JSON.stringify({ m: own, walk, run })); } catch { /* until the page is closed */ } for (const f of heard) f(); };
 export const keys = {
   get changed() { return to.size > 0; },
   /** which key does it now */
   of: at,
   get walk() { return walk; }, set walk(v) { walk = v === 'mouse' ? 'mouse' : 'keys'; keep(); },
+  get run() { return run; }, set run(v) { run = !!v; keep(); },
   /** gives a deed another key. Whatever had that one takes the old one in return, so that nothing is ever without a key: its name comes back, or null; false = this key cannot be had */
   give(c, k) { k = same(k); if (!ALL.includes(c) || !allowed(k)) return false; const was = at(c), b = ALL.find(a => a !== c && at(a) === k) || null, m = { ...own, [c]: k }; if (b) m[b] = was; lay(m); keep(); return b; },
   reset() { lay({}); keep(); },

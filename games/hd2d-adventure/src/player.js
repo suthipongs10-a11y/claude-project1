@@ -94,7 +94,7 @@ export class Player {
     this.speed = Math.hypot(this.x - ox, this.z - oz) / dt;
     const w = waterAt(this.x, this.z); if (w > -99 && w - g.h > 1.0 && this.y < w - 0.3) { this.enterWater(w, 0); return; } this.wade = w > -99 && w > g.h + 0.04 ? w - g.h : 0; if (realm()?.lava) { if (this.wade > 0.12) return this.scald(); if ((this.firmT -= dt) < 0) { this.firmT = 0.25; if (!this.wade && [[1.3, 0], [-1.3, 0], [0, 1.3], [0, -1.3]].every(([a, b]) => heightAt(this.x + a, this.z + b) > 0.25)) this.firm = [this.x, this.y, this.z]; } } if (this.wade > 0.25) { const k = 1 - 0.45 * clamp(this.wade); this.vx *= 1 - (1 - k) * dt * 8; this.vz *= 1 - (1 - k) * dt * 8; }
     if (this.y - g.h > STEP) { // walked over an edge
-      const l = !run && this.ladder(0.85); if (l && this.vx * l.nx + this.vz * l.nz > 0.2 && l.top - l.bot > 1.2) { this.lad = l; this.climbN = { nx: l.nx, nz: l.nz }; this.y = l.top - 1.0; this.vx = this.vz = this.vy = 0; this.hop = 0; this.setState('climb'); this.emit('grab'); return; }
+      const l = (!run || inp.easy) && this.ladder(0.85); if (l && this.vx * l.nx + this.vz * l.nz > 0.2 && l.top - l.bot > 1.2) { this.lad = l; this.climbN = { nx: l.nx, nz: l.nz }; this.y = l.top - 1.0; this.vx = this.vz = this.vy = 0; this.hop = 0; this.setState('climb'); this.emit('grab'); return; }
       this.peak = this.y; this.coyote = 0.11; this.vy = 0; this.setState('air'); this.jumped = false; return; }
     this.y = g.h > this.y ? Math.min(g.h, this.y + Math.max((g.h - this.y) * 22 * dt, 2.2 * dt)) : Math.max(g.h, this.y - Math.max((this.y - g.h) * 26 * dt, 3 * dt)); this.vy = 0; this.groundY = g.h;
     const v = Math.min(this.speed, Math.hypot(this.vx, this.vz) + 0.5), prev = this.phase; this.moving = v > 0.35; this.running = v > 4.3;
