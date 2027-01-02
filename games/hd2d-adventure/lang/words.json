@@ -34082,5 +34082,21 @@
 "อุปกรณ์ตกได้ 5 ระดับ สีบอกโอกาสของแต่ละระดับ มอนสเตอร์เลเวลสูงให้ระดับดีกว่า บอสให้ดีที่สุด รองลงมาคือมินิบอส ถ้าช่วยกันล้มหลายคน คนที่ทำผลงานมากสุดได้ของเต็มส่วน คนอื่นได้ลดหลั่นลงมา ค่าโชคช่วยเพิ่มโอกาส{0} ถ้าล้มด้วยโหมดออโต้ โอกาสดรอปจะเหลือ {1}% ยกเว้นของที่โอกาสต่ำกว่า {2}% ซึ่งตกเท่าเดิม ส่วนผลึกวิญญาณ หน้ากาก และของที่ปากตก 0.02% เสมอ และค่าโชคไม่ช่วยทั้งของพวกนี้ ปีก และหมวกกับชุดของบอส ปีกและของบอสในโหมดออโต้เหลือ {3}% ทุกระดับ": [
 "Gear drops in 5 grades. Colors show each grade's odds. Higher-level monsters yield better grades. Bosses give the best, followed by mini bosses. In shared kills, the top contributor gets full rewards and others progressively less. Luck improves your odds{0}. Auto reduces drop rates to {1}% of normal except items below {2}%, which are unchanged. Soul Crystals, masks and mouth items always drop at 0.02%, and luck does not help these, wings, or Boss hats and sets. On Auto, wings and Boss pieces fall to {3}% in every grade",
 "装备有5种品质，颜色表示各品质几率。怪物等级越高品质越好，首领最佳，小首领其次。多人击败时贡献最高者获得全部份额，其他人依次递减。幸运可提高几率{0}。自动战斗的掉率降至正常的{1}%，但低于{2}%的物品掉率不变。魂晶、面具和嘴叼物的掉率始终为0.02%，幸运对它们、翅膀以及首领头饰与套装均无加成。自动战斗时，翅膀和首领装备的所有品质都降至{3}%"
+],
+"แก้เควสเพลงกล่อมเทพสมุทร และคำพูดชาวเมืองบาดาล": [
+"Lullaby for the Sea God quest fixed, and the sunken city folk speak clearly",
+"修复“海神摇篮曲”任务，海底之城居民说话更清楚"
+],
+"แก้เควส “เพลงกล่อมเทพสมุทร” ที่นครบาดาล ไปส่งก้ามปูหินให้ครูสังข์แล้วไม่มีปุ่มคุยขึ้น ตอนนี้ส่งได้แล้ว": [
+"Fixed the “Lullaby for the Sea God” quest in the Sunken City: no talk button appeared when bringing Rock Crab Claws to Master Sang. You can hand them in now",
+"修复了海底之城的“海神摇篮曲”任务：把岩蟹钳送给大理石匠桑师傅时不出现对话按钮，现在可以正常提交"
+],
+"ใครค้างอยู่ตรงนี้ไม่ต้องเริ่มใหม่ เดินไปหาครูสังข์แล้วกดคุยได้เลย": [
+"If you were stuck there you need not start over: just walk up to Master Sang and talk",
+"卡在这一步的玩家不用重新开始，直接走到桑师傅身边对话即可"
+],
+"ชาวเมืองในนครบาดาลพูดทีละประโยค ไม่ยาวเป็นก้อนเดียวแล้ว เข้าไปหาครั้งใหม่จะได้ฟังเรื่องใหม่": [
+"The people of the Sunken City now say one thing at a time instead of one huge block. Come back again to hear something new",
+"海底之城的居民现在一次只说一句，不再挤成一大段。再次靠近会听到新的话"
 ]
 }

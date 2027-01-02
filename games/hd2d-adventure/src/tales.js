@@ -83,6 +83,10 @@ export const meant = (t, id) => !TALES[id].job || (t.adv && t.job === TALES[id].
 export const stage = (t, id, lv) => { if (!isTale(id)) return 'none'; const q = t.tales[id]; return !q ? !meant(t, id) ? 'none' : (lv >= TALES[id].lv ? 'new' : 'far') : q[0] === DONE ? 'done' : 'on'; };
 export const taleStep = (t, id) => TALES[id].steps[t.tales[id]?.[0]] || null;
 /** how far the step is: [now, of]. What has to be brought is counted in the bag */
+/** the step that only wants somebody spoken to by now: whoever it names waits for us, and that is not always the one who asked. Else null */
+export const waiting = (t, id) => { const s = taleStep(t, id); return s && (s.do === 'talk' || (s.do === 'bring' && count(t, id)[0] >= s.n)) ? s : null; };
+/** what one talks about with somebody in a land: first what he waits for, then what he has asked for himself */
+export const about = (t, who, land, lv) => TALE.find(k => { const s = waiting(t, k); return s?.who === who && s.land === land; }) || TALE.find(k => TALES[k].who === who && TALES[k].land === land && !['done', 'none'].includes(stage(t, k, lv)));
 export const count = (t, id) => { const s = taleStep(t, id); return !s ? [0, 0] : [Math.min(s.n, s.do === 'bring' ? t.bag[s.id] || 0 : t.tales[id][1]), s.n]; };
 export function accept(t, id, lv) { if (stage(t, id, lv) !== 'new') return false; t.tales[id] = [0, 0]; t.track = id; settle(t, id); return true; }
 /** what an errand has given on its way is given once: from there on it cannot be taken back any more */
