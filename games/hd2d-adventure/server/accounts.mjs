@@ -18,6 +18,7 @@ export class No extends Error { constructor(status, code, why, more) { super(cod
 export function name(s) { if (typeof s !== 'string' || s.length > 80) return null; s = s.normalize('NFC').trim(); return /^[A-Za-z0-9_\u0e01-\u0e3a\u0e40-\u0e4e]{3,20}$/.test(s) && !/^[\u0e31\u0e34-\u0e3a\u0e47-\u0e4e]|[\u0e31\u0e34-\u0e3a\u0e47-\u0e4e]{4}/.test(s) ? s : null; }
 /** the same for all spellings that look the same: small letters, marks in a fixed order, am and ae in one piece or in two */
 export const key = s => s.normalize('NFC').toLowerCase().replace(/\u0e33/g, '\u0e4d\u0e32').replace(/\u0e40\u0e40/g, '\u0e41').replace(/[\u0e31\u0e34-\u0e3a\u0e47-\u0e4e]+/g, m => [...new Set(m)].sort().join(''));
+export const VEIL = /^[0-9a-f]{24}$/; /* no name of an account is that long */
 export const idOf = n => sha('phasai:' + key(n)).slice(0, 40);
 const secret = s => typeof s === 'string' && s.length <= 400 && [...s].length >= 6 && [...s].length <= 100 ? s.normalize('NFC') : null;
 
@@ -54,6 +55,8 @@ export class Accounts {
   /** counts a try before it is known whether it is right, or a hundred at once would all get through; ok() takes it back.
    *  A name can be tried by the whole world only so often, but whoever has been logged in from this address is not kept out by that */
   guess(id, ip, q) { const T = this.o.tally, at = house(ip), k = (this.o.k || 1) * (local(ip) ? 25 : 1), L = [[`p:${at}`, 25 * k, 15 * 60e3], [`q:${id}:${at}`, 8 * k, 15 * 60e3]]; if (!q?.keys?.some(e => e.ip === this.trace(ip))) L.push([`n:${id}`, 60 * k, HOUR]); const got = []; for (const [n, max, ms] of L) { const wait = T.hit(n, max, ms); if (wait) { got.forEach(e => T.back(e)); throw new No(429, 'slow', `ใส่รหัสผิดหลายครั้งเกินไป รออีก ${span(wait)} แล้วลองใหม่`, { wait }); } got.push(n); } return () => got.forEach(e => T.back(e)); }
+  /** what the pages of others get to see instead of the name of an account, with which one logs in. Without the secret of this server nobody finds the name that belongs to it */
+  veil(n) { return typeof n !== 'string' || !n ? null : VEIL.test(n) ? n : crypto.createHmac('sha256', this.secret).update('who:' + key(n)).digest('hex').slice(0, 24); }
   trace(ip) { return crypto.createHmac('sha256', this.secret).update('ip:' + house(ip)).digest('hex').slice(0, 16); }
 
   // ---- tokens: <file>.<32 random bytes>; the file knows only a hash of the second part

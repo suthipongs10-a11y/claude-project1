@@ -251,10 +251,6 @@
 " God-rank boss",
 " 神级首领"
 ],
-" บัญชี @{0}": [
-" Account @{0}",
-" 账号@{0}"
-],
 " บางทีจะคาบของมาฝาก": [
 " Sometimes brings gifts",
 " 有时会叼来礼物"
@@ -9767,17 +9763,9 @@
 "The forged element replaces the weapon’s original element and can’t be changed later. Applying oil overrides it with the oil’s element until the effect expires",
 "锻入的属性会取代武器原有属性，之后无法更改。涂油后会暂时使用武器油的属性，直到效果结束"
 ],
-"ธาตุน้ำแข็ง สกิลทำให้ศัตรูช้าลง": [
-"Ice: Skills slow enemies",
-"冰属性：技能使敌人减速"
-],
 "ธาตุลม สกิลฟันซ้ำอีกครั้ง": [
 "Wind: Skills slash once more",
 "风属性：技能追加一次斩击"
-],
-"ธาตุสายฟ้า สกิลแล่นไปหาศัตรูใกล้เคียง": [
-"Lightning: Skills arc to nearby enemies",
-"雷属性：技能会传导至附近敌人"
 ],
 "ธาตุเงา ศัตรูรับดาเมจเพิ่ม 20%": [
 "Shadow: Enemies take 20% more damage",
@@ -10334,10 +10322,6 @@
 "บัญชี ": [
 "Account ",
 "账号 "
-],
-"บัญชี @{0}": [
-"Account @{0}",
-"账号@{0}"
 ],
 "บัญชีนี้กำลังเล่นอยู่ที่อื่น อาจเป็นอีกหน้าต่างหรืออีกเครื่องหนึ่ง กดเข้าเกมถ้าอยากย้ายมาเล่นที่นี่": [
 "This account is active in another window or on another device. Select “Enter game” to play here instead",
@@ -12490,10 +12474,6 @@
 "พิษ": [
 "Poison",
 "毒"
-],
-"พิษ สกิลกัด HP ศัตรูต่อเนื่อง": [
-"Poison: Skills drain enemy HP over time",
-"毒属性：技能持续削减敌人HP"
 ],
 "พิษทมิฬ": [
 "Dark Venom",
@@ -25755,10 +25735,6 @@
 "No element",
 "无属性"
 ],
-"ไม่มีบัญชี": [
-"No account",
-"无账号"
-],
 "ไม่มีบัตรชุดนี้แล้ว": [
 "Card batch gone",
 "该批卡已不存在"
@@ -32506,5 +32482,33 @@
 "พลังที่ลดดาเมจหลายดวงรวมกันลดได้ไม่เกิน {0} ไม่นับม่านศิลากันเวท กระจกจิ้งจอก คำสาปหุ่นฟาง และผ้าพันคำสาป ผลึกแบบเดียวกันสองดวงนับเป็นดวงเดียว": [
 "Powers that reduce damage add up to {0} at most, not counting Stone Spell Veil, Fox Mirror, Strawman's Curse and Cursed Wrappings. Two of the same crystal count as one.",
 "多个减伤能力合计最多减少 {0}，石幕御法、狐镜、稻草人诅咒与诅咒绷带不计在内。两颗相同的魂晶只算一颗。"
+],
+"ธาตุน้ำ สกิลทำให้ศัตรูช้าลง": [
+"Water: Skills slow enemies",
+"水属性：技能使敌人减速"
+],
+"ธาตุลม สกิลเป็นสายฟ้าแล่นไปหาศัตรูใกล้เคียง": [
+"Wind: Skills arc as lightning to nearby enemies",
+"风属性：技能化作闪电传导至附近敌人"
+],
+"ธาตุพิษ สกิลกัด HP ศัตรูต่อเนื่อง": [
+"Poison: Skills drain enemy HP over time",
+"毒属性：技能持续削减敌人HP"
+],
+"ซ่อนชื่อบัญชีของทุกคนแล้ว": [
+"Account names are now hidden",
+"账号名现已隐藏"
+],
+"ชื่อบัญชีที่ใช้เข้าเกมไม่แสดงให้ผู้เล่นคนอื่นเห็นแล้ว ทั้งในรายชื่อคนออนไลน์ เพื่อน กิลด์ และแชท คนอื่นเห็นแค่ชื่อตัวละคร": [
+"The account name you log in with is no longer shown to other players, in the online list, friends, guild or chat. Others only see your character name",
+"登录用的账号名不再显示给其他玩家，在线列表、好友、公会和聊天中都不会出现，别人只能看到你的角色名"
+],
+"ถ้ารหัสผ่านของคุณเดาง่าย เช่นเหมือนชื่อบัญชีหรือเลขเรียงกัน แนะนำให้เปลี่ยนที่หน้าแรก กดตั้งค่าบัญชี": [
+"If your password is easy to guess, such as your account name or numbers in a row, please change it: on the first page, tap Account Settings",
+"如果你的密码容易被猜到（例如与账号名相同或连续数字），建议在首页点击「账号设置」进行更改"
+],
+"ข้อความบนอาวุธบอกธาตุตรงกับชื่อธาตุในเกมแล้ว สายฟ้าคือธาตุลม น้ำแข็งคือธาตุน้ำ": [
+"Weapon texts now use the same element names as the rest of the game: lightning is Wind, ice is Water",
+"武器说明现已使用游戏内统一的属性名称：闪电为风属性，冰为水属性"
 ]
 }

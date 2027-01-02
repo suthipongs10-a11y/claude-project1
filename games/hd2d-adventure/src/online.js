@@ -68,7 +68,7 @@ export class Online {
       case 'pr': { const o = this.people.get(q.peer), n = { ...o?.presence }; for (const k in q.p) if (q.p[k] === null) delete n[k]; else if (!NO.includes(k)) n[k] = q.p[k]; this.put(q.peer, n, q.by); this.seen?.add(q.peer); break; }
       case 'gone': this.lose(q.peer); break; case 'n': if (q.n !== this.n) { this.n = q.n; this.tell('n', q.n); } break;
       case 'mv': for (const [k, ...m] of q.a) { this.near.set(k, m); this.old?.delete(k); } this.tell('mv', q.a); break; case 'out': for (const k of q.a) this.near.delete(k); this.tell('out', q.a); break;
-      case 'gu': this.tell('guild', {}); break;
+      case 'gu': this.tell('guild', {}); break; case 'by': /* the sign of my own account, as the others see it */ this.by = q.by || null; this.note(); break;
       case 'news': this.tell('news', { peer: q.peer, k: String(q.k), v: String(q.v), n: String(q.n) }); break;
       case 'do': this.tell('do', { peer: q.peer, k: q.k, h: q.h }); break; case 'say': this.words(q, false); break; case 'to': if (q.at > this.toAt) this.toAt = q.at; this.tell('to', { peer: q.peer, k: q.k, d: q.d }); break; default: /* the traveller, the foes and the trades: link.js */ this.tell('game', q); } }
   put(peer, presence, by) { if (peer === this.peer) return; const o = this.people.get(peer); if (o) { o.presence = presence; o.by = by || null; } else this.people.set(peer, { peer, by: by || null, presence }); this.note(o ? 'updated' : 'joined', peer); }
@@ -92,7 +92,7 @@ export class Online {
   say(text, where = 'all') { const s = String(text ?? '').trim(), now = performance.now(); if (!s) return { ok: false, why: '' }; if (!this.up) return { ok: false, why: 'ยังไม่ได้ต่อกับเซิร์ฟเวอร์' }; this.says = Math.min(3, this.says + (now - this.saysT) / 1300); this.saysT = now; if (this.says < 1) return { ok: false, why: 'พิมพ์เร็วไป รอสักครู่' }; this.says--; this.out({ t: 'say', s: [...s].slice(0, 200).join(''), w: where === 'near' || where === 'land' ? where : 'all' }); return { ok: true }; }
   news(k, v) { return this.out({ t: 'news', k, v }); }
   to(peers, k, d) { return peers.length ? this.out({ t: 'to', a: peers.slice(0, 8), k, d }) : false; }
-  whoAmI() { this.by = my.token ? account.name : null; this.out({ t: 'me', token: my.token }); this.note(); }
+  whoAmI() { this.by = null; /* the answer says it */ this.out({ t: 'me', token: my.token }); this.note(); }
 }
 
 let hall = null;

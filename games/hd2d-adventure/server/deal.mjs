@@ -20,7 +20,7 @@ import { COST, GIFT, TAG, THING, rung, worth, feeOf, net } from '../src/clan.js'
 import { OATHS, GIFTED, left, pointsOf, toGuild, fromGuild } from '../src/bond.js';
 import { STORIES } from '../src/acts.js';
 import { good } from '../src/premium.js';
-import { idOf, name } from './accounts.mjs';
+import { VEIL } from './accounts.mjs';
 import { Bucket } from './limits.mjs';
 
 globalThis.crypto ||= webcrypto; // Node 18
@@ -96,9 +96,9 @@ export class Deals {
   // ---- the guilds
   settle(h, o, ok) { if (fromGuild(h.t, o, ok, Date.now())) h.dirty = true; }
   async guild(h, q) {
-    const R = this.o.realm, C = R.clans, now = Date.now(), me = this.who(h); if (q.do === 'board') return { ok: true, board: C.board() }; if (!h.name) return no('', { out: true }); const state = () => { const s = C.state(me, now); this.fill(h); return s; }; if (q.do === 'state') return state(); if (q.do === 'work') return no(BAD);
+    const R = this.o.realm, C = R.clans, now = Date.now(), me = this.who(h); if (q.do === 'board') return { ok: true, board: C.board() }; if (!h.name) return no('', { out: true }); const state = () => { const s = C.state(me, now), V = this.o.accounts; /* with the name of his account somebody logs in: the others get only a sign for it */ for (const m of s.guild?.men || []) m.a = V.veil(m.a); for (const m of s.guild?.asks || []) m.a = null; this.fill(h); return s; }; if (q.do === 'state') return state(); if (q.do === 'work') return no(BAD);
     const w = { do: q.do }; for (const k of ['g', 'n', 'em', 's', 'id', 'k']) if (k in q) w[k] = text(q[k], 600); if ('r' in q) w.r = int(q.r, 0, 9) ? q.r : -1;
-    if (w.do === 'invite') { const n = name(q.by), to = n && idOf(n), f = to && await this.o.accounts.read(to); if (!f) return no('คนนี้ไม่ได้เล่นด้วยบัญชี จึงยังเข้ากิลด์ไม่ได้'); w.to = to; }
+    if (w.do === 'invite') { const p = typeof q.by === 'string' && VEIL.test(q.by) && [...this.o.hall().people.values()].find(p => p.by && this.o.accounts.veil(p.by) === q.by), to = p && R.id(p.by); if (!to) return no('คนนี้ไม่ได้เล่นด้วยบัญชี จึงยังเข้ากิลด์ไม่ได้'); w.to = to; }
     let pay = 0, L = [], u = 0; if (w.do === 'make') { pay = COST; L = [['oath', OATHS]]; } if (w.do === 'offer') { if (!GIFTED.includes(w.k) || !int(q.x, 1, FULL)) return no(BAD); u = w.x = pointsOf(w.k, q.x); if (!u) return no('ของที่เลือกยังไม่ครบแต้ม'); if (u > left(h.t, now)) return no('วันนี้บริจาคของครบแล้ว พรุ่งนี้มาใหม่ได้'); L = [[w.k, q.x]]; } if (w.do === 'gift') { if (!int(q.gold, GIFT, 1e9)) return no(`บริจาคอย่างน้อย ${GIFT} เหรียญ`); pay = w.gold = Math.floor(q.gold / GIFT) * GIFT; }
     /* the first change of a crest is free, every other one costs diamonds: as many as he was shown (q.c) */ let dia = 0; if (w.do === 'crest') { const g = C.mine(h.id); if (g && g.em === w.em) return { ...no('ใช้ตรานี้อยู่แล้ว'), ...pick(state()) }; dia = g?.re ? good('crest').price : 0; if ((q.c || 0) !== dia) return { ...no('ราคาเปลี่ยนไปแล้ว ลองใหม่อีกครั้ง'), ...pick(state()) }; if (h.post.dia < dia) return { ...no('เพชรไม่พอ'), ...pick(state()) }; if (dia && this.o.cash?.q.shut) return { ...no('ร้านเพชรปิดชั่วคราว'), ...pick(state()) }; }
     let o = null; if (pay || u) { if (fairOf(h.t).out.length) await this.mend(h); if (h.t.gold < pay) return no(`เหรียญไม่พอ ต้องใช้ ${pay.toLocaleString('en')} เหรียญ`); for (const [k, n] of L) if ((h.t.bag[k] || 0) < n) return no(`${ITEMS[k].name}ไม่พอ ต้องใช้ ${n}`); if (w.do !== 'make' ? !C.mine(h.id) : C.mine(h.id)) return { ...no(w.do !== 'make' ? 'ยังไม่ได้อยู่ในกิลด์' : 'อยู่ในกิลด์อยู่แล้ว'), ...pick(state()) }; o = toGuild(h.t, { c: pay, L, u }); if (!o) return no(BAD); w.op = o.op; /* another traveller of his took the place in the meantime: the wish went over to him, and with it the gold comes back (mend) */ if (await this.o.game.store(h, true) === false) return no(BAD); }
