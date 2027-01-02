@@ -16,6 +16,7 @@ import { words } from './hall.mjs';
 import { Bucket } from './limits.mjs';
 import { dayOf } from './count.mjs';
 import { tidy } from '../src/items.js';
+import { advert, NO_SIGN } from '../src/ads.js';
 import { hairOf } from '../src/hair.js';
 import { seatsOf } from '../src/cast.js';
 import { widen } from '../src/jobs.js';
@@ -61,7 +62,7 @@ export class Cash {
   /** something is done for him: other hair, another name, one more slot for a traveller, one more page for the buttons of all of them */
   care(h, q, cost, v) {
     const P = h.post, t = h.t, more = {}; if (q.id === 'hair') { const { hair, hue } = hairOf(v); if (!hair) return no('เลือกทรงผมก่อน'); if (hair === t.hair && hue === t.hue) return no('ทรงและสีนี้ใช้อยู่แล้ว'); t.hair = hair; t.hue = hue; }
-    else if (q.id === 'name') { const s = typeof v.name === 'string' ? tidy(v.name, '') : ''; if (!s || !/[\p{L}\p{N}]/u.test(s)) return no('ใส่ชื่อใหม่ก่อน'); if (s === t.name) return no('ใช้ชื่อนี้อยู่แล้ว'); this.o.log(`name: ${h.name || 'guest'} ${h.id.slice(0, 8)} ${JSON.stringify(t.name)} -> ${JSON.stringify(s)}`); t.name = s; }
+    else if (q.id === 'name') { const s = typeof v.name === 'string' ? tidy(v.name, '') : ''; if (!s || !/[\p{L}\p{N}]/u.test(s)) return no('ใส่ชื่อใหม่ก่อน'); if (s === t.name) return no('ใช้ชื่อนี้อยู่แล้ว'); if (advert(s, this.o.game.guard?.bad)) return no(NO_SIGN); this.o.log(`name: ${h.name || 'guest'} ${h.id.slice(0, 8)} ${JSON.stringify(t.name)} -> ${JSON.stringify(s)}`); t.name = s; }
     else if (q.id === 'seat') { P.have.push('seat'); if (h.cast) while (h.cast.L.length < seatsOf({ me: { t, post: P } })) h.cast.L.push(null); more.seats = h.cast?.L.length; } else if (q.id === 'page') { P.have.push('page'); widen(t, P.have.filter(i => i === 'page').length); } else return no('ร้านไม่มีของนี้แล้ว โหลดหน้านี้ใหม่ก่อน');
     this.paid(h, q.id, 1, cost); this.o.game.show(h); return { ok: true, dia: P.dia, have: P.have, ...more }; }
 

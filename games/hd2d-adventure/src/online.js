@@ -68,7 +68,7 @@ export class Online {
       case 'pr': { const o = this.people.get(q.peer), n = { ...o?.presence }; for (const k in q.p) if (q.p[k] === null) delete n[k]; else if (!NO.includes(k)) n[k] = q.p[k]; this.put(q.peer, n, q.by); this.seen?.add(q.peer); break; }
       case 'gone': this.lose(q.peer); break; case 'n': if (q.n !== this.n) { this.n = q.n; this.tell('n', q.n); } break;
       case 'mv': for (const [k, ...m] of q.a) { this.near.set(k, m); this.old?.delete(k); } this.tell('mv', q.a); break; case 'out': for (const k of q.a) this.near.delete(k); this.tell('out', q.a); break;
-      case 'gu': this.tell('guild', {}); break; case 'by': /* the sign of my own account, as the others see it */ this.by = q.by || null; this.note(); break;
+      case 'gu': this.tell('guild', {}); break; case 'room': /* rooms.js */ this.tell('room', q); break; case 'by': /* the sign of my own account, as the others see it */ this.by = q.by || null; this.note(); break;
       case 'news': this.tell('news', { peer: q.peer, k: String(q.k), v: String(q.v), n: String(q.n) }); break;
       case 'do': this.tell('do', { peer: q.peer, k: q.k, h: q.h }); break; case 'say': this.words(q, false); break; case 'to': if (q.at > this.toAt) this.toAt = q.at; this.tell('to', { peer: q.peer, k: q.k, d: q.d }); break; default: /* the traveller, the foes and the trades: link.js */ this.tell('game', q); } }
   put(peer, presence, by) { if (peer === this.peer) return; const o = this.people.get(peer); if (o) { o.presence = presence; o.by = by || null; } else this.people.set(peer, { peer, by: by || null, presence }); this.note(o ? 'updated' : 'joined', peer); }

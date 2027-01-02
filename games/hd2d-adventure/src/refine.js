@@ -18,9 +18,11 @@ export const STEPS_UP = [18, 40, 70];
 export const rowOf = key => { const I = item(key); return !I?.slot || I.slot === 'ring' ? '' : I.slot === 'arm' ? String(1 + STEPS_UP.filter(l => I.lv >= l).length) : 'a'; };
 export const rowName = key => { const r = rowOf(key); return r === 'a' ? 'เครื่องสวมใส่' : r ? `อาวุธเลเวล ${r}` : ''; };
 export const ORES = IDS.filter(id => ITEMS[id].ore), BOOSTS = IDS.filter(id => ITEMS[id].boost), oreFor = key => { const r = rowOf(key); return ORES.find(id => ITEMS[id].ore.includes(r)) || null; };
+/** from +7 on the smith asks for more, step by step (the tries for +7, +8, +9, +10): there the coins of whoever has enough of them go. The chances are not touched by it */
+export const STEEP = [3, 5, 8, 12];
 /** what the next plus takes: { ore: its id, cost: how many, gold, base: the chance by itself, luck: with the boost in it }, null at +10. A blacksmith pays half.
  *  boost = the id of a special ore that goes into the fire as well */
-export function quote(t, key, boost = null) { const [id, , p] = split(key), r = rowOf(key); if (!r || p >= 10) return null; const I = ITEMS[id], me = t.job === 'merchant' && t.adv, b = RATE[r][p]; return { ore: oreFor(key), cost: 1, gold: p < 3 ? 0 : Math.round((20 + I.lv * 5) * (p - 1) * (me ? 0.5 : 1)), base: b, luck: Math.min(1, Math.round((b + (ITEMS[boost]?.boost || 0)) * 1000) / 1000) }; }
+export function quote(t, key, boost = null) { const [id, , p] = split(key), r = rowOf(key); if (!r || p >= 10) return null; const I = ITEMS[id], me = t.job === 'merchant' && t.adv, b = RATE[r][p]; return { ore: oreFor(key), cost: 1, gold: p < 3 ? 0 : Math.round((20 + I.lv * 5) * (p - 1) * (STEEP[p - 6] || 1) * (me ? 0.5 : 1)), base: b, luck: Math.min(1, Math.round((b + (ITEMS[boost]?.boost || 0)) * 1000) / 1000) }; }
 /** why it cannot be done now, in words; '' = it can */
 export function whyForge(t, key, boost = null) { const q = quote(t, key, boost); return !q || !t.bag[key] ? 'ตีบวกไม่ได้แล้ว' : (t.bag[q.ore] || 0) < q.cost ? `${ITEMS[q.ore].name}ไม่พอ` : boost && !(ITEMS[boost]?.boost && t.bag[boost]) ? `ไม่มี${ITEMS[boost]?.name || 'แร่พิเศษ'}` : t.gold < q.gold ? 'เหรียญไม่พอ' : ''; }
 /** one of these becomes something else, and where it is worn that is worn from now on */

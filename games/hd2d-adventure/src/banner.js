@@ -5,6 +5,7 @@
 //   'gc' {s}   words to the guild, from page to page; heard only from those who stand in the roster
 //   'gd' {a}   only without a server: do (a wish to the head) and re (his answer), st (the book, from the head), hi (I am here: is my book still
 //              right?), inv (come to us), em? and em (the picture of a guild), end (there is no such guild any more)
+import { advert, NO_SIGN } from './ads.js';
 import * as THREE from 'three';
 import { Clans, tidy, title, line, isCrest, pack, unpack, compose, pieces, anyCrest, mark as sum, rung, room, boon, worth, SIDE, DOTS, INK, INKS, FIELDS, CUTS, SIGNS, COST, NEED, LONG, HEAD, VICE, MAN, RANKS, STEPS, GIFT, TAG, ARTS, ART, TOLL, FLOOR, PEAK, DAILY, whyArt } from './clan.js';
 import { OATHS, GIFTS, GIFTED, STALL, coinsOf, left, pointsOf, mostOf, toGuild, fromGuild, whyNot, got } from './bond.js';
@@ -175,7 +176,7 @@ export class Guild {
   /** coins and things for the guild: L = [[thing, how many]], u = what they are worth in points. On the server it is all taken there */
   async pay({ c = 0, L = [], u = 0 }, q, good) {
     const h = this.h, T = h.T; if (T.gold < c) return this.say2(`เหรียญไม่พอ ต้องใช้ ${num(c)} เหรียญ`, true); if (this.paying) return; let o = null; if (!this.far && !(o = toGuild(T, { c, L, u }))) return this.say2('ของไม่พอแล้ว', true); this.paying = true; this.redraw(); if (o) h.gold(); const r = await this.send(o ? { ...q, op: o.op } : q); this.paying = false; if (o) { fromGuild(T, o, r.ok, now()); h.note(); } if (h.T !== T) return r; h.gold(); if (r.ok) h.sound.level(); this.say2(r.ok ? good : r.why, !r.ok); return r; }
-  async found() { const n = title(this.draft.n); if (!n) return this.say2(`ตั้งชื่อกิลด์ก่อน ยาว 2 ถึง ${LONG} ตัว`, true); const r = await this.pay({ c: COST, L: [['oath', OATHS]] }, { do: 'make', n, em: this.draft.em }, `ตั้งกิลด์ ${n} สำเร็จ ชวนเพื่อนได้เลย`); if (r?.ok) { this.h.hud.banner(`กิลด์ ${n}`, TINT, 3); this.h.vfx.ring(this.h.P.x, this.h.P.y, this.h.P.z, 3, this.h.F.aura, 0.6); } }
+  async found() { const n = title(this.draft.n); if (!n) return this.say2(`ตั้งชื่อกิลด์ก่อน ยาว 2 ถึง ${LONG} ตัว`, true); if (advert(n)) return this.say2(NO_SIGN, true); const r = await this.pay({ c: COST, L: [['oath', OATHS]] }, { do: 'make', n, em: this.draft.em }, `ตั้งกิลด์ ${n} สำเร็จ ชวนเพื่อนได้เลย`); if (r?.ok) { this.h.hud.banner(`กิลด์ ${n}`, TINT, 3); this.h.vfx.ring(this.h.P.x, this.h.P.y, this.h.P.z, 3, this.h.F.aura, 0.6); } }
   offer(k, n) { const u = pointsOf(k, n); return this.pay({ L: [[k, n]], u }, { do: 'offer', k, x: this.far ? n : u }, `บริจาค${label(k)} ${num(n)} ชิ้นแล้ว ได้ ${num(u)} เหรียญกิลด์`); }
   buy(q, n) { const h = this.h, paid = h.act('guildbuy', q.id, n, q.c * n); if (!paid) return this.win.fill(); h.sound.level(); h.note(); this.say2(`ได้${label(q.k)}${q.n * n > 1 ? ` ${num(q.n * n)} ชิ้น` : ''}แล้ว`); }
 

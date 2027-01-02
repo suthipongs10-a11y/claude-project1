@@ -13,7 +13,7 @@ export class Mark {
     const h = this.h, P = h.P, on = (q, up) => h.overlay.at(h.cam.cam, q.x, q.y + up, q.z); let m = null, best = 1; for (const q of h.arena.mobs) { if (!q.alive || q.gone || q.under || Math.hypot(q.x - P.x, q.z - P.z) > FAR) continue; const a = on(q, 0), b = on(q, q.tall * 1.9 * q.scale); if (!a || !b) continue;
       const H = Math.max(24, a[1] - b[1]), d = Math.max(Math.abs(x - (a[0] + b[0]) / 2) / Math.max(20, H * 0.6), Math.abs(y - (a[1] + b[1]) / 2) / (H * 0.5 + 8)); if (d < best) { best = d; m = q; } } return m; }
   tap(x, y) {
-    const h = this.h, { P, brain, rest } = h; if (!h.playing || h.busy || !(P.hearts > 0) || h.snare?.grab || h.stall?.grab || h.barter?.safe || document.querySelector('dialog[open]:not(#bag)')) return false; const m = this.at(x, y); if (!m) return false; if (m === brain.mark) return true;
+    const h = this.h, { P, brain, rest } = h; if (!h.playing || h.busy || !(P.hearts > 0) || h.snare?.grab || h.stall?.stays || h.barter?.safe || document.querySelector('dialog[open]:not(#bag)')) return false; const m = this.at(x, y); if (!m) return false; if (m === brain.mark) return true;
     h.people?.stop(); if (h.errands) h.errands.going = null; rest.ask = 0; if (P.sit) P.rest(false); brain.reset(); brain.mark = h.F.focus = m; h.free(); this.tell(); return true; }
   /** he does something else now */
   drop() { const b = this.h.brain; if (!b.mark) return; const goal = b.goal === b.mark; b.mark = this.h.F.focus = null; if (goal) { b.goal = b.path = null; b.pickT = 0; } }

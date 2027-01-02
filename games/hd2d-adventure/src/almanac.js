@@ -45,7 +45,7 @@ export class Almanac {
   meet(name) { const h = this.h; this.win.close(); h.errands.lead(() => { const f = h.land.folk.list.find(q => q.name === name); return f ? { land: h.land.id, x: f.x, z: f.z, near: 2 } : h.land.id === 'home' ? null : { land: 'home' }; }, true); }
   open(what) {
     const h = this.h, a = h.actions; if (what === 'tales' || what === 'beasts' || what === 'wear') { this.read = null; this.win.body.scrollTop = 0; this.win.show(what); return; } if (what === 'guide') return this.turn(null); this.win.close();
-    ({ bag: a.bag, status: a.attr, skill: a.skill, job: a.cls, pets: a.pet, people: () => h.people.open(), guild: () => h.guild.open(), auto: a.duty, map: () => h.input.on.map(), chat: () => h.crowd.chat.open(true), stall: () => h.stall.open(), cash: () => h.treasury.open() })[what]?.call(a); }
+    ({ bag: a.bag, status: a.attr, skill: a.skill, job: a.cls, pets: a.pet, people: () => h.people.open(), guild: () => h.guild.open(), auto: a.duty, map: () => h.input.on.map(), chat: () => h.crowd.chat.open(true), stall: () => h.stall.open(), room: () => h.rooms.open(), cash: () => h.treasury.open() })[what]?.call(a); }
   go([text, to], cls = '') { return button(text, () => to.npc ? this.meet(to.npc) : to.hunt ? (this.win.close(), this.h.errands.hunt(to.hunt, true)) : to.read ? this.turn(to.read) : this.open(to.open), cls); }
 
   // ---- advice: what is worth doing now, the most pressing first: [picture, what, why, [button, where to]]

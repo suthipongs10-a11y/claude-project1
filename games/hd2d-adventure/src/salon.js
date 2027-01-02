@@ -1,5 +1,6 @@
 // The services of the shop for diamonds (premium.js, care): other hair, another name, more slots for travellers, more pages for the buttons, and the way to the crest of the guild. Here is only
 // what is seen and chosen; the window around it is treasury.js, and what is done is done by the server (server/cash.mjs).
+import { advert, NO_SIGN } from './ads.js';
 import { look, tidy } from './items.js';
 import { HAIRS, HUES, STYLES, hairOf, css as hex } from './hair.js';
 import { SEATS, TOP } from './cast.js';
@@ -27,7 +28,7 @@ export const wish = T => ({ hair: 1, hue: 1, ...hairOf(T), name: '' });
 /** what goes to the server with the purchase, or a word why there is nothing to buy yet */
 export function order(q, T, v) {
   if (q.id === 'hair') return v.hair === T.hair && v.hue === T.hue ? 'เลือกทรงหรือสีใหม่ก่อน' : { hair: v.hair, hue: v.hue };
-  if (q.id === 'name') { const s = tidy(v.name, ''); return !s || !/[\p{L}\p{N}]/u.test(s) ? 'ใส่ชื่อใหม่ก่อน' : s === T.name ? 'ใช้ชื่อนี้อยู่แล้ว' : { name: s }; }
+  if (q.id === 'name') { const s = tidy(v.name, ''); return !s || !/[\p{L}\p{N}]/u.test(s) ? 'ใส่ชื่อใหม่ก่อน' : s === T.name ? 'ใช้ชื่อนี้อยู่แล้ว' : advert(s) ? NO_SIGN : { name: s }; }
   return {}; }
 /** the last question before it is done */
 export const sureOf = (q, v) => q.id === 'name' ? `เปลี่ยนชื่อเป็น ${tidy(v.name, '')} เปลี่ยนแล้วคืนไม่ได้` : `${q.name} ซื้อแล้วคืนไม่ได้`;

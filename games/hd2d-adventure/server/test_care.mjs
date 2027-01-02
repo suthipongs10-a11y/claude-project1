@@ -5,6 +5,7 @@ import { idOf } from './accounts.mjs';
 import { GOODS, good, costOf, TRIAL } from '../src/premium.js';
 import { OATHS } from '../src/bond.js';
 import { patch } from '../src/acts.js';
+import { quote } from '../src/items.js';
 import { COST, anyCrest, compose, pack } from '../src/clan.js';
 import { TMP, z, ok, eq, part, until, run, cli, ask, Page, seed, finish } from './test_kit.mjs';
 
@@ -72,6 +73,10 @@ try {
     for (const v of [['boxgift', 4], ['boxgift', 0], ['boxgift', -1], ['boxgift', 1.5], ['boxgift', '3'], ['boxblue', 1], ['boxviolet', 11], ['berry', 1], ['__proto__', 1], [null, 1], [['boxgift'], 1], []]) ok(!(await a.act('unbox', ...v))?.L, 'refused ' + JSON.stringify(v)); let t = bag(); eq([t.bag.boxgift, t.bag.boxviolet], [3, 999], 'and nothing is gone');
     const r = await a.act('unbox', 'boxgift', 2, 120, { key: 'galaxywing' }); eq([r?.id, r?.L?.length], ['boxgift', 2], 'two of them'); t = bag(); ok(t.bag.boxgift === 1 + r.L.filter(q => q.key === 'boxgift').reduce((s, q) => s + q.n, 0) && r.L.every(q => (q.home ? t.store : t.bag)[q.key] >= q.n), 'he has what it says');
     let hot = 0, n = 0; while (!hot && n++ < 95) { const q = await a.act('unbox', 'boxviolet', 10); if (!q?.L) { await z(400); continue; } hot = q.L.filter(e => /wing|divinite/.test(e.key) || e.key.split(/[.+_]/)[1] === '4').length; } ok(hot > 0, 'something grand in ' + n * 10); const m = await until(() => b.got.find(q => JSON.stringify(q).includes('boxviolet/'))); ok(m && JSON.stringify(m).includes('นักเปิด'), 'the other one hears of it'); ok(!a.got.some(q => q.t !== 'r' && JSON.stringify(q).includes('"boxviolet/')), 'he himself is told by his own page'); });
+
+  await part('the smith: nobody pays a price his page has not shown him', async () => {
+    const a = await player(await join('forger1'), { ...seed('นักตี', 60, { bag: { 'iron+6': 1, bronze: 9 }, gold: 9e6, job: 'knight' }), p: [-101, 0, -34] }), T = JSON.parse(JSON.stringify(a.q.t)), used = new Set(), bag = () => { for (const q of a.got) if (q.d && !used.has(q)) { used.add(q); patch(T, q.d); } return T; }, q = quote(T, 'iron+6'), told = () => a.got.filter(q => q.t === 'news' && q.one).length;
+    eq([await a.act('forge', 'iron+6', null), told()], [null, 1], 'a page from before is told to load itself anew'); eq([await a.act('forge', 'iron+6', null, q.gold / 3), bag().gold], [null, 9e6], 'and pays nothing'); a.got.length = 0; const r = await a.act('forge', 'iron+6', null, q.gold), t = bag(); eq([r?.key, t.gold, t.bag.bronze], ['iron+7', 9e6 - q.gold, 8], 'the right price'); eq(told(), 0, 'nobody else hears of it'); });
 
   await part('a hole where there was none: the server throws the dice, takes ticket and coins, and remembers how often it failed', async () => {
     const two = { 'iron.4+3_': 1, 'iron_': 30, iron: 1, moonhat: 1, borer: 60 }, a = await player(await join('borer1'), { ...seed('นักเจาะ', 60, { bag: { ...two }, gold: 9e6, job: 'knight', arm: 'iron.4+3_' }), p: [-101, 0, -34] /* beside the smith */ }), b = await player(await join('borer2'), seed('คนฟังสอง', 5)), far = await player(await join('borer3'), { ...seed('อยู่ไกล', 60, { bag: { 'iron_': 1, borer: 1 }, gold: 9e6 }), p: [1, 0, 0] }), T = JSON.parse(JSON.stringify(a.q.t)), used = new Set(), bag = () => { for (const q of a.got) if (q.d && !used.has(q)) { used.add(q); patch(T, q.d); } return T; };

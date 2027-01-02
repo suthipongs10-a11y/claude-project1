@@ -1,4 +1,5 @@
 // Money and things: shops, the smith, the bench, the kitchen, the store room, the stall, strangers who swap. One part of src/acts.js, which says how an act looks.
+import { advert } from './ads.js';
 import { add, own, int, key, holds, SMITH } from './acts.js';
 import { ITEMS, FULL, RICH, base, spare, stats, valid } from './items.js';
 import { SHOPS, STORE, buy, sell, stash, fetchBack, canStall, openStall, offer, recall, want, unwant, aside, collect, closeStall, signed, fromShop, isBasket, SIT } from './trade.js';
@@ -84,7 +85,7 @@ add({
   stallPut: (w, k, n, cost) => { const { t } = w, S = t.stall; if (!S?.open || !canStall(t) || !key(k) || !int(n, 1, FULL) || !int(cost, 1, RICH)) return null; const i = S.list.findIndex(o => o[0] === k), o = S.list[i], m = Math.min(n - (o?.[1] || 0), spare(t, k));
     if (o) { o[2] = cost; if (n < o[1]) recall(t, i, o[1] - n); } if (m > 0 ? !offer(t, k, m, cost) : !o) return null; w.tell({ do: 'vend' }); return { ok: true }; },
   /** what stands on the sign; '' = the usual */
-  stallName: ({ t }, s) => { if (typeof s !== 'string' || s.length > 400) return false; const q = signed(s); if (q) t.sign = q; else delete t.sign; return true; },
+  stallName: ({ t }, s) => { if (typeof s !== 'string' || s.length > 400) return false; const q = signed(s); if (advert(q)) return false; if (q) t.sign = q; else delete t.sign; return true; },
   stallBack: ({ t }, k) => { const i = key(k) && t.stall ? t.stall.list.findIndex(o => o[0] === k) : -1; return i >= 0 && recall(t, i); },
   /** a merchant buys: n of it, c coins for one. The same word again changes the wish for that thing. What it costs is put aside at once (trade.js); who sells to him is the affair of server/deal.mjs */
   wantPut: ({ t }, k, n, c) => key(k) && int(n, 1, FULL) && int(c, 1, RICH) && want(t, k, n, c),

@@ -12,7 +12,7 @@
 // What comes back is what the window needs; null, false, undefined or words (why not) = nothing has changed. An act looks at each of its arguments
 // itself: they may come from a stranger. The names in ASKS need dice, or something that belongs to several people: there the page waits for the answer.
 import { ebb } from './tonic.js';
-import { ITEMS, item, valid, wear, eat, coat, tonic, forge, bore, setSoul, plus, wornAt } from './items.js';
+import { ITEMS, item, valid, wear, eat, coat, tonic, forge, quote, bore, setSoul, plus, wornAt } from './items.js';
 import { PEAK, bigHole } from './deeds.js';
 import { DISHES, dine, digest } from './food.js';
 import { climb, TOP } from './jobs.js';
@@ -53,7 +53,7 @@ add({
   tonic: ({ t }, id) => own(ITEMS, id) && ITEMS[id].tonic && holds(t, id) ? tonic(t, id) : false,
   /** { key: what the thing is called now }. Bare words would mean 'no' (done) */
   set: ({ t }, k, gem) => { const r = key(k) && key(gem) ? setSoul(t, k, gem) : null; return r ? { key: r } : null; },
-  forge: (w, k, boost = null) => { if (!holds(w.t, k) || (boost !== null && !(key(boost) && ITEMS[boost]?.boost)) || !w.near(SMITH, 5.5)) return null; const r = forge(w.t, k, boost, w.rnd); if (r?.ok) { if (plus(r.key) === PEAK) w.cry('plus', r.key); w.tell({ do: 'forge' }); } return r; },
+  /* paid = the price his page has shown him: from +7 on it went up once, and nobody pays what he has not seen */ forge: (w, k, boost = null, paid) => { if (!holds(w.t, k) || (boost !== null && !(key(boost) && ITEMS[boost]?.boost)) || !w.near(SMITH, 5.5) || (plus(k) >= 6 && paid !== quote(w.t, k)?.gold)) return null; const r = forge(w.t, k, boost, w.rnd); if (r?.ok) { if (plus(r.key) === PEAK) w.cry('plus', r.key); w.tell({ do: 'forge' }); } return r; },
   /** bores a hole into a thing that has none. Everybody hears of it when it is something that few have */
   bore: (w, k) => { const r = holds(w.t, k) && w.near(SMITH, 5.5) ? bore(w.t, k, w.rnd) : null; if (r?.ok && bigHole(r.key)) w.cry('bore', r.key); return r; },
 }, ['forge', 'bore']);

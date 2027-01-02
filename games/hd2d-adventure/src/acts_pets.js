@@ -3,6 +3,7 @@
 // A companion is named by its place in t.pets, an egg in a nest by its place and its key: what is said comes in order, so both sides count alike.
 // What goes by the clock (hunger, warmth, presents, a stroke that counts again) and by the way that was gone together is in live1(): on the server it runs once
 // a second with metres out of `mv`, in a game without a server the page calls it itself in every frame (Pets.tend).
+import { advert } from './ads.js';
 import { add, told, STORIES, TICKS, own, int, key, holds, lesson, asleep } from './acts.js';
 import { item, give, dress, tidy, fall, lost } from './items.js';
 import { pocket } from './trade.js';
@@ -58,7 +59,7 @@ add({
   petRide: ({ t }, i) => int(i, -1, YARD) && saddle(t, i),
   /** back to the wild. k = its kind: said again, because nothing brings it back. { back: what it wore } */
   petFree: ({ t }, i, k) => { const p = pet(t, i); if (!p || p.k !== k) return null; const back = release(t, i); for (const q of back) give(t, q); mark(t, 'dress', p.name); if (t.mount < 0) /* somebody has to come when one whistles */ saddle(t, t.pets.findIndex(q => !whyRide(t, q))); return { back }; },
-  petName: ({ t }, i, s) => { const p = pet(t, i); if (!p || typeof s !== 'string' || s.length > 400) return false; p.name = tidy(s, PETS[p.k].call); return true; },
+  petName: ({ t }, i, s) => { const p = pet(t, i); if (!p || typeof s !== 'string' || s.length > 400) return false; /* what would be written, not what was typed: some signs are left out of it */ const n = tidy(s, PETS[p.k].call); if (advert(n)) return false; p.name = n; return true; },
   petWear: ({ t }, i, slot, k) => { const p = pet(t, i); return !!p && (slot === 'hat' || slot === 'charm') && (k === null ? !!p[slot] : holds(t, k)) && dress(t, p, slot, k); },
   petStar: ({ t }, i) => { const p = pet(t, i); return !!p && starUp(t, p); },
 

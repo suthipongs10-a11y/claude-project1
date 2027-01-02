@@ -13,7 +13,9 @@ import { MADE } from '../src/social.js';
 import { act, done, ACTS, ASKS, TICKS, RISES, told, diff, patch, sum, grow, own } from '../src/acts.js';
 import '../src/acts_goods.js'; import '../src/acts_grow.js'; import '../src/acts_pets.js'; import '../src/acts_people.js';
 import { keepTonic } from '../src/tonic.js';
-import { revive, stats, tidy, VERSION, SLOTS, valid, item, give, keepBore } from '../src/items.js';
+import { advert, NO_SIGN } from '../src/ads.js';
+import { signed } from '../src/trade.js';
+import { revive, stats, tidy, VERSION, SLOTS, valid, item, give, keepBore, plus } from '../src/items.js';
 import { PETS, release } from '../src/pets.js';
 import { isEgg } from '../src/eggs.js';
 import { DISHES } from '../src/food.js';
@@ -36,6 +38,7 @@ const STORE = 25000 /* ms between two savings of somebody who goes on playing */
 export const SPEED = 24, LEAP = 70; // metres a second, and how many may come at once
 const HOPS = 6, HOP = 8000 /* so many journeys by crystal or into another land at once, and the ms until there is one more: whoever makes more finds the foes there a little later */;
 const AWAY = 12 /* s of way somebody may have gone while his line was broken */, LATE = 120000 /* ms for which a swap is told again to somebody who was away just then */;
+const OLD_FORGE = 'ค่าตีบวกเปลี่ยนแล้ว โหลดหน้านี้ใหม่ก่อน แล้วค่อยตี';
 const BORN = 6, AGAIN = 6e5 /* so many of his travellers get the farmer's things one after the other, and the ms until there is one more: they are worth coins, and to begin anew costs nothing */, CHESTS = 20 /* and so many chests of the lands: ten for one traveller */;
 
 const USUAL = usualKeys();
@@ -68,7 +71,7 @@ export class Hero {
   /** his shop, for everybody's eyes: the land, where it stands, what is on the sign, 1 = a stall of wood, the goods with their prices, W: what he buys and what he pays for one. null = there is none. Whoever sits behind a cloth has one only while he does */
   get shop() { const S = this.t.stall; return S?.open && (S.list.length || S.want) && (!S.rug || minds(this.world)) ? { l: S.land, a: S.at, n: signOf(this.t), w: S.rug ? 0 : 1, L: S.list, ...(S.want ? { W: S.want } : {}) } : null; }
   /** what changed since the page was last told; {} = nothing */
-  change(quiet) { const d = diff(this.shadow, this.t), o = {}; if (d.length) { patch(this.shadow, d); o.d = d; } if (this.lv !== this.told[0] || this.exp !== this.told[1]) o.l = this.told = [this.lv, this.exp]; const e = news(this.t); if (e.length) { this.game.o.count?.book(e); for (const q of e) if (q.gold > 0 && !MOVES.has(q.why) && !(q.why === 'sold' && q.who)) { this.game.guard?.won(this, 0, q.gold, 0); this.game.diary?.won(this, 0, q.gold, 0); } } if (e.length && !quiet) o.e = e; if (this.seen.length) { o.s = this.seen; this.seen = []; } if (o.d || o.l) this.dirty = true; return o; }
+  change(quiet) { const d = diff(this.shadow, this.t), o = {}; if (d.length) { patch(this.shadow, d); o.d = d; } if (this.lv !== this.told[0] || this.exp !== this.told[1]) o.l = this.told = [this.lv, this.exp]; const e = news(this.t); if (e.length) { this.game.o.count?.book(e); for (const q of e) if (q.gold > 0 && q.why !== 'fair' /* what he paid to put it out, back again */ && !MOVES.has(q.why) && !(q.why === 'sold' && q.who)) { this.game.guard?.won(this, 0, q.gold, 0); this.game.diary?.won(this, 0, q.gold, 0); } } if (e.length && !quiet) o.e = e; if (this.seen.length) { o.s = this.seen; this.seen = []; } if (o.d || o.l) this.dirty = true; return o; }
   send(q) { if (q.t === 'r' || q.t === 'd') this.m++; const w = this.p?.line?.wire; if (w && !w.shut) w.send(frame(JSON.stringify(q))); }
   /** tells the page what happened without its doing. more = what else belongs to it (who fell, what was found) */
   push(more) { const c = this.change(); if (more || c.d || c.l || c.e || c.s) this.send({ t: 'd', ...c, ...more }); }
@@ -107,6 +110,7 @@ export class Game {
   /** another traveller of the account is played from now on: the one in this slot, whose id is who, or, with neu, a new one in an empty slot. What belongs to all of them goes over to him, and all of
    *  it is one writing of one file. Returns him, or what his page is told instead */
   async seat(id, slot, neu, who) {
+    /* nobody walks about as the address of another place. The page looks too (main.js), but it does not know the owner's list; looked at is what would be written down */ if (neu && typeof neu.name === 'string' && advert(tidy(neu.name, ''), this.guard?.bad)) return { t: 'shut', why: NO_SIGN };
     await this.rest(id); const A = this.o.accounts; return A.lock(id, async () => {
       const live = this.heroes.get(id); if (!neu && live?.t && live.t.id === who) return live; let f = await A.read(id), to = who; if (!f) return { t: 'none', out: 1 }; const L = seats(copy(f.saves) || {}), i = slot ?? L.findIndex(q => !q), o = L[i], not = () => ({ t: 'cast', cast: briefs(copy(f.saves) || {}) });
       if (neu) { const t = o?.t; /* asked again, because the answer to the first time got lost */ if (t && o.l?.[0] === 1 && !o.l[1] && !t.quest?.[0] && !t.quest?.[1] && t.name === tidy(neu.name) && t.sex === neu.sex && (t.hair || 0) === (neu.hair || 0) && (t.hue || 0) === (neu.hue || 0)) to = t.id; else if (o || i < 0) return not(); }
@@ -130,7 +134,7 @@ export class Game {
     if (X?.lesson === 'farmer' && X.things?.length) this.born(h.id).v--; if (name === 'chest' && X) this.born(h.id).c--; if (!extra && !ASKS.has(name)) h.seen.length = Math.min(was, h.seen.length); /* his page has done and shown it itself */
     const asked = !!extra || ASKS.has(name), end = r => { h.rs.push([i, r === undefined ? null : r, ...(asked ? [1] : [])]); if (h.rs.length > KEEP) h.rs.shift(); if (!still) h.send({ t: 'r', i, r: r === undefined ? null : r, ...h.change() }); if (extra) this.store(h).catch(e => this.o.log('store: ' + e.message)); return 0.4; };
     if (!(X instanceof Promise)) return end(X); const wire = !still && h.p?.line?.wire; h.busy = true; wire?.stop?.(); h.run = X.catch(e => { if (!e.why) this.o.log(`${name}: ${e.stack}`); return { ok: false, why: e.why || 'เซิร์ฟเวอร์มีปัญหา ลองใหม่อีกครั้ง' }; }).then(r => { h.busy = false; end(r); }).finally(() => wire?.go?.()); return still ? h.run : 1; }
-  run(h, name, v) { try { return act(h.world, name, v); } catch (e) { this.o.log(`act ${name}: ${e.stack}`); return null; } }
+  run(h, name, v) { /* the owner's own list of words, which no page knows (acts.js looks for addresses itself) */ const s = name === 'stallName' ? v[0] : name === 'petName' ? v[1] : ''; if (typeof s === 'string' && s && advert(name === 'petName' ? tidy(s.slice(0, 400), '') : signed(s.slice(0, 400)), this.guard?.bad)) { this.heal(h); return false; } /* a page from before the smith became dearer: it does not say what it has shown, and nothing is taken (acts.js) */ if (name === 'forge' && v.length < 3 && plus(String(v[0])) >= 6) h.send({ t: 'news', peer: '', n: 'ประกาศ', k: 'say', v: OLD_FORGE, one: 1 }); try { return act(h.world, name, v); } catch (e) { this.o.log(`act ${name}: ${e.stack}`); return null; } }
   wish(h, q) { if (!isObj(q)) return; const w = h.w; if (Number.isFinite(q.s)) w.s = num(q.s, 0, 1e5, w.s); w.f = q.f ? 1 : 0; if (q.a === null) delete w.a; else if (isObj(q.a)) w.a = clean(q.a); if (Array.isArray(q.p) && q.p.length === 3 && q.p.every(v => typeof v === 'number' && Math.abs(v) < 1e4) && Math.hypot(q.p[0] - h.x, q.p[2] - h.z) < 12) { w.p = q.p; w.r = h.land; } h.dirty = true; }
 
   // ---- where somebody is. false = nobody gets there so fast

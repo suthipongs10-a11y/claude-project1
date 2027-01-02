@@ -6,7 +6,7 @@ import { BEASTS, BEAST, droppers, page } from '../src/bestiary.js';
 import { JOB, JOBS } from '../src/jobs.js';
 
 let n = 0, bad = 0; const ok = (c, ...m) => { n++; if (!c) { bad++; if (bad < 40) console.log('BAD', ...m); } };
-const town = readFileSync(new URL('../src/town.js', import.meta.url), 'utf8') + readFileSync(new URL('../src/places.js', import.meta.url), 'utf8') /* who lives there */, OPEN = ['bag', 'status', 'skill', 'job', 'tales', 'beasts', 'wear', 'pets', 'people', 'guild', 'auto', 'map', 'chat', 'stall', 'guide', 'cash'], KINDS = ['list', 'steps', 'rows', 'table', 'tip', 'warn', 'go'];
+const town = readFileSync(new URL('../src/town.js', import.meta.url), 'utf8') + readFileSync(new URL('../src/places.js', import.meta.url), 'utf8') /* who lives there */, OPEN = ['room', 'bag', 'status', 'skill', 'job', 'tales', 'beasts', 'wear', 'pets', 'people', 'guild', 'auto', 'map', 'chat', 'stall', 'guide', 'cash'], KINDS = ['list', 'steps', 'rows', 'table', 'tip', 'warn', 'go'];
 const readers = []; for (const touch of [false, true]) for (const lv of [1, 10, 50, 100, 120]) for (const j of lv < 10 ? [null] : JOB) { const T = lv === 1 ? fresh('ผู้อ่าน', 'f') : tester('ผู้อ่าน', 'm', lv); T.job = j; T.adv = lv >= 50; readers.push({ T, lv, touch, key: (k, w) => touch ? `แตะ${w}` : `กด ${k}` }); }
 const of = (v, c) => typeof v === 'function' ? v(c) : v, text = (s, at) => { ok(typeof s === 'string' && s.trim().length > 0, at, 'no text', s); s = String(s); ok(!/undefined|NaN|null|\[object|Infinity|\$\{/.test(s), at, s); ok(!/[—–]| - /.test(s), at, 'dash', s); ok(!/\*\*|`|\p{Extended_Pictographic}/u.test(s), at, 'marks', s); };
 

@@ -16339,9 +16339,9 @@
 "Selling {0}/{1}",
 "出售{0}/{1}"
 ],
-"วางขายได้สูงสุด 12 ที่ รับซื้อของได้ 6 อย่าง ค่าตลาดกลาง 2% และจ่ายค่าตีบวกครึ่งเดียว": [
-"Up to 12 sale slots and 6 buy orders, 2% Central Market fee and half-price refining",
-"最多12个出售位，可收购6种物品，中央集市手续费2%，精炼费减半"
+"วางขายได้สูงสุด 12 ที่ รับซื้อของได้ 6 อย่าง ค่าวางขายในตลาดกลาง 1% หักตอนขายได้ 2% และจ่ายค่าตีบวกครึ่งเดียว": [
+"Up to 12 sale slots and 6 buy orders, Central Market listing fee of 1% and 2% on a sale, and half-price refining",
+"最多12个出售位，可收购6种物品，中央集市寄售费1%、售出手续费2%，精炼费减半"
 ],
 "วางช่องลัด": [
 "Add to quick slot",
@@ -32619,9 +32619,9 @@
 "Gold your shop already earned and the goods on display are all still there. Collect them or pack up as before",
 "店铺之前赚到的金币和摆放的物品都还在，可以照常领取或收摊"
 ],
-"อยากขายตอนไม่ได้เล่น ฝากไว้ที่ตลาดกลางได้ ผู้เล่นทุกคนเห็น และหักค่าธรรมเนียมเมื่อขายได้เท่านั้น": [
-"To sell while you're away, list items at the Central Market. Every player sees them, and the fee is taken only when they sell",
-"想在离线时出售，可寄售到中央集市。所有玩家都能看到，只有卖出后才收取手续费"
+"อยากขายตอนไม่ได้เล่น ฝากไว้ที่ตลาดกลางได้ ผู้เล่นทุกคนเห็น": [
+"To sell while you're away, list items at the Central Market. Every player sees them",
+"想在离线时出售，可寄售到中央集市。所有玩家都能看到"
 ],
 "ตอนตั้งราคา เกมบอกให้ว่าถูกหรือแพงกว่าราคากลางเท่าไร": [
 "When you set a price, the game tells you how far it is above or below the market price",
@@ -32686,5 +32686,381 @@
 "ไม่มีคนอื่นมาซื้อขาย ของที่ฝากไว้จะไม่มีคนซื้อ แต่เอากลับได้ทุกเมื่อ": [
 "Nobody else trades there. Nobody will buy what you list, but you can take it back at any time",
 "没有其他人交易，寄售的物品不会有人购买，但可随时取回"
+],
+"ส่งไม่ได้ ในข้อความมีชื่อเว็บหรือลิงก์": [
+"Not sent. The message contains a website name or link",
+"发送失败，内容包含网站名或链接"
+],
+"ใช้ชื่อนี้ไม่ได้ มีชื่อเว็บหรือลิงก์อยู่": [
+"This name can't be used. It contains a website name or link",
+"该名称不可用，包含网站名或链接"
+],
+"จ่ายและฝาก": [
+"Pay and list",
+"支付并寄售"
+],
+"ห้อง": [
+"Room",
+"房间"
+],
+"พูดกับคนในห้องแชท": [
+"Talk to the chat room",
+"对聊天室说话"
+],
+"ฝากขายได้ {0} รายการ จ่ายค่าวางขาย {1}% ของราคาที่ตั้งทันที อย่างน้อย {2} เหรียญ ไม่คืนแม้ขายไม่ออก และหักอีก {3}% ตอนขายได้{4} ครบ {5} วันแล้วไม่มีคนซื้อ ของจะกลับมาที่กล่องรับ": [
+"You can list {0} items. A listing fee of {1}% of your price, at least {2} Gold, is paid right away and is not refunded even if the item doesn't sell, and another {3}% is taken when it sells{4}. After {5} days without a buyer, the item returns to your inbox",
+"最多可寄售{0}件。寄售时立即支付标价{1}%的寄售费（最低{2}金币），卖不出也不退还；售出时再扣{3}%{4}。{5}天内无人购买，物品会退回收件箱"
+],
+"ตั้งร้านขายเองไม่เสียค่าอะไรเลย": [
+"Running your own shop costs nothing",
+"自己摆摊不收任何费用"
+],
+"เหรียญไม่พอจ่ายค่าวางขาย ขาดอีก {0} เหรียญ": [
+"Not enough Gold for the listing fee. {0} Gold short",
+"金币不足以支付寄售费，还差{0}金币"
+],
+"ค่าวางขาย {0}% จ่ายตอนนี้": [
+"Listing fee {0}%, paid now",
+"寄售费{0}%，现在支付"
+],
+"ขายหมดจะได้ ": [
+"If all sells, you get ",
+"全部售出可得 "
+],
+"ขั้น +1 ถึง +3 ไม่เสียเหรียญ ตั้งแต่ +4 มีค่าตี ยิ่งขั้นสูงและของเลเวลสูงยิ่งแพง และแพงขึ้นมากตั้งแต่ตีเป็น +7 เช่น {0} ตีเป็น +4 จ่าย {1} เหรียญ ตีเป็น +7 จ่าย {2} เหรียญ ตีเป็น +10 จ่าย {3} เหรียญ แบล็กสมิธจ่ายครึ่งเดียว": [
+"Steps +1 to +3 cost no Gold. From +4 there is a fee that rises with the step and the item's level, and much more steeply from +7. For example, {0} costs {1} Gold to reach +4, {2} Gold to reach +7 and {3} Gold to reach +10. Blacksmiths pay half",
+"+1到+3不花金币。从+4起收取费用，阶段越高、装备等级越高越贵，从+7起涨得更快。例如{0}精炼到+4需{1}金币，到+7需{2}金币，到+10需{3}金币。铁匠大师只付一半"
+],
+"ค่าวางขาย": [
+"Listing fee",
+"寄售费"
+],
+"{0} ของราคาที่ตั้ง พ่อค้า {1} แบล็กสมิธ {2} จ่ายตอนฝาก อย่างน้อย {3} เหรียญ": [
+"{0} of your price, Merchant {1}, Blacksmith {2}. Paid when you list, at least {3} Gold",
+"标价的{0}，商人{1}，铁匠大师{2}。寄售时支付，至少{3}金币"
+],
+"ครบ {0} วันแล้วไม่มีคนซื้อ ของจะกลับมาที่ \"กล่องรับ\" ไม่หาย เปลี่ยนใจก่อนก็กด \"เอากลับ\" ในแท็บ \"ที่ฝากไว้\" ได้ แต่ค่าวางขายที่จ่ายไปแล้วไม่คืน ตั้งราคาให้ดีก่อนฝาก": [
+"After {0} days without a buyer, the item returns to \"Inbox\" and is not lost. To take it back sooner, press \"Reclaim\" in the \"Listed\" tab, but the listing fee you paid is not refunded, so choose your price well",
+"{0}天内无人购买，物品会退回“收件箱”，不会丢失。想提前取回，可在“已寄售”的页签中点“取回”，但已付的寄售费不退，请先想好价格"
+],
+"ไม่อยากเสียค่าวางขาย ตั้งร้านของตัวเองในเมือง ขายได้เต็มราคา ดูบท \"ตั้งร้านและแบล็กสมิธ\"": [
+"Don't want to pay the listing fee? Open your own shop in town and keep the full price. See the chapter \"Open a shop and the Blacksmith\"",
+"不想付寄售费？在镇上自己摆摊，拿到全额。见“摆摊与铁匠大师”一章"
+],
+"คนที่มาซื้อคือผู้เล่นจริงเท่านั้น เดินผ่านมาแล้วกดป้าย ไม่มีค่าวางขายและไม่มีค่าธรรมเนียม ได้เงินเต็มราคา ถ้าอยากขายให้ทุกคนทั้งเซิร์ฟเวอร์ แม้ตอนไม่ได้เล่น ให้ใช้ตลาดกลาง": [
+"Only real players buy from you: they walk by and click the sign. There is no listing fee and no sales fee, so you get the full price. To sell to everyone on the server, even while you're not playing, use the Central Market",
+"只有真实玩家会来购买：他们路过并点击招牌。没有寄售费也没有手续费，你拿到全额。想卖给全服玩家，或在离线时出售，请用中央集市"
+],
+"นั่งอยู่ในห้องแชทที่{0}": [
+"Sitting in a chat room at {0}",
+"正坐在{0}的聊天室中"
+],
+"ชื่อห้องหรือข้อความมีชื่อเว็บหรือลิงก์ แก้ก่อน": [
+"The room name or notice contains a website name or link. Change it first",
+"房间名或公告包含网站名或链接，请先修改"
+],
+"หาเพื่อนคุย": [
+"Looking for a chat",
+"找人聊天"
+],
+"หาปาร์ตี้": [
+"Looking for a party",
+"找队伍"
+],
+"รับสมัครกิลด์": [
+"Guild recruiting",
+"公会招人"
+],
+"ถามตอบมือใหม่": [
+"Newbie Q&A",
+"新手问答"
+],
+"พักอยู่ ทักได้": [
+"Resting, say hi",
+"休息中，欢迎打招呼"
+],
+"เจ้าของปิดห้องแล้ว": [
+"The owner closed the room",
+"房主已关闭房间"
+],
+"เดินออกมาไกลจากห้องแล้ว": [
+"You walked too far from the room",
+"你离房间太远了"
+],
+"เจ้าของห้องเชิญคุณออก": [
+"The room owner removed you",
+"房主将你请出了房间"
+],
+"ห้องนี้ปิดไปแล้ว": [
+"This room is already closed",
+"这个房间已关闭"
+],
+"ห้องแชท": [
+"Chat Room",
+"聊天室"
+],
+"พิมพ์คุยในห้อง": [
+"Type to chat in the room",
+"在房间里聊天"
+],
+"{0} แล้วเลือกปิดห้องก่อน จึงจะลุกไปที่อื่นได้": [
+"{0} and close the room first, then you can get up and go",
+"{0}并先关闭房间，才能起身离开"
+],
+"ปิดร้านก่อน แล้วค่อยตั้งห้องแชท": [
+"Close your shop first, then open a chat room",
+"请先收摊，再开聊天室"
+],
+"ตั้งห้องได้ในเมืองธารศิลา หรือใกล้คริสตัลวาร์ปของทุกแดน": [
+"Rooms can be opened in Stonebrook Town or near the Warp Crystal of any land",
+"可在石溪镇或任意地区的传送水晶附近开房间"
+],
+"ตั้งชื่อห้องก่อน": [
+"Name the room first",
+"请先给房间起名"
+],
+"หยุดนิ่งบนพื้นราบก่อน แล้วค่อยตั้งห้อง": [
+"Stand still on flat ground first, then open the room",
+"请先在平地站稳，再开房间"
+],
+"ปิดห้องแชทแล้ว ลุกเดินได้ตามปกติ": [
+"Chat room closed. You can move again",
+"聊天室已关闭，可以正常走动了"
+],
+"ออกจากห้องแล้ว": [
+"You left the room",
+"已离开房间"
+],
+"ปิดห้องของคุณก่อน แล้วค่อยเข้าห้องคนอื่น": [
+"Close your own room first, then join another",
+"请先关闭自己的房间，再进入别人的房间"
+],
+"กำลังเดินไปที่ห้อง {0}": [
+"Walking to the room {0}",
+"正走向房间 {0}"
+],
+"คุณถูกพักการพูดคุยอยู่ ห้องจึงปิดลง": [
+"You are muted, so your room was closed",
+"你处于禁言状态，房间已关闭"
+],
+"ห้องแชทของคุณปิดแล้ว": [
+"Your chat room has closed",
+"你的聊天室已关闭"
+],
+"{0} เข้ามาในห้อง": [
+"{0} joined the room",
+"{0} 进入了房间"
+],
+"{0} เข้ามาในห้องแชท": [
+"{0} joined the chat room",
+"{0} 进入了聊天室"
+],
+"{0} ถูกเชิญออกจากห้อง": [
+"{0} was removed from the room",
+"{0} 被请出了房间"
+],
+"{0} ออกจากห้อง": [
+"{0} left the room",
+"{0} 离开了房间"
+],
+"ยังไม่ได้อยู่ในห้องแชท": [
+"You are not in a chat room",
+"你不在聊天室中"
+],
+"เซิร์ฟเวอร์ยังไม่ตอบ ลองใหม่อีกครั้ง": [
+"The server hasn't answered yet. Try again",
+"服务器尚未响应，请重试"
+],
+"ห้องของฉัน": [
+"My room",
+"我的房间"
+],
+"{0}/{1} คน": [
+"{0}/{1} people",
+"{0}/{1}人"
+],
+"ปิดห้อง": [
+"Close room",
+"关闭房间"
+],
+"เข้าห้อง": [
+"Join room",
+"进入房间"
+],
+"ห้องแชทใช้ได้เมื่อเล่นบนเซิร์ฟเวอร์": [
+"Chat rooms work when you play on the server",
+"聊天室需在服务器上游玩时使用"
+],
+"แก้ไขห้อง": [
+"Edit room",
+"编辑房间"
+],
+"ออกจากห้อง": [
+"Leave room",
+"离开房间"
+],
+"{0} · เจ้าของห้อง": [
+"{0} · Owner",
+"{0} · 房主"
+],
+"เชิญออกจากห้อง": [
+"Remove from room",
+"请出房间"
+],
+"แก้ไขห้องแชท": [
+"Edit chat room",
+"编辑聊天室"
+],
+"ตั้งห้องแชท": [
+"Open a Chat Room",
+"开设聊天室"
+],
+"เช่น หาเพื่อนคุย": [
+"e.g. Looking for a chat",
+"例如：找人聊天"
+],
+"ไม่ใส่ก็ได้ คนที่เข้ามาจะเห็นก่อน": [
+"Optional. Visitors see this first",
+"可不填，进来的人会先看到"
+],
+"รับได้กี่คน (รวมคุณ)": [
+"Room size (with you)",
+"人数上限（含你）"
+],
+"ชื่อห้องบนป้าย": [
+"Room name on the sign",
+"招牌上的房间名"
+],
+"ข้อความประกาศในห้อง": [
+"Notice inside the room",
+"房间公告"
+],
+"ตั้งแล้วตัวละครจะนั่งอยู่กับที่ เดินไม่ได้จนกว่าจะปิดห้อง มีป้ายสีม่วงขึ้นบนหัว ใครกดป้ายก็เข้ามาคุยได้ ห้ามใส่ชื่อเว็บหรือลิงก์": [
+"Your character sits down and can't walk until you close the room. A violet sign appears overhead, and anyone who clicks it can join. No website names or links",
+"角色会坐在原地，关闭房间前不能走动。头顶出现紫色招牌，点击招牌的人都能进来聊天。禁止网站名或链接"
+],
+"กำลังเปิดห้อง": [
+"Opening the room",
+"正在开房间"
+],
+"ตั้งห้อง": [
+"Open room",
+"开房间"
+],
+"ห้องแชทของฉัน {0}": [
+"My chat room {0}",
+"我的聊天室 {0}"
+],
+"เข้าห้องแชท {0} ของ {1}": [
+"Join the chat room {0} of {1}",
+"进入{1}的聊天室 {0}"
+],
+"เจ้าของห้องเชิญคุณออกไปแล้ว": [
+"The room owner has removed you",
+"房主已将你请出"
+],
+"เดินเข้าไปใกล้ห้องก่อน": [
+"Walk closer to the room first",
+"请先走近房间"
+],
+"ห้องเต็มแล้ว": [
+"The room is full",
+"房间已满"
+],
+"คุณเปิดห้องอยู่แล้ว": [
+"You already have a room open",
+"你已经开了一个房间"
+],
+"ออกจากห้องนี้ก่อน แล้วค่อยตั้งห้องของคุณ": [
+"Leave this room first, then open your own",
+"请先离开这个房间，再开自己的"
+],
+"ยังตั้งห้องตรงนี้ไม่ได้ ลองใหม่อีกครั้ง": [
+"A room can't be opened here yet. Try again",
+"现在还不能在这里开房间，请重试"
+],
+"คุณถูกพักการพูดคุยอยู่ จึงยังตั้งห้องไม่ได้": [
+"You are muted, so you can't open a room yet",
+"你处于禁言状态，暂时不能开房间"
+],
+"ตลาดกลางมีค่าวางขายแล้ว รีเฟรชหน้าเกมก่อน แล้วลองใหม่": [
+"The Central Market now has a listing fee. Reload the game, then try again",
+"中央集市现已收取寄售费，请刷新游戏后重试"
+],
+"ค่าวางขายเปลี่ยนไปแล้ว ดูใหม่อีกครั้ง": [
+"The listing fee has changed. Check it again",
+"寄售费已变动，请重新查看"
+],
+"เหรียญไม่พอจ่ายค่าวางขาย": [
+"Not enough Gold for the listing fee",
+"金币不足以支付寄售费"
+],
+"นั่งเล่น หาเพื่อนคุย หาปาร์ตี้ หรืออยากประกาศอะไร ตั้งป้ายสีม่วงไว้บนหัวได้ ทุกอาชีพทุกเลเวล ไม่เสียเหรียญ": [
+"Hanging out, looking for company or a party, or have something to announce? Put a violet sign over your head. Any class, any level, no Gold needed",
+"想闲坐、找人聊天、找队伍或发布消息？可以在头顶挂紫色招牌。任何职业、任何等级都行，不花金币"
+],
+"ไปที่เมืองธารศิลา หรือใกล้คริสตัลวาร์ปของแดนไหนก็ได้": [
+"Go to Stonebrook Town or near the Warp Crystal of any land",
+"前往石溪镇，或任意地区的传送水晶附近"
+],
+"กด \"ตั้งห้องแชท\" ในเมนูสามขีด": [
+"Press \"Open a Chat Room\" in the three-line menu",
+"在三横线菜单中点“开设聊天室”"
+],
+"ใส่ชื่อห้อง ข้อความประกาศ และจำนวนคนที่รับได้ (2 ถึง 20 คน)": [
+"Enter a room name, a notice and how many people can join (2 to 20)",
+"填写房间名、公告和人数上限（2到20人）"
+],
+"คนตั้งจะนั่งอยู่กับที่ เดินไม่ได้จนกว่าจะกดปิดห้อง ระหว่างนั้นเปิดกระเป๋าหรือหน้าต่างอื่นได้ตามปกติ": [
+"The owner sits in place and can't walk until the room is closed. Your bag and other windows still work as usual",
+"房主会坐在原地，关闭房间前不能走动。期间仍可正常打开背包和其他窗口"
+],
+"{0}ป้ายสีม่วงบนหัวคนอื่นเพื่อเข้าไปคุย เดินห่างเกิน 18 เมตรจะออกจากห้องเอง": [
+"{0} the violet sign over someone's head to join. Walking more than 18 meters away leaves the room",
+"{0}别人头顶的紫色招牌即可进入聊天。走远超过18米会自动离开房间"
+],
+"ระหว่างอยู่ในห้อง แชทจะมีแท็บ \"ห้อง\" เพิ่มขึ้น คุยต่อได้โดยไม่ต้องเปิดหน้าต่างห้องค้างไว้": [
+"While you're in a room, the chat gets a \"Room\" tab, so you can keep talking without the room window open",
+"在房间里时，聊天栏会多出“房间”页签，不用一直开着房间窗口也能继续聊"
+],
+"เจ้าของห้องแตะชื่อคนในห้อง แล้วกด \"เชิญออกจากห้อง\" ได้ คนนั้นจะเข้าห้องนี้อีกไม่ได้": [
+"The owner can tap a name in the room and press \"Remove from room\". That person can't come back to this room",
+"房主可点房间里的名字，再点“请出房间”，该玩家将不能再进入这个房间"
+],
+"ใส่ชื่อเว็บหรือลิงก์ไม่ได้ ทั้งในชื่อห้อง ในแชททุกช่อง ชื่อร้าน ชื่อตัวละคร และชื่อกิลด์": [
+"Website names and links are not allowed in room names, any chat, shop names, character names or guild names",
+"房间名、所有聊天频道、店名、角色名和公会名都不能包含网站名或链接"
+],
+"ตั้งห้องแชทมีป้ายบนหัว": [
+"Chat rooms with a sign over your head",
+"头顶招牌聊天室"
+],
+"กด \"ตั้งห้องแชท\" ในเมนูสามขีด ตัวละครจะนั่งลงและมีป้ายสีม่วงขึ้นบนหัว ใครกดป้ายก็เข้ามาคุยได้ ใช้หาเพื่อน หาปาร์ตี้ หรือประกาศอะไรก็ได้": [
+"Press \"Open a Chat Room\" in the three-line menu. Your character sits down with a violet sign overhead, and anyone who clicks it can join. Use it to find friends or a party, or to announce something",
+"在三横线菜单中点“开设聊天室”。角色会坐下，头顶出现紫色招牌，点击招牌的人都能进来聊天。可用来交友、组队或发布消息"
+],
+"ตั้งได้ในเมืองธารศิลาและใกล้คริสตัลวาร์ปของทุกแดน ไม่เสียเหรียญ": [
+"Works in Stonebrook Town and near the Warp Crystal of every land. It costs no Gold",
+"可在石溪镇和各地区的传送水晶附近开设，不花金币"
+],
+"ฝากขายในตลาดกลางมีค่าวางขาย 3% ของราคาที่ตั้ง พ่อค้า 2% แบล็กสมิธ 1% อย่างน้อย 10 เหรียญ จ่ายตอนฝากและไม่คืน ของที่ฝากไว้ก่อนหน้านี้ไม่ต้องจ่าย": [
+"The Central Market now has a listing fee: 3% of your price, 2% for Merchants, 1% for Blacksmiths, at least 10 Gold. It is paid when you list and not refunded. Items listed earlier are not charged",
+"中央集市现收取寄售费：标价的3%，商人2%，铁匠大师1%，最低10金币。寄售时支付，不退还。之前已寄售的物品不收费"
+],
+"ตั้งร้านขายเองไม่เสียค่าอะไร ได้เงินเต็มราคา": [
+"Running your own shop costs nothing and you get the full price",
+"自己摆摊不收费，拿到全额"
+],
+"ค่าตีบวกตั้งแต่ตีเป็น +7 แพงขึ้น โอกาสสำเร็จเท่าเดิม": [
+"Refining to +7 and above costs more Gold. Success rates are unchanged",
+"精炼到+7及以上的费用提高，成功率不变"
+],
+"พิมพ์ชื่อเว็บหรือลิงก์ในแชท ชื่อห้อง ชื่อร้าน ชื่อตัวละคร และชื่อกิลด์ไม่ได้แล้ว": [
+"Website names and links can no longer be used in chat, room names, shop names, character names or guild names",
+"聊天、房间名、店名、角色名和公会名中不能再使用网站名或链接"
+],
+"ค่าตีบวกเปลี่ยนแล้ว โหลดหน้านี้ใหม่ก่อน แล้วค่อยตี": [
+"The refining price has changed. Reload this page first, then refine",
+"精炼费用已更改，请先刷新页面再精炼"
 ]
 }

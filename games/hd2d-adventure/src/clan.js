@@ -1,9 +1,10 @@
-// Guilds and the central market: what is allowed and what comes of it. Rules only, and without a single import, because two different places keep
+// Guilds and the central market: what is allowed and what comes of it. Rules only (and the one check for addresses, ads.js), because two different places keep
 // the books with them: the game's own server (server/realm.mjs) for everybody, or, where there is no server, one page for itself (banner.js, depot.js).
 // So nothing in here believes what it is told: every word is measured before it is used.
 //
 // `who` is whoever asks: { id, name, lv, job, sex }. Behind it stands an account on the server, or the traveller of the page. Every request answers
 // { ok: true, ... } or { ok: false, why: words for the player }. Asking the same thing twice (a line that broke) never counts twice.
+import { advert, NO_ADS, NO_SIGN } from './ads.js';
 
 const clip = (v, a, b) => Math.min(b, Math.max(a, Math.floor(Number(v)) || 0)), isObj = v => typeof v === 'object' && v !== null && !Array.isArray(v), no = why => ({ ok: false, why }), yes = (o = {}) => ({ ok: true, ...o });
 /** words of a stranger on one line: nothing that cannot be seen or piles up marks, at most n characters */
@@ -120,7 +121,7 @@ export class Clans {
   act(who, q, now) {
     if (!isObj(who) || !WHO.test(who.id) || !isObj(q)) return no('คำสั่งไม่ถูกต้อง'); const g = this.mine(who.id), me = g?.men.find(m => m.id === who.id), all = g ? g.men.map(m => m.id) : [], other = g && typeof q.id === 'string' ? g.men.find(m => m.id === q.id) : null, stay = (o = {}) => yes({ touched: all, ...o });
     switch (q.do) {
-      case 'make': { if (g) return g.op === q.op ? yes({ again: true }) : no('อยู่ในกิลด์อยู่แล้ว ออกจากกิลด์เดิมก่อน'); if (clip(who.lv, 0, 200) < NEED) return no(`ต้องเลเวล ${NEED} ขึ้นไปจึงจะตั้งกิลด์ได้`); const n = title(q.n); if (!n) return no(`ชื่อกิลด์ยาว 2 ถึง ${LONG} ตัว และต้องมีตัวอักษร`); if (!isCrest(q.em) || !/[^A]/.test(q.em)) return no('ยังไม่มีตรากิลด์'); if ([...this.all.values()].some(o => key(o.n) === key(n))) return no('มีกิลด์ชื่อนี้แล้ว ลองชื่ออื่น'); if (this.all.size >= this.o.most) return no('ตอนนี้ตั้งกิลด์เพิ่มไม่ได้แล้ว'); if (!TAG.test(q.op) || this.all.has(q.op)) return no('คำสั่งไม่ถูกต้อง');
+      case 'make': { if (g) return g.op === q.op ? yes({ again: true }) : no('อยู่ในกิลด์อยู่แล้ว ออกจากกิลด์เดิมก่อน'); if (clip(who.lv, 0, 200) < NEED) return no(`ต้องเลเวล ${NEED} ขึ้นไปจึงจะตั้งกิลด์ได้`); const n = title(q.n); if (advert(n)) return no(NO_SIGN); if (!n) return no(`ชื่อกิลด์ยาว 2 ถึง ${LONG} ตัว และต้องมีตัวอักษร`); if (!isCrest(q.em) || !/[^A]/.test(q.em)) return no('ยังไม่มีตรากิลด์'); if ([...this.all.values()].some(o => key(o.n) === key(n))) return no('มีกิลด์ชื่อนี้แล้ว ลองชื่ออื่น'); if (this.all.size >= this.o.most) return no('ตอนนี้ตั้งกิลด์เพิ่มไม่ได้แล้ว'); if (!TAG.test(q.op) || this.all.has(q.op)) return no('คำสั่งไม่ถูกต้อง');
         this.all.set(q.op, { id: q.op, op: q.op, n, em: q.em, x: 0, pot: 0, sk: {}, note: '', at: now, men: [{ ...person(who, HEAD), seen: now, at: now }], asks: [], gifts: [] }); this.of.set(who.id, q.op); this.calls.delete(who.id); for (const o of this.all.values()) o.asks = o.asks.filter(a => a.id !== who.id); return yes({ paid: COST, touched: [who.id] }); }
       case 'ask': { if (g) return no('อยู่ในกิลด์อยู่แล้ว'); const o = this.all.get(q.g); if (!o) return no('ไม่พบกิลด์นี้แล้ว'); if ((this.calls.get(who.id) || []).some(c => c.g === o.id)) return this.enter(o, person(who, MAN), now); if (o.asks.some(a => a.id === who.id)) return yes(); if (o.asks.length >= 40) return no('กิลด์นี้มีคนขอเข้าเยอะมาก ลองใหม่ภายหลัง'); if ([...this.all.values()].filter(c => c.asks.some(a => a.id === who.id)).length >= 5) return no('ขอเข้าได้ครั้งละ 5 กิลด์ รอคำตอบก่อน'); o.asks.push({ ...person(who, MAN), at: now }); return yes({ touched: o.men.filter(m => m.r <= VICE).map(m => m.id) }); }
       case 'join': { if (g) return no('อยู่ในกิลด์อยู่แล้ว'); const L = this.calls.get(who.id) || [], o = this.all.get(q.g); if (!o || !L.some(c => c.g === q.g)) return no('คำชวนนี้หมดอายุแล้ว'); return this.enter(o, person(who, MAN), now); }
@@ -128,7 +129,7 @@ export class Clans {
     if (!g) return no('ยังไม่ได้อยู่ในกิลด์');
     switch (q.do) {
       case 'crest': if (me.r !== HEAD) return no('เปลี่ยนตราได้เฉพาะหัวหน้ากิลด์'); if (!isCrest(q.em) || !/[^A]/.test(q.em)) return no('ตรานี้ใช้ไม่ได้'); g.em = q.em; /* it was changed before: from now on that costs something where diamonds are kept (server/deal.mjs) */ g.re = 1; return stay();
-      case 'note': if (me.r > VICE) return no('แก้ประกาศได้เฉพาะหัวหน้าและรองหัวหน้า'); g.note = line(q.s, 120); return stay();
+      case 'note': if (me.r > VICE) return no('แก้ประกาศได้เฉพาะหัวหน้าและรองหัวหน้า'); { const s = line(q.s, 120); if (advert(s)) return no(NO_ADS); g.note = s; } return stay();
       /* to: the account that is invited */ case 'invite': { if (me.r > VICE) return no('ชวนคนได้เฉพาะหัวหน้าและรองหัวหน้า'); if (!WHO.test(q.to)) return no('ชวนคนนี้ไม่ได้'); if (this.of.has(q.to)) return no(this.of.get(q.to) === g.id ? 'อยู่ในกิลด์ของเราอยู่แล้ว' : 'คนนี้อยู่ในกิลด์อื่นแล้ว'); if (g.men.length >= Math.min(this.o.few, room(rung(g.x)))) return no('กิลด์เต็มแล้ว'); const a = g.asks.find(p => p.id === q.to); if (a) return this.enter(g, a, now); const L = (this.calls.get(q.to) || []).filter(c => c.g !== g.id && this.all.has(c.g)).slice(-9); L.push({ g: g.id, by: me.n, at: now }); if (this.calls.size > 20000) this.calls.clear(); this.calls.set(q.to, L); return yes({ touched: [q.to] }); }
       case 'let': case 'deny': { if (me.r > VICE) return no('ตอบคำขอได้เฉพาะหัวหน้าและรองหัวหน้า'); const a = g.asks.find(p => p.id === q.id); if (!a) return no('คำขอนี้ไม่อยู่แล้ว'); g.asks = g.asks.filter(p => p !== a); if (q.do === 'deny') return stay(); if (this.of.has(a.id)) return no('คนนี้เข้ากิลด์อื่นไปแล้ว'); const r = this.enter(g, a, now); if (!r.ok) g.asks.push(a); return r; }
       case 'kick': if (!other || other === me) return no('ไม่พบสมาชิกคนนี้'); if (me.r >= other.r || me.r > VICE) return no('ไม่มีสิทธิ์ให้คนนี้ออก'); this.out(g, other.id); return stay();
@@ -153,6 +154,8 @@ export function tidy(g) {
 export const LOTS = 12, WEEK = 7 * 864e5, TAX = 0.05, MOST = 999, RICH = 999999999, THING = /^[A-Za-z0-9_.+~-]{1,60}$/;
 /** what the market keeps of every thousand coins: less from merchants, and least from Black Smiths. It is written down with the thing when it is put there, and that is what counts when it is sold */
 export const FEE = Math.round(TAX * 1000), FEES = [30, 20], feeOf = t => t?.job !== 'merchant' ? FEE : FEES[t.adv ? 1 : 0];
+/** and what it costs to put something out at all, of every thousand coins of the whole price asked: paid at once and gone, sold or not. Whoever keeps a shop of his own pays nothing of the kind */
+export const LAYS = [30, 20, 10], LEAST = 10, layOf = t => LAYS[t?.job !== 'merchant' ? 0 : t.adv ? 2 : 1], layFor = (t, sum) => Math.max(LEAST, Math.ceil(sum * layOf(t) / 1000));
 /** what is left of a price for whoever sold */
 export const net = (gold, fee = FEE) => Math.max(1, gold - Math.ceil(gold * fee / 1000));
 export class Fair {
