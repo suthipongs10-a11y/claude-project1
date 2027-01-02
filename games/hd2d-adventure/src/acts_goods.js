@@ -1,7 +1,7 @@
 // Money and things: shops, the smith, the bench, the kitchen, the store room, the stall, strangers who swap. One part of src/acts.js, which says how an act looks.
-import { add, TICKS, own, int, key, holds, SMITH } from './acts.js';
+import { add, own, int, key, holds, SMITH } from './acts.js';
 import { ITEMS, FULL, RICH, base, spare, stats, valid } from './items.js';
-import { SHOPS, STORE, buy, sell, stash, fetchBack, canStall, openStall, offer, recall, want, unwant, aside, serve, catchUp, collect, closeStall, signed, fromShop, isBasket, SIT } from './trade.js';
+import { SHOPS, STORE, buy, sell, stash, fetchBack, canStall, openStall, offer, recall, want, unwant, aside, collect, closeStall, signed, fromShop, isBasket, SIT } from './trade.js';
 import { SMELT, smelt, BLEND, blend } from './refine.js';
 import { SCHOLAR, deliver } from './cargo.js';
 import { MADE, isSmith, make, choices } from './craft.js';
@@ -76,10 +76,9 @@ const move = (f, from) => (w, k, n) => { const { t } = w; if (!w.near(STAFF, 4))
 add({ stash: move(stash, t => t.bag), fetch: move(fetchBack, t => t.store) });
 
 // ---- the shop of a player. Things on it are named by their key: one may have been sold since the window was drawn
-const BEAT = 8, IDLE = 12 /* s between two looks at what was sold: with the owner in the same land, and without */;
 const mayStand = (w, [x, z]) => (w.land === 'home' && Math.abs(x - TOWN.x) < TOWN.w + LATE && Math.abs(z - (TOWN.z + TOWN.n) / 2) < (TOWN.z - TOWN.n) / 2 + 8) || warpsOf(w.land).some(q => Math.hypot(q.x - x, q.z - z) < 20);
 add({
-  stallUp: (w, at) => list(at, 3) && at.length === 3 && at.every(v => Number.isFinite(v) && Math.abs(v) < 1e3) && !w.t.stall?.open && gap(w, at[0], at[1]) < 5 + LATE && mayStand(w, at) && openStall(w.t, w.land, [...at], w.now()),
+  stallUp: (w, at) => list(at, 3) && at.length === 3 && at.every(v => Number.isFinite(v) && Math.abs(v) < 1e3) && !w.t.stall?.open && gap(w, at[0], at[1]) < 5 + LATE && mayStand(w, at) && openStall(w.t, w.land, [...at]),
   /** out it goes. What lies there already stays where it is: only the price is another one, and some more or fewer are there. So nothing is taken off the shelf that finds no place on it again (somebody
    *  may have forgotten the skill that gave him the places). { ok } or null = it could not be */
   stallPut: (w, k, n, cost) => { const { t } = w, S = t.stall; if (!S?.open || !canStall(t) || !key(k) || !int(n, 1, FULL) || !int(cost, 1, RICH)) return null; const i = S.list.findIndex(o => o[0] === k), o = S.list[i], m = Math.min(n - (o?.[1] || 0), spare(t, k));
@@ -97,6 +96,3 @@ add({
 });
 /** does somebody who has to sit behind his goods do so */
 export const minds = w => { const S = w.t.stall; return !!S?.open && S.land === w.land && gap(w, S.at[0], S.at[1]) < SIT; };
-/** Customers come whether the owner looks or not. On the server only: a page without one does it by itself (stall.js) */
-TICKS.push(w => { const { t } = w, S = t.stall; if (!S?.open || !canStall(t)) return false; const now = w.now(), dt = (now - S.when) / 1000; if (!(dt >= 0)) { S.when = now; /* written down by a clock that was wrong */ return false; } const here = S.land === w.land && dt < 60; if (dt < (here ? BEAT : IDLE)) return false; if (S.rug && !(minds(w) && here)) { /* nobody sells for him while he is away from his cloth */ S.when = now; return false; }
-  const g = stats(t).gold, L = here ? serve(t, dt, g, w.rnd) : catchUp(t, now, g, w.rnd); S.when = now; if (L.length) w.hero?.push({ ev: [{ t: 'sold', L, slept: dt >= 60 }] }); return false; });

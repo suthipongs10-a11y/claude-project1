@@ -3,10 +3,6 @@
 " ({0}% of this level)",
 " （本级的{0}%）"
 ],
-" (จำลอง)": [
-" (Simulated)",
-" （模拟）"
-],
 " (ตอนนี้)": [
 " (Current)",
 " （当前）"
@@ -331,10 +327,6 @@
 " Also buying",
 " 也收购物品"
 ],
-" ราว {0}ต่อลูกค้าหนึ่งคน{1}": [
-" About {0} per customer{1}",
-" 每位顾客约需{0}{1}"
-],
 " ลองวางของที่ใช้ได้ไว้ในช่องลัด": [
 " — try putting a usable item in a quick slot",
 " ，试着把可用的物品放进快捷栏吧"
@@ -430,10 +422,6 @@
 " เปลี่ยนธาตุ": [
 " Change element",
 " 切换属性"
-],
-" เป็นตัวจำลองของเกม": [
-" Simulated by the game",
-" 系统模拟角色"
 ],
 " เพราะ{0}": [
 " Reason: {0}",
@@ -1270,10 +1258,6 @@
 "{0} ยังไม่เข้าปาร์ตี้ตอนนี้": [
 "{0} declined the party invite for now",
 "{0}暂不加入队伍"
-],
-"{0} ยิ่งตั้งราคาใกล้ราคากลางยิ่งขายไว {1}": [
-"{0}. Prices closer to base sell faster. {1}",
-"{0}。价格越接近基准价，卖得越快。{1}"
 ],
 "{0} ระดับ God": [
 "{0} at God rank",
@@ -3831,10 +3815,6 @@
 "Try the Central Market first for {0} grade or higher. It usually pays better than shops",
 "{0}品质及以上物品先试试中央集市，通常比卖商店赚得多"
 ],
-"ของระดับธรรมดาที่ห้องเสื้อแพรพลอยมีขาย เช่น หมวกแฟชั่นและปีก ต้องตั้งต่ำกว่าราคาในร้านนั้นรวมกับค่าตีบวก ไม่เช่นนั้นจะไม่มีคนซื้อ": [
-"For Common items sold at Praeploy's Boutique, such as fashion hats and wings, price below the boutique price plus refining costs or no one will buy",
-"佩洛伊服装店有售的普通品质物品，如时装帽子和翅膀，定价必须低于店价加精炼费的总额，否则无人购买"
-],
 "ของรางวัลตามเลเวล": [
 "Level rewards",
 "等级奖励"
@@ -4146,10 +4126,6 @@
 "ขายของได้ราคาดีขึ้น": [
 "Better selling prices",
 "出售价格提高"
-],
-"ขายของได้ราคาดีขึ้น วางของในร้านได้มากขึ้น ลูกค้ามาไวขึ้น และของตกบ่อยขึ้นเล็กน้อย": [
-"Sell for more, display more items, attract customers faster and slightly increase drop rates",
-"提高售价和摊位容量，顾客来得更快，掉率略微提高"
 ],
 "ขายของได้เพิ่ม": [
 "Higher sale prices",
@@ -4578,10 +4554,6 @@
 "คทาไม้โอ๊ก": [
 "Oak Mace",
 "橡木权杖"
-],
-"คนขายและลูกค้าเป็นคนที่เกมสร้างขึ้น มีคำว่า \"จำลอง\" กำกับ ของในตลาดเปลี่ยนชุดใหม่เป็นระยะ": [
-"The game generates sellers and buyers marked “Simulated”. The market selection changes periodically",
-"买卖双方均由游戏生成，带有“模拟”标记。集市上的商品会定期更换"
 ],
 "คนตัดไผ่": [
 "Bamboo Cutter",
@@ -7486,14 +7458,6 @@
 "ตอนขี่สัตว์ ปุ่มลูกศรคู่จะกลายเป็นรอยเท้า แตะเพื่อใช้ท่าของสัตว์ที่คุณขี่": [
 "While riding, the double arrow turns into a paw print. Tap to use your mount's move",
 "骑乘时双箭头变成爪印，点按即可使用坐骑招式"
-],
-"ตอนคุณอยู่แดนอื่นหรือปิดเกม ร้านขายช้าลงครึ่งหนึ่ง และปิดเกมนับให้ไม่เกิน 4 ชั่วโมง": [
-"Sales run at half speed in another land or offline. Offline sales count for up to 4 hours",
-"前往其他地区或离线时销售速度减半，离线最多计算4小时"
-],
-"ตอนคุณไม่อยู่ ร้านขาย": [
-"While away, your shop sold",
-"离线期间商店售出"
 ],
 "ตอนง้าง บอสจะหันและก้าวตามคุณ รอยแดงก็เลื่อนตามด้วย แล้วหยุดนิ่งก่อนตีราว {0} วินาที วิ่งออกให้เริ่มทันทีที่เห็น หรือพุ่งออกตอนรอยแดงหยุดเลื่อน เดินช้า ๆ มันจะตามทัน และยืนชิดตัวมันก็ไม่พ้น": [
 "The boss turns and steps after you while winding up. The marker follows until about {0} sec before impact. Start running as soon as it appears or dash when it stops moving. Walking is too slow and hugging the boss won't save you",
@@ -12679,10 +12643,6 @@
 "Caravan Merchant, Town Smith and monsters of the same element",
 "商队商人、铁匠和同属性怪物"
 ],
-"พ่อค้าจำลอง": [
-"Simulated Merchant",
-"模拟商人"
-],
 "พ่อค้าตั้งรับซื้อได้ {0} อย่าง แบล็กสมิธ {1} อย่าง ใช้ได้เมื่อเล่นบนเซิร์ฟเวอร์ ป้ายร้านจะมีคำว่า \"รับซื้อ\" ให้ทุกคนเห็น": [
 "Merchants can request {0} item types and Blacksmiths {1}. This feature requires server play. Everyone sees “Buy orders” on your sign",
 "商人可收购{0}种物品，铁匠大师可收购{1}种。仅在服务器上可用。所有人都能看到招牌上的“收购”字样"
@@ -15051,10 +15011,6 @@
 "Far below base price",
 "远低于基准价"
 ],
-"ราคานี้ไม่มีใครซื้อ": [
-"No buyers at this price",
-"此价无人购买"
-],
 "ราคารวมสูงเกินไป ซื้อทีละน้อยลง": [
 "Total too high. Buy fewer at once",
 "总价过高，请减少单次购买数量"
@@ -15482,10 +15438,6 @@
 "ร้านไม้": [
 "Wooden stall",
 "木摊"
-],
-"ร้านไม้ขายช้าลงครึ่งหนึ่งเมื่อคุณไปแผนที่อื่นหรือปิดเกม และตอนปิดเกมขายต่อได้ไม่เกิน {0} ชั่วโมง กด \"เก็บร้าน\" เมื่อไร ของที่เหลือจะกลับเข้ากระเป๋า": [
-"Wooden stalls sell at half speed when you change maps or log out. Offline sales continue for up to {0} h. Select “Pack up” anytime to return unsold items to your bag",
-"前往其他地图或退出游戏后，木摊售货速度减半。离线后最多继续出售{0}小时。随时选择“收摊”即可将剩余物品收回背包"
 ],
 "ฤทธิ์ของ{0}ยังเหลือ {1} นาที กินจานใหม่แล้วจะเปลี่ยนแทน": [
 "{0} has {1} min left. Eating a new dish replaces it",
@@ -16054,14 +16006,6 @@
 "ลูกกลิ้งเมาส์": [
 "Mouse wheel",
 "鼠标滚轮"
-],
-"ลูกค้าจำลองแวะซื้อทุกประมาณ {0} นับต่อแม้ปิดเกม": [
-"Simulated customers buy about every {0}, even offline",
-"模拟顾客约每{0}购买一次，离线也计时"
-],
-"ลูกค้ามีสองแบบ ผู้เล่นจริงที่เดินผ่านมาแล้วกดป้าย กับลูกค้าที่เกมสร้างขึ้น ซึ่งแวะมาซื้อเรื่อย ๆ ไม่มีค่าธรรมเนียม ถ้าอยากขายให้ทุกคนทั้งเซิร์ฟเวอร์ แม้ตอนไม่ได้เล่น ให้ใช้ตลาดกลาง": [
-"Real players passing by can select your sign, and game-generated customers stop by regularly. There’s no fee. To reach the whole server even while offline, use the Central Market",
-"路过的真实玩家可以点招牌购物，游戏生成的顾客也会陆续光顾。摆摊不收手续费。想离线时也向全服出售物品，可以使用中央集市"
 ],
 "ลูกดอก 20 ดอก เลี้ยวหาเป้าหมายเอง": [
 "20 bolts home in on targets",
@@ -19387,10 +19331,6 @@
 "Your class",
 "你的职业"
 ],
-"อาชีพพ่อค้าไม่ต้องเรียน และมีร้านไม้ป้ายทองที่ขายต่อได้แม้เดินไปที่อื่นหรือปิดเกม": [
-"Merchants need no lessons. Their wooden shops with gold signs keep selling while away or offline",
-"商人职业无需学习，金招牌木店在离开或离线时仍可出售商品"
-],
 "อาชีพอื่นดูสูตรได้ที่ช่างตีเหล็ก เปิดแท็บ \"สร้างของ\" กด \"ดูเส้นทางแบล็กสมิธ\" แล้วกด \"ดูสูตรทั้งหมดก่อน\"": [
 "Other classes can browse recipes at the Town Smith. Open “Craft”, select “View Blacksmith path”, then “Preview all recipes”",
 "其他职业可在铁匠处查看配方。打开“制作”页签，选择“查看铁匠大师路线”，再选“预览全部配方”"
@@ -21979,10 +21919,6 @@
 "Choosing a class at Lv. {0}",
 "{0}级选择职业"
 ],
-"เลือกอาชีพพ่อค้าตอนเลเวล {0} ก็ได้ ไม่ต้องเรียน ร้านไม้ป้ายทองของพ่อค้าวางได้มากกว่า และขายต่อได้แม้เดินไปที่อื่นหรือปิดเกม": [
-"Or choose Merchant at Lv. {0} to skip training. A Merchant's wooden shop with a gold sign holds more and keeps selling while away or offline",
-"也可在{0}级选择商人职业，无需学习。商人的金招牌木店可摆更多商品，离开或离线时仍会营业"
-],
 "เลือกอาชีพพ่อค้าที่ลานน้ำพุ ตอนเลเวล {0}": [
 "Choose Merchant at Fountain Square at Lv. {0}",
 "{0}级在喷泉广场选择商人职业"
@@ -23270,10 +23206,6 @@
 "แทน{0}": [
 "Replaces {0}",
 "替换{0}"
-],
-"แทบไม่มีคนซื้อ": [
-"Few buyers",
-"几乎无人购买"
 ],
 "แท็บ \"ของ\" เก็บไว้ว่าได้อะไรและเสียอะไรไป สีบอกระดับของ": [
 "The “Items” tab logs gains and losses. Colors indicate item grades",
@@ -24630,10 +24562,6 @@
 "ใต้ชายหาดของแดนผาสายน้ำมีดันเจี้ยน {0} ชั้น ยิ่งลึกมอนสเตอร์ยิ่งเก่ง หายใจและเดินได้ตามปกติ ไม่มีวันจมน้ำ": [
 "Beneath the beach at River Cliffs lies a dungeon with {0} floors. Monsters get stronger as you descend. Walk and breathe normally without fear of drowning",
 "流水崖沙滩下有一座共{0}层的迷宫，越往下怪物越强。可以正常呼吸和行走，不会溺水"
-],
-"ใต้ช่องราคามีคำบอกว่าจะขายเร็วแค่ไหน ถ้าขึ้นว่า \"แทบไม่มีคนซื้อ\" ให้ลดราคาลง ของถูกมาก ลูกค้ามักซื้อทีละหลายชิ้น": [
-"Below the price field you’ll see how fast the item should sell. Lower the price if you see “Few buyers”. Customers often buy several at once when items are very cheap",
-"价格栏下方会提示出售速度。若显示“几乎无人购买”，请降价。商品很便宜时，顾客常会一次买好几件"
 ],
 "ใต้ทะเล": [
 "Undersea",
@@ -28731,10 +28659,6 @@
 "{0} fashion hat styles ({1}), {2}",
 "{0}款时装帽子（{1}）、{2}"
 ],
-"ของระดับธรรมดาที่ห้องเสื้อแพรพลอยมีขาย เช่น หมวกแฟชั่น ต้องตั้งต่ำกว่าราคาในร้านนั้นรวมกับค่าตีบวก ไม่เช่นนั้นจะไม่มีคนซื้อ": [
-"For Common items sold at Praeploy's Boutique, such as fashion hats, price below the boutique price plus refining costs or no one will buy",
-"佩洛伊服装店有售的普通品质物品，如时装帽子，定价必须低于店价加精炼费的总额，否则无人购买"
-],
 "แบล็กสมิธกด \"สร้างอุปกรณ์\" ข้างช่างตีเหล็ก หรือที่ร้านของตัวเอง สร้างอาวุธได้ทุกอาชีพ หมวก เกราะ โล่ ผ้าคลุม รองเท้า เครื่องประดับ และของคู่หู": [
 "Blacksmiths can select “Craft gear” beside the Town Smith or at their own shop to make weapons for every class, hats, armor, shields, capes, shoes, accessories and companion gear",
 "铁匠大师可在铁匠身旁或自己的摊位选择“制作装备”，制作各职业的武器、帽子、护甲、盾牌、披风、鞋子、饰品和伙伴装备"
@@ -30487,14 +30411,6 @@
 "This page isn't connected to other players",
 "此页面尚未连接其他玩家"
 ],
-"ผู้เล่นคนอื่นกดป้ายร้านเพื่อเลือกซื้อได้ และมีลูกค้าชาวเมืองแวะมาด้วย": [
-"Players can select the sign to shop. Townsfolk stop by to buy too",
-"其他玩家可点击招牌购买，镇民顾客也会光顾"
-],
-"คนที่มาซื้อเป็นลูกค้าชาวเมือง ไม่ใช่ผู้เล่นจริง": [
-"Buyers here are townsfolk, not real players",
-"来购买的是镇民顾客，不是真实玩家"
-],
 "จบบทเรียนแล้ว": [
 "After the tutorial",
 "完成教程之后"
@@ -30515,17 +30431,9 @@
 "On the game server, trade on the same map within 8 meters of each other",
 "在游戏服务器上，双方必须在同一地图且相距不超过8米才能交易"
 ],
-"ผู้เล่นจริงเห็นป้ายและซื้อได้เฉพาะตอนที่คุณอยู่ในเกมและล็อกอินบนเซิร์ฟเวอร์ ตัวละครทดลองและลิงก์ที่ไม่มีระบบบัญชีมีแต่ลูกค้าชาวเมือง และซื้อได้เฉพาะแผงของเจ๊ทองใบ": [
-"Real players can see your sign and buy only while you’re signed in and playing on the server. Trial characters and links without accounts have only townsfolk as customers and can shop only at Auntie Thongbai’s Stall",
-"只有登录服务器并在线时，真实玩家才能看到招牌并购物。试玩角色和不支持账号的链接只有镇民顾客，也只能在通拜大姐的摊位购物"
-],
 "ผู้เล่นนักบวชที่เรียนสกิล \"ชุบชีวิต\" ปลุกคุณตรงที่ล้มได้เลย และปลุกตัวเองได้ทุก {0} นาที": [
 "Priest players who know Resurrection can revive you on the spot and revive themselves every {0} min",
 "学会复活术的牧师玩家可以原地救起你，每{0}分钟还能自救一次"
-],
-"ยิ่งใกล้ราคากลางยิ่งขายเร็ว และของแพงขายช้ากว่าของถูกเสมอ ตารางนี้คือเวลารอโดยประมาณต่อลูกค้าชาวเมืองหนึ่งคนที่ร้านไม้ ร้านปูผ้ารอนานเป็นสองเท่า": [
-"The closer you are to the market price, the faster you sell. Expensive items always sell more slowly than cheap ones. This table estimates the wait per customer from the town at a wooden stall. Cloth stalls take twice as long",
-"越接近市场价，卖得越快。贵重物品总比便宜货卖得慢。表中列出木摊每等来一位镇民顾客的大致时间，布摊需要两倍时间"
 ],
 "{0} ดูจุดล่ามอนสเตอร์และดินแดนอื่น": [
 "{0} to find hunting spots and other regions",
@@ -32662,5 +32570,121 @@
 "ปรับขนาดหน้าต่างกับปุ่มและข้อความบนจอให้เล็กลงได้ อยู่ในเมนูสามขีด หัวข้อ \"หน้าจอและแบต\"": [
 "Windows, buttons and text on screen can be made smaller: three-line menu, \"Screen and battery\"",
 "可缩小窗口、按钮和屏幕文字：三横线菜单 →「画面与电量」"
+],
+"ตลาดกลางซื้อขายกับผู้เล่นจริงเท่านั้น ตัวละครทดลองและหน้าที่ไม่มีระบบบัญชีจึงไม่มีคนมาซื้อ ล็อกอินบัญชีแล้วเล่นบนเซิร์ฟเวอร์ของเกม": [
+"The Central Market trades with real players only, so trial characters and pages without accounts have no buyers. Log in and play on the game server",
+"中央集市只与真实玩家交易，试玩角色和没有账号系统的页面不会有人来买。请登录账号，在游戏服务器上游玩"
+],
+"ขายให้ {0} หักค่าธรรมเนียมแล้ว": [
+"Sold to {0}, fee already taken",
+"已卖给{0}，手续费已扣除"
+],
+"ผู้ขาย {0} เหลือ {1} ชิ้น": [
+"Seller {0}, {1} left",
+"卖家{0}，剩余{1}件"
+],
+"ขายของได้ราคาดีขึ้น วางของในร้านได้มากขึ้น และของตกบ่อยขึ้นเล็กน้อย": [
+"Sell for more, display more items, and find slightly more drops",
+"出售价格更高，店铺可摆放更多物品，掉落率略微提高"
+],
+"คนที่มาซื้อคือผู้เล่นจริงเท่านั้น เดินผ่านมาแล้วกดป้าย ไม่มีค่าธรรมเนียม ถ้าอยากขายให้ทุกคนทั้งเซิร์ฟเวอร์ แม้ตอนไม่ได้เล่น ให้ใช้ตลาดกลาง": [
+"Only real players buy here. They pass by and select your sign, and there is no fee. To sell to the whole server even while you're offline, use the Central Market",
+"只有真实玩家会来购买：路过时点击招牌即可，不收手续费。如果想在离线时也向全服出售，请使用中央集市"
+],
+"ร้านไม้เปิดต่อแม้คุณไปแผนที่อื่น ตอนปิดเกมผู้เล่นคนอื่นจะไม่เห็นร้าน แต่ของยังอยู่ครบ กด \"เก็บร้าน\" เมื่อไร ของที่เหลือจะกลับเข้ากระเป๋า": [
+"A wooden shop stays open when you go to another map. While you're out of the game others can't see it, but your goods stay safe. Select “Pack up” at any time to return what's left to your bag",
+"木制店铺在你前往其他地图时仍会营业。退出游戏后其他玩家看不到店铺，但物品都会保留。随时点击“收摊”，剩余物品会回到背包"
+],
+"คนซื้อคือผู้เล่นจริง ราคาจึงขึ้นกับว่าใครอยากได้ ของที่หายากหรือคนต้องใช้มากตั้งสูงกว่าราคากลางได้ ของที่หาง่ายควรตั้งใกล้ราคากลาง": [
+"Buyers are real players, so the price depends on who wants the item. Rare or sought-after items can go above the market price. Keep common items close to it",
+"买家都是真实玩家，价格取决于需求。稀有或抢手的物品可以高于参考价，常见物品最好接近参考价"
+],
+"ใต้ช่องราคามีคำบอกว่าถูกหรือแพงกว่าราคากลางเท่าไร ถ้าขึ้นว่า \"ไม่มากกว่าที่ร้านในเมืองรับซื้อ\" ขายให้ร้านในเมืองได้เลย ไม่ต้องรอ": [
+"Below the price field you'll see how far it is above or below the market price. If it says “No more than town shops pay”, just sell it to a town shop right away",
+"价格栏下方会显示比参考价高或低多少。如果显示“不高于城镇商店收购价”，直接卖给城镇商店即可，无需等待"
+],
+"ก่อนตั้งราคา เปิดตลาดกลางดูก่อนว่าคนอื่นขายของแบบเดียวกันเท่าไร": [
+"Before setting a price, check the Central Market to see what others ask for the same item",
+"定价前，先到中央集市看看别人同类物品卖多少钱"
+],
+"ร้านและตลาดซื้อขายกับผู้เล่นจริงเท่านั้น": [
+"Shops and the market now trade with real players only",
+"店铺和集市只与真实玩家交易"
+],
+"เอาลูกค้าที่เกมสร้างขึ้นออกแล้ว ของที่วางในร้านของคุณจะขายได้เมื่อมีผู้เล่นจริงมากดซื้อ": [
+"Game-generated customers are gone. Goods in your shop sell when a real player buys them",
+"已移除游戏生成的顾客。你店铺里的物品只有真实玩家购买时才会售出"
+],
+"เหรียญที่ร้านขายได้ก่อนหน้านี้และของที่วางอยู่ยังอยู่ครบ กลับไปเก็บหรือเก็บร้านได้ตามเดิม": [
+"Gold your shop already earned and the goods on display are all still there. Collect them or pack up as before",
+"店铺之前赚到的金币和摆放的物品都还在，可以照常领取或收摊"
+],
+"อยากขายตอนไม่ได้เล่น ฝากไว้ที่ตลาดกลางได้ ผู้เล่นทุกคนเห็น และหักค่าธรรมเนียมเมื่อขายได้เท่านั้น": [
+"To sell while you're away, list items at the Central Market. Every player sees them, and the fee is taken only when they sell",
+"想在离线时出售，可寄售到中央集市。所有玩家都能看到，只有卖出后才收取手续费"
+],
+"ตอนตั้งราคา เกมบอกให้ว่าถูกหรือแพงกว่าราคากลางเท่าไร": [
+"When you set a price, the game tells you how far it is above or below the market price",
+"定价时，游戏会提示比参考价高或低多少"
+],
+"ไม่มากกว่าที่ร้านในเมืองรับซื้อ": [
+"No more than town shops pay",
+"不高于城镇商店收购价"
+],
+"ถูกกว่าราคากลาง {0}%": [
+"{0}% below base price",
+"比参考价低{0}%"
+],
+"เท่าราคากลาง": [
+"At base price",
+"与参考价相同"
+],
+"แพงกว่าราคากลาง {0}%": [
+"{0}% above base price",
+"比参考价高{0}%"
+],
+"เลือกที่โล่งพื้นเรียบ แล้วตั้งร้านได้เลย ร้านเปิดต่อให้แม้คุณเดินไปที่อื่น ผู้เล่นคนอื่นมาซื้อได้ตลอดที่คุณยังอยู่ในเกม": [
+"Pick a flat, open spot and set up your shop. It stays open even when you walk away, and other players can buy as long as you're in the game",
+"选择平坦开阔的地方摆摊。即使你走开，店铺仍会营业，只要你在游戏中，其他玩家就能购买"
+],
+"ผู้เล่นคนอื่นกดป้ายร้านเพื่อเลือกซื้อได้ตอนคุณอยู่ในเกม อยากขายตอนออกจากเกมด้วย ให้ฝากที่ตลาดกลาง": [
+"Players can select your sign to shop while you're in the game. To keep selling when you leave, use the Central Market.",
+"你在游戏中时，其他玩家可点击招牌购买。想在退出游戏后继续出售，请寄售到中央集市。"
+],
+"ปิดร้านหรือออกจากเกมแล้วของที่เหลือกลับเข้ากระเป๋า": [
+"Unsold goods return to your bag when you close the shop or leave the game",
+"关闭店铺或退出游戏后，剩余物品会回到背包"
+],
+"เงินที่ขายได้รออยู่ที่ร้าน กลับมาเก็บเมื่อไรก็ได้": [
+"Your earnings wait at the shop. Collect them any time",
+"赚到的金币会留在店铺，随时可以回来领取"
+],
+"ของพ่อค้า ป้ายสีทอง วางได้ {0} อย่าง แบล็กสมิธ {1} อย่าง เพิ่มได้ด้วยสกิล \"{2}\" เดินไปที่อื่นได้ ร้านยังเปิดให้ผู้เล่นคนอื่นซื้อ แล้วกลับมากด \"เก็บเงิน\"": [
+"Merchants get a gold sign and room for {0} item types, Blacksmiths for {1}. “{2}” adds slots. You can walk away while the stall stays open for other players. Come back and select “Collect earnings”",
+"商人的木摊有金色招牌，可摆放{0}种物品，铁匠大师可摆放{1}种。“{2}”能增加栏位。离开后摊位仍对其他玩家开放，回来选择“收款”即可"
+],
+"ผู้เล่นจริงเห็นป้ายและซื้อได้เฉพาะตอนที่คุณอยู่ในเกมและล็อกอินบนเซิร์ฟเวอร์ ตัวละครทดลองและลิงก์ที่ไม่มีระบบบัญชีเปิดร้านลองดูได้ แต่ไม่มีคนมาซื้อ และซื้อได้เฉพาะแผงของเจ๊ทองใบ": [
+"Real players can see your sign and buy only while you’re signed in and playing on the server. Trial characters and links without accounts can open a shop to try it, but nobody comes to buy, and they can shop only at Auntie Thongbai’s Stall",
+"只有登录服务器并在线时，真实玩家才能看到招牌并购物。试玩角色和不支持账号的链接可以试着开店，但不会有人来买，也只能在通拜大姐的摊位购物"
+],
+"ของระดับธรรมดาที่ห้องเสื้อแพรพลอยมีขาย เช่น หมวกแฟชั่น ใครก็ซื้อจากร้านนั้นได้ ตั้งต่ำกว่าราคาในร้านถึงจะมีคนสนใจ": [
+"Anyone can buy the Common items sold at Praeploy's Boutique, such as fashion hats, so price them below the boutique to attract buyers",
+"佩洛伊服装店有售的普通品质物品（如时装帽子）人人都能买到，定价低于店价才会有人感兴趣"
+],
+"อาชีพพ่อค้าไม่ต้องเรียน และมีร้านไม้ป้ายทองที่เปิดต่อได้แม้เดินไปที่อื่น ตราบที่ยังอยู่ในเกม": [
+"Merchants don't need to learn this. Their gold-sign wooden stalls stay open when they walk away, as long as they're in the game",
+"商人无需学习，还有金色招牌的木摊，只要仍在游戏中，走开后也会继续营业"
+],
+"เลือกอาชีพพ่อค้าตอนเลเวล {0} ก็ได้ ไม่ต้องเรียน ร้านไม้ป้ายทองของพ่อค้าวางได้มากกว่า และเปิดต่อได้แม้เดินไปที่อื่น ตราบที่ยังอยู่ในเกม": [
+"You can also become a Merchant at level {0} with no need to learn. Their gold-sign wooden stall holds more and stays open when you walk away, as long as you're in the game",
+"也可以在{0}级选择商人，无需学习。商人的金色招牌木摊可摆放更多物品，只要仍在游戏中，走开后也会继续营业"
+],
+"ร้านขายให้ผู้เล่นจริงเท่านั้น ตัวละครทดลองและหน้าที่ไม่มีระบบบัญชีจึงไม่มีคนมาซื้อ ล็อกอินบัญชีแล้วเล่นบนเซิร์ฟเวอร์ของเกม": [
+"Shops sell to real players only, so trial characters and pages without accounts have no buyers. Log in and play on the game server.",
+"店铺只卖给真实玩家，试玩角色和没有账号系统的页面不会有人来买。请登录账号，在游戏服务器上游玩。"
+],
+"ไม่มีคนอื่นมาซื้อขาย ของที่ฝากไว้จะไม่มีคนซื้อ แต่เอากลับได้ทุกเมื่อ": [
+"Nobody else trades there. Nobody will buy what you list, but you can take it back at any time",
+"没有其他人交易，寄售的物品不会有人购买，但可随时取回"
 ]
 }
