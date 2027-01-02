@@ -7,6 +7,7 @@
 import { keepCargo } from './cargo.js';
 import { ITEMS, IDS, GRADES, FULL, RICH, SLOTS, valid, item, base, grade, plus, souls, split, join, hole, shut, give, spare, price, prized, label, CURES } from './wares.js';
 import { JOBS } from './jobs.js';
+import { SMITHY, ARM_ASK } from './trophies.js';
 import { BEASTS } from './bestiary.js';
 import { egg } from './pets.js';
 import { mark, tellOf } from './ledger.js';
@@ -27,14 +28,14 @@ export const SHOPS = {
   'ลุงชื่น': { name: 'คอกสัตว์ของลุงชื่น', say: 'ตะเกียงฟักไข่อยู่ทางนี้ วางไข่ใต้แสงอุ่น ๆ แล้วพาออกไปเดินเล่นด้วยกันนะ', goods: ['lamp', 'berry', 'ribbon', 'bell'] },
   'ช่างเสื้อแพรพลอย': { name: 'ห้องเสื้อแพรพลอย', say: 'เข้ามาลองได้ทุกชิ้นเลยค่ะ ชอบตัวไหนค่อยซื้อ', goods: IDS.filter(id => ITEMS[id].from.includes('ห้องเสื้อ')) },
   /* the lady who teaches how to keep a shop: hers looks and works like that of a player (shops.js) */ 'เจ๊ทองใบ': { name: 'แผงของเจ๊ทองใบ', basket: true, say: 'หยิบใส่ตะกร้าได้เลยจ้ะ ครบแล้วค่อยกดซื้อทีเดียว', goods: ['berry', 'curefruit', 'cureleaf', 'flask', 'herb', 'flour', 'spice', 'lamp', 'ribbon', 'straw'] },
-  'ช่างตีเหล็ก': { name: 'โรงตีเหล็ก', say: 'อาวุธพื้น ๆ กับแร่ มีให้ ของดีกว่านี้ต้องไปล่าเอง', goods: ['bronze', 'lunar', 'ore', '@1', 'wrap', 'tunic', 'buckler', 'sandals', 'coatfire', 'coatwater', 'coatwind', 'coatearth'] },
+  'ช่างตีเหล็ก': { name: 'โรงตีเหล็ก', say: 'เหล็กพื้น ๆ ถึงเลเวล 40 มีให้ แต่ราคาแรง ของดีกว่านี้ต้องไปล่าเอง', goods: ['bronze', 'lunar', 'ore', '@1', '@2', '@3', '@4', 'wrap', 'tunic', 'buckler', 'sandals', ...Object.keys(SMITHY), 'coatfire', 'coatwater', 'coatwind', 'coatearth'] },
   /* at the end: pages name a shop by its number. In the camps of the lands between: what one needs to go on */ 'พ่อค้าเร่': { name: 'เกวียนพ่อค้าเร่', say: 'เก็บเลเวลอยู่ใช่ไหม ยากับขวดเปล่ามีให้ ของที่เก็บมาก็รับซื้อ', goods: [...CURES, 'flask', 'herb', 'berry', 'coatfire', 'coatwater', 'coatwind', 'coatearth'] },
 };
 export const goodsOf = (t, who) => (SHOPS[who]?.goods || []).map(id => id[0] === '@' ? (t.job ? JOBS[t.job].arms[+id[1] - 1] : null) : id).filter(Boolean).map(shut) /* what one can buy without end has no hole */;
 /** what somebody means who names a thing of that shop only by its id, as pages from before there were two kinds do */
 export const wareOf = (t, who, k) => goodsOf(t, who).find(g => g === k || base(g) === k) || null;
-/** what a shop asks for one */
-export const ask = id => Math.max(1, Math.round(price(id) * 1.3));
+/** what a shop asks for one. Better steel than that for beginners is dear: it is there for whoever had no luck, and hunting for it is cheaper */
+export const ask = id => { const I = item(id); return I?.ask || (I?.slot === 'arm' && ARM_ASK[I.tier]) || Math.max(1, Math.round(price(id) * 1.3)); };
 /** what a shop pays for one; gold = stats(t).gold: somebody with a head for business gets more */
 export const bid = (key, gold = 0) => Math.max(1, Math.floor(price(key) * Math.min(0.75, 0.4 * (1 + gold))));
 export function buy(t, who, id, n = 1) { n = Math.floor(n); id = wareOf(t, who, id); const c = id ? ask(id) * n : 0; if (!(n > 0) || !id || t.gold < c || (t.bag[id] || 0) + n > FULL) return 0; t.gold -= c; give(t, id, n); mark(t, 'buy'); return c; }

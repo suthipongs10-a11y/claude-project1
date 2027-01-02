@@ -10,6 +10,7 @@ import { WAYS, ARMORY, STEP_LV, STEP_ATK, STEPS, suits, armOf } from './ways.js'
 import { lines, ofArm } from './attr.js';
 import { SOULS, SOUL, SOCKETS, TWO, ONCE, soul, isSoul } from './souls.js';
 import { GEAR } from './gear.js';
+import { HELMS, HELM_FOUR } from './trophies.js';
 import { COATS, ELEMENTS } from './kinds.js';
 import { TONICS, FORCE } from './tonic.js';
 
@@ -272,6 +273,8 @@ export const ITEMS = {
   divinite: orb('แร่เทวะ', 42000, 'บอสเลเวล 40 ขึ้นไป มินิบอสเลเวล 60 ขึ้นไป และขุนพลผู้พิทักษ์บัลลังก์ (หายากมาก)', { boost: 0.2 }),
   // what is worn on the body (gear.js; who carries it is written down in bestiary.js), and coats for a weapon
   ...Object.fromEntries(Object.entries(GEAR).map(([id, { four, drops, shop, ...I }]) => [id, { ...I, from: '' }])),
+  // the hats of the bosses, and what they become in the fire of the Gods (trophies.js); the rest of their dress is in gear.js
+  ...HELMS,
   ...Object.fromEntries(Object.entries(COATS).map(([id, el]) => [id, { name: `น้ำมันเคลือบธาตุ${ELEMENTS[el].name}`, from: el === 'holy' ? 'พ่อค้าคาราวาน และมอนสเตอร์ธาตุเดียวกัน' : 'พ่อค้าคาราวาน ช่างตีเหล็ก พ่อค้าเร่ และมอนสเตอร์ธาตุเดียวกัน', worth: el === 'holy' ? 900 : 420, coat: el, gear: true }])),
   ...Object.fromEntries(SOUL.map(k => [soul(k), { name: 'ผลึกวิญญาณ', from: '', soul: k }])),
   // the shop for diamonds: hats with something of their own, wings that nothing drops, and what makes hunting pay more for a while (tonic.js). Their pictures stand at the end of souls.png
@@ -305,6 +308,8 @@ export const ITEMS = {
   // the three boxes that are opened to see what is in them (chest.js). box = how precious it is, 1 to 3
   // what the smith needs to bore a hole into a thing that has none (bore in refine.js). Out of the shop for diamonds or the best of the boxes, and his alone. 
   borer: dear({ name: 'ตั๋วเจาะรู', from: 'ร้านเพชร และหีบม่วงราชันย์จากบอส MVP', worth: 100, bore: true, css: '#c79bff' }),
+  // and the fire that turns the hat of a boss into its divine form (hallow in refine.js)
+  godflame: dear({ name: 'ไฟหลอมเทวะ', from: 'ร้านเพชร และหีบม่วงราชันย์จากบอส MVP', worth: 100, flame: true, css: '#ffe9a8' }),
   boxgift: { name: 'กล่องโบว์นำโชค', from: 'มอนสเตอร์ธรรมดาบางชนิด', worth: 1000, box: 1 }, boxblue: { name: 'หีบครามโบราณ', from: 'มินิบอสทุกตัว', worth: 5000, box: 2 }, boxviolet: { name: 'หีบม่วงราชันย์', from: 'บอส MVP ทุกตัว', worth: 10000, box: 3 },
   // the crate with nothing but lures in it, from every foe there is, but hardly ever. Its picture is the very last one
   boxlure: { name: 'ลังนักจับสัตว์', from: 'มอนสเตอร์ทุกตัว มินิบอส และบอส', worth: 3000, box: 2, only: 'lure' },
@@ -360,11 +365,11 @@ export const hole = key => { const [id, , , S, , no] = split(key); return !id ||
 export const graded = id => !!(ITEMS[id]?.slot || ITEMS[id]?.pslot || ITEMS[id]?.egg);
 export const item = key => ITEMS[split(key)[0]];
 /** of the shop for diamonds, and new with it */
-const fresh = i => !!ITEMS[i].cash && !ITEMS[i].bore && i !== 'aurorawing' && !ITEMS[i].edition;
+const fresh = i => !!ITEMS[i].cash && !ITEMS[i].bore && !ITEMS[i].flame && i !== 'aurorawing' && !ITEMS[i].edition;
 /** what heals out of a bottle, from the weakest to the strongest */
 export const CURES = IDS.filter(id => ITEMS[id].cure && ITEMS[id].eat.hp && !ITEMS[id].eat.sp);
 /** what came later stands at the end of assets/wear/icons.png, all others in the order of ITEMS */
-export const LATE = ['fang', 'tyrant', 'weaver', 'sirocco', 'talon', 'stinger', 'lotus', 'seraph', 'silken', 'requiem', 'paw', 'colossus', 'stripes', 'regal', 'eyes', 'veil', ...IDS.filter(i => ITEMS[i].wing && !ITEMS[i].legend && !ITEMS[i].god && !ITEMS[i].edition && !ITEMS[i].event && !ITEMS[i].boxed && !fresh(i)), ...IDS.filter(i => ITEMS[i].fashion && !ITEMS[i].event && !fresh(i)), ...IDS.filter(i => ITEMS[i].way), ...IDS.filter(i => ITEMS[i].legend)], NEW = [...IDS.filter(i => ITEMS[i].ore || ITEMS[i].boost || ITEMS[i].soul), ...IDS.filter(i => ITEMS[i].gear && !ITEMS[i].god && !ITEMS[i].pact && !ITEMS[i].own), ...IDS.filter(i => ITEMS[i].god), ...IDS.filter(fresh), ...IDS.filter(i => ITEMS[i].pro), ...IDS.filter(i => ITEMS[i].brew && !ITEMS[i].cure), ...IDS.filter(i => ITEMS[i].cure === true), ...IDS.filter(i => ITEMS[i].gear && ITEMS[i].pact), 'oath', ...IDS.filter(i => ITEMS[i].gear && ITEMS[i].own).sort((a, b) => ITEMS[a].lv - ITEMS[b].lv), ...IDS.filter(i => ITEMS[i].spoil), ...IDS.filter(i => ITEMS[i].edition), ...IDS.filter(i => ITEMS[i].boxed), ...IDS.filter(i => ITEMS[i].event), ...IDS.filter(i => ITEMS[i].box && !ITEMS[i].only), 'borer', ...IDS.filter(i => ITEMS[i].cure === 2), 'boxlure'], ICONS = [...IDS.filter(i => !LATE.includes(i) && !NEW.includes(i)), ...LATE];
+export const LATE = ['fang', 'tyrant', 'weaver', 'sirocco', 'talon', 'stinger', 'lotus', 'seraph', 'silken', 'requiem', 'paw', 'colossus', 'stripes', 'regal', 'eyes', 'veil', ...IDS.filter(i => ITEMS[i].wing && !ITEMS[i].legend && !ITEMS[i].god && !ITEMS[i].edition && !ITEMS[i].event && !ITEMS[i].boxed && !fresh(i)), ...IDS.filter(i => ITEMS[i].fashion && !ITEMS[i].event && !fresh(i)), ...IDS.filter(i => ITEMS[i].way), ...IDS.filter(i => ITEMS[i].legend)], NEW = [...IDS.filter(i => ITEMS[i].ore || ITEMS[i].boost || ITEMS[i].soul), ...IDS.filter(i => ITEMS[i].gear && !ITEMS[i].god && !ITEMS[i].pact && !ITEMS[i].own && !ITEMS[i].plain && !ITEMS[i].lair), ...IDS.filter(i => ITEMS[i].god && !ITEMS[i].lair), ...IDS.filter(fresh), ...IDS.filter(i => ITEMS[i].pro), ...IDS.filter(i => ITEMS[i].brew && !ITEMS[i].cure), ...IDS.filter(i => ITEMS[i].cure === true), ...IDS.filter(i => ITEMS[i].gear && ITEMS[i].pact), 'oath', ...IDS.filter(i => ITEMS[i].gear && ITEMS[i].own).sort((a, b) => ITEMS[a].lv - ITEMS[b].lv), ...IDS.filter(i => ITEMS[i].spoil), ...IDS.filter(i => ITEMS[i].edition), ...IDS.filter(i => ITEMS[i].boxed), ...IDS.filter(i => ITEMS[i].event), ...IDS.filter(i => ITEMS[i].box && !ITEMS[i].only), 'borer', ...IDS.filter(i => ITEMS[i].cure === 2), 'boxlure', ...IDS.filter(i => ITEMS[i].plain), ...IDS.filter(i => ITEMS[i].lair), 'godflame'], ICONS = [...IDS.filter(i => !LATE.includes(i) && !NEW.includes(i)), ...LATE];
 /** its place in assets/wear/icons.png, or, for whatever is in NEW (fresh), in assets/wear/souls.png */
 export const recent = key => NEW.includes(split(key)[0]), icon = key => (recent(key) ? NEW : ICONS).indexOf(split(key)[0]);
 export const bare = key => { const [id, , p, S] = split(key); return id ? ITEMS[id].name + (p ? ` +${p}` : '') + (S.length ? ` ผลึก${S.length > 1 ? ' ' + S.length : ''}` : '') : ''; };
@@ -372,7 +377,7 @@ export const bare = key => { const [id, , p, S] = split(key); return id ? ITEMS[
 export const label = key => bare(key) + (hole(key) === 'open' ? ' [มีรู]' : '');
 export const tint = key => GRADES[shade(key)].css;
 /** the number of the colour a thing is shown in: its grade; crystals and what is meant for the anvil have none, but some of them are rarer than any grade */
-export const shade = key => { const [id, g] = split(key), I = ITEMS[id]; return !I ? 0 : I.soul ? 4 : I.bore ? 3 : I.boost ? (I.boost > 0.15 ? 3 : 2) : I.ore ? Math.min(2, ['bronze', 'lunar', 'stellar'].indexOf(id) + (id === 'aegis' ? 2 : 0)) : I.tonic ? I.size : id === 'oath' ? 3 : I.box || g; };
+export const shade = key => { const [id, g] = split(key), I = ITEMS[id]; return !I ? 0 : I.soul ? 4 : I.bore || I.flame ? 3 : I.boost ? (I.boost > 0.15 ? 3 : 2) : I.ore ? Math.min(2, ['bronze', 'lunar', 'stellar'].indexOf(id) + (id === 'aegis' ? 2 : 0)) : I.tonic ? I.size : id === 'oath' ? 3 : I.box || g; };
 /** a number of a thing with its grade in it, and what its maker adds (ward and the like stay what they are). The bonus attributes, a plus and crystals are the same for everybody's work */
 export const gives = (key, k) => { const I = item(key); return I && I[k] ? I[k] * (k === 'ward' || k === 'twin' || k === 'exp' ? 1 : GRADES[grade(key)].k * (1 + bonus(key))) : 0; };
 
@@ -385,7 +390,7 @@ const FOUR = { straw: 'vit luk agi dex', prohat: 'vit luk agi dex', prosuit: 'vi
   warcrown: 'str vit agi dex', starcrown: 'int dex vit luk', galecrown: 'dex agi luk str', suncrown: 'int vit dex luk', nightcrown: 'agi luk str dex', forgecrown: 'str luk vit dex', godknightwing: 'str vit agi dex', godmagewing: 'int dex vit luk', godarcherwing: 'dex agi luk str', godpriestwing: 'int vit dex luk', godassassinwing: 'agi luk str dex', godmerchantwing: 'str luk vit dex',
   cobra: 'agi luk str dex', owl: 'int dex vit luk', neko: 'luk vit agi int', wyrmling: 'str vit agi luk', turtle: 'vit str int dex', chick: 'int vit luk agi', prismwing: 'int dex agi luk', rosewing: 'luk str agi dex', neonwing: 'agi dex luk int', royalwing: 'str vit luk agi',
   drakewing: 'str agi int vit', solarwing: 'str vit int agi', riverwing: 'int vit agi luk', crystalwing: 'dex luk int agi', wildwing: 'agi vit luk dex', moonhat: 'agi dex luk vit', plumehat: 'agi str luk dex', pioneer: 'vit luk str int', moonwing: 'luk agi int vit', kitsune: 'int agi dex luk', dawnwing: 'vit int luk agi', whiterose: 'luk int vit agi', duskwing: 'str vit int agi', kage: 'agi dex luk str',
-  helm: 'vit str agi luk', witch: 'int dex luk vit', ranger: 'dex agi luk vit', coif: 'int vit luk dex', hood: 'agi luk str dex', trader: 'luk vit str dex' };
+  ...HELM_FOUR, helm: 'vit str agi luk', witch: 'int dex luk vit', ranger: 'dex agi luk vit', coif: 'int vit luk dex', hood: 'agi luk str dex', trader: 'luk vit str dex' };
 /** the bonus attributes of a key: [[attribute, how much], ...], [] for an ordinary thing and for what is not worn */
 export const adds = key => { const [id, g] = split(key), I = ITEMS[id]; return !g || !I.slot ? [] : I.gear ? lines(GEAR[id].four.split(' '), I.lv, g).map(([k, n]) => [k, Math.ceil(n / 2)]) /* there are many places on a body */ : lines(I.slot === 'arm' ? ofArm(I.cls, I.aura) : FOUR[id].split(' '), I.lv, g); };
 

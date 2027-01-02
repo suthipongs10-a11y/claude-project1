@@ -10,7 +10,7 @@ import { steedOf, rideStats } from '../src/riding.js';
 import { kindOf, elementOf, against, feud } from '../src/kinds.js';
 import { KINDS } from '../src/beasts.js';
 import { GREEN } from '../src/bout.js';
-import { SOUL_POWERS, powersOn, armourOf } from '../src/soulpowers.js';
+import { POWERS, powersOn, armourOf } from '../src/soulpowers.js';
 
 /** what one cast does to ONE big foe that stands in all of it, in shares of the attack power: [first form, greater form (awake), seconds between two, seconds of the chain
  *  of plain blows]. The numbers stand in combat.js, classes.js, merchant.js and the arts; test: S/r28/t/might.mjs */
@@ -39,7 +39,7 @@ function share(t, lv) { const R = t.adv ? ROAD[t.job].map((_, i) => { let n = 0;
 /** { own: [at once, a second], ride: [the same of his mount and of what his animal lends him], aid: [of his animal], s: his values, un, with: elements, end: seconds between two of the last strokes that fell at once }, in points of
  *  life of a foe that is made of nothing in particular. gifts = { blessing: rank } of real friends */
 export function power(t, lv, gifts = {}, shareOf = share) {
-  const s = stats(t), e = edges(t), B = BASE[t.job || 'novice'], S = (t.job ? JOBS[t.job] : NOVICE).skills, adv = +!!t.adv, up = (t.sk.ult || 0) > 0, L = [], boon = { might: 0, crit: 0, haste: 0, cdr: 0, echo: 0, burn: 0, next: 0, first: 0 }, gems = powersOn(t); if (gems.has('alpha')) boon.haste += SOUL_POWERS.alpha.haste;
+  const s = stats(t), e = edges(t), B = BASE[t.job || 'novice'], S = (t.job ? JOBS[t.job] : NOVICE).skills, adv = +!!t.adv, up = (t.sk.ult || 0) > 0, L = [], boon = { might: 0, crit: 0, haste: 0, cdr: 0, echo: 0, burn: 0, next: 0, first: 0 }, gems = powersOn(t); if (gems.has('alpha')) boon.haste += POWERS.alpha.haste;
   const own = {}; for (const id in BLESS) { const [job, k, L] = BLESS[id], mine = t.job === job && t.sk[k] || 0, r = Math.max(mine, gifts[id] || 0); if (mine) own[k] = 1; if (r) { const q = blessing(id, r).per; for (const b of L) if (b in boon) boon[b] += q[b]; } }
   for (const k in S) { const r = t.sk[k] || 0; if (!r || !S[k].cd && !B[k]) continue; const w = isWay(k); if (w) { const v = vals(S[k], r), q = +k[2]; if (!own[k]) for (const b in boon) if (v[b] && !(b === 'burn' && q === 2)) boon[b] += v[b]; const raw = WAY[t.job]?.[wayNo(k) - 1]?.[{ 2: 0, 4: 1, 5: 2, 6: 3 }[q]]; if (raw) L.push([raw * might(r) * (e[wayNo(k)] || 1), S[k].cd * haste(r)]); } else if (B[k] && k !== 'ult') { if (S[k].grow) { const v = vals(S[k], r); for (const b in boon) if (v[b]) boon[b] += v[b]; } const g = t.job ? r : r + 2; L.push([B[k][up ? 1 : adv] * might(g), B[k][2] * haste(g)]); } }
   const quick = (1 - Math.min(0.6, s.haste + boon.haste)) * (up ? 0.8 : 1), wait = quick * (1 - Math.min(0.4, s.cdr + boon.cdr)), sharp = CDMG + s.cdmg, mean = 1 + Math.min(1, CRIT + s.crit + boon.crit) * (sharp - 1), again = 1 + s.again + boon.echo, cry = [t.pets[t.pet], t.pets[t.mount]].some(p => p?.k === 'wolf' && p.sk[FINAL]) ? 1.15 : 1;
@@ -57,7 +57,7 @@ const act = q => Array.isArray(q) ? q : [q.name, q.act || q.move, q.cd, q.dmg];
 /** what the powers of his crystals can add (soulpowers.js), in points of life: k = [how much more every blow of his does to ordinary foes, to great ones], on = whose armour he breaks, L = [[element, at once, a second]] of
  *  what comes by itself. To one foe: a blast that hits six counts once. It is as much as he can have with a little luck */
 function jewels(t, atk, blow, gap) {
-  const on = powersOn(t), L = [], Q = SOUL_POWERS; let k = 1; if (on.has('arachne')) k += Q.arachne.k; if (on.has('fallen')) k *= 1 + Q.fallen.k; if (on.has('warchief')) k *= 1 + Q.warchief.k; for (const s of on) { const q = Q[s], f = atk * 1.1; if (q.dmg) L.push([elementOf(q.el), q.dmg * f + (q.dot || 0) * f, q.dmg * f / (q.wait + 0.3) + (q.dot || 0) * f * 0.5]); else if (q.dot) L.push([elementOf(q.el), q.dot * f, q.dot * f]); }
+  const on = powersOn(t), L = [], Q = POWERS; let k = 1; if (on.has('arachne')) k += Q.arachne.k; if (on.has('fallen')) k *= 1 + Q.fallen.k; if (on.has('warchief')) k *= 1 + Q.warchief.k; for (const s of on) { const q = Q[s], f = atk * 1.1; if (q.as === 'rouse') k *= 1 + q.k; if (q.dmg) L.push([elementOf(q.el), q.dmg * f + (q.dot || 0) * f, q.dmg * f / (q.wait + 0.3) + (q.dot || 0) * f * 0.5]); else if (q.dot) L.push([elementOf(q.el), q.dot * f, q.dot * f]); }
   if (on.has('oni')) L.push(['', blow * 2, blow * 1.8 / gap * Q.oni.k]); return { k: [k * (on.has('headsman') ? 1 + Q.headsman.k : 1), k], on: [...on], L }; }
 /** [at once, a second] against foes of this kind */
 export function limit(P, kind) { const K = KINDS[kind], { s } = P, great = !!(K?.boss || K?.mini), f = Math.max(...P.with.map(a => against(a, kindOf(kind)))) * (1 - (K?.def || 0) * armourOf(P.soul.on, great)) * P.soul.k[+great] * (P.green && (K?.boss || K?.mini) ? GREEN.give : 1), g = f * (K?.boss || K?.mini ? 1 + s.giant : 1) * (UNHOLY.has(kind) ? 1 + s.holy + P.un : 1) * feud(s, kindOf(kind), K?.size || 0.4); const best = Math.max(...P.with.map(a => against(a, kindOf(kind)))), gem = [0, 1].map(i => P.soul.L.reduce((a, q) => a + q[i + 1] * (q[0] ? against(q[0], kindOf(kind)) / best : 1), 0)); return [0, 1].map(i => (P.own[i] + gem[i]) * g + (P.ride[i] * g + P.aid[i] * f) * MORE[i]); }

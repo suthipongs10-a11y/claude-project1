@@ -8,10 +8,11 @@ import { flatly } from './wings.js';
 import { WAYS } from './ways.js';
 import { HANDS } from './pins.js';
 import { TAU } from './util.js';
+import { WAS as FORMER } from './trophies.js';
 import { HUES, WAS, hairSheet } from './hair.js';
 import { painted } from './pro.js';
 
-const DIR = './assets/wear/', FULL = { wolf: 1, dragon: 1, stripes: 1, headset: 1, bunny: 1, floral: 1, tiara: 1, nimbus: 1, devil: 1, warcrown: 1, starcrown: 1, galecrown: 1, suncrown: 1, nightcrown: 1, forgecrown: 1, neko: 1, wyrmling: 1, chick: 1, pioneer: 1 };   // ears, horns and what is only laid on it leave the hair alone, everything else presses it flat
+const DIR = './assets/wear/', FULL = { wolf: 1, dragon: 1, stripes: 1, headset: 1, bunny: 1, floral: 1, tiara: 1, nimbus: 1, devil: 1, warcrown: 1, starcrown: 1, galecrown: 1, suncrown: 1, nightcrown: 1, forgecrown: 1, neko: 1, wyrmling: 1, chick: 1, pioneer: 1, arachnehelm: 1, arbiterhelm: 1, zenithhelm: 1 };   // ears, horns and what is only laid on it leave the hair alone, everything else presses it flat
 /** the colour of the hair in the greater forms, darkest first, for those who have not chosen their own (hair.js); WAS = the colours it has on the sheets */
 const HAIR = {
   knight: [0x76688a, 0xb0a4ac, 0xe0d6c4, 0xf8f0d6, 0xffffff], mage: [0x4a3a7c, 0x7e6cb4, 0xb4a4de, 0xdcd2f6, 0xffffff], archer: [0x3f7264, 0x86b488, 0xc6cc84, 0xf0e4a0, 0xfffad4], priest: [0x94704e, 0xc8a26c, 0xeed69c, 0xfff2c8, 0xfffff2], assassin: [0x565a85, 0x8a90b9, 0xb9c2de, 0xe2e8f5, 0xffffff], merchant: [0x6a1c1a, 0xa8381c, 0xe06428, 0xfa9a46, 0xffd894] };
@@ -21,8 +22,8 @@ const RIDE = 'ride/';
  *  classes and hold their moves in the saddle as well, and so do weapons; bodies have another sheet for those. own = made for this class only, so
  *  its moves have its names */
 function layers(q, ride) {
-  const j = q.job || 'novice', pre = ride ? 'ride:' : '', head = (n, dye, own) => n && { n, pre, dye, own: own || !!ride }, only = n => ({ n: (ride ? RIDE : '') + n, pre: '', own: true }), flat = q.hat && !FULL[q.hat], own = q.hat && ITEMS[q.hat].cls;
-  return [only(`body_${j}${q.adv ? q.god ? 3 : 2 : ''}_${q.sex}${j === 'novice' && q.dress ? '@' + q.dress : ''}`), q.hair ? { ...head(hairSheet(q.sex, q.hair, flat)), hue: q.hue } : flat || !q.adv ? head(`${flat ? 'flat' : 'hair'}_${q.sex}`, q.adv ? j : null) : head(`hair_${j}2_${q.sex}`, null, true), head(q.mask && `mask_${q.mask}`), head(q.mouth && `mouth_${q.mouth}`), q.hat ? head(ITEMS[q.hat].pro ? 'hat_straw@hat' : `hat_${q.hat}`, null, !!own) : null, q.arm ? head(ITEMS[q.arm].pro ? 'arm_knuckle@arm' : `arm_${q.arm}${q.adv ? '_2' : ''}`, null, true) : null]; }
+  const j = q.job || 'novice', pre = ride ? 'ride:' : '', head = (n, dye, own) => n && { n, pre, dye, own: own || !!ride }, only = n => ({ n: (ride ? RIDE : '') + n, pre: '', own: true }), flat = q.hat && !FULL[FORMER[q.hat] || q.hat], own = q.hat && ITEMS[q.hat].cls;
+  return [only(`body_${j}${q.adv ? q.god ? 3 : 2 : ''}_${q.sex}${j === 'novice' && q.dress ? '@' + q.dress : ''}`), q.hair ? { ...head(hairSheet(q.sex, q.hair, flat)), hue: q.hue } : flat || !q.adv ? head(`${flat ? 'flat' : 'hair'}_${q.sex}`, q.adv ? j : null) : head(`hair_${j}2_${q.sex}`, null, true), head(q.mask && `mask_${q.mask}`), head(q.mouth && `mouth_${q.mouth}`), q.hat ? head(ITEMS[q.hat].pro ? 'hat_straw@hat' : FORMER[q.hat] ? `hat_${FORMER[q.hat]}@${q.hat}` /* a hat that the divine fire has woken: the same sheet in other colours */ : `hat_${q.hat}`, null, !!own) : null, q.arm ? head(ITEMS[q.arm].pro ? 'arm_knuckle@arm' : `arm_${q.arm}${q.adv ? '_2' : ''}`, null, true) : null]; }
 /** the sheet of a pair of wings: they are no layer, but stand behind and before all the others (wings.js) */
 const span = q => q.wing ? 'wing_' + q.wing.slice(0, -4) : null;
 const sheets = {}, canvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
@@ -37,7 +38,7 @@ export const ready = (q, ride) => Promise.all(files(q, ride).map(need)).then(() 
 /** forgets what was only leafed through, but for the sheets of these looks */
 export const shed = (...keep) => { const K = new Set(keep.flatMap(q => files(q))); for (const n of lent) if (!K.has(n) && sheets[n]?.i) { delete sheets[n]; lent.delete(n); } };
 /** the same as ready() for a look that is only looked at */
-export const browse = q => { shed(q); const L = files(q); for (const n of L) if (!sheets[n]) lent.add(n); return Promise.all(L.map(load)).then(() => true); };
+export const browse = q => { shed(q); const L = files(q); for (const n of L.flatMap(n => n.includes('@') ? [n, n.split('@')[0]] : n) /* what is painted over comes with the sheet under it */) if (!sheets[n]) lent.add(n); return Promise.all(L.map(load)).then(() => true); };
 /** the wings of legend are baked in two ramps of violet and rose; everybody has them in the colour of his way: the plates in it, what shines a little warmer and brighter */
 const PLATE = [0x3a1c5c, 0x6c3aa0, 0x9c64d4, 0xc89cf4, 0xf0dcff], GLEAM = [0x5c1c4c, 0xa83c80, 0xe46cb0, 0xffa4d4, 0xffe0f4], C0 = new THREE.Color(), hsl = { h: 0, s: 0, l: 0 };
 const ramp = (css, L, turn, k) => { C0.set(css).getHSL(hsl, THREE.SRGBColorSpace); return L.map(l => C0.setHSL((hsl.h + turn + 1) % 1, Math.min(1, hsl.s * k) * (l > 0.8 ? 0.85 : 1), l, THREE.SRGBColorSpace).getHex(THREE.SRGBColorSpace)); };

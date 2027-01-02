@@ -5,7 +5,7 @@ import { idOf } from './accounts.mjs';
 import { GOODS, good, costOf, TRIAL } from '../src/premium.js';
 import { OATHS } from '../src/bond.js';
 import { patch } from '../src/acts.js';
-import { quote } from '../src/items.js';
+import { quote, quoteHallow } from '../src/items.js';
 import { COST, anyCrest, compose, pack } from '../src/clan.js';
 import { TMP, z, ok, eq, part, until, run, cli, ask, Page, seed, finish } from './test_kit.mjs';
 
@@ -83,6 +83,13 @@ try {
     for (const v of [['iron'], ['moonhat'], ['borer'], ['iron.3_'], ['__proto__'], [null], [['iron_']], []]) ok(!(await a.act('bore', ...v)), 'refused ' + JSON.stringify(v)); let t = bag(); eq([t.bag.borer, t.gold], [60, 9e6], 'and nothing is gone');
     ok(!(await far.act('bore', 'iron_')), 'only at the smith');
     let n = 0, won = 0, cost = 0, slow = 0; while (!won && n < 11) { const was = bag().bore?.n4 || 0, r = await a.act('bore', 'iron.4+3_', 0, { ok: true }); if (!r) { if (slow++ > 20) break; await z(400); continue; } n++; cost += 300000; t = bag(); won = r.ok; eq([t.bag.borer, t.gold, t.bore?.n4 || 0, t.arm, t.bag[r.key]], [60 - n, 9e6 - cost, r.ok ? 0 : was + 1, r.key, 1], 'try ' + n); } ok(won && t.bag['iron.4+3'] === 1 && !t.bag['iron.4+3_'], 'sooner or later it comes off: ' + n);
-    const m = await until(() => b.got.find(q => JSON.stringify(q).includes('"bore"'))); ok(m && JSON.stringify(m).includes('นักเจาะ') && JSON.stringify(m).includes('iron.4+3'), 'the other one hears of it'); let good = 0, all = 0; while (all < 30) { const r = await a.act('bore', 'iron_'); if (!r) { if (!bag().bag.iron_ || slow++ > 40) break; await z(300); continue; } all++; good += r.ok; } ok(good >= 9 && good <= 25, `about every second try: ${good} of ${all}`); await z(300); ok(b.got.filter(q => q.t !== 'r' && JSON.stringify(q).includes('"bore"')).length === 1, 'of a plain one nobody hears'); })
+    const m = await until(() => b.got.find(q => JSON.stringify(q).includes('"bore"'))); ok(m && JSON.stringify(m).includes('นักเจาะ') && JSON.stringify(m).includes('iron.4+3'), 'the other one hears of it'); let good = 0, all = 0; while (all < 30) { const r = await a.act('bore', 'iron_'); if (!r) { if (!bag().bag.iron_ || slow++ > 40) break; await z(300); continue; } all++; good += r.ok; } ok(good >= 9 && good <= 25, `about every second try: ${good} of ${all}`); await z(300); ok(b.got.filter(q => q.t !== 'r' && JSON.stringify(q).includes('"bore"')).length === 1, 'of a plain one nobody hears'); });
+
+  await part('the divine form of the hat of a boss: the server takes what it costs, and everybody hears of it', async () => {
+    const H = quoteHallow('drakehelm.2+4'), two = { 'drakehelm.2+4_': 1, drakecoat_: 2, drakemantle_: 1, lichmantle_: 1, godflame: 2, core: 99, dragonite: 9 }, a = await player(await join('fire1'), { ...seed('นักหลอม', 60, { bag: { ...two }, gold: 9e6, job: 'knight', hat: 'drakehelm.2+4_', cape: 'drakemantle_' }), p: [-101, 0, -34] }), b = await player(await join('fire2'), seed('คนฟังสาม', 5)), far = await player(await join('fire3'), { ...seed('อยู่ไกลอีก', 60, { bag: { ...two }, gold: 9e6 }), p: [1, 0, 0] }), T = JSON.parse(JSON.stringify(a.q.t)), used = new Set(), bag = () => { for (const q of a.got) if (q.d && !used.has(q)) { used.add(q); patch(T, q.d); } return T; };
+    for (const v of [['drakehelm.2+4_'], ['drakehelm.2+4_', 'lichmantle_'], ['drakehelm.2+4_', 'drakemantle_'] /* worn */, ['drakehelm.2+4_', 'drakehelm.2+4_'], ['drakecoat_', 'drakemantle_'], ['godflame', 'drakecoat_'], ['__proto__', 'drakecoat_'], [null, null], []]) ok(!(await a.act('hallow', ...v)), 'refused ' + JSON.stringify(v)); let t = bag(); eq([t.bag.godflame, t.gold, t.bag.drakecoat_], [2, 9e6, 2], 'and nothing is gone');
+    ok(!(await far.act('hallow', 'drakehelm.2+4_', 'drakecoat_')), 'only at the smith'); await z(1200); const r = await a.act('hallow', 'drakehelm.2+4_', 'drakecoat_', { key: 'zenithrise' }); t = bag();
+    eq([r?.key, t.hat, t.bag['drakerise.2+4_'], t.bag['drakehelm.2+4_'] || 0, t.bag.drakecoat_, t.bag.godflame, t.bag.core, t.bag.dragonite, t.gold], ['drakerise.2+4_', 'drakerise.2+4_', 1, 0, 1, 1, 99 - H.need.core, 9 - H.need.dragonite, 9e6 - H.gold], 'it comes off, on the head where it was');
+    const m = await until(() => b.got.find(q => JSON.stringify(q).includes('"hallow"'))); ok(m && JSON.stringify(m).includes('นักหลอม') && JSON.stringify(m).includes('drakerise'), 'the other one hears of it'); ok(!(await a.act('hallow', 'drakerise.2+4_', 'drakecoat_')), 'there is no second step'); })
 } catch (e) { ok(false, e.stack); }
 finish();

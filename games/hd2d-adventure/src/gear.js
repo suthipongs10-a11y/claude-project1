@@ -1,5 +1,7 @@
 // What is worn on the body: armour, shields, cloaks, shoes, and trinkets, of which two fit. Everybody may wear everything here, whatever his
 // class. Tables only; wares.js takes them into its list, bestiary.js lets them fall. Cloaks and shields are seen on the figure (look.js).
+import { SMITHY, DRESS } from './trophies.js';
+
 const put = slot => (name, lv, o, four, drops, shop) => ({ slot, name, lv, gear: true, four, drops, shop, ...o }), armor = put('armor'), shield = put('shield'), cape = put('cape'), shoes = put('shoes'), ring = put('ring');
 
 /** name, level, what it gives (as in stats() of items.js), its bonus attributes in the better grades, and who carries it:
@@ -7,7 +9,7 @@ const put = slot => (name, lv, o, four, drops, shop) => ({ slot, name, lv, gear:
  *  pact = its picture stands at the end of assets/wear/souls.png */
 // what is found in one land only: a piece for every land between the lands (own = where), carried by the creatures that live nowhere else. Whoever has no luck takes the spoils
 // of that land to the smith (SPOILS in wares.js, BLEND in refine.js). The last one is the judge's own. Their pictures stand at the very end of assets/wear/souls.png, in the order of their levels
-export const GEAR = {
+const FOUND = {
   tunic: armor('เสื้อผ้าฝ้ายนักเดินทาง', 1, { hearts: 0.3 }, 'vit agi luk int', [['slime', 0.05]], 'smith'),
   hideplate: armor('เกราะหนังหมูป่า', 8, { hearts: 0.5, def: 0.01 }, 'vit str agi luk', [['boar', 0.05], ['hedgehog', 0.05], ['darkboar', 0.3, 4]]),
   chainmail: armor('เสื้อเกราะห่วงเหล็ก', 18, { hearts: 0.7, def: 0.015 }, 'vit str dex luk', [['stump', 0.05], ['meerkat', 0.05], ['bear', 0.25, 5]]),
@@ -84,4 +86,6 @@ export const GEAR = {
   godring: ring('แหวนปฐมเทพ', 120, { god: true, might: 0.07, crit: 0.03, cdmg: 0.08 }, 'str int dex luk', [['zenith', 0.16, 5]]),
   godeye: ring('ดวงเนตรเซนิธ', 120, { god: true, giant: 0.1, bulwark: 0.05, hearts: 1 }, 'vit int str dex', [['zenith', 0.16, 5]]),
 };
+/** and behind it what came later: what the smith keeps for beginners, and the dress of the bosses (trophies.js). Cloaks and shields stand in the sheets in this order */
+export const GEAR = { ...FOUND, ...SMITHY, ...DRESS };
 export const GEAR_IDS = Object.keys(GEAR), CAPES = GEAR_IDS.filter(i => GEAR[i].slot === 'cape'), SHIELDS = GEAR_IDS.filter(i => GEAR[i].slot === 'shield');

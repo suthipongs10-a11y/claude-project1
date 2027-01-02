@@ -20,6 +20,8 @@ usage: pack_icons.py <strip of 61.png> [goods.png] [icons.png]      makes the wh
                                                                     6 pairs of wings (the last of wings.pam), then armour, shoes, ring and eye (bake_gear <dir> gods)
        pack_icons.py --cash <fashion.pam> <wings.pam> <tonics.png> [souls.png]   the 16 things of the shop for diamonds, behind those of the Gods at the very end of that strip:
                                                                     6 hats (the last of fashion.pam), 4 pairs of wings (the last but 12 of wings.pam), 6 of bake_tonics.py
+       pack_icons.py --trophies <trophy.pam> <trophies.pam> [souls.png] [n]   what the great bosses leave behind and the plain things of the smith, behind the first n pictures (without n: behind all of them):
+                                                                    bake_gear <dir> trophy and bake_wear <dir> trophies. The second form of a hat is the first in the colours of src/awake.js
 In the sheets of the hero magenta stands for the light of the element and is coloured while playing; a picture in the bag is not, so it gets its colour here."""
 import sys, os, re
 from PIL import Image
@@ -84,6 +86,20 @@ if arg[0] == '--event':   # before the boxes, which are the last three; run agai
     wings, hats = ['drakewing', 'solarwing', 'riverwing', 'wildwing', 'crystalwing'], ['pioneer', 'moonhat', 'plumehat']; assert w.width == 150 and f.width == 180 and sorted(ids) == sorted(wings + hats), (w.size, f.size, ids)
     k = len(ids); n = int(arg[4]) if len(arg) > 4 else old.width // 30 - k - 3; s = Image.new('RGBA', ((n + k + 3) * 30, 30)); s.paste(old.crop((0, 0, n * 30, 30)), (0, 0)); s.paste(old.crop((old.width - 90, 0, old.width, 30)), ((n + k) * 30, 0))
     for i, id in enumerate(ids): g, j = (w, wings.index(id)) if id in wings else (f, 3 + hats.index(id)); s.paste(g.crop((j * 30, 0, j * 30 + 30, 30)), ((n + i) * 30, 0))
+    s.save(to, optimize=True); print(s.size); sys.exit()
+if arg[0] == '--trophies':   # at the very end; run again with n it replaces them
+    to = arg[3] if len(arg) > 3 else os.path.join(W, 'souls.png'); old = Image.open(to).convert('RGBA'); g, h = (sharp(image(q)) for q in arg[1:3]); read = lambda f: open(os.path.join(W, '../../', f)).read()
+    hats = [m for q in 'abcd' for m in re.findall(r'\{"hat_(\w+helm)", ', read(f'tools/wear/trophy_{q}.h'))]; goods = re.findall(r'^ *(?://|/\*\*?) ?ORDER: (.*)$', read('tools/wear/trophy_g1.h') + '\n' + read('tools/wear/trophy_g2.h'), re.M); goods = ' '.join(goods).split(); assert (g.width, h.width) == (len(goods) * 30, len(hats) * 30), (g.size, len(goods), h.size, len(hats))
+    lair = [b[:-4] for b in re.findall(r'^  (\w+rise): ', read('src/awake.js'), re.M)]; new = arg[5].split(',') if len(arg) > 5 else sys.exit('the order comes from src/wares.js: node --input-type=module -e "import { NEW } from \'../src/wares.js\'; console.log(NEW.slice(n).join())"'); n = int(arg[4]); s = Image.new('RGBA', ((n + len(new)) * 30, 30)); s.paste(old.crop((0, 0, n * 30, 30)), (0, 0))
+    hexa = lambda t: [tuple(bytes.fromhex(c)) for c in t.split()]; rim = lambda c, f: (int(c[0] * f) + 10, int(c[1] * f) + 6, int(c[2] * f) + 16)
+    def woken(b, i):
+        m = {}
+        for a, c in re.findall(r"\['([0-9a-f ]+)', '([0-9a-f ]+)'\]", re.search(rf'^  {b}rise: (.*)$', read('src/awake.js'), re.M)[1]): A, C = hexa(a), hexa(c); m.update(zip(A, C)); m.update({rim(A[0], f): rim(C[0], f) for f in (.5, .8)})
+        i = i.copy(); i.putdata([(*m.get(p[:3], p[:3]), p[3]) for p in i.getdata()]); return i
+    for i, id in enumerate(new):
+        if id.endswith('rise') and id[:-4] in lair: k = hats.index(id[:-4] + 'helm'); q = woken(id[:-4], h.crop((k * 30, 0, k * 30 + 30, 30)))
+        else: src, L = (h, hats) if id in hats else (g, goods); k = L.index(id); q = src.crop((k * 30, 0, k * 30 + 30, 30))
+        s.paste(q, ((n + i) * 30, 0))
     s.save(to, optimize=True); print(s.size); sys.exit()
 if arg[0] == '--guild':   # at the very end; run again it replaces them
     to = arg[2] if len(arg) > 2 else os.path.join(W, 'souls.png'); old = Image.open(to).convert('RGBA'); g = sharp(image(arg[1])); n = int(arg[3]) if len(arg) > 3 else old.width // 30; s = Image.new('RGBA', (n * 30 + g.width, 30)); s.paste(old.crop((0, 0, n * 30, 30)), (0, 0)); s.paste(g, (n * 30, 0)); s.save(to, optimize=True); print(s.size); sys.exit()

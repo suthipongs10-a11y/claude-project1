@@ -10,6 +10,7 @@
 import { BEASTS } from './bestiary.js';
 import { JOBS, isJob } from './jobs.js';
 import { SOUL_RATE, soul } from './souls.js';
+import { TROPHY } from './trophies.js';
 import { isBox, grand } from './chest.js';
 import { GRADES, item, split, valid, label, graded, handOf, hole, twofold, prized } from './items.js';
 
@@ -54,6 +55,8 @@ const own = k => typeof k === 'string' && k.length < 40 && Object.hasOwn(BEASTS,
   soul: k => own(k) && valid(soul(k)) && [['', ' ได้รับ '], ['it', soul(k)], ['', ` 1 ea อัตราดรอป ${+(SOUL_RATE * 100).toFixed(3)}%`]],
   plus: k => { if (typeof k !== 'string' || k.length > 60 || !valid(k) || !item(k).slot || split(k)[2] !== PEAK) return null; const g = split(k)[1]; return [['', ' ตีบวกสำเร็จ '], ['it', k], ['', g && graded(split(k)[0]) ? ` ระดับ${GRADES[g].name}` : ''], ['', handOf(k) ? ' ' + handOf(k)[0] : '']]; },
   bore: k => { if (!bigHole(k)) return null; const g = split(k)[1]; return [['', ' เจาะรูสำเร็จ '], ['it', k], ['', g ? ` ระดับ${GRADES[g].name}` : '']]; },
+  hallow: k => typeof k === 'string' && k.length <= 60 && valid(k) && !!item(k).rise && [['', ' หลอมไฟเทวะสำเร็จ ได้ '], ['it', k]],
+  /* the hat of a boss that fell */ helm: k => typeof k === 'string' && k.length <= 60 && valid(k) && !!item(k).lair && item(k).slot === 'hat' && !item(k).rise && [['', ' ได้รับ '], ['it', k], ['', ` จาก${BEASTS[item(k).lair].name} อัตราดรอป ${+(TROPHY.hat * 100).toFixed(2)}%`]],
   god: j => isJob(j) && [['', ' ก้าวข้ามขีดจำกัด กลายเป็นระดับ God '], ['foe', JOBS[j].god]],
   woke: k => own(k) && !!BEASTS[k].boss && [['', ' ปลุก'], ['foe', BEASTS[k].name], ['', ' ให้ตื่นแล้ว']],
   mvp: k => own(k) && !!BEASTS[k].boss && [['', ' กำจัดบอส'], ['foe', BEASTS[k].name], ['', ' ได้เป็น MVP']],

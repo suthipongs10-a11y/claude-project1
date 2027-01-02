@@ -1,6 +1,7 @@
 // The anvil: how likely every plus is, which ore it takes, how old scrap becomes ore, and soul crystals that go into a thing for good.
 // Numbers only, like items.js. A blow can miss, and then ore and coins are gone, but nothing ever breaks.
-import { ITEMS, IDS, SLOTS, FULL, item, split, join, give, take, base, valid, price, sockets, souls, shut, hole, prized, SPOILS } from './wares.js';
+import { ITEMS, IDS, SLOTS, FULL, item, split, join, give, take, base, valid, price, sockets, souls, shut, hole, prized, spare, SPOILS } from './wares.js';
+import { BECOMES, piecesOf } from './trophies.js';
 import { SOULS, soul } from './souls.js';
 import { mark } from './ledger.js';
 
@@ -75,6 +76,18 @@ export function whyBore(t, key) { const q = quoteBore(t, key); return !q || !t.b
 /** { ok, key: what it is now, next: the chance of the next try after a failure }, or null = not possible */
 export function bore(t, key, rnd = Math.random) { if (whyBore(t, key)) return null; const q = quoteBore(t, key), [id, g, p, , m] = split(key), up = join(id, g, p, [], m); if (!valid(up) || (t.bag[up] || 0) >= FULL) return null; take(t, DRILL); t.gold -= q.gold; const B = t.bore ||= {};
   if (rnd() >= q.luck) { B[q.row] = q.n + 1; mark(t, 'boremiss'); return { ok: false, key, next: boreLuck(q.row, q.n + 1) }; } delete B[q.row]; become(t, key, up); mark(t, 'bore'); return { ok: true, key: up }; }
+// ---- the divine form of the hat of a boss
+// The hat goes into the fire of the Gods (godflame: the shop for diamonds or the best of the boxes) together with another piece of the same dress, which is used up, cores, the finest ore and coins. It always
+// comes off, and the grade, the plus, the crystal and whose mark it bears stay. What comes out may be sold and swapped like the hat itself.
+export const FLAME = 'godflame';
+/** { to: what it becomes, need: { what: how many }, gold } for the hat of a boss, or null */
+export function quoteHallow(key) { const [id] = split(key); if (!id || !Object.hasOwn(BECOMES, id)) return null; const { lv } = ITEMS[id]; return { to: BECOMES[id], need: { [FLAME]: 1, core: 5 + Math.floor(lv / 5), dragonite: lv < 40 ? 1 : 2, ...(lv >= 80 ? { divinite: 1 } : {}) }, gold: Math.round(lv ** 1.5 * 4) * 100 }; }
+/** the keys in the bag that may go into the fire with it: another piece of that dress, or the same hat once more, neither worn nor promised. The cheapest first */
+export const offerings = (t, key) => { const I = item(key); return I?.lair && !I.rise ? Object.keys(t.bag).filter(k => { const id = base(k), q = ITEMS[id]; return !!q && (q.lair === I.lair && !q.rise || piecesOf(I.lair).includes(id)) && spare(t, k) > (k === key && !SLOTS.some(s => t[s] === key) ? 1 : 0); }).sort((a, b) => price(a) - price(b) || (a < b ? -1 : 1)) : []; };
+/** why it cannot be done now, in words; '' = it can. gift = the key of the other piece */
+export function whyHallow(t, key, gift) { const q = quoteHallow(key); if (!q || !t.bag[key]) return 'หลอมชิ้นนี้ไม่ได้'; if (!offerings(t, key).includes(gift)) return 'ต้องมีของอีก 1 ชิ้นจากชุดเดียวกัน'; for (const k in q.need) if ((t.bag[k] || 0) < q.need[k]) return `${ITEMS[k].name}ไม่พอ`; return t.gold < q.gold ? 'เหรียญไม่พอ' : ''; }
+/** { key: what it is now }, or null = not possible */
+export function hallow(t, key, gift) { if (whyHallow(t, key, gift)) return null; const q = quoteHallow(key), [, g, p, S, m, no] = split(key), up = join(q.to, g, p, S, m, no); if (!valid(up) || (t.bag[up] || 0) >= FULL) return null; take(t, gift); for (const k in q.need) take(t, k, q.need[k]); t.gold -= q.gold; become(t, key, up); mark(t, 'hallow'); return { key: up }; }
 /** out of a save: only rows that there are */
 export const keepBore = (t, q) => { const B = {}; for (const k in BORE) for (let g = 0; g < 5; g++) { const n = Math.max(0, Math.min(9, Math.floor(Number(q?.[k + g])) || 0)); if (n) B[k + g] = n; } if (Object.keys(B).length) t.bore = B; };
 

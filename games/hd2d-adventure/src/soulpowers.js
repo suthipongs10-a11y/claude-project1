@@ -5,6 +5,8 @@
 // p = how often (1 = always), wait = seconds until it can happen again, dmg = times his attack, r = metres, t = seconds, k = a share, n = how many foes, el = the aura of it, as = what soulfight.js does then, where
 // several do the same (else there is a method with the name of the creature)
 import { soulsOn } from './trios.js';
+import { base } from './wares.js';
+import { HELM_POWERS } from './trophies.js';
 
 export const SOUL_TICK = 0.25 /* s: however many foes one blow sweeps over, he rolls no more often than this */, SOUL_MOST = 6 /* so many foes at most in one blast */, SOUL_LIVE = 5 /* s: a crystal answers only for somebody who has struck lately himself */,
   GUARD_MOST = 0.3 /* all shares that take away from a blow, together */, SAVE_MOST = 0.25 /* the same of the price of a skill */, LOW = 0.3 /* little life */, REST = 300 /* s: who was pulled back from death once waits so long for any other help of that kind */;
@@ -82,17 +84,21 @@ export const SOUL_POWERS = {
   gorgon: P('ตาศิลา', 'โดนตีใกล้มีโอกาส 20% คนตีกลายเป็นหิน 1 วินาที รอ 10 วินาที', { on: 'near', as: 'petrify', p: 0.2, t: 1, wait: 10 }),
   skyspear: P('หอกแสง', 'ตีโดนมีโอกาส 2% หอกแสงพุ่งลงใส่เป้า แรง 3 เท่าของพลังโจมตี รอ 5 วินาที', { on: 'hit', as: 'spear', p: 0.02, dmg: 3, r: 1.6, wait: 5, el: 'holy' }),
 };
+/** those of the crystals and those of the hats of the bosses (trophies.js), which are called by the name of the hat: a fight knows no difference */
+export const POWERS = { ...SOUL_POWERS, ...HELM_POWERS };
+/** the power of a hat, or null */
+export const helmPower = key => { const id = base(key); return id && Object.hasOwn(HELM_POWERS, id) ? HELM_POWERS[id] : null; };
 /** the power of a crystal, or null: many of ordinary creatures have none */
 export const soulPower = kind => Object.hasOwn(SOUL_POWERS, kind) ? SOUL_POWERS[kind] : null;
-/** the kinds whose power he has now. The same crystal twice is one power */
-export const powersOn = t => new Set([...soulsOn(t)].filter(soulPower));
+/** the kinds whose power he has now, and the hat of a boss on his head. The same crystal twice is one power */
+export const powersOn = t => { const o = new Set([...soulsOn(t)].filter(soulPower)); if (t && helmPower(t.hat)) o.add(base(t.hat)); return o; };
 /** what his skills cost with them: times the usual price */
-export const priceOf = on => { let k = 0; for (const s of on) k += SOUL_POWERS[s].save || 0; return 1 - Math.min(SAVE_MOST, k); };
+export const priceOf = on => { let k = 0; for (const s of on) k += POWERS[s].save || 0; return 1 - Math.min(SAVE_MOST, k); };
 /** does one of them keep this away from him altogether (ills.js)? */
-export const freeOf = (on, ill) => { for (const s of on) if (SOUL_POWERS[s].free?.includes(ill)) return true; return false; };
+export const freeOf = (on, ill) => { for (const s of on) if (POWERS[s].free?.includes(ill)) return true; return false; };
 /** how much of the armour of a foe is left for him. great = a boss or a mini-boss */
-export const armourOf = (on, great) => { let k = 1; for (const s of on) k *= 1 - (SOUL_POWERS[s].pierce?.[+!!great] || 0); return k; };
+export const armourOf = (on, great) => { let k = 1; for (const s of on) k *= 1 - (POWERS[s].pierce?.[+!!great] || 0); return k; };
 /** what is left of a blow of this sort: way = { near, far, magic }, el = the element of the foe, bone = the armour of bones is up */
-export const softer = (on, way, el, bone = false) => { let k = bone ? 1 - SOUL_POWERS.boneking.k : 1, up = 1; for (const s of on) { const q = SOUL_POWERS[s]; for (const w of ['near', 'far', 'magic']) if (q[w] && way[w]) k *= 1 - q[w]; if (q.weak?.[0] === el) up += q.weak[1]; } return Math.max(1 - GUARD_MOST, k) * up; };
+export const softer = (on, way, el, bone = false) => { let k = bone ? 1 - SOUL_POWERS.boneking.k : 1, up = 1; for (const s of on) { const q = POWERS[s]; for (const w of ['near', 'far', 'magic']) if (q[w] && way[w]) k *= 1 - q[w]; if (q.weak?.[0] === el) up += q.weak[1]; } return Math.max(1 - GUARD_MOST, k) * up; };
 /** seconds between two of them for somebody who never stops striking */
 export const pauseOf = q => (q.wait || 0) + (q.on === 'hit' ? SOUL_TICK / q.p : 0.6 / (q.p || 1));

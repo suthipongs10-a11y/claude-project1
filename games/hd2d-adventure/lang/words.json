@@ -20684,8 +20684,8 @@
 "全屏 "
 ],
 "เต็มที่": [
-"Full",
-"完整"
+"Max",
+"最大"
 ],
 "เต็มส่วน": [
 "Full share",
@@ -28703,21 +28703,9 @@
 "Lv. 99 boss Leviathan, Lord of the Sea",
 "99级首领海之主·利维坦"
 ],
-"อุปกรณ์ตกได้ 5 ระดับ สีบอกโอกาสของแต่ละระดับ มอนสเตอร์เลเวลสูงให้ระดับดีกว่า บอสให้ดีที่สุด รองลงมาคือมินิบอส ถ้าช่วยกันล้มหลายคน คนที่ทำผลงานมากสุดได้ของเต็มส่วน คนอื่นได้ลดหลั่นลงมา ค่าโชคช่วยเพิ่มโอกาส{0} ถ้าล้มด้วยโหมดออโต้ โอกาสดรอปจะเหลือ {1}% ยกเว้นของที่โอกาสต่ำกว่า {2}% ซึ่งตกเท่าเดิม ส่วนผลึกวิญญาณ หน้ากาก และของที่ปากตก 0.02% เสมอ และค่าโชคไม่ช่วยทั้งของพวกนี้และปีก": [
-"Gear drops in 5 grades. Colors show each grade's odds. Higher-level monsters yield better grades. Bosses give the best, followed by mini bosses. In shared kills, the top contributor gets full rewards and others progressively less. Luck improves your odds{0}. Auto reduces drop rates to {1}% of normal except items below {2}%, which are unchanged. Soul Crystals, masks and mouth items always drop at 0.02%, and luck helps neither these nor wings",
-"装备有5种品质，颜色表示各品质几率。怪物等级越高品质越好，首领最佳，小首领其次。多人击败时贡献最高者获得全部份额，其他人依次递减。幸运可提高几率{0}。自动战斗的掉率降至正常的{1}%，但低于{2}%的物品掉率不变。魂晶、面具和嘴叼物的掉率始终为0.02%，幸运对它们和翅膀均无加成"
-],
 "ปีก หน้ากาก และของที่ปากหายากมาก ยกเว้นหญ้าคาบปาก ตกเพียง {0} ต่อตัวเท่ากับผลึกวิญญาณ ค่าโชคไม่ช่วย และเล่นออโต้ก็ไม่ลดลง ไม่มีขายในร้านในเมืองและสร้างเองไม่ได้": [
 "Wings, masks and mouth items are very rare, except Grass Blade in Mouth. They drop at only {0} per kill, the same as a Soul Crystal. Luck does not help and auto does not lower it. Shops in town do not sell them and they can't be crafted",
 "除嘴叼草叶外，翅膀、面具和嘴叼物都非常稀有，每只掉落率仅{0}，与魂晶相同。幸运无加成，自动战斗也不会降低。城镇商店不出售，也无法制作"
-],
-"โอกาสของตกเพิ่ม {0} ยกเว้นผลึกวิญญาณ ปีก หน้ากาก และของที่ปาก ซึ่งโคลเวอร์ไม่ช่วย": [
-"Raises drop rates by {0} except for Soul Crystals, wings, masks and mouth items, which the clover does not help",
-"掉率提高{0}，但对魂晶、翅膀、面具和嘴叼物无效"
-],
-"มอนสเตอร์ทำของตกบ่อยขึ้น {0}% ยกเว้นผลึกวิญญาณ ปีก หน้ากาก และของที่ปาก": [
-"Monster drops increase by {0}% except Soul Crystals, wings, masks and mouth items",
-"怪物掉率提高{0}%，魂晶、翅膀、面具和嘴叼物除外"
 ],
 "แมงป่องทราย เลเวล 19 และราชันหนอนทราย เลเวล 26": [
 "Lv. 19 Sand Scorpion and Lv. 26 Sandworm King",
@@ -33346,5 +33334,753 @@
 "{0} ให้กิลด์ {1} แต้ม สัปดาห์นี้ {2}{3}": [
 "{0}, gave the guild {1} points, {2} this week{3}",
 "{0}，为公会贡献 {1} 分，本周 {2} 分{3}"
+],
+"ตั๋วเจาะรูและไฟหลอมเทวะ ใช้ที่ช่างตีเหล็ก": [
+"Socket Tickets and Divine Forge Fire, used at the Town Smith",
+"打孔券与神铸之火，在铁匠处使用"
+],
+"{0} เลเวล {1} เท่านั้น โอกาส {2}% ต่อตัว": [
+"Only {0}, level {1}, {2}% per kill",
+"仅 {0}（{1} 级），每只 {2}% 几率"
+],
+"ช่างตีเหล็กในเมืองธารศิลาหลอมจาก{0} ต้องใช้ไฟหลอมเทวะ": [
+"the Town Smith in Stonebrook Town, who forges it from {0} with Divine Forge Fire",
+"石溪镇的铁匠（用 {0} 和神铸之火铸成）"
+],
+"ใช้หลอมหมวกบอส": [
+"For forging Boss hats",
+"用于神铸首领头饰"
+],
+"พลังพิเศษ จากสกิลของบอส": [
+"Special power, from the Boss's own skill",
+"特殊能力，源自首领的技能"
+],
+"หลอมเทวะ": [
+"Divine Forge",
+"神铸"
+],
+"ไฟหลอมเทวะ": [
+"Divine Forge Fire",
+"神铸之火"
+],
+" หลอมไฟเทวะสำเร็จ ได้ ": [
+" succeeded at the Divine Forge and received ",
+" 神铸成功，获得 "
+],
+" จาก{0} อัตราดรอป {1}%": [
+" from {0}, drop rate {1}%",
+" 来自 {0}，掉落率 {1}%"
+],
+"มี {0} ดวง": [
+"You have {0}",
+"拥有 {0} 个"
+],
+"หมวกบอสของคุณ": [
+"Your Boss hats",
+"你的首领头饰"
+],
+"หมวกบอสทั้งหมด": [
+"All Boss hats",
+"全部首领头饰"
+],
+"ไฟนี่มาจากเทพ ใส่ผิดชิ้นไม่ได้ เลือกให้ดี": [
+"This fire comes from the Gods. Choose the right piece.",
+"这火来自诸神，可别选错了东西。"
+],
+"เอาหมวกของบอสมาให้ข้าสิ แล้วจะรู้ว่าไฟเทวะทำอะไรได้": [
+"Bring me the hat of a Boss, and you will see what the divine fire can do.",
+"把首领的头饰带来，你就知道神火的厉害了。"
+],
+"ใส่แทนหมวกใบเดิมในชุดของบอสตัวนี้ได้เลย": [
+"It counts as the old hat in this Boss's set.",
+"在该首领的套装中可代替原来的头饰。"
+],
+"กลายเป็น {0}": [
+"Becomes {0}",
+"变为 {0}"
+],
+"ใช้ของอีก 1 ชิ้นจากชุดเดียวกัน ชิ้นนี้จะหายไป": [
+"Uses up 1 more piece of the same set",
+"需消耗同一套装的另外 1 件"
+],
+"สำเร็จทุกครั้ง ระดับ ค่าตีบวก และผลึกในหมวกอยู่ครบ ขายหรือแลกได้ตามปกติ": [
+"Always succeeds. Grade, refinement and crystal stay. It can still be sold or traded.",
+"必定成功。品质、精炼等级和魂晶都会保留，仍可出售或交易。"
+],
+"หมวกใบนี้ได้จาก{0} เลเวล {1} เท่านั้น โอกาส {2} ต่อตัว": [
+"This hat comes only from {0}, level {1}, {2} per kill",
+"此头饰仅由 {0}（{1} 级）掉落，每只 {2} 几率"
+],
+"ยังไม่มีหมวกใบนี้": [
+"You do not have this hat yet",
+"你还没有这顶头饰"
+],
+"{0} กับไฟหลอมเทวะ 1 ดวงจะหมดไป": [
+"{0} and 1 Divine Forge Fire will be used up",
+"将消耗 {0} 和 1 个神铸之火"
+],
+"ยืนยันหลอม": [
+"Confirm forging",
+"确认神铸"
+],
+"หลอมเป็นขั้นเทวะ": [
+"Forge to Divine",
+"神铸为神级"
+],
+"หลอมสำเร็จ ได้{0}": [
+"Forged! You received {0}",
+"神铸成功，获得 {0}"
+],
+"งดงาม ข้าตีเหล็กมาทั้งชีวิต ยังไม่เคยเห็นไฟแบบนี้": [
+"Beautiful. A whole life at the anvil, and I have never seen a fire like this.",
+"真美。我打了一辈子铁，从没见过这样的火。"
+],
+"ยังหลอมไม่ได้ ดูของที่ต้องใช้แล้วลองใหม่อีกครั้ง": [
+"It could not be forged. Check what is needed and try again.",
+"暂时无法神铸，请检查所需物品后再试。"
+],
+"หลอมสำเร็จ {0}": [
+"Forged: {0}",
+"神铸成功：{0}"
+],
+"พลังพิเศษ {0} {1}": [
+"Special power {0} {1}",
+"特殊能力 {0} {1}"
+],
+"ให้ช่างตีเหล็กในเมืองธารศิลาใช้หลอมหมวกบอสเป็นขั้นเทวะ ครั้งละ 1 ดวง สำเร็จทุกครั้ง": [
+"The Town Smith in Stonebrook Town uses 1 to forge a Boss hat to its Divine form. Always succeeds.",
+"石溪镇的铁匠每次使用 1 个，将首领头饰神铸为神级，必定成功。"
+],
+"บอสทุกตัวมีชุดของตัวเองอีก {0} ชุด ดูหัวข้อ \"หมวกและชุดของบอส\" ในบทนี้": [
+"Every Boss has a set of its own, {0} more in all. See \"Boss hats and sets\" in this chapter.",
+"每个首领还有自己的套装，共 {0} 套，详见本章“首领头饰与套装”。"
+],
+"หมวกและชุดของบอส": [
+"Boss hats and sets",
+"首领头饰与套装"
+],
+"บอสทั้ง {0} ตัวมีหมวกประจำตัว หน้าตาเหมือนตัวมัน และใช้ท่าของมันได้บางส่วน กับของอีกสามชิ้นที่เข้าชุดกัน ใส่ได้ทุกอาชีพ": [
+"Each of the {0} Bosses has its own hat that looks like it and can do a little of what it does, and three more pieces that match. Any class can wear them.",
+"{0} 个首领各有一顶专属头饰，外形与其相似并拥有其部分技能，另有三件配套装备，所有职业皆可穿戴。"
+],
+"หมวกบอส": [
+"Boss hat",
+"首领头饰"
+],
+"โอกาส {0} ต่อตัว": [
+"{0} per kill",
+"每只 {0} 几率"
+],
+"ของในชุดอีกสามชิ้น": [
+"The other three pieces",
+"套装的其余三件"
+],
+"โอกาสชิ้นละ {0} ต่อตัว": [
+"{0} each per kill",
+"每件每只 {0} 几率"
+],
+"เล่นออโต้": [
+"With Auto",
+"自动战斗时"
+],
+"เหลือ {0} ของตัวเลขนี้": [
+"{0} of these numbers",
+"降为上述几率的 {0}"
+],
+"หมวกบอสอยู่ช่องหมวกปกติ ใส่หมวกแฟชั่นทับได้ ท่าของบอสยังทำงาน แต่บนตัวละครจะเห็นหมวกแฟชั่น": [
+"A Boss hat goes in the normal hat slot. You can wear a fashion hat over it: the Boss's skill still works, but the fashion hat is the one you see.",
+"首领头饰使用普通头饰栏，可在其上再戴时装头饰：首领技能仍然生效，但角色身上显示的是时装头饰。"
+],
+"ท่าของบอส": [
+"The Boss's skill",
+"首领技能"
+],
+"โบนัสของชุดบอส": [
+"Bonuses of the Boss sets",
+"首领套装加成"
+],
+"ใส่ตั้งแต่ 2 ชิ้นขึ้นไปได้โบนัสเหมือนชุดอื่น หมวกขั้นเทวะนับแทนหมวกใบเดิมได้": [
+"Like other sets, 2 pieces or more give a bonus. A Divine hat counts as the normal one.",
+"与其他套装一样，穿戴 2 件以上即可获得加成。神级头饰可代替原头饰计算。"
+],
+"หลอมหมวกบอสเป็นขั้นเทวะ": [
+"Forging a Boss hat to Divine",
+"将首领头饰神铸为神级"
+],
+"ช่างตีเหล็กในเมืองธารศิลาหลอมหมวกบอสให้สูงขึ้นอีกขั้นได้ ค่าพลังเพิ่ม {0} ท่าของบอสแรงขึ้นหรือออกบ่อยขึ้น และสีของหมวกเปลี่ยนไป": [
+"The Town Smith in Stonebrook Town can raise a Boss hat one step: {0} more stats, a stronger or more frequent Boss skill, and new colors.",
+"石溪镇的铁匠可将首领头饰再提升一阶：属性提高 {0}，首领技能更强或更频繁，头饰颜色也会改变。"
+],
+"ไปหาช่างตีเหล็กแล้วเปิดแท็บ \"หลอมเทวะ\"": [
+"Go to the Town Smith and open the \"Divine Forge\" tab",
+"前往铁匠处，打开“神铸”标签"
+],
+"เลือกหมวก แล้วเลือกของอีก 1 ชิ้นจากชุดเดียวกันที่จะใช้หลอม หมวกแบบเดียวกันอีกใบก็ใช้ได้": [
+"Pick the hat, then 1 more piece of the same set to use up. A second hat of the same kind works too.",
+"选择头饰，再选择同一套装中要消耗的另外 1 件，同款的另一顶头饰也可以。"
+],
+"กด \"หลอมเป็นขั้นเทวะ\" แล้วกด \"ยืนยันหลอม\"": [
+"Press \"Forge to Divine\", then \"Confirm forging\"",
+"点击“神铸为神级”，再点击“确认神铸”"
+],
+"เหรียญ": [
+"Gold",
+"金币"
+],
+"สำเร็จทุกครั้ง ระดับ ค่าตีบวก และผลึกที่อยู่ในหมวกอยู่ครบ หมวกขั้นเทวะยังขายหรือแลกได้ตามปกติ": [
+"It always succeeds. Grade, refinement and the crystal in the hat stay. A Divine hat can still be sold or traded.",
+"必定成功。品质、精炼等级和头饰中的魂晶都会保留，神级头饰仍可出售或交易。"
+],
+"{0} ดวงละ {1} เพชร หรือ 3 ดวง {2} เพชร": [
+"{0}: {1} diamonds each, or 3 for {2} diamonds",
+"{0}：每个 {1} 钻石，或 3 个 {2} 钻石"
+],
+"ของที่ใช้หลอมจะหายไป ส่วน{0}เป็นของประจำตัว ขายหรือแลกไม่ได้": [
+"What goes into the forge is used up. {0} is bound to you and cannot be sold or traded.",
+"神铸所用的物品会被消耗。{0}为绑定物品，无法出售或交易。"
+],
+"หมวกและอาวุธของอาชีพคุณส่วนใหญ่ ถ้ายังไม่มีทั้งในกระเป๋าและในคลัง เกมจะนับครั้งที่พลาดไว้ให้ พอครบจำนวนก็ได้แน่นอน ยกเว้นปีก หน้ากาก ของที่ปาก และหมวกกับชุดของบอส ซึ่งไม่มีการันตี": [
+"For most hats and the weapons of your class that are neither in your bag nor in storage, the game counts your misses; after enough of them the drop is certain. Wings, masks, mouth items and Boss hats and sets have no guarantee.",
+"对于背包与仓库中都没有的大部分头饰和本职业武器，游戏会累计你未获得的次数，达到一定次数后必定掉落。翅膀、面具、嘴叼物以及首领头饰与套装没有保底。"
+],
+"ช่างตีเหล็ก เลเวล 10 ถึง 40": [
+"Town Smith, level 10 to 40",
+"铁匠，10 至 40 级"
+],
+"อาวุธของอาชีพคุณ {0} เกราะ โล่ และรองเท้าอย่างละ 4 แบบ {1} ทั้งหมดเป็นระดับธรรมดาและไม่มีรู": [
+"Weapons of your class, {0}, and 4 kinds each of armor, shields and shoes, {1}. All are Common and have no socket.",
+"本职业武器 {0}，护甲、盾牌、鞋子各 4 种 {1}。全部为普通品质，无孔。"
+],
+"ในกล่องไม่มีผลึกวิญญาณ ของระดับ God ปีกตำนาน ของเฉพาะแมพ หมวกกับชุดของบอส และของจากร้านเพชร ยกเว้นตั๋วเจาะรูกับไฟหลอมเทวะที่มีในหีบม่วงราชันย์": [
+"Boxes never hold Soul Crystals, God items, Legend Wings, items of a single map, Boss hats and sets, or Diamond Shop items, except the Socket Ticket and the Divine Forge Fire in the Royal Violet Chest",
+"箱子中没有魂晶、God 级物品、传说之翼、地图专属物品、首领头饰与套装以及钻石商店的物品，王者紫晶宝箱中的打孔券和神铸之火除外"
+],
+"ได้หมวกของบอส หรือหลอมหมวกบอสเป็นขั้นเทวะ": [
+"Getting a Boss hat, or forging one to Divine",
+"获得首领头饰，或将其神铸为神级"
+],
+"หมวกและชุดของบอสทุกตัว": [
+"Hats and sets of every Boss",
+"所有首领的头饰与套装"
+],
+"บอสทุกตัวมีหมวกประจำตัวแล้ว หน้าตาเหมือนตัวมัน และใช้ท่าของมันได้บางส่วน": [
+"Every Boss now has its own hat. It looks like the Boss and can do a little of what it does.",
+"每个首领现在都有专属头饰，外形与其相似，并拥有其部分技能。"
+],
+"บอสแต่ละตัวมีชุดของตัวเอง 4 ชิ้น ใส่ตั้งแต่ 2 ชิ้นขึ้นไปได้โบนัสเซ็ต": [
+"Each Boss has a set of 4 pieces. Wear 2 or more for a Set Bonus.",
+"每个首领都有 4 件套装，穿戴 2 件以上即可获得套装加成。"
+],
+"ของพวกนี้หายากมาก หมวกมีโอกาส 0.5% ชิ้นอื่น 1% ต่อบอสหนึ่งตัว ขายและแลกได้": [
+"They are very rare: 0.5% for a hat and 1% for each other piece per Boss. They can be sold and traded.",
+"它们非常稀有：每只首领掉落头饰的几率为 0.5%，其他部件各 1%，可出售和交易。"
+],
+"ช่างตีเหล็กหลอมหมวกบอสเป็นขั้นเทวะได้ ใช้ของชุดเดียวกันอีก 1 ชิ้นกับไฟหลอมเทวะ ซึ่งมีในร้านเพชรและหีบม่วงราชันย์": [
+"The Town Smith can forge a Boss hat to Divine with 1 more piece of the same set and a Divine Forge Fire, found in the Diamond Shop and the Royal Violet Chest.",
+"铁匠可将首领头饰神铸为神级，需要同一套装的另外 1 件和神铸之火，后者可在钻石商店和王者紫晶宝箱中获得。"
+],
+"ช่างตีเหล็กในเมืองขายอาวุธ เกราะ โล่ และรองเท้าระดับธรรมดา เลเวล 10 ถึง 40 แล้ว สำหรับคนที่ยังหาของไม่ได้": [
+"The Town Smith now sells Common weapons, armor, shields and shoes of level 10 to 40, for those who have not found their own yet.",
+"铁匠现在出售 10 至 40 级的普通武器、护甲、盾牌和鞋子，供尚未找到装备的玩家使用。"
+],
+"งานช่าง": [
+"Smithing",
+"工匠"
+],
+"ตั๋วเจาะรูให้ของที่ไม่มีรู และไฟหลอมหมวกบอสเป็นขั้นเทวะ ใช้ที่ช่างตีเหล็กในเมืองธารศิลา": [
+"Tickets that add a socket, and the fire that forges Boss hats to Divine. Used at the Town Smith in Stonebrook Town.",
+"为无孔装备打孔的打孔券，以及将首领头饰神铸为神级的神火，在石溪镇的铁匠处使用。"
+],
+"ไฟหลอมเทวะ 3 ดวง": [
+"Divine Forge Fire x3",
+"神铸之火 x3"
+],
+"หลอมชิ้นนี้ไม่ได้": [
+"This piece cannot be forged",
+"此物品无法神铸"
+],
+"ต้องมีของอีก 1 ชิ้นจากชุดเดียวกัน": [
+"You need 1 more piece of the same set",
+"需要同一套装的另外 1 件"
+],
+"เหล็กพื้น ๆ ถึงเลเวล 40 มีให้ แต่ราคาแรง ของดีกว่านี้ต้องไปล่าเอง": [
+"Plain steel up to level 40 I have, but it is not cheap. For better you must hunt.",
+"40 级以下的普通装备我这有，不过不便宜。想要更好的就得自己去猎取。"
+],
+"{0} ขั้นเทวะ": [
+"Divine {0}",
+"神级{0}"
+],
+"หมวกราชาสไลม์": [
+"King Slime Hat",
+"史莱姆王之冠"
+],
+"เกราะเมือกราชา": [
+"Royal Jelly Armor",
+"王者凝胶护甲"
+],
+"ผ้าคลุมเมือกราชา": [
+"Royal Jelly Cloak",
+"王者凝胶披风"
+],
+"แหวนหยดเมือกราชา": [
+"Royal Jelly Drop Ring",
+"王者凝珠戒指"
+],
+"ชุดราชาสไลม์": [
+"King Slime Set",
+"史莱姆王套装"
+],
+"หมวกศิลาบรรพกาล": [
+"Primeval Stone Helm",
+"太古岩盔"
+],
+"เกราะแผ่นผาบรรพกาล": [
+"Primeval Cliff Armor",
+"太古岩壁护甲"
+],
+"โล่แกนผลึกบรรพกาล": [
+"Primeval Crystal Core Shield",
+"太古晶核盾"
+],
+"รองเท้าหินผ่าปฐพี": [
+"Earthsplitter Stone Boots",
+"裂地石靴"
+],
+"ชุดศิลาบรรพกาล": [
+"Primeval Stone Set",
+"太古岩石套装"
+],
+"หมวกพฤกษาผู้เฒ่า": [
+"Forest Elder Helm",
+"森林长老之冠"
+],
+"เกราะเปลือกไม้พันปี": [
+"Thousand-Year Bark Armor",
+"千年树皮护甲"
+],
+"โล่เปลือกไม้ผู้เฒ่า": [
+"Elder Bark Shield",
+"长老树皮盾"
+],
+"แหวนรากมีชีวิต": [
+"Living Root Ring",
+"活根戒指"
+],
+"ชุดพฤกษาผู้เฒ่า": [
+"Forest Elder Set",
+"森林长老套装"
+],
+"หมวกปากหนอนทราย": [
+"Sandworm Maw Helm",
+"沙虫巨口盔"
+],
+"เกราะปล้องหนอนทราย": [
+"Sandworm Segment Armor",
+"沙虫环节护甲"
+],
+"โล่ปากหนอนทราย": [
+"Sandworm Maw Shield",
+"沙虫巨口盾"
+],
+"รองเท้ามุดทราย": [
+"Sandburrower Shoes",
+"潜沙靴"
+],
+"ชุดราชันหนอนทราย": [
+"Sandworm King Set",
+"沙虫之王套装"
+],
+"หมวกแมมมอธศึก": [
+"War Mammoth Helm",
+"战争猛犸盔"
+],
+"เกราะขนแมมมอธศึก": [
+"War Mammoth Fur Armor",
+"战争猛犸毛皮甲"
+],
+"ผ้าคลุมหิมะแมมมอธ": [
+"Mammoth Snow Cloak",
+"猛犸雪披风"
+],
+"รองเท้าย่ำหิมะแมมมอธ": [
+"Mammoth Snowstomper Boots",
+"猛犸踏雪靴"
+],
+"ชุดแมมมอธศึก": [
+"War Mammoth Set",
+"战争猛犸套装"
+],
+"หมวกมังกรเพลิงนิรันดร์": [
+"Eternal Flame Dragon Helm",
+"永恒炎龙盔"
+],
+"เกราะอกมังกรนิรันดร์": [
+"Eternal Dragon Breastplate",
+"永恒龙胸甲"
+],
+"ผ้าคลุมปีกมังกรนิรันดร์": [
+"Eternal Dragonwing Cloak",
+"永恒龙翼披风"
+],
+"แหวนกรงเล็บมังกร": [
+"Dragon Claw Ring",
+"龙爪戒指"
+],
+"ชุดมังกรเพลิงนิรันดร์": [
+"Eternal Flame Dragon Set",
+"永恒炎龙套装"
+],
+"มงกุฎลิชไร้กาล": [
+"Timeless Lich Crown",
+"永恒巫妖王冠"
+],
+"เสื้อคลุมลิชไร้กาล": [
+"Timeless Lich Robe",
+"永恒巫妖长袍"
+],
+"ผ้าคลุมวิญญาณไร้กาล": [
+"Timeless Spirit Cloak",
+"永恒灵魂披风"
+],
+"แหวนลูกแก้ววิญญาณ": [
+"Spirit Orb Ring",
+"灵魂宝珠戒指"
+],
+"ชุดลิชไร้กาล": [
+"Timeless Lich Set",
+"永恒巫妖套装"
+],
+"หมวกจอมทัพออร์ค": [
+"Orc Warchief Helm",
+"兽人督军盔"
+],
+"เกราะเหล็กจอมทัพ": [
+"Warchief Iron Armor",
+"督军铁甲"
+],
+"โล่เขี้ยวศึกจอมทัพ": [
+"Warchief War Tusk Shield",
+"督军战牙盾"
+],
+"รองเท้าย่ำสมรภูมิ": [
+"Battlefield Treaders",
+"踏阵战靴"
+],
+"ชุดจอมทัพออร์ค": [
+"Orc Warchief Set",
+"兽人督军套装"
+],
+"หมวกพยัคฆ์อัสนี": [
+"Thunder Tiger Helm",
+"雷虎盔"
+],
+"เกราะหนังพยัคฆ์อัสนี": [
+"Thunder Tiger Hide Armor",
+"雷虎皮甲"
+],
+"ผ้าคลุมหนังเสือสายฟ้า": [
+"Lightning Tigerskin Cloak",
+"闪电虎皮披风"
+],
+"จี้กลองอัสนี": [
+"Thunder Drum Pendant",
+"雷鼓吊坠"
+],
+"ชุดพยัคฆ์อัสนี": [
+"Thunder Tiger Set",
+"雷虎套装"
+],
+"หมวกจอมอสูร": [
+"Demon King Helm",
+"魔王盔"
+],
+"เกราะนรกจอมอสูร": [
+"Demon King Hell Armor",
+"魔王地狱甲"
+],
+"ผ้าคลุมปีกจอมอสูร": [
+"Demon King Wing Cloak",
+"魔王之翼披风"
+],
+"แหวนเนตรนรก": [
+"Hell Eye Ring",
+"地狱之眼戒指"
+],
+"ชุดจอมอสูร": [
+"Demon King Set",
+"魔王套装"
+],
+"มงกุฎราชินีแมงมุม": [
+"Spider Queen Crown",
+"蛛后王冠"
+],
+"ชุดไหมราชินีแมงมุม": [
+"Spider Queen Silk Dress",
+"蛛后丝衣"
+],
+"ผ้าคลุมใยราชินี": [
+"Queen's Web Cloak",
+"蛛后织网披风"
+],
+"เข็มกลัดแมงมุมพันตา": [
+"Thousand-Eyed Spider Brooch",
+"千眼蜘蛛胸针"
+],
+"ชุดราชินีแมงมุม": [
+"Spider Queen Set",
+"蛛后套装"
+],
+"หมวกจ้าวสมุทร": [
+"Sea Lord Helm",
+"海主盔"
+],
+"เกราะเกล็ดจ้าวสมุทร": [
+"Sea Lord Scale Armor",
+"海主鳞甲"
+],
+"โล่เกล็ดจ้าวสมุทร": [
+"Sea Lord Scale Shield",
+"海主鳞盾"
+],
+"รองเท้าครีบเกลียวคลื่น": [
+"Wavefin Shoes",
+"浪鳍靴"
+],
+"ชุดจ้าวสมุทรเลเวียธาน": [
+"Leviathan Sea Lord Set",
+"海主利维坦套装"
+],
+"หมวกกะโหลกราชันอมตะ": [
+"Undying King Skull Helm",
+"不死王骷髅盔"
+],
+"เกราะซี่โครงราชัน": [
+"King's Ribcage Armor",
+"骨王肋骨甲"
+],
+"โล่สันหลังราชัน": [
+"King's Spine Shield",
+"骨王脊骨盾"
+],
+"แหวนตรากะโหลกไฟเขียว": [
+"Greenfire Skull Signet",
+"绿焰骷髅印戒"
+],
+"ชุดกะโหลกราชันอมตะ": [
+"Undying King Skull Set",
+"不死骨王套装"
+],
+"มงกุฎเทวทูตตราชั่ง": [
+"Angel of Scales Crown",
+"金秤天使冠"
+],
+"อาภรณ์เทวทูตตราชั่ง": [
+"Angel of Scales Vestment",
+"金秤天使圣衣"
+],
+"โล่ตะวันตราชั่ง": [
+"Sun of Scales Shield",
+"金秤太阳盾"
+],
+"แหวนระฆังพิพากษา": [
+"Judgement Bell Ring",
+"审判之钟戒指"
+],
+"ชุดเทวทูตตราชั่ง": [
+"Angel of Scales Set",
+"金秤天使套装"
+],
+"หมวกจักรพรรดิแมงป่อง": [
+"Scorpion Emperor Helm",
+"蝎帝盔"
+],
+"เกราะกระดองจักรพรรดิ": [
+"Emperor Carapace Armor",
+"蝎帝甲壳护甲"
+],
+"โล่ก้ามจักรพรรดิ": [
+"Emperor Pincer Shield",
+"蝎帝巨螯盾"
+],
+"รองเท้าย่างก้าวจักรพรรดิ": [
+"Emperor's Stride Boots",
+"蝎帝步履靴"
+],
+"ชุดจักรพรรดิแมงป่อง": [
+"Scorpion Emperor Set",
+"蝎帝套装"
+],
+"มงกุฎเซนิธ": [
+"Zenith Crown",
+"泽尼斯王冠"
+],
+"ผ้าคลุมปีกเซนิธ": [
+"Zenith Wing Cloak",
+"泽尼斯之翼披风"
+],
+"ชุดเซนิธ": [
+"Zenith Set",
+"泽尼斯套装"
+],
+"เกราะหนังช่างฟอก": [
+"Tanner's Leather Armor",
+"鞣匠皮甲"
+],
+"เกราะห่วงช่างตี": [
+"Smith's Chainmail",
+"铁匠锁子甲"
+],
+"เกราะแผ่นเหล็กกล้า": [
+"Steel Plate Armor",
+"钢板甲"
+],
+"เกราะอัศวินเหล็กเงิน": [
+"Silversteel Knight Armor",
+"银钢骑士甲"
+],
+"โล่ไม้ขอบเหล็ก": [
+"Iron-Rimmed Wooden Shield",
+"铁边木盾"
+],
+"โล่เหล็กกลม": [
+"Round Iron Shield",
+"圆铁盾"
+],
+"โล่เหล็กกล้าทรงว่าว": [
+"Steel Kite Shield",
+"钢制鸢盾"
+],
+"โล่หอเหล็กเงิน": [
+"Silversteel Tower Shield",
+"银钢塔盾"
+],
+"รองเท้าหนังเดินทาง": [
+"Leather Travel Boots",
+"旅行皮靴"
+],
+"รองเท้าหนังหุ้มเหล็ก": [
+"Iron-Studded Boots",
+"铁钉皮靴"
+],
+"รองเท้าเหล็กกล้า": [
+"Steel Boots",
+"钢靴"
+],
+"รองเท้าอัศวินเหล็กเงิน": [
+"Silversteel Knight Boots",
+"银钢骑士靴"
+],
+"ตีโดนมีโอกาส {0}% ร่างเมือกหล่นทับรอบเป้า แรง {1} เท่าของพลังโจมตี และช้าลง {2} วินาที รอ {3} วินาที": [
+"On hit, {0}% chance that a great slime drops on the target's spot for {1} times your attack and slows for {2} seconds. Wait {3} seconds.",
+"命中时有 {0}% 几率让巨大史莱姆砸向目标周围，造成攻击力 {1} 倍的伤害并减速 {2} 秒，冷却 {3} 秒。"
+],
+"โดนตีใกล้มีโอกาส {0}% ผลึกแตกใส่ศัตรูรอบตัว แรง {1} เท่าของพลังโจมตี รอ {2} วินาที": [
+"When hit in melee, {0}% chance that crystals burst on the enemies around you for {1} times your attack. Wait {2} seconds.",
+"受到近身攻击时有 {0}% 几率晶体爆裂，对周围敌人造成攻击力 {1} 倍的伤害，冷却 {2} 秒。"
+],
+"ตีโดนมีโอกาส {0}% รากตรึงเป้า {1} วินาที รอ {2} วินาที": [
+"On hit, {0}% chance that roots hold the target for {1} seconds. Wait {2} seconds.",
+"命中时有 {0}% 几率用树根定住目标 {1} 秒，冷却 {2} 秒。"
+],
+"โดนตีใกล้มีโอกาส {0}% ทรายเข้าตาคนตี โจมตีเบาลง {1}% นาน {2} วินาที บอสและมินิบอส {3}% รอ {4} วินาที": [
+"When hit in melee, {0}% chance to throw sand in the attacker's eyes: {1}% weaker attacks for {2} seconds, Bosses and Mini Bosses {3}%. Wait {4} seconds.",
+"受到近身攻击时有 {0}% 几率扬沙迷眼，使攻击者攻击降低 {1}%，持续 {2} 秒，对首领和小首领为 {3}%，冷却 {4} 秒。"
+],
+"ตีโดนมีโอกาส {0}% งาเสยเป้ามึน {1} วินาที รอ {2} วินาที": [
+"On hit, {0}% chance that a tusk stuns the target for {1} seconds. Wait {2} seconds.",
+"命中时有 {0}% 几率以獠牙上挑，使目标眩晕 {1} 秒，冷却 {2} 秒。"
+],
+"ตีโดนมีโอกาส {0}% เปลวไฟระเบิดรอบเป้า แรง {1} เท่าของพลังโจมตี รอ {2} วินาที": [
+"On hit, {0}% chance that flames burst around the target for {1} times your attack. Wait {2} seconds.",
+"命中时有 {0}% 几率火焰在目标周围爆发，造成攻击力 {1} 倍的伤害，冷却 {2} 秒。"
+],
+"ตีโดนมีโอกาส {0}% หอกวิญญาณพุ่งลงใส่เป้า แรง {1} เท่าของพลังโจมตี รอ {2} วินาที": [
+"On hit, {0}% chance that a spirit spear strikes the target for {1} times your attack. Wait {2} seconds.",
+"命中时有 {0}% 几率灵魂之矛从天而降，造成攻击力 {1} 倍的伤害，冷却 {2} 秒。"
+],
+"ตีโดนมีโอกาส {0}% ดาเมจ +{1}% นาน {2} วินาที รอ {3} วินาที": [
+"On hit, {0}% chance of damage +{1}% for {2} seconds. Wait {3} seconds.",
+"命中时有 {0}% 几率使伤害 +{1}%，持续 {2} 秒，冷却 {3} 秒。"
+],
+"ตีโดนมีโอกาส {0}% ฟ้าผ่าศัตรูใกล้กัน {1} ตัว แรงตัวละ {2} เท่าของพลังโจมตี รอ {3} วินาที": [
+"On hit, {0}% chance that lightning strikes {1} enemies close together for {2} times your attack each. Wait {3} seconds.",
+"命中时有 {0}% 几率闪电劈中相邻的 {1} 个敌人，各造成攻击力 {2} 倍的伤害，冷却 {3} 秒。"
+],
+"โดนตีใกล้มีโอกาส {0}% แช่แข็งคนตี {1} วินาที รอ {2} วินาที": [
+"When hit in melee, {0}% chance to freeze the attacker for {1} seconds. Wait {2} seconds.",
+"受到近身攻击时有 {0}% 几率冰冻攻击者 {1} 秒，冷却 {2} 秒。"
+],
+"ตีโดนมีโอกาส {0}% ติดพิษ {1} วินาที แรงวินาทีละ {2} เท่าของพลังโจมตี พร้อมกันได้ไม่เกิน {3} ตัว": [
+"On hit, {0}% chance to poison for {1} seconds, {2} times your attack per second, on up to {3} enemies at a time",
+"命中时有 {0}% 几率使目标中毒 {1} 秒，每秒造成攻击力 {2} 倍的伤害，最多同时作用于 {3} 个敌人"
+],
+"ตีโดนมีโอกาส {0}% วังน้ำวนซัดรอบเป้า แรง {1} เท่าของพลังโจมตี และช้าลง {2} วินาที รอ {3} วินาที": [
+"On hit, {0}% chance that a maelstrom hits around the target for {1} times your attack and slows for {2} seconds. Wait {3} seconds.",
+"命中时有 {0}% 几率漩涡席卷目标周围，造成攻击力 {1} 倍的伤害并减速 {2} 秒，冷却 {3} 秒。"
+],
+"โดนตีใกล้ หนามกระดูกสะท้อนดาเมจ {0} เท่าของพลังโจมตีกลับไป รอ {1} วินาที": [
+"When hit in melee, bone thorns strike back for {0} times your attack. Wait {1} seconds.",
+"受到近身攻击时，骨刺反弹相当于攻击力 {0} 倍的伤害，冷却 {1} 秒。"
+],
+"ตีโดนมีโอกาส {0}% ฟื้น HP {1}% รอ {2} วินาที": [
+"On hit, {0}% chance to restore {1}% HP. Wait {2} seconds.",
+"命中时有 {0}% 几率恢复 {1}% HP，冷却 {2} 秒。"
+],
+"ตีโดนมีโอกาส {0}% ติดเพลิงพิษ {1} วินาที แรงวินาทีละ {2} เท่าของพลังโจมตี พร้อมกันได้ไม่เกิน {3} ตัว": [
+"On hit, {0}% chance of venomfire for {1} seconds, {2} times your attack per second, on up to {3} enemies at a time",
+"命中时有 {0}% 几率使目标陷入毒火 {1} 秒，每秒造成攻击力 {2} 倍的伤害，最多同时作用于 {3} 个敌人"
+],
+"ตีโดนมีโอกาส {0}% ดาบแสงร่วงใส่ {1} ตัว แรงตัวละ {2} เท่าของพลังโจมตี รอ {3} วินาที": [
+"On hit, {0}% chance that blades of light fall on {1} enemies for {2} times your attack each. Wait {3} seconds.",
+"命中时有 {0}% 几率光之剑落向 {1} 个敌人，各造成攻击力 {2} 倍的伤害，冷却 {3} 秒。"
+],
+"โอกาสของตกเพิ่ม {0} ยกเว้นผลึกวิญญาณ ปีก หน้ากาก ของที่ปาก และหมวกกับชุดของบอส ซึ่งโคลเวอร์ไม่ช่วย": [
+"Raises drop rates by {0} except for Soul Crystals, wings, masks, mouth items, and Boss hats and sets, which the clover does not help",
+"掉率提高{0}，但对魂晶、翅膀、面具、嘴叼物以及首领头饰与套装无效"
+],
+"มอนสเตอร์ทำของตกบ่อยขึ้น {0}% ยกเว้นผลึกวิญญาณ ปีก หน้ากาก ของที่ปาก และหมวกกับชุดของบอส": [
+"Monster drops increase by {0}% except Soul Crystals, wings, masks, mouth items, and Boss hats and sets",
+"怪物掉率提高{0}%，魂晶、翅膀、面具、嘴叼物以及首领头饰与套装除外"
+],
+"ได้จากบอสตัวนั้นเท่านั้น ไม่มีขายในร้าน สร้างเองไม่ได้ ไม่มีในกล่องสุ่ม และไม่มีการันตีชิ้นแรก ค่าโชคไม่ช่วย ได้แล้วขายหรือแลกกับคนอื่นได้": [
+"They come only from that Boss: no shop, no crafting, no mystery box, and no guaranteed first piece. Luck does not help. You can sell or trade them.",
+"仅由对应首领掉落：商店不售，无法制作，神秘箱中没有，首件也没有保底。幸运没有加成。获得后可出售或交易。"
+],
+"{0}และชุดของเซนิธใส่ได้เฉพาะคนที่เป็น God แล้ว เกราะกับรองเท้าในชุดนี้เป็นของ God แบบเดิม ใช้โอกาสดรอปและการันตีชิ้นแรกแบบเดิม": [
+"Only those who have become a God can wear the {0} and the rest of Zenith's set. The armor and shoes of this set are the existing God pieces and keep their own drop rate and guaranteed first piece",
+"只有已成为 God 的玩家才能穿戴 {0} 与泽尼斯套装。该套装的铠甲与鞋子是原有的 God 装备，沿用原来的掉率与首件保底"
+],
+"ถ้าเปิดเกมค้างไว้ตอนมีรุ่นใหม่ เกมจะเตือนทุก 15 นาทีให้โหลดหน้านี้ใหม่": [
+"If the game stays open while a new version comes out, it reminds you every 15 minutes to reload the page",
+"如果游戏一直开着而有新版本发布，每 15 分钟会提醒你刷新页面"
+],
+"เปิดหน้าต่างกิลด์แล้วออโต้เล่นต่อ ไม่หยุดแล้ว": [
+"Auto keeps playing while the guild window is open",
+"打开公会窗口时自动战斗会继续进行"
+],
+"หน้าสมาชิกกิลด์มีปุ่มเพิ่มเพื่อนและชวนปาร์ตี้ของคนที่ออนไลน์": [
+"The guild member list now has buttons to add online members as friends and invite them to your party",
+"公会成员列表新增按钮，可将在线成员加为好友或邀请入队"
+],
+"เปิดหน้าต่างหรือกระเป๋าค้างไว้ระหว่างสู้ ตัวละครโดนตีตามปกติแล้ว ยืนเฉยอ่านหน้าต่างยังปลอดภัยเหมือนเดิม": [
+"Fighting with a window or the bag open no longer keeps your character from being hit. Standing still to read a window is as safe as before",
+"开着窗口或背包战斗时，角色会正常受到攻击；站着不动看窗口仍和以前一样安全"
+],
+"ชวนปาร์ตี้": [
+"Invite",
+"邀请组队"
+],
+"แท็บเดียวกันมีปุ่มเพิ่มเพื่อน ชวนปาร์ตี้ และกระซิบของคนที่ออนไลน์ บนมือถือแตะที่ชื่อก่อน ปุ่มจะขึ้นข้างใต้ เปิดหน้าต่างนี้ไว้ออโต้ก็ยังเล่นต่อ": [
+"The same tab has buttons to add online members as friends, invite them to your party and whisper to them. On a phone, tap the name first and the buttons appear below it. Auto keeps playing while this window is open",
+"同一页面可将在线成员加为好友、邀请组队和私聊。手机上先点名字，按钮会出现在下方。打开此窗口时自动战斗仍会继续"
+],
+"แก้ตามที่ผู้เล่นแจ้ง และปุ่มใหม่ในหน้ากิลด์": [
+"Fixes for things players reported, and new buttons in the guild window",
+"修复玩家反馈的问题，公会窗口新增按钮"
+],
+"อุปกรณ์ตกได้ 5 ระดับ สีบอกโอกาสของแต่ละระดับ มอนสเตอร์เลเวลสูงให้ระดับดีกว่า บอสให้ดีที่สุด รองลงมาคือมินิบอส ถ้าช่วยกันล้มหลายคน คนที่ทำผลงานมากสุดได้ของเต็มส่วน คนอื่นได้ลดหลั่นลงมา ค่าโชคช่วยเพิ่มโอกาส{0} ถ้าล้มด้วยโหมดออโต้ โอกาสดรอปจะเหลือ {1}% ยกเว้นของที่โอกาสต่ำกว่า {2}% ซึ่งตกเท่าเดิม ส่วนผลึกวิญญาณ หน้ากาก และของที่ปากตก 0.02% เสมอ และค่าโชคไม่ช่วยทั้งของพวกนี้ ปีก และหมวกกับชุดของบอส ปีกและของบอสในโหมดออโต้เหลือ {3}% ทุกระดับ": [
+"Gear drops in 5 grades. Colors show each grade's odds. Higher-level monsters yield better grades. Bosses give the best, followed by mini bosses. In shared kills, the top contributor gets full rewards and others progressively less. Luck improves your odds{0}. Auto reduces drop rates to {1}% of normal except items below {2}%, which are unchanged. Soul Crystals, masks and mouth items always drop at 0.02%, and luck does not help these, wings, or Boss hats and sets. On Auto, wings and Boss pieces fall to {3}% in every grade",
+"装备有5种品质，颜色表示各品质几率。怪物等级越高品质越好，首领最佳，小首领其次。多人击败时贡献最高者获得全部份额，其他人依次递减。幸运可提高几率{0}。自动战斗的掉率降至正常的{1}%，但低于{2}%的物品掉率不变。魂晶、面具和嘴叼物的掉率始终为0.02%，幸运对它们、翅膀以及首领头饰与套装均无加成。自动战斗时，翅膀和首领装备的所有品质都降至{3}%"
 ]
 }

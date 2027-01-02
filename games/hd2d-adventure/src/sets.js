@@ -1,7 +1,8 @@
 // Things that belong together. Whoever wears several pieces of one set gets something on top, little by little: the more pieces, the more.
 // Grade, refinement, sockets and makers do not matter, only what the thing is, so everything that was found before counts as well.
-// Nothing of the Diamond Shop is in a set, and the relics of the Gods are not either: those are strong enough by themselves.
+// Nothing of the Diamond Shop is in a set, and of what only Gods can bear just the dress of Zenith is. The dress of every boss is a set of its own (trophies.js), and there the divine form of a hat is as good as the hat.
 import { SLOTS, base } from './wares.js';
+import { LAIR_SETS, WAS } from './trophies.js';
 
 /** { id: { name, of: the pieces, at: [[how many, { what it gives, in the words of stats() (items.js) }], ...] } }. What stands at 2 stays when there are 3 */
 export const SETS = {
@@ -20,12 +21,15 @@ export const SETS = {
   sun: { name: 'ชุดสุริยคราส', of: ['sunmail', 'goldguard', 'goldshoes', 'eclipsering', 'scarab'], at: [[2, { hearts: 0.5 }], [3, { r_fire: 0.05, r_holy: 0.05 }], [5, { might: 0.025, crit: 0.015 }]] },
   banner: { name: 'ชุดธงกิลด์', of: ['guildcape', 'guildring'], at: [[2, { hearts: 0.2, vigor: 0.1 }]] },
   pact: { name: 'ชุดพันธสัญญา', of: ['pactcape', 'pactring'], at: [[2, { hearts: 0.3, might: 0.01 }]] },
+  ...LAIR_SETS,
 };
-export const SET_IDS = Object.keys(SETS), /** { thing: the set it belongs to } */ setOf = Object.fromEntries(SET_IDS.flatMap(s => SETS[s].of.map(i => [i, s])));
+export const SET_IDS = Object.keys(SETS), /** { thing: the set it belongs to } */ setOf = Object.fromEntries(SET_IDS.flatMap(s => SETS[s].of.map(i => [i, s]))); for (const i in WAS) setOf[i] = setOf[WAS[i]];
+/** what it counts as in a set */
+const kin = id => Object.hasOwn(WAS, id) ? WAS[id] : id;
 
 /** how many pieces of every set are worn: { set: n }, only what there is */
-export function wornSets(t) { const o = {}, seen = new Set(); for (const s of SLOTS) { const i = t[s] && base(t[s]), k = Object.hasOwn(setOf, i) && setOf[i]; if (k && !seen.has(i)) { seen.add(i); o[k] = (o[k] || 0) + 1; } } return o; }
+export function wornSets(t) { const o = {}, seen = new Set(); for (const s of SLOTS) { const i = t[s] && kin(base(t[s])), k = Object.hasOwn(setOf, i) && setOf[i]; if (k && !seen.has(i)) { seen.add(i); o[k] = (o[k] || 0) + 1; } } return o; }
 /** what they give altogether, like the things themselves */
 export function setGives(t) { const W = wornSets(t), o = {}; for (const s in W) for (const [n, g] of SETS[s].at) if (W[s] >= n) for (const k in g) o[k] = (o[k] || 0) + g[k]; return o; }
-/** is this very thing worn, in whatever grade */
-export const wears = (t, id) => SLOTS.some(s => t[s] && base(t[s]) === id);
+/** is this piece of a set worn, in whatever grade */
+export const wears = (t, id) => SLOTS.some(s => t[s] && kin(base(t[s])) === id);

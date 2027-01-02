@@ -1,11 +1,11 @@
-// The powers of crystals in a fight (the rules: soulpowers.js). One for the page: only the traveller who plays here has them. combat.js asks
+// The powers of crystals, and of the hats of the bosses, in a fight (the rules: soulpowers.js). One for the page: only the traveller who plays here has them. combat.js asks
 // at every blow he deals (more, pierced, landed), at every one he takes (way, steady, soften, struck) and when a foe falls (fell); update() is for what goes on by itself.
 //
 // What they do to a foe is a wound or a hold of its own kind and never the mark of an element (status() in combat.js), so that it sets no explosion off; nothing of it is critical,
 // and nothing that comes of a power calls another one (dot).
 import { AURA } from './vfx.js';
 import { kindOf } from './kinds.js';
-import { SOUL_POWERS as Q, SOUL_TICK, SOUL_MOST, SOUL_LIVE, LOW, powersOn, priceOf, armourOf, softer } from './soulpowers.js';
+import { POWERS as Q, SOUL_TICK, SOUL_MOST, SOUL_LIVE, LOW, powersOn, priceOf, armourOf, softer } from './soulpowers.js';
 
 const R = Math.random, NONE = new Set(), NEAR = { near: true }, BLOOD = { ...AURA.foe, id: 'blood', css: '#ff7a7a', dull: true };
 const au = k => Q[k].el === 'blood' ? BLOOD : AURA[Q[k].el];
@@ -25,7 +25,7 @@ export class SoulFight {
   /** how much of the armour of this one counts */
   pierced(m) { return m.great ? this.broken : this.mended; }
   /** times the usual damage */
-  more(m) { const on = this.on; let k = 1; if (on.has('arachne') && this.hampered(m)) k += Q.arachne.k; if (on.has('headsman') && !m.great && m.hp < m.max * LOW) k += Q.headsman.k; if (on.has('fallen') && this.F.has('soulfallen')) k *= 1 + Q.fallen.k; if (on.has('warchief') && this.F.has('soulwarchief')) k *= 1 + Q.warchief.k; return k; }
+  more(m) { const on = this.on; let k = 1; if (on.has('arachne') && this.hampered(m)) k += Q.arachne.k; if (on.has('headsman') && !m.great && m.hp < m.max * LOW) k += Q.headsman.k; if (on.has('fallen') && this.F.has('soulfallen')) k *= 1 + Q.fallen.k; if (on.has('warchief') && this.F.has('soulwarchief')) k *= 1 + Q.warchief.k; for (const s of on) if (Q[s].as === 'rouse' && this.F.has('soul' + s)) k *= 1 + Q[s].k; return k; }
   hampered(m) { const t = this.A.time; return m.chill > 0 || m.boundT > t || (m.burn > 0 && m.burnAu?.id === 'venom') || !!m.wounds?.some(w => w.t > 0 && (w.au?.id === 'venom' || w.au?.id === 'blood' || w.id === 'x22')); }
   /** one of his own blows has landed (not what goes on by itself, and not the second one of a double) */
   landed(m, o) {
@@ -56,17 +56,19 @@ export class SoulFight {
   antlion(m, q, k) { const t = this.A.time; if (!(m.hp > 0) || m.great && t < (m.sandT || 0)) return false; m.sandT = t + q.great; this.slow(m, q.t); this.A.vfx.ring(m.x, m.y, m.z, m.size + 0.7, au(k) || AURA.earth, 0.35, 0.7); }
   alpha(m, q) { this.F.boon({ id: 'soulalpha', name: q.name, css: '#cfe6ff', t: q.t, per: { haste: q.haste } }); this.say('alpha', '#cfe6ff'); }
   warchief(m, q) { this.F.boon({ id: 'soulwarchief', name: q.name, css: '#ffb38a', t: q.t }); this.A.vfx.ring(this.h.P.x, this.h.P.y, this.h.P.z, 1.5, AURA.foe || AURA.fire, 0.4, 0.8); this.say('warchief', '#ffb38a'); }
+  /** the same out of the hat of a chief */
+  rouse(m, q, k) { const P = this.h.P; this.F.boon({ id: 'soul' + k, name: q.name, css: '#ffc08a', t: q.t }); this.A.vfx.ring(P.x, P.y, P.z, 1.5, AURA.foe || AURA.fire, 0.4, 0.8); this.say(k, '#ffc08a'); }
   maneater(m, q) { const f = this.F; if (f.sp >= f.spMax) return false; f.refund(q.sp); this.A.vfx.motes(this.h.P.x, this.h.P.y + 0.6, this.h.P.z, 0.3, AURA.shadow, 4, 1.6); }
   /** out of the same purse as what weapons drain: an eighth of his life in a second at most */
   sobek(m, q) { const f = this.F, P = f.P, t = this.A.time; if (!P.hearts || P.hearts >= P.max) return false; f.sip = Math.min(0.12, (f.sip ?? 0.12) + (t - (f.sipT ?? t)) * 0.12); f.sipT = t; const n = Math.min(q.heal, f.sip); if (n <= 0) return false; f.sip -= n; P.heal(n * P.max); this.A.vfx.motes(P.x, P.y + 0.4, P.z, 0.4, AURA.shadow, 8, 2); }
   arbiter(m, q) { const t = this.A.time; if (!(m.hp > 0) || t < (m.judgedT || 0)) return false; m.judgedT = t + q.again; m.judgeK = q.k; m.judgeT = t + q.t; this.A.vfx.beam(m.x, m.y, m.z, 0.5, 3, AURA.holy, 0.4); this.A.overlay.text(m.x, m.y + m.tall * 2.3, m.z, Q.arbiter.name, AURA.holy.css, 0.8); }
   cerberus(m, q, k) { const V = this.A.vfx, a = AURA.fire, y = m.y + m.tall; V.star(m.x, y, m.z, 1.1, a, 0.18, 1); V.ring(m.x, m.y, m.z, q.r, a, 0.32, 0.9); V.burst(m.x, y, m.z, a, 10, 5); this.A.sound.hit(0.7, a); this.blast(m, m.x, m.y, m.z, k); }
-  spear(m, q, k) { const V = this.A.vfx, a = AURA.holy; V.beam(m.x, m.y, m.z, 0.4, 5, a, 0.36); V.ring(m.x, m.y, m.z, q.r, a, 0.3, 0.9); this.A.sound.lance(); this.blast(m, m.x, m.y, m.z, k); }
+  spear(m, q, k) { const V = this.A.vfx, a = au(k); V.beam(m.x, m.y, m.z, 0.4, 5, a, 0.36); V.ring(m.x, m.y, m.z, q.r, a, 0.3, 0.9); this.A.sound.lance(); this.blast(m, m.x, m.y, m.z, k); }
   drake(m) { const A = this.A, V = A.vfx, a = AURA.fire, { x, y, z } = m, q = Q.drake; A.fallRock({ x, y, z }, 0.42, a); V.after(0.42, () => { V.ring(x, y, z, q.r, a, 0.36, 1); V.crack(x, y, z, q.r * 0.8, a, 0.9, 0.8); V.burst(x, y + 0.3, z, a, 12, 6); A.sound.boom(0.35); this.blast(m.alive && Math.hypot(m.x - x, m.z - z) < q.r + m.size ? m : null, x, y, z, 'drake'); }); }
   tiger(m, q) { const A = this.A, V = A.vfx, a = AURA.storm; for (const e of [...(m.alive && m.hp > 0 ? [m] : []), ...this.around(m.x, m.y, m.z, q.r, m)].slice(0, q.n)) { V.bolt(e.x, e.y, e.z, 5.5, a, 0.24); V.star(e.x, e.y + e.tall, e.z, 0.8, a, 0.16); this.deal(e, q.dmg, a, { sure: e === m }); } A.sound.lance(); }
-  leviathan(m) { const V = this.A.vfx, a = AURA.frost, q = Q.leviathan; V.ring(m.x, m.y, m.z, q.r, a, 0.5, 1); V.ring(m.x, m.y, m.z, q.r * 0.6, a, 0.36, 0.8); this.A.fx.splash(m.x, m.y + 0.1, m.z, 16, 1.2); this.A.sound.splash(0.5); this.blast(m, m.x, m.y, m.z, 'leviathan', e => this.slow(e, q.slow)); }
+  leviathan(m, q, k) { const V = this.A.vfx, a = AURA.frost; V.ring(m.x, m.y, m.z, q.r, a, 0.5, 1); V.ring(m.x, m.y, m.z, q.r * 0.6, a, 0.36, 0.8); this.A.fx.splash(m.x, m.y + 0.1, m.z, 16, 1.2); this.A.sound.splash(0.5); this.blast(m, m.x, m.y, m.z, k, e => this.slow(e, q.slow)); }
   minotaur(m) { const V = this.A.vfx, a = AURA.earth, q = Q.minotaur; V.crack(m.x, m.y, m.z, q.r, a, 0.9, 1); V.ring(m.x, m.y, m.z, q.r, a, 0.36, 0.9); this.A.fx.dust(m.x, m.y, m.z, 10, 1.4); this.A.sound.boom(0.35); this.blast(m, m.x, m.y, m.z, 'minotaur', e => this.stun(e, q.t, 'มึน!')); }
-  zenith(m) { const A = this.A, V = A.vfx, a = AURA.holy, q = Q.zenith, i = Math.floor(R() * 4); for (const e of [...(m.alive && m.hp > 0 ? [m] : []), ...this.around(m.x, m.y, m.z, q.r, m)].slice(0, q.n)) { V.beam(e.x, e.y, e.z, 0.55, 7, a, 0.42); V.ring(e.x, e.y, e.z, 1.2, a, 0.3, 0.9); if (!this.deal(e, q.dmg, a, { sure: e === m })) continue; if (i === 0) this.slow(e, q.t); else this.cut(e, 'soulzenith' + i, q.dot, q.t, [null, AURA.fire, AURA.venom, BLOOD][i]); } A.sound.lance(); }
+  zenith(m, q) { const A = this.A, V = A.vfx, a = AURA.holy, i = Math.floor(R() * 4); for (const e of [...(m.alive && m.hp > 0 ? [m] : []), ...this.around(m.x, m.y, m.z, q.r, m)].slice(0, q.n)) { V.beam(e.x, e.y, e.z, 0.55, 7, a, 0.42); V.ring(e.x, e.y, e.z, 1.2, a, 0.3, 0.9); if (!this.deal(e, q.dmg, a, { sure: e === m }) || !q.dot) continue; if (i === 0) this.slow(e, q.t); else this.cut(e, 'soulzenith' + i, q.dot, q.t, [null, AURA.fire, AURA.venom, BLOOD][i]); } A.sound.lance(); }
 
   // ---- blows he takes
   /** what sort of blow this is. near = with the body, far = thrown or shot, magic = a great move, a spell in the air, ground that burns. via = where it comes from (foes() of combat.js) */
@@ -85,12 +87,12 @@ export class SoulFight {
     const t = this.A.time; if (!this.on.size || !m?.alive || t - this.hitT > SOUL_LIVE || this.A.via?.how === 'pool' || !this.h.P.hearts) return; for (const k of this.on) { const q = Q[k]; if ((q.on === 'struck' || q.on === 'near' && way.near) && this.ready(k) && R() < q.p) { this.spend(k); this.A.vfx.after(0.05, () => { if (this.h.P.hearts && (m.alive || q.on === 'struck')) this[q.as || k](m, q, k); }); } } }
   bear(m, q, k) { this.stun(m, q.t, 'มึน!'); this.A.vfx.star(m.x, m.y + m.tall * 1.6, m.z, 0.9, AURA.gold, 0.18); this.say(k, AURA.gold.css); }
   monolith(m, q, k) { const V = this.A.vfx, a = au(k); V.star(m.x, m.y + m.tall, m.z, 0.9, a, 0.16); V.burst(m.x, m.y + m.tall, m.z, a, 7, 4); this.deal(m, q.dmg, a, { sure: true }); }
-  treant(m, q, k) { const V = this.A.vfx; this.A.bind(m, q.t); V.ring(m.x, m.y, m.z, m.size + 0.8, AURA.wind, 0.4, 0.8); V.crack(m.x, m.y, m.z, m.size + 0.6, AURA.wind, q.t, 0.7); this.say(k, AURA.wind.css); }
+  treant(m, q, k) { if (!(m.hp > 0)) return false; const V = this.A.vfx; this.A.bind(m, q.t); V.ring(m.x, m.y, m.z, m.size + 0.8, AURA.wind, 0.4, 0.8); V.crack(m.x, m.y, m.z, m.size + 0.6, AURA.wind, q.t, 0.7); this.say(k, AURA.wind.css); }
   mammoth(m, q, k) { const V = this.A.vfx, a = AURA.frost; m.chill = Math.max(m.chill || 0, m.great ? 2 : q.t + 0.4); this.stun(m, q.t, 'แช่แข็ง!'); V.ring(m.x, m.y, m.z, m.size + 0.9, a, 0.4, 0.9); V.burst(m.x, m.y + m.tall, m.z, a, 9, 3.5); this.A.sound.chime(2); this.say(k, a.css); }
   petrify(m, q, k) { const V = this.A.vfx, a = AURA.earth; this.stun(m, q.t, 'กลายเป็นหิน'); V.star(m.x, m.y + m.tall, m.z, 0.9, a, 0.18); V.crack(m.x, m.y, m.z, m.size + 0.6, a, q.t, 0.7); this.say(k, a.css); }
   scarecrow(m, q) { const t = this.A.time, v = q.k[+!!m.great]; /* the weaker one never takes the place of the stronger one */ if (!(m.frailT > t && v < m.frailK)) { m.frailK = v; m.frailT = t + q.t; } this.A.vfx.motes(m.x, m.y + m.tall, m.z, m.size, AURA.shadow, 9, 1.6); this.A.overlay.text(m.x, m.y + m.tall * 2.3, m.z, 'โจมตีเบาลง', AURA.shadow.css, 0.8); }
   centipede(m, q, k) { this.wound(m, k); this.say(k); }
-  vent(m, q, k) { const { P, vfx: V } = this.h, a = AURA.fire; V.ring(P.x, P.y, P.z, q.r, a, 0.36, 0.9); V.burst(P.x, P.y + 0.6, P.z, a, 8, 4); this.say(k); this.blast(null, P.x, P.y, P.z, k); }
+  vent(m, q, k) { const { P, vfx: V } = this.h, a = au(k); V.ring(P.x, P.y, P.z, q.r, a, 0.36, 0.9); V.burst(P.x, P.y + 0.6, P.z, a, 8, 4); this.say(k); this.blast(null, P.x, P.y, P.z, k); }
   titan(m, q) { const { P, vfx: V } = this.h, a = AURA.fire; V.ring(P.x, P.y, P.z, q.r, a, 0.4, 1); V.crack(P.x, P.y, P.z, q.r * 0.8, a, 0.8, 0.8); this.A.sound.boom(0.3); this.say('titan'); this.blast(null, P.x, P.y, P.z, 'titan', e => { if (e.burn > 0) return; e.burn = 1.6; e.burnBy = this.F; e.burnAu = a; }); }
   kraken(m, q) { const { P, vfx: V } = this.h, a = AURA.shadow; V.ring(P.x, P.y, P.z, q.r, a, 0.5, 0.9); V.crack(P.x, P.y, P.z, q.r, a, 1, 0.7); for (const e of this.around(P.x, P.y, P.z, q.r).slice(0, SOUL_MOST)) this.slow(e, q.t); this.say('kraken', a.css); }
   boneking(m, q) { this.F.boon({ id: 'soulboneking', name: q.name, css: '#efe6cf', t: q.t }); this.A.sound.ward(); this.say('boneking', '#efe6cf'); }

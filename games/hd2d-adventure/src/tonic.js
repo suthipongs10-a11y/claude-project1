@@ -19,4 +19,4 @@ export function ebb(t, dt) { let end = false; for (const k in t.tonic) if (!((t.
 /** how long, in words: 2 ชม. 15 น., 45 นาที, 38 วิ. short = the first part only where there is little room */
 export const span = (s, short) => { s = Math.max(0, Math.ceil(s)); if (s < 60) return `${s} วิ`; const m = Math.ceil(s / 60), h = Math.floor(m / 60); return h < 1 ? `${m} นาที` : `${h} ชม.${m % 60 && !(short && h > 9) ? ` ${m % 60} น.` : ''}`; };
 /** what it does, in one line */
-export const tonicWords = id => { const [k, s] = TONICS[id]; return `ใช้แล้ว${k === 'exp' ? `ได้ EXP จากมอนสเตอร์เพิ่ม ${BOOST * 100}%` : `มอนสเตอร์ทำของตกบ่อยขึ้น ${BOOST * 100}% ยกเว้นผลึกวิญญาณ ปีก หน้ากาก และของที่ปาก`} นาน ${span(s)} เวลาเดินเฉพาะตอนอยู่ในเกม ใช้ซ้ำแล้วเวลาบวกเพิ่ม สะสมได้ ${HOLD / 3600} ชั่วโมง`; };
+export const tonicWords = id => { const [k, s] = TONICS[id]; return `ใช้แล้ว${k === 'exp' ? `ได้ EXP จากมอนสเตอร์เพิ่ม ${BOOST * 100}%` : `มอนสเตอร์ทำของตกบ่อยขึ้น ${BOOST * 100}% ยกเว้นผลึกวิญญาณ ปีก หน้ากาก ของที่ปาก และหมวกกับชุดของบอส`} นาน ${span(s)} เวลาเดินเฉพาะตอนอยู่ในเกม ใช้ซ้ำแล้วเวลาบวกเพิ่ม สะสมได้ ${HOLD / 3600} ชั่วโมง`; };

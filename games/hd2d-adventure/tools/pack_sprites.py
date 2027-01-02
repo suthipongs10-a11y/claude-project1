@@ -66,10 +66,12 @@ for a in names:
     o = np.zeros((H, W, 4), np.uint8)
     for i, q in enumerate(cells): x, y = at[i]; o[y:y + q.shape[0], x:x + q.shape[1]] = q
     cut = []; [cut.extend((*at[same[i]], b[2], b[3], b[0], b[1])) for i, b in enumerate(boxes)]
-    for step in (1, 4, 6, 8, 10, 12, 16):   # a crowd in one sheet can hold more than 256 colours: near ones are merged
-        q = o.copy(); q[..., :3] = np.where((o[..., 0] == o[..., 2])[..., None], o[..., :3], np.clip((o[..., :3].astype(int) + step // 2) // step * step, 0, 255)) if step > 1 else o[..., :3]; pal, idx = np.unique(q.reshape(-1, 4).copy().view(np.uint32), return_inverse=True)
-        if len(pal) <= 256: break
-    if one and step > 1: print(name, 'colours were merged!')
+    pal, idx = np.unique(o.reshape(-1, 4).copy().view(np.uint32), return_inverse=True); idx = idx.reshape(-1)
+    if len(pal) > 256:   # a crowd in one sheet can hold more colours: those whose loss shows least go over to their nearest neighbour, one by one
+        was = len(pal); C = pal.view(np.uint8).reshape(-1, 4).astype(np.float64); many = np.bincount(idx).astype(np.float64); to = np.arange(was); live = np.ones(was, bool); D = ((C[:, None] - C[None]) ** 2 * np.array([2, 4, 3, 50])).sum(2); np.fill_diagonal(D, np.inf); far = 0
+        while live.sum() > 256: near = D.min(1); k = int(np.argmin(np.where(live, near * many, np.inf))); q = int(D[k].argmin()); far = max(far, near[k] ** .5 / 3); to[to == k] = q; many[q] += many[k]; live[k] = False; D[k] = D[:, k] = np.inf
+        keep = np.flatnonzero(live); at2 = np.zeros(was, int); at2[keep] = np.arange(len(keep)); idx = at2[to][idx]; pal = pal[keep]; print(f'{name}: {was} colours became 256, none moved further than {far:.0f} of 255')
+        if one: print(name, 'colours were merged!')
     assert len(pal) <= 256; pal = pal.view(np.uint8).reshape(-1, 4); p = Image.fromarray(idx.reshape(H, W).astype(np.uint8), 'P'); p.putpalette(pal[:, :3].tobytes()); p.save(f'{dst}/{name}.png', optimize=True, transparency=pal[:, 3].tobytes())
     out = {'fw': fw, 'fh': fh, 'base': m['base'], 'anims': m['anims'], 'cut': cut, **{k: m[k] for k in ('back', 'gem', 'half', 'seat', 'names') if k in m}}
     sheets.put(f'{dst}/{name}.png', out)

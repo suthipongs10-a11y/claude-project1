@@ -6,6 +6,7 @@ import { FAR } from './realms.js';
 import { MINI, WHO } from './minis.js';
 import { SOULS, SOUL_RATE, soul } from './souls.js';
 import { GEAR } from './gear.js';
+import { LAIRS, fallsFrom, TROPHY, WAS } from './trophies.js';
 import { kindOf, COATS } from './kinds.js';
 
 const b = (lv, name, land, drops, boss) => ({ lv, name, land, drops, boss: !!boss });
@@ -104,6 +105,9 @@ for (const k in BEASTS) { const { lv, boss, mini, drops } = BEASTS[k]; if (boss)
 export const CRATE = { foe: 0.001, mini: 0.01, boss: 0.02 };
 for (const k in BEASTS) { const { boss, mini, drops } = BEASTS[k]; drops.push(['boxlure', CRATE[boss ? 'boss' : mini ? 'mini' : 'foe']]); }
 const cent = p => +(p * 100).toFixed(3);
+/** the dress of a boss: from that boss alone, never sure, and nothing above changes how seldom */
+for (const k of LAIRS) for (const [id, p] of fallsFrom(k)) { BEASTS[k].drops.push([id, p]); ITEMS[id].from = `${BEASTS[k].name} เลเวล ${BEASTS[k].lv} เท่านั้น โอกาส ${cent(p)}% ต่อตัว`; }
+for (const id in WAS) ITEMS[id].from = `ช่างตีเหล็กในเมืองธารศิลาหลอมจาก${ITEMS[WAS[id]].name} ต้องใช้ไฟหลอมเทวะ`;
 for (const id in ITEMS) if (prized(id) && !ITEMS[id].boxed) { const L = Object.values(BEASTS).filter(q => q.drops.some(d => d[0] === id)), I = ITEMS[id]; I.from = !L.length ? 'ผู้เล่นที่มีอยู่แล้ว ตอนนี้ไม่มีมอนสเตอร์ตัวไหนทำตก' : I.from + (I.wing ? ` โอกาส${[['มินิบอส', L.some(q => q.mini), WINGED.mini], ['บอส', L.some(q => q.boss), WINGED.boss]].filter(q => q[1]).map(q => ` ${q[0]} ${cent(q[2])}%`).join('')} ต่อตัว` : ` โอกาส ${cent(SOUL_RATE)}% ต่อตัว`); }
 /** and every one of them its own soul crystal, all but never */
 for (const k in BEASTS) { const { lv, name, boss, mini } = BEASTS[k], id = soul(k); BEASTS[k].drops.push([id, SOUL_RATE]); Object.assign(ITEMS[id], { name: 'ผลึกวิญญาณ' + name, tag: name, great: boss ? 2 : mini ? 1 : 0, from: `${name} เลเวล ${lv} โอกาส ${+(SOUL_RATE * 100).toFixed(3)}% ต่อตัว`, worth: Math.round((20000 + lv * 1200) * (boss ? 5 : mini ? 3 : 1)) }); }
