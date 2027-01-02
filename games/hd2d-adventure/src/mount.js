@@ -102,7 +102,7 @@ export class Mount {
   update(g) {
     const h = this.h, { T, P, F } = h; this.rest -= g; if (F.cry > 0) { F.cry -= g; if (R() < g * 3) h.vfx.motes(P.x, P.y, P.z, 0.5, AURA.frost, 1, 1.6); if (F.cry <= 0 && T && this.sung) { this.sung = false; h.hud.hint('ฤทธิ์ของเสียงหอนหมดแล้ว', 2.5); } }
     if ((this.poll -= g) < 0) { this.poll = 0.4; this.better(T); this.dress(); const can = !!T && T.ride > 0 && !!steedOf(T); $('bRide').hidden = !can; if (this.on && (!can || steedOf(T) !== this.rec)) this.off(); }
-    if (this.wish > 0) { if (!this.asked || this.kit?.id === this.asked) this.wish -= g; /* on a slow line the pictures may take their time */ if (this.up()) this.wish = 0; } if (P.wary) this.pilot(); else if (this.on) this.auto = false; if (!this.on) return;
+    if (this.wish > 0) { if (!this.asked || this.kit?.id === this.asked) this.wish -= g; /* on a slow line the pictures may take their time */ if (this.up()) this.wish = 0; } if (P.wary && !this.h.brain.led) this.pilot(); else if (this.on) this.auto = false; if (!this.on) return;
     if (!['ground', 'air'].includes(P.state) || h.stall.safe || h.mods.some(m => m.grab)) return this.off(); this.shock = Math.max(0, this.shock - g * 0.06); this.breathe(g); if (this.move) this.act(g); if (!this.on) return;
     F.cd.dash = this.cool / this.st.cd * F.skills.dash.cd;   // the button shows how long until its own skill is ready
   }

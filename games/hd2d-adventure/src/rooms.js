@@ -2,7 +2,7 @@
 // of the shops). Whoever clicks it comes in and talks. The one who sits cannot walk until the room is closed; the others come and go, and who walks too far away
 // is out of it. The server keeps the rooms (server/rooms.mjs); in here is what one sees of them, and the sitting. After a broken line or a server that was started
 // anew the owner's page opens the room again by itself, and the guests come back in.
-import { el, css, $, button, stepper, Win } from './ui.js';
+import { el, raw, css, $, button, stepper, Win } from './ui.js';
 import { served, Online } from './online.js';
 import { advert } from './ads.js';
 import { others } from './market.js';
@@ -90,16 +90,16 @@ export class Rooms {
   open() { const h = this.h; if (!h.T || !h.playing || h.busy) return; if (!served) return h.hud.hint('ห้องแชทใช้ได้เมื่อเล่นบนเซิร์ฟเวอร์', 4); if (this.w.shown) return this.w.close(); if (!this.R && h.stall.grab) return h.hud.hint('ปิดร้านก่อน แล้วค่อยตั้งห้องแชท', 4); this.show(); }
   show() { this.h.alone('room'); this.view = this.R ? 'room' : 'form'; this.why = ''; this.w.show(); this.log.scrollTop = 1e6; if (this.R && !this.h.input.touch) this.inp.focus(); }
   fill(w) {
-    w.d.classList.toggle('form', this.view === 'form'); if (this.view === 'form' || !this.R) { w.d.classList.add('form'); return this.ask(w); } const R = this.R; w.title(R.n); if (R.note) w.body.append(el('p', 'rm-note', R.note)); w.body.append(this.men, this.one, this.log); this.head();
+    w.d.classList.toggle('form', this.view === 'form'); if (this.view === 'form' || !this.R) { w.d.classList.add('form'); return this.ask(w); } const R = this.R; w.title(R.n); if (R.note) w.body.append(raw('p', 'rm-note', R.note)); w.body.append(this.men, this.one, this.log); this.head();
     const a = el('div', 'rm-acts'); if (R.own) a.append(button('แก้ไขห้อง', () => { this.d = { n: R.n, note: R.note, m: R.m }; this.view = 'form'; this.why = ''; this.w.fill(); }), button('ปิดห้อง', () => this.quit(), 'bad')); else a.append(button('ออกจากห้อง', () => this.quit(), 'bad')); w.foot.append(this.form, a); }
   /** the room anew, while somebody may be typing in it: the cursor and the place in the conversation stay where they are. A window that is filled takes everything out first */
   draw() { const L = this.log, had = document.activeElement === this.inp, end = L.scrollHeight - L.scrollTop - L.clientHeight < 40, y = L.scrollTop; this.w.fill(); if (this.view !== 'room' || !this.R || !this.w.shown) return; L.scrollTop = end ? 1e6 : y; if (had) this.inp.focus({ preventScroll: true }); }
   /** who is in it, and what can be done with the one that was tapped */
   head() {
     const R = this.R; if (!R) return; const x = this.men.scrollLeft; this.men.replaceChildren(el('small', '', `${R.men.length}/${R.m} คน`), ...R.men.map(([peer, n]) => { const b = button(peer === R.id ? `${n} · เจ้าของห้อง` : n, () => { if (peer === this.net.peer) return; this.pick = this.pick === peer ? null : peer; this.head(); }, peer === R.id ? 'own' : ''); b.setAttribute('aria-pressed', this.pick === peer); return b; })); this.men.scrollLeft = x;
-    const p = R.men.find(m => m[0] === this.pick), E = this.one; E.style.display = p ? '' : 'none'; if (!p) return E.replaceChildren(); E.replaceChildren(el('b', '', p[1]), button('ดูคนนี้', () => { this.w.close(); this.h.people.card({ peer: p[0], name: p[1] }); }), ...(R.own ? [button('เชิญออกจากห้อง', () => { this.pick = null; this.out({ do: 'kick', peer: p[0] }); this.head(); }, 'bad')] : [])); }
+    const p = R.men.find(m => m[0] === this.pick), E = this.one; E.style.display = p ? '' : 'none'; if (!p) return E.replaceChildren(); E.replaceChildren(raw('b', '', p[1]), button('ดูคนนี้', () => { this.w.close(); this.h.people.card({ peer: p[0], name: p[1] }); }), ...(R.own ? [button('เชิญออกจากห้อง', () => { this.pick = null; this.out({ do: 'kick', peer: p[0] }); this.head(); }, 'bad')] : [])); }
   /** a line of the conversation. l = null: the room itself says s */
-  put(l, s) { const L = this.log, end = L.scrollHeight - L.scrollTop - L.clientHeight < 40, mine = l && l.peer === this.net.peer, e = el('li', l ? mine ? 'mine' : '' : 'sys'); if (l && !mine && (this.h.crowd.chat.muted.has(l.n) || this.h.crowd.chat.deaf.has(l.peer))) return; if (l) e.append(el('b', '', l.n), el('span', '', l.s)); else e.textContent = s; L.append(e); while (L.children.length > 80) L.firstChild.remove(); if (end || mine) L.scrollTop = 1e6; }
+  put(l, s) { const L = this.log, end = L.scrollHeight - L.scrollTop - L.clientHeight < 40, mine = l && l.peer === this.net.peer, e = el('li', l ? mine ? 'mine' : '' : 'sys'); if (l && !mine && (this.h.crowd.chat.muted.has(l.n) || this.h.crowd.chat.deaf.has(l.peer))) return; if (l) e.append(raw('b', '', l.n), raw('span', '', l.s)); else e.textContent = s; L.append(e); while (L.children.length > 80) L.firstChild.remove(); if (end || mine) L.scrollTop = 1e6; }
   note(s) { this.put(null, s); this.log.scrollTop = 1e6; }
   /** the name, the board and how many: for a new one, or to change it */
   ask(w) {

@@ -12,7 +12,8 @@ import { CHAPTERS, GROUPS } from './manual.js';
 import { itemCard } from './card.js';
 import { paint, browse, shed } from './look.js';
 import { landName } from './errand.js';
-import { el, css, num, pic, button } from './ui.js';
+import { row } from './keys.js';
+import { el, css, num, pic, button, raw } from './ui.js';
 
 const STYLE = `
 .al-find{display:block;width:100%;min-height:44px}.win .al-find{height:44px;border-radius:9px;font-size:16px;font-weight:400}.al-now{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:8px}.al-tip{display:grid;grid-template-columns:36px minmax(0,1fr);gap:3px 11px;align-items:center;padding:9px 12px 10px;border:1px solid rgba(125,226,205,.5);border-radius:9px;background:rgba(125,226,205,.08)}.al-tip b{font-size:16px;font-weight:600;line-height:1.4}.al-tip p{grid-column:1/3;font-size:14.5px;line-height:1.45;color:rgba(251,243,223,.88)}.al-tip .acts{grid-column:1/3;margin:4px 0 0}
@@ -85,7 +86,7 @@ export class Almanac {
   block(q, c) {
     q = of(q, c); if (!q) return null; if (typeof q === 'string') return el('p', '', q); const k = Object.keys(q)[0], v = of(q[k], c);
     if (k === 'list' || k === 'steps') { const u = el(k === 'list' ? 'ul' : 'ol'); u.append(...v.map(t => el('li', '', t))); return u; }
-    if (k === 'rows') { const d = el('div', 'al-rows'); for (const [a, t] of v) d.append(el('b', '', a), el('span', '', t)); return d; }
+    if (k === 'rows' || k === 'keys' /* with the keys as they are now */) { const d = el('div', 'al-rows'); for (const [a, t] of v) d.append(k === 'keys' ? raw('b', '', row(a)) : el('b', '', a), el('span', '', t)); return d; }
     if (k === 'table') { const t = el('table'), row = (L, tag) => { const r = el('tr'); r.append(...L.map(s => el(tag, '', s))); return r; }; const h = el('thead'), y = el('tbody'); h.append(row(v.head, 'th')); y.append(...v.rows.map(r => row(r, 'td'))); t.append(h, y); return line('wrap', t); }
     if (k === 'tip' || k === 'warn') { const p = el('p', 'al-note ' + k); p.append(el('b', '', k === 'tip' ? 'เคล็ดลับ' : 'ระวัง'), v); return p; }
     if (k === 'go') return line('acts', ...v.map(g => this.go(g))); return null; }

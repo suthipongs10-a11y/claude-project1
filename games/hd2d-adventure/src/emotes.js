@@ -1,6 +1,7 @@
 // Feelings over the head: a small slime laughs, cries or runs away for everybody who stands near. Chosen from a little board beside the chat,
 // with the key / or by writing /lol and the like into the chat. Over the line goes only which one it is (the same word as a blow: 'do', see crowd.js).
 import { el, css, $, button, Z, own } from './ui.js';
+import { keys, sign } from './keys.js';
 import { clamp } from './util.js';
 import { EMOTES, rowOfEmote, rowOfWord } from './social.js';
 
@@ -14,7 +15,7 @@ const LOOK = `#emoB{display:grid;place-items:center;flex:none;position:relative;
 export class Emotes {
   constructor(h) {
     this.h = h; this.live = new Map() /* whose -> { r: row, t: seconds } */; this.last = -9; this.clock = 0; this.all = true; try { this.all = localStorage.getItem(KEEP) !== 'off'; } catch { /* then all of them */ } css('emo-css', LOOK); this.img = new Image(); this.img.src = './assets/emotes.png';
-    const b = this.b = button('', () => this.open(!this.on)); b.id = 'emoB'; b.title = 'อีโมชัน (กด /)'; b.setAttribute('aria-label', 'อีโมชัน'); b.setAttribute('aria-haspopup', 'true'); { const g = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); g.setAttribute('viewBox', '0 0 24 24'); g.setAttribute('aria-hidden', 'true'); p.setAttribute('d', 'M12 3.200a8.800 8.800 0 1 0 0 17.600a8.800 8.800 0 1 0 0-17.600M8.700 9v1.300M15.300 9v1.300M7.600 13.800c1.700 4 7.100 4 8.800 0z'); g.append(p); b.append(g); }
+    const b = this.b = button('', () => this.open(!this.on)); b.id = 'emoB'; const tip = () => { b.title = 'อีโมชัน (กด /)'.replace('/', () => sign('/')); }; tip(); keys.on(tip); b.setAttribute('aria-label', 'อีโมชัน'); b.setAttribute('aria-haspopup', 'true'); { const g = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); g.setAttribute('viewBox', '0 0 24 24'); g.setAttribute('aria-hidden', 'true'); p.setAttribute('d', 'M12 3.200a8.800 8.800 0 1 0 0 17.600a8.800 8.800 0 1 0 0-17.600M8.700 9v1.300M15.300 9v1.300M7.600 13.800c1.700 4 7.100 4 8.800 0z'); g.append(p); b.append(g); }
     const P = this.p = el('div'), g = el('div', 'g'), f = el('div', 'f'), o = this.sw = button('', () => { this.all = !this.all; try { localStorage.setItem(KEEP, this.all ? 'on' : 'off'); } catch { /* until the page is left */ } if (!this.all) for (const k of [...this.live.keys()]) if (typeof k === 'string' && k !== 'me') this.live.delete(k); this.name(); }); P.id = 'emoP'; P.setAttribute('role', 'dialog'); P.setAttribute('aria-label', 'อีโมชัน');
     EMOTES.forEach(([id, name], r) => { const q = button('', () => { this.open(false); this.play(id); }), i = el('i'); i.style.setProperty('--r', r); q.title = `/${id}`; q.append(i, name); g.append(q); }); f.append(el('span', '', 'พิมพ์ในแชทก็ได้ เช่น /lol'), o); P.append(g, f); this.name(); document.body.append(P); $('chatH').append(b);
     P.addEventListener('keydown', e => { const L = [...g.children], i = L.indexOf(document.activeElement), d = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: this.n, ArrowUp: -this.n }[e.code]; if (e.key === 'Escape' || e.code === 'Slash') { e.preventDefault(); this.open(false); } else if (d && i >= 0) { e.preventDefault(); L[clamp(i + d, 0, L.length - 1)].focus(); } e.stopPropagation(); });

@@ -4,6 +4,7 @@
 //
 // How it stands is always read from the player (P.sit, P.hearts), never kept in here: nobody can get stuck between the two.
 import { $, el, css, button, num } from './ui.js';
+import { sign } from './keys.js';
 import { SQUARE } from './places.js';
 import { vals } from './ways.js';
 import { SELF } from './acts_grow.js';
@@ -51,7 +52,7 @@ export class Rest {
   /** a priest of the way of blessings calls himself back, once in a while. gift = seconds until he can, null = he cannot at all */
   get gift() { const { T, F } = this.h; return T?.job === 'priest' && F.rank('x12') > 0 && !F.bare ? Math.max(0, Math.ceil(((T.woke || 0) + SELF * 1000 - this.h.world.now()) / 1000)) : null; }
   self() { const { F } = this.h; if (this.h.P.hearts || !this.shown || this.gone > 0 || this.gift !== 0 || !this.h.act('self')) return; this.raise(vals(F.skills.x12, F.rank('x12')).share); }
-  label() { const g = this.gift, k = this.h.F.keys?.indexOf('x12') ?? -1; this.own.hidden = g === null; if (g === null) return; this.own.disabled = g > 0; const s = g ? `ชุบตัวเองได้อีกใน ${g > 90 ? Math.ceil(g / 60) + ' นาที' : g + ' วินาที'}` : 'ชุบชีวิตตัวเอง'; if (this.own.firstChild.textContent !== s) this.own.firstChild.textContent = s; this.own.lastChild.textContent = k >= 0 ? k + 1 : ''; this.own.lastChild.hidden = k < 0 || g > 0; }
+  label() { const g = this.gift, k = this.h.F.keys?.indexOf('x12') ?? -1; this.own.hidden = g === null; if (g === null) return; this.own.disabled = g > 0; const s = g ? `ชุบตัวเองได้อีกใน ${g > 90 ? Math.ceil(g / 60) + ' นาที' : g + ' วินาที'}` : 'ชุบชีวิตตัวเอง'; if (this.own.firstChild.textContent !== s) this.own.firstChild.textContent = s; this.own.lastChild.textContent = k >= 0 ? sign(String(k + 1)) : ''; this.own.lastChild.hidden = k < 0 || g > 0; }
   /** somebody calls him back to life where he lies. share = of his HP */
   raise(share, by = '') { const { P, F, arena, brain, hud, sound, fade, note } = this.h; if (P.hearts || !this.h.playing) return; if (this.gone > 0) { this.gone = 0; fade(1); } P.hearts = Math.max(0.5, P.max * share); P.safe = 3; P.downT = 0; P.by = null; F.act = null; brain.reset(); this.clear(); arena.dawn(P); sound.level(); hud.hint(by ? `${by} ชุบชีวิตคุณแล้ว` : 'ลุกขึ้นได้อีกครั้ง', 4); note(); }
   wake() {

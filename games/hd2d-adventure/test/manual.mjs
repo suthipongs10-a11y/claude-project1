@@ -6,7 +6,7 @@ import { BEASTS, BEAST, droppers, page } from '../src/bestiary.js';
 import { JOB, JOBS } from '../src/jobs.js';
 
 let n = 0, bad = 0; const ok = (c, ...m) => { n++; if (!c) { bad++; if (bad < 40) console.log('BAD', ...m); } };
-const town = readFileSync(new URL('../src/town.js', import.meta.url), 'utf8') + readFileSync(new URL('../src/places.js', import.meta.url), 'utf8') /* who lives there */, OPEN = ['room', 'bag', 'status', 'skill', 'job', 'tales', 'beasts', 'wear', 'pets', 'people', 'guild', 'auto', 'map', 'chat', 'stall', 'guide', 'cash'], KINDS = ['list', 'steps', 'rows', 'table', 'tip', 'warn', 'go'];
+const town = readFileSync(new URL('../src/town.js', import.meta.url), 'utf8') + readFileSync(new URL('../src/places.js', import.meta.url), 'utf8') /* who lives there */, OPEN = ['room', 'bag', 'status', 'skill', 'job', 'tales', 'beasts', 'wear', 'pets', 'people', 'guild', 'auto', 'map', 'chat', 'stall', 'guide', 'cash'], KINDS = ['list', 'steps', 'rows', 'keys', 'table', 'tip', 'warn', 'go'];
 const readers = []; for (const touch of [false, true]) for (const lv of [1, 10, 50, 100, 120]) for (const j of lv < 10 ? [null] : JOB) { const T = lv === 1 ? fresh('ผู้อ่าน', 'f') : tester('ผู้อ่าน', 'm', lv); T.job = j; T.adv = lv >= 50; readers.push({ T, lv, touch, key: (k, w) => touch ? `แตะ${w}` : `กด ${k}` }); }
 const of = (v, c) => typeof v === 'function' ? v(c) : v, text = (s, at) => { ok(typeof s === 'string' && s.trim().length > 0, at, 'no text', s); s = String(s); ok(!/undefined|NaN|null|\[object|Infinity|\$\{/.test(s), at, s); ok(!/[—–]| - /.test(s), at, 'dash', s); ok(!/\*\*|`|\p{Extended_Pictographic}/u.test(s), at, 'marks', s); };
 
@@ -20,7 +20,7 @@ for (const c of readers) for (const C of CHAPTERS) for (const p of C.parts) {
   text(p.h, C.id); let shown = 0; for (const raw of p.b) {
     const at = `${C.id} / ${p.h}`, b = of(raw, c); if (!b) continue; shown++; if (typeof b === 'string') { text(b, at); continue; }
     const k = Object.keys(b)[0], v = of(b[k], c); ok(Object.keys(b).length === 1 && KINDS.includes(k), at, 'kind', Object.keys(b)); if (k === 'tip' || k === 'warn') text(v, at); else if (k === 'list' || k === 'steps') { ok(v.length > 0, at, 'empty'); v.forEach(t => text(t, at)); }
-    else if (k === 'rows') { ok(v.length > 0, at, 'empty'); for (const r of v) { ok(r.length === 2, at, r); r.forEach(t => text(t, at)); } }
+    else if (k === 'rows' || k === 'keys') { ok(v.length > 0, at, 'empty'); for (const r of v) { ok(r.length === 2, at, r); r.forEach(t => text(t, at)); } }
     else if (k === 'table') { ok(v.head.length <= 4 && v.rows.length > 0 && v.rows.every(r => r.length === v.head.length), at, 'table'); for (const t of v.rows.flat()) text(String(t), at); }
     else if (k === 'go') for (const [name, to] of v) { text(name, at); ok(to.npc ? town.includes(`'${to.npc}'`) : OPEN.includes(to.open), at, 'door', to); } }
   ok(shown > 0, C.id, p.h, 'nothing to read'); }

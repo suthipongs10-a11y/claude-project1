@@ -33062,5 +33062,289 @@
 "ค่าตีบวกเปลี่ยนแล้ว โหลดหน้านี้ใหม่ก่อน แล้วค่อยตี": [
 "The refining price has changed. Reload this page first, then refine",
 "精炼费用已更改，请先刷新页面再精炼"
+],
+"แต้มสัปดาห์นี้": [
+"Points this week",
+"本周积分"
+],
+"แต้มสัปดาห์นี้ {0}": [
+"Points this week: {0}",
+"本周积分 {0}"
+],
+"ได้จากการล้มมอนสเตอร์และบริจาค เริ่มนับใหม่ทุกวันจันทร์": [
+"Earned by defeating monsters and donating. Starts again every Monday",
+"击败怪物和捐献可获得，每周一重新计算"
+],
+"วันนี้ให้ของแล้ว {0} จาก {1} แต้ม": [
+"Items given today: {0} of {1} points",
+"今日已捐物品 {0}/{1} 分"
+],
+"ให้ของได้วันละ {0} แต้มต่อบัญชี เริ่มใหม่ทุกเที่ยงคืน พลังกิลด์เพิ่มเท่าแต้ม หัวหน้าใช้อัพสกิล ส่วนคุณได้เหรียญกิลด์เท่ากันไว้แลกของในร้านกิลด์": [
+"You can give items worth {0} points a day per account, starting again at midnight (Thai time). The guild gains the same amount of guild power, which the leader spends on skills, and you get the same number of guild coins for the Guild Shop",
+"每个账号每天可捐献价值 {0} 分的物品，泰国时间午夜重置。公会获得等量公会之力，由会长用于升级技能，你获得等量公会币，可在公会商店兑换"
+],
+"ให้ได้ไม่จำกัดต่อวัน {0} เหรียญเท่ากับ 1 แต้มกิลด์ ช่วยให้เลเวลกิลด์ขึ้น ไม่ได้พลังกิลด์และเหรียญกิลด์ การล้มมอนสเตอร์ก็ได้แต้มเอง ของคุณ {1} แต้ม": [
+"No daily limit. {0} gold equals 1 guild point and raises the guild's level, but gives no guild power or guild coins. Defeating monsters earns points by itself. Yours: {1}",
+"每日不限量。{0} 金币等于 1 公会点数，可提升公会等级，但不给公会之力和公会币。击败怪物也会自动获得点数。你的积分：{1}"
+],
+"คำขอ": [
+"Requests",
+"申请"
+],
+"ชวนคน": [
+"Invite",
+"邀请"
+],
+"ยังไม่มีคนขอเข้ากิลด์": [
+"Nobody has asked to join yet",
+"暂时没有人申请加入"
+],
+"สัปดาห์นี้": [
+"This week",
+"本周"
+],
+"ชื่อ": [
+"Name",
+"名字"
+],
+"อยู่ที่": [
+"Location",
+"所在地"
+],
+"ก่อนหน้า": [
+"Previous",
+"上一页"
+],
+"หน้า {0} จาก {1}": [
+"Page {0} of {1}",
+"第 {0}/{1} 页"
+],
+"ถัดไป": [
+"Next",
+"下一页"
+],
+"จัดการ": [
+"Manage",
+"管理"
+],
+"เดินไปข้างหน้า": [
+"Walk forward",
+"向前走"
+],
+"เดินถอยหลัง": [
+"Walk back",
+"向后走"
+],
+"เดินไปทางซ้าย": [
+"Walk left",
+"向左走"
+],
+"เดินไปทางขวา": [
+"Walk right",
+"向右走"
+],
+"วิ่ง (กดค้าง)": [
+"Run (hold)",
+"奔跑（按住）"
+],
+"นั่งพัก หรือลุก": [
+"Sit or stand up",
+"坐下或起身"
+],
+"ขึ้นขี่ หรือลง": [
+"Mount or dismount",
+"上下坐骑"
+],
+"หมุนกล้องไปทางซ้าย": [
+"Turn camera left",
+"镜头左转"
+],
+"หมุนกล้องไปทางขวา": [
+"Turn camera right",
+"镜头右转"
+],
+"โจมตี": [
+"Attack",
+"攻击"
+],
+"สลับหน้าปุ่มสกิล": [
+"Switch skill page",
+"切换技能页"
+],
+"ขัดท่าหรือปิดฉากบอส": [
+"Interrupt or finish a boss",
+"打断或终结首领"
+],
+"เปิดปิดออโต้": [
+"Auto on or off",
+"开关自动战斗"
+],
+"ใช้ของและคุย": [
+"Items and talking",
+"物品与交谈"
+],
+"ปุ่มกลางจอ ปุ่มแรก": [
+"First button on screen",
+"屏幕中央第一个按钮"
+],
+"ปุ่มกลางจอ ปุ่มที่สอง": [
+"Second button on screen",
+"屏幕中央第二个按钮"
+],
+"ปุ่มกลางจอ ปุ่มที่สาม": [
+"Third button on screen",
+"屏幕中央第三个按钮"
+],
+"กลางวันหรือกลางคืน": [
+"Day or night",
+"白天或夜晚"
+],
+"คลิกพื้นเพื่อเดิน กดค้างเพื่อวิ่งตามเมาส์ ลากเมาส์ขวาเพื่อหมุนมุมมอง": [
+"Click the ground to walk, hold to run after the pointer. Drag with the right button to rotate the camera",
+"点击地面行走，按住可跟随鼠标奔跑，按右键拖动旋转视角"
+],
+"คลิกพื้นเพื่อเดิน คลิกมอนสเตอร์เพื่อเข้าไปตี กด G เปิดออโต้": [
+"Click the ground to walk and a monster to attack it. Press G for Auto",
+"点击地面行走，点击怪物攻击，按G开启自动战斗"
+],
+"ตั้งปุ่มและการเดิน": [
+"Keys and walking",
+"按键与行走"
+],
+"ปุ่มนี้ใช้ไม่ได้ ลองปุ่มอื่น": [
+"This key can't be used. Try another",
+"该按键不可用，请换一个"
+],
+"สลับกับ \"{0}\" ซึ่งย้ายไปที่ปุ่ม {1}": [
+"Swapped with \"{0}\", which is now on {1}",
+"已与“{0}”互换，它现在是 {1}"
+],
+"เดินด้วย": [
+"Walk with",
+"行走方式"
+],
+"คลิกซ้ายคือโจมตี ลากเมาส์เพื่อหมุนกล้อง": [
+"Left click attacks. Drag the mouse to rotate the camera",
+"左键攻击，拖动鼠标旋转视角"
+],
+"เมาส์ซ้าย": [
+"Left mouse button",
+"鼠标左键"
+],
+"คลิกพื้นแล้วเดินไป กดค้างเพื่อวิ่งตามเมาส์ ลากเมาส์ขวาเพื่อหมุนกล้อง": [
+"Click the ground to walk there, hold to run after the pointer. Drag with the right button to rotate the camera",
+"点击地面走过去，按住可跟随鼠标奔跑，按右键拖动旋转视角"
+],
+"เดินด้วยเมาส์แล้ว ปุ่ม W A S D ยังใช้ได้ คลิกที่มอนสเตอร์เพื่อเข้าไปตี": [
+"With the mouse, W A S D still works. Click a monster to attack it",
+"使用鼠标行走时，W A S D 仍然可用。点击怪物即可攻击"
+],
+"กดปุ่มที่ต้องการ": [
+"Press a key",
+"请按键"
+],
+"Enter ลูกศร Esc และปุ่มเมาส์เปลี่ยนไม่ได้ ตั้งไว้ในเครื่องนี้ ใช้กับทุกตัวละคร": [
+"Enter, the arrow keys, Esc and the mouse buttons can't be changed. Saved on this computer for all your characters",
+"回车、方向键、Esc 和鼠标按键不可更改。设置保存在本机，适用于所有角色"
+],
+"คลิกปุ่มด้านขวาของแต่ละช่อง แล้วกดปุ่มใหม่": [
+"Click a key on the right, then press the new one",
+"点击右侧的按键，然后按下新的按键"
+],
+"คืนค่าปุ่มเดิม": [
+"Reset keys",
+"恢复默认按键"
+],
+"กลับเป็นปุ่มเดิมทั้งหมดแล้ว": [
+"All keys are back to normal",
+"所有按键已恢复默认"
+],
+"อยากเปลี่ยนปุ่ม เปิดเมนูสามขีด แล้วเลือก \"ตั้งปุ่มและการเดิน\" คลิกช่องที่อยากเปลี่ยน แล้วกดปุ่มใหม่ ถ้าปุ่มนั้นมีคนใช้อยู่ เกมจะสลับให้": [
+"To change a key, open the three-line menu and choose \"Keys and walking\". Click the one you want to change, then press the new key. If that key is already in use, the two are swapped",
+"想更改按键，请打开三横线菜单，选择“按键与行走”，点击要更改的一项，再按下新的按键。若该按键已被使用，两者会互换"
+],
+"ที่เดียวกันเลือกเดินด้วยเมาส์ซ้ายได้ คลิกพื้นแล้วเดินไป กดค้างเพื่อวิ่งตามเมาส์ คลิกมอนสเตอร์เพื่อเข้าไปตี และลากเมาส์ขวาเพื่อหมุนกล้อง": [
+"There you can also choose to walk with the left mouse button. Click the ground to walk there, hold to run after the pointer, click a monster to attack it and drag with the right button to rotate the camera",
+"在同一处还可选择用鼠标左键行走：点击地面走过去，按住跟随鼠标奔跑，点击怪物攻击，按右键拖动旋转视角"
+],
+"แท็บ \"สมาชิก\" บอกว่าใครออนไลน์ อยู่ที่ไหน และให้กิลด์กี่แต้ม เรียงตามตำแหน่ง เลเวล แต้มรวม หรือแต้มสัปดาห์นี้ได้ แต้มสัปดาห์นี้เริ่มนับใหม่ทุกวันจันทร์": [
+"The \"Members\" tab shows who is online, where they are and how many points they gave. Sort by role, level, total points or points this week. Weekly points start again every Monday",
+"“成员”页显示谁在线、身在何处以及贡献了多少积分，可按职位、等级、总积分或本周积分排序。本周积分每周一重新计算"
+],
+"หน้าต่างกิลด์ใหม่ ตั้งปุ่มเอง และเดินด้วยเมาส์": [
+"New guild window, your own keys and walking with the mouse",
+"全新公会窗口、自定义按键与鼠标行走"
+],
+"หน้าต่างกิลด์กว้างขึ้น สมาชิกคนละแถว เห็นว่าใครออนไลน์ อยู่ที่ไหน และให้กิลด์กี่แต้ม แบ่งเป็นหน้า ไม่ต้องเลื่อนยาว": [
+"The guild window is wider, with one row per member: who is online, where they are and how many points they gave. It is split into pages, so no more long scrolling",
+"公会窗口更宽，每名成员一行，可看到谁在线、身在何处、贡献了多少积分，并分页显示，无需长距离滚动"
+],
+"ดูเฉพาะคนที่ออนไลน์ได้ และเรียงตามตำแหน่ง เลเวล แต้มรวม หรือแต้มสัปดาห์นี้": [
+"Show only members online, and sort by role, level, total points or points this week",
+"可只看在线成员，并按职位、等级、总积分或本周积分排序"
+],
+"กิลด์นับแต้มรายสัปดาห์แล้ว เริ่มนับใหม่ทุกวันจันทร์": [
+"Guilds now count weekly points, starting again every Monday",
+"公会现在统计每周积分，每周一重新计算"
+],
+"บนคอมเปลี่ยนคีย์ลัดเองได้ทุกปุ่ม เปิดเมนูสามขีด แล้วเลือก \"ตั้งปุ่มและการเดิน\"": [
+"On a computer you can change every shortcut key. Open the three-line menu and choose \"Keys and walking\"",
+"在电脑上可自定义所有快捷键。打开三横线菜单，选择“按键与行走”"
+],
+"ที่เดียวกันเลือกเดินด้วยเมาส์ซ้ายได้ คลิกพื้นแล้วเดินไป กดค้างเพื่อวิ่งตามเมาส์ ปุ่ม W A S D ยังใช้ได้เหมือนเดิม": [
+"There you can also choose to walk with the left mouse button. Click the ground to walk there, or hold to run after the pointer. W A S D still works",
+"在同一处还可选择用鼠标左键行走：点击地面走过去，按住跟随鼠标奔跑。W A S D 照常可用"
+],
+"ช่องสกิล 1": [
+"Skill slot 1",
+"技能栏 1"
+],
+"ช่องสกิล 2": [
+"Skill slot 2",
+"技能栏 2"
+],
+"ช่องสกิล 3": [
+"Skill slot 3",
+"技能栏 3"
+],
+"ช่องสกิล 4": [
+"Skill slot 4",
+"技能栏 4"
+],
+"ช่องสกิล 5": [
+"Skill slot 5",
+"技能栏 5"
+],
+"ช่องสกิล 6": [
+"Skill slot 6",
+"技能栏 6"
+],
+"ช่องลัด 1": [
+"Quick slot 1",
+"快捷栏 1"
+],
+"ช่องลัด 2": [
+"Quick slot 2",
+"快捷栏 2"
+],
+"ช่องลัด 3": [
+"Quick slot 3",
+"快捷栏 3"
+],
+"ช่องลัด 4": [
+"Quick slot 4",
+"快捷栏 4"
+],
+"ทุก {0} เหรียญได้ 1 แต้ม กดได้ครั้งละ 1,000 10,000 หรือ 100,000 เหรียญ ไม่จำกัดต่อวัน": [
+"1 point for every {0} gold. Give 1,000, 10,000 or 100,000 gold at a time, with no daily limit",
+"每 {0} 金币得 1 分，每次可捐 1,000、10,000 或 100,000 金币，每日不限量"
+],
+"เปลี่ยนธาตุ": [
+"Change element",
+"切换属性"
+],
+"{0} ให้กิลด์ {1} แต้ม สัปดาห์นี้ {2}{3}": [
+"{0}, gave the guild {1} points, {2} this week{3}",
+"{0}，为公会贡献 {1} 分，本周 {2} 分{3}"
 ]
 }

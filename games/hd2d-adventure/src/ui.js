@@ -2,10 +2,13 @@
 // buttons that appear beside the hero when something close by can be used.
 import { ICONS, NEW, icon, recent, label, bare, hole, split, item, GRADES, plus, souls, shade, maker, madeEl, handOf } from './items.js';
 import { ELEMENTS } from './kinds.js';
+import { say, sign } from './keys.js';
 
 export const $ = id => document.getElementById(id);
-/** text goes in as text, never as markup: names may come from other people */
-export const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
+/** text goes in as text, never as markup: names may come from other people. Where the player has other keys (keys.js), it speaks of those */
+export const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) { if (tag === 'kbd') { e.dataset.k = text; e.textContent = sign(String(text)); } else e.textContent = say(text); } return e; };
+/** what a player wrote himself, or his name: letter for letter */
+export const raw = (tag, cls, text) => { const e = el(tag, cls); e.textContent = text; return e; };
 export const css = (id, text) => { if (!$(id)) { const s = el('style'); s.id = id; s.textContent = text; document.head.append(s); } };
 document.documentElement.style.setProperty('--n', ICONS.length);
 /** how large the windows (w) and what stands on the screen (h) are drawn: chosen in power.js. Lengths inside of them are in their own, smaller or larger, points */

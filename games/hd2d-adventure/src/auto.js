@@ -57,8 +57,10 @@ export class Brain {
   get helper() { return this.f.cls.own; }
   /** badly hurt, and nobody after him: he sits down until it is better. Nothing mends in a fight any more */
   rest(P, A) { if (!this.helper || !this.duty || this.lure || this.semi) return false; const k = P.hearts / P.max; if (k >= REST[1] || A.mobs.some(m => m.alive && m.target === this.f)) return this.weary = false; if (k >= REST[0] && !this.weary || !P.sit && !P.restful) return false; this.weary = true; if (!P.sit && P.rest(true)) A.hud?.hint?.('ออโต้นั่งพัก รอให้ HP ฟื้นก่อน', 4, 'weary'); return true; }
+  /** the player leads him with the mouse (steer.js), and the auto mode is off: he only walks */
+  get led() { return !!this.lure?.hand && !this.f.arena.auto; }
   /** he keeps his feet where they are: nobody steps aside or back for him */
-  get stay() { return this.semi || this.duty?.o.dodge === false; }
+  get stay() { return this.semi || this.led || this.duty?.o.dodge === false; }
   /** below this share of life a healing skill is worth its while. Whoever has none asks for other reasons: that stays as it is */
   get low() { return this.helper && !this.semi && CURES[this.f.cls.novice ? 'novice' : this.f.cls.id] && this.duty ? this.duty.o.heal / 100 : SHARE.heal / 100; }
   /** is somebody near enough hurt: he himself, one of his team, or a friend of the party on another page */
@@ -108,10 +110,11 @@ export class Brain {
     if (danger && (P.state === 'ground' || P.state === 'air')) { if (danger.safe) { /* everything burns but a few rings: into the nearest of them */ const q = [...danger.safe].sort((a, b) => Math.hypot(P.x - a[0], P.z - a[1]) - Math.hypot(P.x - b[0], P.z - b[1]))[0], d = Math.hypot(P.x - q[0], P.z - q[1]) || 1; this.go((q[0] - P.x) / d, (q[1] - P.z) / d); return o; } let best = null, bs = -1e9; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, x = P.x + Math.sin(a) * 3.6, z = P.z + Math.cos(a) * 3.6; let s = Math.hypot(x - danger.x, z - danger.z) - (nav.clear(P.x, P.z, x, z, P.y) ? 0 : 5); for (const w of A.warns) if (Math.hypot(x - w.x, z - w.z) < w.r + 0.4) s -= 2.5; if (s > bs) { bs = s; best = [Math.sin(a), Math.cos(a)]; } } if (best) { this.go(...best); if (danger.t < 0.34 && !danger.pool && this.seenWarn.get(danger) > 1) f.press('dash', best); return o; } }
     if (this.aid(dt)) return o; if (this.rest(P, A)) return o;
     // --- falling: always arrive as a meteor
-    if (P.state === 'air' && P.vy < 0 && P.t > 0.12) { const g = groundAt(P.x, P.z, P.y).h; if (P.y - g > (f.steed?.on ? 8 : 2.4) && !(waterAt(P.x, P.z) - g > 1)) { f.press('atk'); return o; } }
-    if (P.state === 'plunge' || P.state === 'mantle') return o; if (!this.semi && f.keys?.includes('x12') && f.cls.id === 'priest' && (this.aidT = (this.aidT || 0) - dt) < 0) { /* nobody is left lying */ this.aidT = 0.4; if (this.down() && this.may('x12') && f.ready('x12') && f.press('x12')) return o; }
+    if (!this.led && P.state === 'air' && P.vy < 0 && P.t > 0.12) { const g = groundAt(P.x, P.z, P.y).h; if (P.y - g > (f.steed?.on ? 8 : 2.4) && !(waterAt(P.x, P.z) - g > 1)) { f.press('atk'); return o; } }
+    if (this.led && P.state === 'air' && P.vy < 0) P.peak = Math.min(P.peak, P.y + 1); /* the player chose where to, not the way: he lands on his feet */
+    if (P.state === 'plunge' || P.state === 'mantle') return o; if (!this.semi && !this.led && f.keys?.includes('x12') && f.cls.id === 'priest' && (this.aidT = (this.aidT || 0) - dt) < 0) { /* nobody is left lying */ this.aidT = 0.4; if (this.down() && this.may('x12') && f.ready('x12') && f.press('x12')) return o; }
     if ((this.pickT -= dt) < 0) { this.pickT = 0.35 + R() * 0.2; const g = this.pick(); if (g !== this.goal) { this.goal = g; this.path = null; this.stuck = this.nearT = this.vain = 0; } }
-    if (P.state === 'climb') { const c = P.climbN; this.go(-c.nx, -c.nz); if ((this.hopT -= dt) < 0) { this.hopT = 0.7 + R() * 0.7; o.jumpPressed = !P.lad; } this.watch(dt, true); return o; }
+    if (P.state === 'climb') { const c = P.climbN, l = this.lure; if (this.led && l.y < P.y - 1 && (l.x - P.x) * c.nx + (l.z - P.z) * c.nz > 0) { /* it lies at the foot of the wall: down */ this.go(c.nx, c.nz); this.watch(dt, true); return o; } this.go(-c.nx, -c.nz); if ((this.hopT -= dt) < 0) { this.hopT = 0.7 + R() * 0.7; o.jumpPressed = !P.lad; } this.watch(dt, true); return o; }
 
     let tx, tz, ty, mob = null; const g = this.goal; if (!g) return o; { tx = g.x; tz = g.z; ty = g.y; if (g.kind) mob = g; }
     const dx = tx - P.x, dz = tz - P.z, d = Math.hypot(dx, dz), dir = [dx / (d || 1), dz / (d || 1)];
@@ -126,7 +129,7 @@ export class Brain {
     else if (g && g === this.lure) { if (d < (g.near || 1.2)) { this.lure = this.goal = null; return o; } }
     else if (g && !g.kind && (d < 1.2 || (d < 4 && g.y > P.y + 2 && (this.nearT += dt) > 8 /* walking to and fro under a roof it lies on */))) { this.skip.set(g, A.time + (g.y > P.y + 2 ? 300 /* on a wall far over my head: no way up from here */ : 3)); this.goal = null; }
     // --- travel
-    this.pathT -= dt; if (!this.path || this.pathT < 0) { if (P.state === 'ground' || P.state === 'swim') { this.path = nav.path(P.x, P.z, tx, tz, P.y, ty); this.i = 1; this.pathT = 1.6 + R() * 0.8; } else if (!this.path) return this.go(dx, dz), o; }
+    this.pathT -= dt; if (!this.path || this.pathT < 0) { if (P.state === 'ground' || P.state === 'swim') { this.path = g.hand && nav.clear(P.x, P.z, tx, tz, P.y) ? [] : nav.path(P.x, P.z, tx, tz, P.y, ty); this.i = 1; this.pathT = 1.6 + R() * 0.8; } else if (!this.path) return this.go(dx, dz), o; }
     const p = this.path, here = nav.cell(P.x, P.z, P.y); let i = this.i; while (i < p.length - 1 && (p[i] === here || Math.hypot(X(p[i]) - P.x, Z(p[i]) - P.z) < 0.55)) i++; for (let k = Math.min(p.length - 1, i + 6); k > i; k--) if (nav.clear(P.x, P.z, X(p[k]), Z(p[k]), P.y)) { i = k; break; } this.i = i;
     if (p.length < 2 || i >= p.length) { this.go(dx, dz); } else this.go(X(p[i]) - P.x, Z(p[i]) - P.z); if (this.side > 0) { this.side -= dt; [o.x, o.y] = [-o.y * this.sideS, o.x * this.sideS]; } this.watch(dt, true); return o; }
   /** close enough to strike: whatever stood in the way is behind us, and standing still now means nothing */

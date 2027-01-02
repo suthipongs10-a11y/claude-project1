@@ -17,6 +17,7 @@ import { LANDS } from './lands.js';
 import { TALES } from './tales.js';
 import { reel } from './errand.js';
 import { $, el, css, num, coins, pic, named, button, Win, Z, own } from './ui.js';
+import { say } from './keys.js';
 
 const one = v => +v.toFixed(1);
 /** how a ride compares to one's own feet */
@@ -130,7 +131,7 @@ export class Pen {
   /** what it is like to ride this one; the button that makes it the one that comes when one whistles is at the foot of the window */
   ridden(to, T, p) {
     if (!rides(p.k)) return; const h = this.h, R = RIDES[p.k], why = whyRide(T, p), S = rideStats(rideRank(T) < R.rank ? { ride: 1 + WAY[R.rank - 1] } : T, p, nature(p)?.v || 0), t = el('h3', '', 'ขี่ตัวนี้'), e = el('div', 'penRide'), young = !T.ride && h.F.level < TALES.saddle.lv, v = el('p'), q = el('div', 'wide'); t.append(el('small', '', `ใช้สกิลขี่ระดับ ${R.rank}`)); q.append(t, e);
-    v.append(el('b', '', pace(S.v)), S.great ? ` ${h.key('K', 'แตะปุ่มข้างปุ่มกระโดด')} เพื่อใช้ “${GREAT[p.k].name}”` : ` ${h.key('K', 'แตะปุ่มข้างปุ่มกระโดด')} เพื่อเร่งฝีเท้า จนกว่าจะฝึก “${GREAT[p.k].name}”`); e.append(v); if (why) e.append(el('p', 'bad wide', why + (young ? ` เมื่อเราเลเวล ${TALES.saddle.lv}` : ''))); else e.append(el('p', 'dim wide', steedOf(T) === p ? 'ตัวนี้คือตัวที่ใช้ขี่อยู่' : 'กด “ใช้ขี่ตัวนี้” ด้านล่าง แล้วเรียกมาขี่ได้ทุกเมื่อ'));
+    v.append(el('b', '', pace(S.v)), say(S.great ? ` ${h.key('K', 'แตะปุ่มข้างปุ่มกระโดด')} เพื่อใช้ “${GREAT[p.k].name}”` : ` ${h.key('K', 'แตะปุ่มข้างปุ่มกระโดด')} เพื่อเร่งฝีเท้า จนกว่าจะฝึก “${GREAT[p.k].name}”`)); e.append(v); if (why) e.append(el('p', 'bad wide', why + (young ? ` เมื่อเราเลเวล ${TALES.saddle.lv}` : ''))); else e.append(el('p', 'dim wide', steedOf(T) === p ? 'ตัวนี้คือตัวที่ใช้ขี่อยู่' : 'กด “ใช้ขี่ตัวนี้” ด้านล่าง แล้วเรียกมาขี่ได้ทุกเมื่อ'));
     if (!T.ride) e.append(line('acts', this.key('learn', 'พาไปหาลุงชื่น', () => this.teacher(), 'main', young))); to.append(q); }
   seat(p) { if (!this.h.act('petRide', this.h.T.pets.indexOf(p))) return; this.h.sound.cloth(); this.cheer(1); this.h.note(); }
   mount(p) { const h = this.h; this.seat(p); this.win.close(); if (h.mount.on) h.mount.off(); h.mount.toggle(); }

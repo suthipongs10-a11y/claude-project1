@@ -17,7 +17,7 @@ import path from 'node:path';
 import { webcrypto } from 'node:crypto';
 import { fitOffer, covers, fitsIn, swap, seal, toSell, toBuy, settled, collectAll, fairOf, word, isBasket, whyBasket, fromStall, whyWant, toStall, total } from '../src/trade.js';
 import { ITEMS, base, give, FULL, RICH } from '../src/items.js';
-import { COST, GIFT, TAG, THING, rung, worth, feeOf, layFor, net, title, line } from '../src/clan.js';
+import { score, COST, GIFT, TAG, THING, rung, worth, feeOf, layFor, net, title, line } from '../src/clan.js';
 import { OATHS, GIFTED, left, pointsOf, toGuild, fromGuild } from '../src/bond.js';
 import { STORIES } from '../src/acts.js';
 import { good } from '../src/premium.js';
@@ -76,7 +76,7 @@ export class Deals {
     for (const f of (await fs.readdir(this.dir).catch(() => [])).sort()) { const file = path.join(this.dir, f); if (f.endsWith('.tmp')) { await fs.rm(file, { force: true }); continue; } let L = null; try { L = JSON.parse(await fs.readFile(file, 'utf8')); } catch (e) { this.o.log(`${file}: ${e.message}`); } for (const [id, me] of Array.isArray(L) ? L : []) await this.o.accounts.lock(id, async () => { const q = await this.o.accounts.read(id); if (q && !(q.saves?.me?.d?.[1] >= me.d[1]) && (!q.saves?.me?.t || q.saves.me.t.id === me.t?.id) /* never over another traveller of his */) { q.saves = { lab: null, ...q.saves, me }; await this.o.accounts.write(id, q); this.o.log(`a swap of ${q.name || 'a guest'} was written after all`); } }); await fs.rm(file, { force: true }); } return this; }
 
   // ---- the central market
-  who(h) { const { name, job, sex } = h.t; return { id: h.id, by: h.name, name, lv: h.lv, job, sex, fee: feeOf(h.t) }; }
+  who(h) { const { name, job, sex, adv } = h.t; return { id: h.id, by: h.name, name, lv: h.lv, job, sex, adv: !!adv, fee: feeOf(h.t) }; }
   async fair(h, q) {
     if (!h.name) return no('', { out: true }); const R = this.o.realm, F = R.fair, t = h.t, rev = int(q.rev, 0, 1e15) ? q.rev : 0, look = () => F.look({ id: h.id }, rev); await this.mend(h); let r = { ok: true };
     switch (q.do) {
@@ -106,7 +106,7 @@ export class Deals {
     let o = null; if (pay || u) { if (fairOf(h.t).out.length) await this.mend(h); if (h.t.gold < pay) return no(`เหรียญไม่พอ ต้องใช้ ${pay.toLocaleString('en')} เหรียญ`); for (const [k, n] of L) if ((h.t.bag[k] || 0) < n) return no(`${ITEMS[k].name}ไม่พอ ต้องใช้ ${n}`); if (w.do !== 'make' ? !C.mine(h.id) : C.mine(h.id)) return { ...no(w.do !== 'make' ? 'ยังไม่ได้อยู่ในกิลด์' : 'อยู่ในกิลด์อยู่แล้ว'), ...pick(state()) }; o = toGuild(h.t, { c: pay, L, u }); if (!o) return no(BAD); w.op = o.op; /* another traveller of his took the place in the meantime: the wish went over to him, and with it the gold comes back (mend) */ if (await this.o.game.store(h, true) === false) return no(BAD); }
     const r = C.act(me, w, now); if (r.ok && dia) this.o.cash.paid(h, 'crest', 1, dia); if (r.ok) await R.keep(); if (o) this.settle(h, o, r.ok); if (r.touched) this.touch(r.touched.filter(id => id !== h.id)); if (r.ok) this.o.realm.o.touch([h.id]); return { ...pick(state()), ...(r.ok ? { ok: true, up: r.up, ...(dia ? { dia: h.post.dia } : {}) } : no(r.why)) }; }
   /** a foe fell: its worth goes to the guild of whoever fought. n = points (worth(lv) of src/clan.js for one foe) */
-  points(h, n) { const C = this.o.realm.clans, g = h.name ? C.mine(h.id) : null, m = g?.men.find(m => m.id === h.id); if (!m || !(n > 0)) return 0; n = Math.min(1000, Math.floor(n)); const was = rung(g.x); g.x = Math.min(1e9, g.x + n); m.x = Math.min(1e9, m.x + n); this.o.realm.later(); if (rung(g.x) > was) this.touch(g.men.map(m => m.id)); return n; }
+  points(h, n) { const C = this.o.realm.clans, g = h.name ? C.mine(h.id) : null, m = g?.men.find(m => m.id === h.id); if (!m || !(n > 0)) return 0; n = Math.min(1000, Math.floor(n)); const was = rung(g.x); g.x = Math.min(1e9, g.x + n); score(m, n, Date.now()); this.o.realm.later(); if (rung(g.x) > was) this.touch(g.men.map(m => m.id)); return n; }
   /** what stands in the traveller's own book about his guild, for his numbers and over his head. Only from here */
   fill(h) { const g = h.name ? this.o.realm.clans.mine(h.id) : null, m = g?.men.find(m => m.id === h.id), q = m ? { i: g.id, n: g.n, em: g.em, l: rung(g.x), r: m.r, ...(Object.keys(g.sk || {}).length ? { sk: { ...g.sk } } : {}) } : null, was = h.t.guild; if (JSON.stringify(q) === JSON.stringify(was ?? null)) return false; if (q && was && was.i === q.i) { for (const k in was) if (!(k in q)) delete was[k]; Object.assign(was, q); } else h.t.guild = q; h.dirty = true; return true; }
   /** these people should look again: their guild is not what it was */

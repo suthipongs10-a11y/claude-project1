@@ -12,6 +12,7 @@ import { features } from './props.js';
 import { AURA } from './vfx.js';
 import { clamp, FONT } from './util.js';
 import { $, el, css, num, coins, pic, named, gradeName, button, Win } from './ui.js';
+import { say as said } from './keys.js';
 
 export const GREEN = '#9fe08a', PALE = '#cdf5bd', landName = id => LANDS.find(l => l.id === id)?.name || '';
 const UNIT = { slay: 'ตัว', catch: 'ตัว', bring: 'ชิ้น', cook: 'จาน', hatch: 'ตัว', ride: 'เมตร', feed: 'มื้อ', bond: 'ขั้น', teach: 'ครั้ง', basket: 'ครั้ง', vend: 'ครั้ง' }, /** these are done in the window of the companions, wherever one is */ TEND = ['feed', 'bond', 'teach'], TALL = { kid: 1.6, girl: 1.6 };
@@ -143,7 +144,7 @@ export class Errands {
     if (!q) s = w.tip; else if (d < 0) { s = `อยู่ที่${landName(q.land)} ${tap}เพื่อเปิดแผนที่`; i = landName(q.land); } else { i = d < 4 ? '' : `${d} ม.`; s = q.note || (this.going ? `กำลังเดินไป เหลือ ${d} เมตร` : q.camp && d < 9 ? 'อยู่ตรงนี้แล้ว' : q.who && d < 4 ? touch ? 'แตะปุ่มคุยได้เลย' : `กด ${'TYH'[h.uses.now.findIndex(u => u.go.errand)] || 'T'} เพื่อคุย` : `ห่าง ${d} เมตร ${tap}เพื่อเดินไปเอง`); }
     this.write({ b: w.say, n: w.n, s, i, more: id ? Math.max(0, run) : 0, fresh: !id }); }
   /** touches the page only when something reads differently */
-  write(q) { const key = q ? [q.b, q.n, q.s, q.i, q.more, q.fresh].join('/') : ''; if (key === this.line) return; this.line = key; this.e.classList.toggle('on', !!q); if (!q) return; const [b, em, i, s] = this.row.children; b.textContent = q.b; em.textContent = q.n; i.textContent = q.i; s.textContent = q.s; this.e.classList.toggle('new', q.fresh); this.more.hidden = !q.more; this.more.firstChild.data = `+${q.more}`; }
+  write(q) { const key = q ? [q.b, q.n, q.s, q.i, q.more, q.fresh].join('/') : ''; if (key === this.line) return; this.line = key; this.e.classList.toggle('on', !!q); if (!q) return; const [b, em, i, s] = this.row.children; b.textContent = q.b; em.textContent = q.n; i.textContent = q.i; s.textContent = said(q.s); this.e.classList.toggle('new', q.fresh); this.more.hidden = !q.more; this.more.firstChild.data = `+${q.more}`; }
   /** the book glows when somebody waits for you; once it was opened, only for something newer */
   badge() { const T = this.h.T, lv = this.h.F.level, L = []; for (const id of TALE) { const s = taleStep(T, id); if (stage(T, id, lv) === 'new') L.push(id); else if (s && (s.do === 'talk' || (s.do === 'bring' && count(T, id)[0] >= s.n))) L.push(id + T.tales[id][0]); } this.calls = L; $('bLog').classList.toggle('new', L.some(k => !this.read.has(k))); }
   seen() { for (const k of this.calls || []) this.read.add(k); $('bLog').classList.remove('new'); }
