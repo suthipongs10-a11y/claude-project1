@@ -15,11 +15,17 @@ import { Fair, TAG, THING, feeOf, layFor } from './clan.js';
 
 // ---- the storehouse: one for each traveller, the same at every keeper. What is in it is not in the bag: neither sold, nor used up, nor carried
 export const ROOM = 120 /* kinds that the bag takes from the ground */, STORE = 500 /* kinds in the storehouse */, kinds = o => Object.keys(o).length;
+/** a bag can be sewn bigger for coins, MORE places at a time; what each step costs. t.room = the steps done, each traveller for himself */
+export const MORE = 20, SEWN = [5000, 15000, 40000, 80000, 150000, 250000], roomOf = t => ROOM + MORE * (t?.room || 0), /** what the next one costs, 0 = it cannot get any bigger */ sewing = t => SEWN[t?.room || 0] || 0;
+/** the next step. paid = what his page has shown him. true = done */
+export function enlarge(t, paid) { const c = sewing(t); if (!c || paid !== c || t.gold < c) return false; t.gold -= c; t.room = (t.room || 0) + 1; mark(t, 'room'); return true; }
+/** out of a save */
+export const keepRoom = (t, n) => { if (Number.isSafeInteger(n) && n > 0) t.room = Math.min(SEWN.length, n); else delete t.room; };
 /** puts away what is not worn; the number that went */
 export function stash(t, key, n = 1) { n = Math.min(Math.floor(n), spare(t, key), FULL - (t.store[key] || 0)); if (!(n > 0) || !valid(key) || (!(key in t.store) && kinds(t.store) >= STORE)) return 0; if (!(t.bag[key] -= n)) delete t.bag[key]; t.store[key] = (t.store[key] || 0) + n; mark(t, 'stash'); return n; }
 export function fetchBack(t, key, n = 1) { n = Math.min(Math.floor(n), t.store[key] || 0, FULL - (t.bag[key] || 0)); if (!(n > 0)) return 0; if (!(t.store[key] -= n)) delete t.store[key]; give(t, key, n); mark(t, 'fetch'); return n; }
 /** something was picked up. A bag that is full of other things sends it home at once: nothing is ever left lying. true = it went into the storehouse */
-export function pocket(t, key, n = 1) { const full = !(key in t.bag) && kinds(t.bag) >= ROOM && (key in t.store || kinds(t.store) < STORE) && !item(key)?.bound; if (!full) { give(t, key, n); return false; } t.store[key] = Math.min(FULL, (t.store[key] || 0) + Math.floor(n)); tellOf(t, { why: 'home', got: { [key]: Math.floor(n) } }); return true; }
+export function pocket(t, key, n = 1) { const full = !(key in t.bag) && kinds(t.bag) >= roomOf(t) && (key in t.store || kinds(t.store) < STORE) && !item(key)?.bound; if (!full) { give(t, key, n); return false; } t.store[key] = Math.min(FULL, (t.store[key] || 0) + Math.floor(n)); tellOf(t, { why: 'home', got: { [key]: Math.floor(n) } }); return true; }
 
 // ---- shops. They never sell what tames a creature
 export const SHOPS = {
@@ -82,7 +88,7 @@ export function unwant(t, key) { const S = t.stall, i = S?.want ? S.want.findInd
 /** wishes for what an update has taken out of the game: their coins come back */
 export function knownWants(t, gone = []) { const S = t.stall, back = []; if (!S?.want) return; const L = (Array.isArray(S.want) ? S.want : []).filter(o => wishable(o?.[0]) || (back.push(o), gone.push(String(o?.[0])), false)); if (L.length === S.want.length && L.length) return; if (L.length) S.want = L; else delete S.want; let c = back.reduce((s, o) => s + (o?.[1] * o?.[2] || 0), 0); const n = Math.min(c, RICH - t.gold); t.gold += n; c -= n; if (c) S.till = Math.min(RICH, (S.till || 0) + c); }
 /** where the owner puts it all: into the bag, or into the storehouse when that is full: [[key, how many, 1 = storehouse], ...]; null = there is no room */
-function stow(t, L) { const bag = { ...t.bag }, store = { ...t.store }, out = [], fits = (o, k, n, most) => (o[k] || 0) + n <= FULL && (k in o || kinds(o) < most); for (const [k, n] of L) { const b = fits(bag, k, n, ROOM); if (!b && !fits(store, k, n, STORE)) return null; const o = b ? bag : store; o[k] = (o[k] || 0) + n; out.push([k, n, b ? 0 : 1]); } return out; }
+function stow(t, L) { const bag = { ...t.bag }, store = { ...t.store }, out = [], fits = (o, k, n, most) => (o[k] || 0) + n <= FULL && (k in o || kinds(o) < most); for (const [k, n] of L) { const b = fits(bag, k, n, roomOf(t)); if (!b && !fits(store, k, n, STORE)) return null; const o = b ? bag : store; o[k] = (o[k] || 0) + n; out.push([k, n, b ? 0 : 1]); } return out; }
 /** why b cannot sell all that to the shop of s; '' = he can. L is a basket: things of b, and what the shop said it pays for one. Two things may answer the same wish: they are counted together */
 export function whyWant(b, s, L) { const S = s?.stall, sum = new Map(); if (!isBasket(L)) return 'ขายแบบนี้ไม่ได้'; if (!S?.open || S.rug) return 'ร้านนี้ปิดไปแล้ว'; for (const [k, n, c] of L) { const o = wantFor(S, k); if (!o) return `ร้านนี้ไม่รับซื้อ${label(k)}แล้ว`; if (o[2] !== c) return `ราคารับซื้อ${label(k)}เปลี่ยนไปแล้ว`; const m = (sum.get(o) || 0) + n; sum.set(o, m); if (m > o[1]) return `ร้านรับซื้อ${label(k)}อีกแค่ ${o[1]} ชิ้น`; if (spare(b, k) < n) return `คุณมี${label(k)}ไม่พอ ของที่ใส่อยู่ขายไม่ได้`; } return b.gold + total(L) > RICH ? 'กระเป๋าเงินของคุณรับเพิ่มไม่ได้แล้ว' : stow(s, L) ? '' : 'ที่เก็บของเจ้าของร้านเต็มแล้ว'; }
 /** b sells it: both change, or neither. The coins, 0 = no */

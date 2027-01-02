@@ -1,6 +1,6 @@
 // The storehouse, the guilds and the central market without a browser: node test/clan.mjs
 import { fresh, revive, stats, ITEMS, IDS } from '../src/items.js';
-import { ROOM, STORE, stash, fetchBack, pocket, toSell, toBuy, settled, collectAll, keepFair, stale, atHome, fairOf } from '../src/trade.js';
+import { ROOM, MORE, SEWN, roomOf, sewing, enlarge, STORE, stash, fetchBack, pocket, toSell, toBuy, settled, collectAll, keepFair, stale, atHome, fairOf } from '../src/trade.js';
 import { week, weekly, GIFT, Clans, Fair, pack, unpack, compose, pieces, anyCrest, isCrest, mark, tidy, boon, rung, room, title, line, net, feeOf, layFor, LOTS, WEEK, NEED, COST, ARTS, ART, TOLL, FLOOR, PEAK, DAILY, POT, whyArt, STEPS, SIDE, DOTS, INK } from '../src/clan.js';
 import * as Q from '../src/bond.js';
 import { BEASTS, BEAST } from '../src/bestiary.js';
@@ -14,6 +14,12 @@ const T = (o = {}) => Object.assign(revive({ ...fresh('ทดสอบ', 'm') },
   t.bag[k] = FULL - 2; t.store[k] = 5; eq([fetchBack(t, k, 5), t.bag[k], t.store[k]], [2, FULL, 3], 'as many as there is room for'); const b = IDS.find(k => ITEMS[k].bound); if (b) { t.bag[b] = 1; eq(stash(t, b, 1), 0, 'what belongs to one alone stays'); } }
 { const t = T(), arm = IDS.find(k => ITEMS[k].slot === 'hat'); t.bag[arm] = 2; t.hat = arm; eq([spare(t, arm), stash(t, arm, 5), t.bag[arm]], [1, 1, 1], 'what is worn stays on'); }
 { const t = T(), K = [...stuff, ...IDS.filter(k => ITEMS[k].slot && !ITEMS[k].bound)]; for (const k of K.slice(0, ROOM)) t.bag[k] = 1; const a = K[0], b = K[ROOM]; eq([pocket(t, a, 2), t.bag[a], pocket(t, b, 2), t.bag[b], t.store[b]], [false, 3, true, undefined, 2], 'a full bag sends new things home'); for (let i = 0; Object.keys(t.store).length < STORE; i++) t.store['x' + i] = 1; const c = K[ROOM + 1]; eq([pocket(t, c, 1), t.bag[c]], [false, 1], 'with both full nothing is lost'); }
+
+// ---- a bigger bag
+{ const t = T({ gold: 1e6 }); let sum = 0; SEWN.forEach((c, i) => { eq([sewing(t), roomOf(t), enlarge(t, c + 1), enlarge(t), t.room || 0], [c, ROOM + MORE * i, false, false, i], 'only for the price he has seen'); eq([enlarge(t, c), t.room, t.gold], [true, i + 1, 1e6 - (sum += c)], 'step ' + i); });
+  eq([sewing(t), enlarge(t, 0), enlarge(t, SEWN[0]), roomOf(t), t.gold], [0, false, false, ROOM + MORE * SEWN.length, 1e6 - sum], 'and no bigger than that'); eq([enlarge(T({ gold: SEWN[0] - 1 }), SEWN[0]), enlarge(T({ gold: SEWN[0] }), SEWN[0])], [false, true], 'the purse must hold it');
+  const K = IDS.filter(k => !ITEMS[k].bound), u = T({ room: 2 }); for (const k of K.slice(0, ROOM + MORE * 2 - 1)) u.bag[k] = 1; const [a, b] = K.slice(ROOM + MORE * 2 - 1); eq([pocket(u, a), pocket(u, b), u.bag[a], u.store[b]], [false, true, 1, 1], 'it takes that much more from the ground');
+  for (const [q, r] of [[2, 2], [99, SEWN.length], [-1, undefined], ['3', undefined], [1.5, undefined], [null, undefined]]) eq(revive({ ...fresh('ก', 'm'), room: q }, 30).room, r, 'out of a save: ' + q); }
 
 // ---- crests
 { const r = dice(8); for (let i = 0; i < 60; i++) ok(pieces(compose(anyCrest(r))).same, 'the pieces of a crest are found again'); ok(pieces(new Uint8Array(DOTS)).kit, 'an empty picture too'); }

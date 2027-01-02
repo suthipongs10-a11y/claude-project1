@@ -2427,10 +2427,6 @@
 "Not enough room in our bag. Reduce quantity",
 "我方背包空间不足，请减少数量"
 ],
-"กระเป๋ามีของครบ {0} อย่างแล้ว ของใหม่ที่เก็บได้ส่งเข้าคลังให้เอง": [
-"Your bag holds the maximum of {0} item types. New pickups go straight to storage",
-"背包已装满{0}种物品，新拾取的物品将自动送入仓库"
-],
 "กระเป๋ามีของชิ้นนี้เต็มแล้ว": [
 "Bag limit reached for this item",
 "背包中此物品已满"
@@ -2474,10 +2470,6 @@
 "กระเป๋าเต็มแล้ว": [
 "Bag full",
 "背包已满"
-],
-"กระเป๋าเต็มแล้ว ของใหม่ที่เก็บได้ส่งเข้าคลังให้เอง": [
-"Bag full. New pickups go straight to storage",
-"背包已满，新拾取的物品将自动送入仓库"
 ],
 "กระเป๋าเต็มแล้ว ถือได้ {0} ชิ้น": [
 "Bag full. Limit: {0}",
@@ -34130,5 +34122,137 @@
 "บันไดก็แค่เดินเข้าหา ขาลงให้เดินข้ามขอบตรงบันได ตัวละครจะเกาะเอง": [
 "For ladders, just walk up to them. To go down, step over the edge at the ladder and the hero takes hold by itself",
 "走近梯子即可攀爬。下去时从梯子处越过边缘，角色会自动抓住"
+],
+"มี {0} จาก {1} ช่อง ฝากของที่ยังไม่ใช้ไว้ที่คลัง หรือกดขยายในหน้าต่างกระเป๋า": [
+"{0} of {1} slots used. Store what you don't need, or press Expand in the bag window",
+"已用{0}/{1}格。把不用的物品存入仓库，或在背包窗口点“扩充”"
+],
+"ขยาย": [
+"Expand",
+"扩充"
+],
+"เต็มแล้ว ของชนิดใหม่ที่เก็บได้จะไปอยู่ในคลัง": [
+"Full. New kinds of items you pick up go to storage",
+"已满。新拾取的其他种类物品会送入仓库"
+],
+"เพิ่ม {0} ช่อง เป็น {1} ช่อง": [
+"+{0} slots, {1} in total",
+"增加{0}格，共{1}格"
+],
+"ขยายเลย": [
+"Expand now",
+"立即扩充"
+],
+"ขยายกระเป๋า": [
+"Bag expanded",
+"扩充背包"
+],
+"อาหารและน้ำมันเคลือบ": [
+"Food and weapon oil",
+"餐食与武器油"
+],
+"หมดเวลาแล้วใช้ให้ใหม่เอง": [
+"Used again when it wears off",
+"效果结束后自动续用"
+],
+"น้ำมันเคลือบ": [
+"Weapon oil",
+"武器油"
+],
+"อาวุธเป็นธาตุ{0} นาน {1} นาที": [
+"Weapon gains {0} for {1} min",
+"武器附加{0}属性，持续{1}分钟"
+],
+"หมดแล้ว": [
+"None left",
+"已用完"
+],
+"แตะเพื่อเลือก": [
+"Tap to choose",
+"点按选择"
+],
+"ในกระเป๋ายังไม่มีอาหาร ทำเองได้ที่เตา": [
+"No food in your bag. You can cook some at a stove",
+"背包里没有餐食，可在炉灶烹饪"
+],
+"ในกระเป๋ายังไม่มีน้ำมันเคลือบ ซื้อได้ที่ช่างตีเหล็ก": [
+"No weapon oil in your bag. The Town Smith sells it",
+"背包里没有武器油，可向铁匠购买"
+],
+"ใช้เฉพาะตอนสู้ ถ้าคุณใช้ของอย่างอื่นอยู่ จะรอให้หมดเวลาก่อน": [
+"Only used in a fight. If you have used something else yourself, Auto waits until it wears off",
+"仅在战斗中使用。若你自己用了别的，会等其效果结束"
+],
+"เลือกของที่อยากให้มีผลตลอดเวลาที่เปิดออโต้": [
+"Choose what should stay active while Auto is on",
+"选择自动战斗期间要一直保持的效果"
+],
+"{0}ที่ตั้งให้ออโต้ใช้หมดแล้ว": [
+"Auto has run out of {0}",
+"自动战斗设定的{0}已用完"
+],
+"กระเป๋าเต็ม {0} ช่องแล้ว ของใหม่ที่เก็บได้ส่งเข้าคลังให้เอง": [
+"Your bag is full at {0} slots. New pickups go straight to storage",
+"背包{0}格已满，新拾取的物品将自动送入仓库"
+],
+"ให้ออโต้กินอาหารและทาน้ำมันเคลือบ": [
+"Let Auto use food and weapon oil",
+"让自动战斗使用餐食和武器油"
+],
+"เปิดตั้งค่าออโต้ เลื่อนไปที่ \"อาหารและน้ำมันเคลือบ\"": [
+"Open the Auto settings and scroll to “Food and weapon oil”",
+"打开自动战斗设置，滑到“餐食与武器油”"
+],
+"แตะช่อง \"อาหาร\" หรือ \"น้ำมันเคลือบ\" แล้วเลือกของที่มีในกระเป๋า": [
+"Tap “Food” or “Weapon oil” and choose something from your bag",
+"点“餐食”或“武器油”，从背包里选择物品"
+],
+"ระหว่างสู้ พอหมดเวลา ออโต้จะใช้ชิ้นใหม่ให้เองจนของหมด": [
+"In a fight, Auto uses another one each time it wears off, until you run out",
+"战斗中效果一结束，就会自动再用一份，直到用完"
+],
+"ถ้าคุณกินหรือทาอย่างอื่นไว้เอง ออโต้จะรอให้หมดเวลาก่อน แล้วค่อยใช้ของที่ตั้งไว้": [
+"If you have used something else yourself, Auto waits until it wears off before using what you chose",
+"若你自己用了别的，会等其效果结束后再用设定的物品"
+],
+"เลือกน้ำมันธาตุที่ชนะมอนสเตอร์ในแผนที่นั้น จะตีแรงขึ้นทุกครั้ง": [
+"Choose an oil whose element beats the monsters on that map and every hit is stronger",
+"选择克制该地图怪物属性的武器油，每一击都会更强"
+],
+"{0} ช่อง ช่องละชนิด ขยายได้ถึง {1} ช่อง": [
+"{0} slots, one kind each, up to {1}",
+"{0}格，每格一种，最多可扩充到{1}格"
+],
+"กระเป๋าขยายได้ และออโต้กินอาหาร ทาน้ำมันให้": [
+"Bigger bags, and Auto uses food and oil",
+"背包可扩充，自动战斗会用餐食和武器油"
+],
+"เปิดกระเป๋าแล้วเห็นเลยว่าใช้ไปกี่ช่องจากทั้งหมด และแต่ละแท็บมีกี่ช่อง ถ้าเต็ม ปุ่มกระเป๋าจะขึ้นป้าย \"เต็ม\"": [
+"The bag now shows how many slots are used, in total and on each tab. When it is full, the bag button says “Full”",
+"背包现在会显示总共和每个标签已用的格数。装满时，背包按钮会显示“已满”"
+],
+"กด \"ขยาย\" ในกระเป๋า เพิ่มได้ครั้งละ 20 ช่องด้วยเหรียญ จาก 120 ได้ถึง 240 ช่อง": [
+"Press “Expand” in the bag to add 20 slots at a time for Gold, from 120 up to 240",
+"在背包里点“扩充”，用金币每次增加20格，从120格最多到240格"
+],
+"ตั้งค่าออโต้มีช่อง \"อาหาร\" และ \"น้ำมันเคลือบ\" เลือกไว้แล้วหมดเวลาเมื่อไร ออโต้ใช้ชิ้นใหม่ให้เอง": [
+"The Auto settings have places for “Food” and “Weapon oil”. Choose them once and Auto uses another each time one wears off",
+"自动战斗设置新增“餐食”和“武器油”两栏。选好后，效果一结束就会自动再用一份"
+],
+"อยากได้ที่เพิ่ม กด \"ขยาย\" ในแถบนั้น ได้ครั้งละ {0} ช่อง ราคาขั้นต่อไปแพงขึ้นเรื่อย ๆ คือ {1} เหรียญ ขยายแยกกันของแต่ละตัวละคร": [
+"Need more room? Press “Expand” in that bar for {0} more slots each time. Each step costs more: {1} Gold. Every character expands their own bag",
+"想要更多空间，就点该条里的“扩充”，每次增加{0}格。价格逐步提高，依次为{1}金币。每个角色分别扩充"
+],
+"เปิดกระเป๋าแล้วดูแถบ \"ช่องที่ใช้\" ใต้แท็บ จะเห็นว่าใช้ไปกี่ช่อง ของที่ใส่อยู่นับด้วย ตัวเลขใต้ชื่อแท็บคือจำนวนช่องในแท็บนั้น ถ้าเต็ม ปุ่มกระเป๋าบนจอจะขึ้นป้าย \"เต็ม\"": [
+"Open your bag and look at the “Slots used” bar below the tabs: it shows how many slots are taken, worn items included. The number under each tab is how many slots it uses. When the bag is full, its button on the screen says “Full”",
+"打开背包，看标签下方的“已用格数”条：显示已用格数，已装备的物品也算在内。标签下的数字是该标签占用的格数。装满时，屏幕上的背包按钮会显示“已满”"
+],
+"ช่องที่ใช้ ": [
+"Slots used ",
+"已用格数 "
+],
+"มี {0} จาก {1} ช่อง ฝากของที่ยังไม่ใช้ไว้ที่คลัง": [
+"{0} of {1} slots used. Store what you don't need",
+"已用{0}/{1}格。把不用的物品存入仓库"
 ]
 }

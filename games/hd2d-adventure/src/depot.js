@@ -3,7 +3,7 @@
 // and then nobody else sells or buys there.
 import { item, base, grade, plus, label, order, graded, mine, whose, spare, words, needs, price, souls, stats, wornAt, power, FULL, RICH, hole, prized, WARDROBE, pile, gemPlace, JOBS, JOB } from './items.js';
 import { BEASTS } from './bestiary.js';
-import { ROOM, STORE, kinds, fairOf, toSell, toBuy, settled, collectAll, stale, atHome, bid } from './trade.js';
+import { roomOf, STORE, kinds, fairOf, toSell, toBuy, settled, collectAll, stale, atHome, bid } from './trade.js';
 import { LOTS, WEEK, net, feeOf, layOf, layFor, LEAST } from './clan.js';
 import { served, account } from './online.js';
 import { Desk, headOf, others, clink, HEAPS } from './market.js';
@@ -54,7 +54,7 @@ export class Depot {
   // ---- the storehouse
   list(b) {
     const T = this.h.T, out = this.w.tab === 'out', bag = out ? T.store : T.bag, have = k => out ? T.store[k] || 0 : spare(T, k), all = Object.keys(bag).filter(k => have(k) > 0), L = all.filter(k => this.sort === 'all' || heapOf(k) === this.sort).sort((x, y) => PILES.findIndex(h => h[0] === heapOf(x)) - PILES.findIndex(h => h[0] === heapOf(y)) || order(x, y)); if (!L.length && this.sort !== 'all') { this.sort = 'all'; return this.list(b); }
-    const r = el('div', 'room'), one = (t, n, m) => { const s = el('span', '', t + ' '); s.append(el('b', '', `${num(n)}/${num(m)}`)); return s; }; r.append(one('ในกระเป๋า', kinds(T.bag), ROOM), one('ในคลัง', kinds(T.store), STORE)); b.append(r); if (!all.length) { this.at[this.w.tab] = null; b.append(p(out ? 'ในคลังยังไม่มีของ ฝากไว้ที่นี่แล้วเบิกได้จากผู้ดูแลคลังทุกแมพ' : 'ไม่มีของให้ฝาก ของที่ใส่อยู่ต้องถอดก่อน', 'dim')); return; }
+    const r = el('div', 'room'), one = (t, n, m) => { const s = el('span', '', t + ' '); s.append(el('b', '', `${num(n)}/${num(m)}`)); return s; }; r.append(one('ในกระเป๋า', kinds(T.bag), roomOf(T)), one('ในคลัง', kinds(T.store), STORE)); b.append(r); if (!all.length) { this.at[this.w.tab] = null; b.append(p(out ? 'ในคลังยังไม่มีของ ฝากไว้ที่นี่แล้วเบิกได้จากผู้ดูแลคลังทุกแมพ' : 'ไม่มีของให้ฝาก ของที่ใส่อยู่ต้องถอดก่อน', 'dim')); return; }
     b.append(chips(this.sort, all, k => { this.fresh(); this.sort = k; this.w.fill(); })); const key = this.w.tab, bulk = L.length > 1; if (bulk) { const a = button(out ? 'ถอนทั้งหมดในหมวดนี้' : 'ฝากทั้งหมดในหมวดนี้', e => { if (!this.bulk) { this.fresh(); this.bulk = true; } this.w.pick('bulk', e); }, 'marketBulk' + (this.bulk ? ' sel' : '')); a.dataset.k = 'bulk'; a.append(el('span', '', `${num(L.length)} อย่าง`)); b.append(a); } else this.bulk = false; this.L = L;
     if (!L.includes(this.at[key])) this.at[key] = L[Math.min(this.i || 0, L.length - 1)]; const box = el('div', 'tiles'); L.forEach((k, i) => { const t = tile(k, { n: have(k), all: !graded(base(k)), click: e => { if (this.at[key] !== k || this.bulk) { this.fresh(); this.bulk = false; this.at[key] = k; } this.i = i; this.w.pick(k, e); } }); if (k === this.at[key] && !this.bulk) t.classList.add('sel'); box.append(t); }); b.append(box); }
   side(m, a) {

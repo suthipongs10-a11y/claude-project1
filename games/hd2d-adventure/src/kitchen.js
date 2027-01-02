@@ -115,7 +115,7 @@ function corner() {
 
 export class Kitchen {
   constructor(h) {
-    this.h = h; this.view = 'list'; this.sel = null; this.run = this.done = this.home = this.lamp = null; this.many = 0; this.lowT = this.autoT = 0; this.outT = { hp: 0, sp: 0 }; this.told = this.dish = ''; this.pan = new Counter();
+    this.h = h; this.view = 'list'; this.sel = null; this.run = this.done = this.home = this.lamp = null; this.many = 0; this.lowT = this.autoT = 0; this.outT = { hp: 0, sp: 0, dish: 0, oil: 0 }; this.noT = 0; this.told = this.dish = ''; this.pan = new Counter();
     this.win = new Win('kitchen', 'ครัว', { wide: true, fill: w => this[this.view](w), closed: () => this.shut() }); const d = this.win.d; d.tabIndex = -1;
     d.addEventListener('pointerdown', e => { if (this.view !== 'play' || this.win.head.contains(e.target)) return; e.preventDefault(); this.hit(); }); d.addEventListener('keydown', e => { if (this.view === 'play' && e.code === 'Enter' && !this.win.head.contains(e.target)) { e.preventDefault(); if (!e.repeat) this.hit(); } });
     d.addEventListener('click', e => { if (this.view === 'play' && e.target === d) e.stopImmediatePropagation(); /* a quick tap beside the window is a tap, not a wish to leave */ }, true);
@@ -155,10 +155,16 @@ export class Kitchen {
   slot(T, need, free) { const F = this.h.F; return this.h.duty.o.k.findIndex(k => this.helps(T, k, need) && !(free && ((ITEMS[k].dish && T.meal && T.meal[0] !== k) || (ITEMS[k].eat?.full && F.balmed > 0)))); }
   /** the auto mode takes something by itself below the share it was told, and only in a fight: first what lies in the quick slots, from left to right, then, if it may, the bottles in the bag */
   auto(T, dt) {
-    const h = this.h, { F, P } = h, o = h.duty.o; this.outT.hp -= dt; this.outT.sp -= dt; if ((this.autoT -= dt) > 0 || !h.auto || !P.hearts || P.sit || (F.calm > 4 && !(P.fray > 0)) /* nobody strikes, neither he nor they */) return;
-    for (const [need, low, bag] of [['hp', o.hp && P.hearts < P.max * o.hp / 100, CURES], ['sp', o.sp && F.sp < F.spMax * o.sp / 100, BOTTLES]]) { if (!low || (need === 'hp' ? F.gulped : F.sipped) > 0) continue; const id = o.k.find(k => this.helps(T, k, need, true)) || (o.only ? null : need === 'hp' ? this.cure(T) : this.drink(T, true));
+    const h = this.h, { F, P } = h, o = h.duty.o; for (const k in this.outT) this.outT[k] -= dt; this.noT -= dt; if ((this.autoT -= dt) > 0 || !h.auto || !P.hearts || P.sit || (F.calm > 4 && !(P.fray > 0)) /* nobody strikes, neither he nor they */) return;
+    if (this.again(T, o)) return;
+    for (const [need, low, bag] of [['hp', o.hp && P.hearts < P.max * o.hp / 100, CURES], ['sp', o.sp && F.sp < F.spMax * o.sp / 100, BOTTLES]]) { if (!low || (need === 'hp' ? F.gulped : F.sipped) > 0) continue; const id = o.k.find(k => this.helps(T, k, need, true)) || (o.only ? null : need === 'hp' ? this.cure(T) : this.drink(T, true)) || /* nothing else is left: a meal out of a slot may take the place of the one that he keeps up by himself */ (T.meal && T.meal[0] === o.dish && o.k.find(k => ITEMS[k]?.dish && !(DISHES[k].eat.sp && F.sipped > 0) && this.helps(T, k, need)));
       if (id) { this.autoT = 0.4; /* a meal knows no pause of its own */ if (this.bite(id) && need === 'hp' && ITEMS[id].dish) F.gulped = GULP; return; }
       if (this.outT[need] <= 0 && !(h.hud.hintT > 0) && this.slot(T, need) < 0 && (o.only || !bag.some(k => this.helps(T, k, need)))) { this.outT[need] = 240; h.hud.hint(`ไม่มียา ${need.toUpperCase()} ที่ออโต้หยิบใช้ได้${o.only ? 'ในช่องลัด' : ' ลองวางของที่ใช้ได้ไว้ในช่องลัด'}`, 5); } } }
+  /** and what works for some minutes: the same once more as soon as nothing of its kind is at work. What the player has taken himself is left to the end. true = has taken something */
+  again(T, o) {
+    const h = this.h, F = h.F; if (this.noT > 0) return false; for (const [k, now] of [['dish', T.meal], ['oil', T.coat]]) { const id = o[k]; if (!id || now || (k === 'oil' && !T.arm)) continue;
+      if (!(T.bag[id] > 0)) { if (this.outT[k] <= 0 && !(h.hud.hintT > 0)) { this.outT[k] = 600; h.hud.hint(`${label(id)}ที่ตั้งให้ออโต้ใช้หมดแล้ว`, 5); } continue; }
+      const E = k === 'dish' ? DISHES[id].eat : {}; if (E.sp && F.sipped > 0) continue; if (!this.bite(id)) { this.noT = 2; continue; } this.autoT = 0.4; if (E.hearts) F.gulped = GULP; return true; } return false; }
   /** of what heals and is no meal: the strongest that does not run over */
   cure(T) { const { P, F } = this.h, gap = (P.max - P.hearts) * F.unit, C = CURES.filter(k => this.helps(T, k, 'hp')); return C.find(k => doseOf(ITEMS[k].eat, 0, 0, F.gear).hp <= gap) || C.at(-1) || null; }
   /** where one learns it, said for where you stand and how far you are */

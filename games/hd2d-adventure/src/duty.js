@@ -1,15 +1,18 @@
 // The orders for the auto mode: a window where one picks the foes, the place on the map and how the skills are used. What is chosen here is
 // kept with the save, foes and place for every land by itself. The rules stand in orders.js, the brain that obeys in auto.js.
-import { WAYS, SIZES, SLOTS, SHARE, CURES, usual, isUsual, clean, rule, holds, say, LAZY, RARE, PENNY } from './orders.js';
+import { WAYS, SIZES, SLOTS, SHARE, CURES, LASTS, usual, isUsual, clean, rule, holds, say, LAZY, RARE, PENNY } from './orders.js';
 import { BEASTS } from './bestiary.js';
 import { WAKE, dares } from './bout.js';
 import { KINDS } from './beasts.js';
+import { ITEMS, label } from './wares.js';
+import { dishWords } from './food.js';
+import { ELEMENTS, COATS, COAT_SECS } from './kinds.js';
 import { left, span, free, meter, words, short } from './quota.js';
 import { X0, Z0, CELL, heightAt, waterAt } from './map.js';
 import { features } from './props.js';
 import { reel } from './errand.js';
 import { horns } from './hud.js';
-import { $, el, css, button, Win, Z, seen } from './ui.js';
+import { $, el, css, button, pic, num, Win, Z, seen } from './ui.js';
 import { clamp, TAU } from './util.js';
 
 const NONE = { t: [], a: null }, name = k => BEASTS[k]?.name || KINDS[k].name, /** in a narrow tile these two must not be cut in the middle of a word: joined with U+2060 */ whole = s => s.replace('นิรันดร์', 'นิ\u2060รัน\u2060ดร์').replace('เดอร์', 'เด\u2060อร์'), cut = Intl.Segmenter && new Intl.Segmenter('th'), /** and these phrases not at all */ one = s => cut ? Array.from(cut.segment(s), g => g.segment).join('\u2060') : s, SLEEPS = 'โกเลมผู้พิทักษ์จะตื่นเมื่อจบภารกิจช่วงแรกและถึงเลเวล ' + WAKE, SHOW = 5; // seconds the ring lies on the ground after the button was pressed
@@ -22,6 +25,7 @@ const STYLE = `
 .duty-map{position:relative;display:block;width:100%;margin-top:7px;padding:0;border:1.5px solid rgba(251,243,223,.3);border-radius:8px;overflow:hidden;background:none;cursor:crosshair;touch-action:manipulation}.duty-map canvas{display:block;width:100%;height:auto}#duty .duty-note{margin-top:5px;font-size:14.5px;line-height:1.45}
 .duty-skills button{display:grid;justify-items:center;align-content:start;gap:1px;padding:6px 2px 5px;font-size:13.5px;line-height:1.25}.duty-skills{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr))}.duty-skills svg{width:26px;height:26px;fill:none;stroke:var(--au);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.duty-skills small{font-size:12.5px;font-weight:400}.duty-skills button:not([aria-pressed=true]) svg{stroke:rgba(251,243,223,.6)}.duty-skills button:disabled{opacity:.5;cursor:default}
 #duty label[hidden]{display:none}.duty-eat{display:grid;grid-template-columns:1fr 1fr;gap:7px}.duty-eat>div{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:2px 11px 8px;border:1.5px solid rgba(251,243,223,.3);border-radius:8px;background:rgba(251,243,223,.05)}.duty-eat>div.on{border-color:var(--gold);background:rgba(125,226,205,.2)}.duty-eat b{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}.duty-eat div:not(.on) b{font-weight:400;opacity:.75}.duty-eat input[type=range]{grid-column:1/3;width:100%;height:30px;margin:0;accent-color:var(--gold);touch-action:none}.duty-eat input:disabled{opacity:.45}@media (max-width:460px){.duty-eat{grid-template-columns:minmax(0,1fr)}}
+.duty-last{display:grid;grid-template-columns:1fr 1fr;gap:7px}.duty-last button,.duty-list button{display:flex;align-items:center;gap:9px;min-width:0;min-height:58px;padding:5px 10px 5px 7px;border:1.5px solid rgba(251,243,223,.3);border-radius:8px;background:rgba(251,243,223,.05);text-align:left;line-height:1.3}.duty-last button:hover,.duty-list button:hover{border-color:var(--line)}.duty-last [aria-pressed=true],.duty-list [aria-pressed=true]{border-color:var(--gold);background:rgba(125,226,205,.2)}.duty-last [aria-expanded=true]{border-style:dashed}.duty-last .ic,.duty-list .ic{--s:40px;flex:none}.duty-last i:not(.ic){flex:none;width:40px;font:500 24px/40px var(--ft);text-align:center;color:rgba(251,243,223,.6);border:1.5px dashed rgba(251,243,223,.35);border-radius:8px;box-sizing:border-box}.duty-last span,.duty-list span{display:grid;flex:1 1 auto;min-width:0}.duty-last b,.duty-list b{font-size:15px;font-weight:600}.duty-last small,.duty-list small{font-size:13px;font-weight:400;color:rgba(251,243,223,.8)}.duty-last small.bad{color:#ffb0a2}.duty-list{display:grid;gap:5px;margin-top:7px;padding:7px;border-radius:10px;background:rgba(8,20,24,.35)}.duty-list button{min-height:46px}.duty-list button:first-child{padding-left:14px}.duty-list em{flex:none;font-style:normal;font-variant-numeric:tabular-nums}
 #duty label{display:flex;align-items:center;gap:10px;min-height:40px;font-size:16px;cursor:pointer}#duty label input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--gold)}#duty .wf p{margin:0 0 9px;font-size:15px;text-wrap:balance}#duty .acts{margin:0}#duty .acts .main{margin-left:auto;min-width:130px}
 @media (max-width:380px){.duty-foes{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-height:460px){#duty{width:min(620px,calc(var(--vw) - 8px))}.duty-foes{grid-template-columns:repeat(6,minmax(0,1fr))}#duty .wf{display:flex;align-items:center;gap:12px;padding:6px 14px}#duty .wf p{flex:1 1 auto;margin:0;font-size:14px;line-height:1.35}#duty .acts{flex:none;flex-wrap:nowrap}#duty .acts .main{min-width:0}
@@ -51,12 +55,12 @@ export class Duty {
   /** after every change: the short form for the brains, the ring, and the mark on the button */
   set() { const { h } = this, id = h.land?.id, p = this.here; if (id && !p.t.length && !p.a) delete this.o.l[id]; this.r = id ? rule(this.o, id) : null; this.told = false; this.idle = 0; this.pts = null; h.brain.pickT = 0; this.mark(); if (this.win.shown) this.win.fill(); }
   /** the button is golden while something is chosen; another class has other skills */
-  mark() { const j = this.was = this.job; $('bDuty').classList.toggle('set', !!this.r || this.o.way !== 'wise' || !!this.o.off[j]?.length || this.o.hp > 0 || this.o.sp > 0); }
+  mark() { const j = this.was = this.job; $('bDuty').classList.toggle('set', !!this.r || this.o.way !== 'wise' || !!this.o.off[j]?.length || this.o.hp > 0 || this.o.sp > 0 || !!this.o.dish || !!this.o.oil); }
   /** another choice for this land */
   put(q) { const id = this.h.land.id; this.note = ''; this.o.l[id] = { ...NONE, ...this.o.l[id], ...q }; this.set(); }
   enter() { this.win.close(); this.set(); }
   leave() { this.win.close(); this.showT = 0; this.h.hud.ring = null; }
-  end() { this.pics.length = 0; this.note = ''; if (this.here.a) this.showT = SHOW; this.h.note(); }
+  end() { this.pics.length = 0; this.pick = ''; this.note = ''; if (this.here.a) this.showT = SHOW; this.h.note(); }
   open() { if (this.win.shown) return this.win.close(); this.h.alone('duty'); this.f = ''; this.win.show(); }
 
   // ---- the hours of a day (quota.js)
@@ -111,6 +115,11 @@ export class Duty {
       r.oninput = () => { o[k] = +r.value; v.textContent = `ต่ำกว่า ${o[k]}%`; }; r.onchange = () => { this.f = 'at-' + k; this.set(); }; w.append(tick(t, on, 'eat-' + k, q => { o[k] = q ? +r.value : 0; this.set(); }), v, r); eats.append(w); return w; }; for (const [k, t] of [['hp', 'HP'], ['sp', 'SP']]) slide(eats, k, `กินยา ${t}`, 'ไม่กิน', `กินยา ${t} เมื่อ ${t} ต่ำกว่ากี่เปอร์เซ็นต์`); b.append(eats);
     const H = CURES[J] && S.some(n => CURES[J].includes(n)); /* who can heal */
     if (o.hp || o.sp) b.append(tick('กินเฉพาะของที่วางในช่องลัด', o.only, 'only', v => { o.only = v; this.set(); }), el('p', 'duty-note dim', o.only ? 'หยิบจากช่องลัด เรียงจากช่องแรก หมดแล้วหยุดกิน' : 'หยิบจากช่องลัดก่อน ถ้าไม่มี จะหยิบยาแบบขวดหรือผลไม้ป่าในกระเป๋าให้'));
+    // what works for some minutes
+    head('อาหารและน้ำมันเคลือบ', 'หมดเวลาแล้วใช้ให้ใหม่เอง'); { const T = h.T, two = el('div', 'duty-last'), NAMES = { dish: 'อาหาร', oil: 'น้ำมันเคลือบ' }, does = id => ITEMS[id].dish ? dishWords(T, id)[1] : `อาวุธเป็นธาตุ${ELEMENTS[COATS[id]].name} นาน ${COAT_SECS / 60} นาที`;
+      for (const k in LASTS) { const id = o[k], e = press('', !!id, 'last-' + k, () => { this.pick = this.pick === k ? '' : k; this.win.fill(); }), t = el('span'); e.setAttribute('aria-expanded', this.pick === k); t.append(el('small', '', NAMES[k]), el('b', '', id ? label(id) : 'ไม่ใช้'), id ? el('small', T?.bag[id] ? '' : 'bad', T?.bag[id] ? `มี ${num(T.bag[id])}` : 'หมดแล้ว') : el('small', '', 'แตะเพื่อเลือก')); e.append(id ? pic(id) : el('i', '', '+'), t); two.append(e); } b.append(two);
+      if (T && this.pick) { const k = this.pick, L = Object.keys(ITEMS).filter(id => ITEMS[id][LASTS[k]] && (T.bag[id] || id === o[k])), box = el('div', 'duty-list'), put = id => { o[k] = id; this.pick = ''; this.f = 'last-' + k; this.set(); }; box.append(press('ไม่ใช้', !o[k], 'it-', () => put(''))); for (const id of L) { const e = press('', o[k] === id, 'it-' + id, () => put(id)), t = el('span'); t.append(el('b', '', label(id)), el('small', '', does(id))); e.append(pic(id), t, el('em', '', num(T.bag[id] || 0))); box.append(e); } b.append(box); if (!L.length) b.append(el('p', 'duty-note dim', k === 'dish' ? 'ในกระเป๋ายังไม่มีอาหาร ทำเองได้ที่เตา' : 'ในกระเป๋ายังไม่มีน้ำมันเคลือบ ซื้อได้ที่ช่างตีเหล็ก')); }
+      b.append(el('p', 'duty-note dim', o.dish || o.oil ? 'ใช้เฉพาะตอนสู้ ถ้าคุณใช้ของอย่างอื่นอยู่ จะรอให้หมดเวลาก่อน' : 'เลือกของที่อยากให้มีผลตลอดเวลาที่เปิดออโต้')); }
     // whom it heals, and when
     if (H && o.way !== 'hand') { head('ฮีลเอง', 'ใช้สกิลฮีลเมื่อ HP ต่ำ'); const L = el('div', 'duty-eat'), pr = J === 'priest'; slide(L, 'heal', 'ใช้สกิลฮีล', 'ไม่ฮีล', 'ใช้สกิลฮีลเมื่อ HP ต่ำกว่ากี่เปอร์เซ็นต์'); if (pr) { const w = el('div', o.heal && o.team ? 'on' : ''), t = tick('ฮีลเพื่อนด้วย', o.team, 'team', v => { o.team = v; this.set(); }); t.firstChild.disabled = !o.heal; w.append(t, el('b', '', !o.heal || !o.team ? 'ดูแค่ตัวเอง' : 'ในปาร์ตี้')); L.append(w); } b.append(L, el('p', 'duty-note dim', !o.heal ? 'เก็บสกิลฮีลไว้ให้คุณกดเอง' : pr && o.team ? 'ใครในปาร์ตี้ HP ต่ำกว่าที่ตั้งไว้ จะเดินเข้าไปฮีลให้ก่อน แล้วค่อยกลับไปตี' : 'HP ของคุณต่ำกว่าที่ตั้งไว้เมื่อไร จะฮีลก่อนแล้วค่อยตีต่อ')); }
     // its feet

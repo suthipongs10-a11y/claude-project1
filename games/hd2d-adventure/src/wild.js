@@ -10,6 +10,7 @@ import { NEAR } from './minis.js';
 import { FLIGHT, rested } from './mobs.js';
 import { WILD } from './places.js';
 import { MUD, MANA } from './bout.js';
+import { roomOf } from './trade.js';
 import { FOIL } from './poise.js';
 import { gift } from './mvp.js';
 import { clamp, TAU } from './util.js';
@@ -97,7 +98,7 @@ export class Wild {
     const h = this.h, A = h.arena, K = KINDS[q.kind], P = h.P; if (!K || !this.on) return; h.power?.earned({ v: q.exp, kind: q.kind, x: q.x, z: q.z, share: !!q.share }); if (q.share) { h.people.shared = (h.people.shared || 0) + q.exp; h.show?.({ do: 'slay', kind: q.kind, lv: q.lv, share: 1 }, q.L || []); return; }
     const { x, z } = q, y = heightAt(x, z) + 0.5, n = q.part || q.best ? K.boss ? 26 : K.mini ? 14 : 4 : 2; for (let i = 0; i < n; i++) { const a = R() * TAU, v = 1.5 + R() * 2.5; A.orbs.push({ x, y, z, vx: Math.cos(a) * v, vy: 3 + R() * 2.5, vz: Math.sin(a) * v, t: 0, heal: K.boss || K.mini ? i < (K.boss ? 3 : 2) : i === 0 && R() < 0.22, exp: 0 }); }
     if (q.present?.length && h.mvp) { const s = gift(q.lv, q.present).say; h.mvp.say = h.mvp.say ? `${h.mvp.say} และ ${s.replace(/^.*?: /, '')}` : s; } if (q.loot?.length) h.loot.drop(x, y - 0.5, z, q.loot); if (q.best) h.crowd?.herald?.mine('mvp', q.kind); h.foil?.thanks(q.play); if ((K.boss || K.mini) && h.F.trial > h.F.level && h.F.level + 8 < q.lv && q.part) h.hud.hint(`ใช้เลเวลยืมอยู่ จึงยังไม่ได้อุปกรณ์จาก${K.boss ? 'บอส' : 'มินิบอส'}ตัวนี้`, 5);
-    if (q.pocket?.length) h.pets?.picked({ x, y: y - 0.5, z, tall: K.tall || 0.8 }); if (q.full?.length && !(h.fullT > performance.now())) { h.fullT = performance.now() + 90000; h.hud.hint('กระเป๋าเต็มแล้ว ของใหม่ที่เก็บได้ส่งเข้าคลังให้เอง', 6); } h.show?.({ do: 'slay', kind: q.kind, lv: q.lv }, q.L || []); }
+    if (q.pocket?.length) h.pets?.picked({ x, y: y - 0.5, z, tall: K.tall || 0.8 }); if (q.full?.length && !(h.fullT > performance.now())) { h.fullT = performance.now() + 90000; h.hud.hint(`กระเป๋าเต็ม ${roomOf(h.T)} ช่องแล้ว ของใหม่ที่เก็บได้ส่งเข้าคลังให้เอง`, 6); } h.show?.({ do: 'slay', kind: q.kind, lv: q.lv }, q.L || []); }
 
   // ---- what I do
   /** who struck: 0 me, 1 to 3 my made-up companions, 4 my animal */

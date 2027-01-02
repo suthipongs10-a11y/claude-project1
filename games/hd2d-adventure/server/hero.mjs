@@ -19,7 +19,7 @@ import { revive, stats, tidy, VERSION, SLOTS, valid, item, give, keepBore, plus 
 import { PETS, release } from '../src/pets.js';
 import { isEgg } from '../src/eggs.js';
 import { DISHES } from '../src/food.js';
-import { signOf, closeStall, knownWants } from '../src/trade.js';
+import { signOf, closeStall, knownWants, keepRoom } from '../src/trade.js';
 import { minds } from '../src/acts_goods.js';
 import { COATS } from '../src/kinds.js';
 import { TALES } from '../src/tales.js';
@@ -50,7 +50,7 @@ export function known(t, gone = []) {
   t.pets = Array.isArray(t.pets) ? t.pets : []; for (let i = t.pets.length; i--;) if (!own(PETS, t.pets[i]?.k)) { gone.push(String(t.pets[i]?.k)); t.pets[i] ||= {}; for (const k of release(t, i)) give(t, k); } for (const p of t.pets) for (const s of ['hat', 'charm']) if (p[s] && !valid(p[s])) { gone.push(p[s]); p[s] = null; }
   t.nest = list(t.nest, e => isEgg(e?.[0])); if (t.stall) for (const k of ['list', 'sold']) t.stall[k] = list(t.stall[k], e => valid(e?.[0])); knownWants(t, gone);
   if (valid(t.hat) && item(t.hat).fashion) { if (typeof t.overhat !== 'string') t.overhat = t.hat; t.hat = null; } /* both kinds of hats shared one place once */
-  for (const s of SLOTS) if (t[s] && !t.bag[t[s]]) t[s] = null; if (t.coat && !own(COATS, t.coat[0])) t.coat = null; t.tonic = keepTonic(t.tonic); if (t.bore) { const B = t.bore; delete t.bore; keepBore(t, B); } if (t.meal && !own(DISHES, t.meal[0])) t.meal = null;
+  for (const s of SLOTS) if (t[s] && !t.bag[t[s]]) t[s] = null; if (t.coat && !own(COATS, t.coat[0])) t.coat = null; t.tonic = keepTonic(t.tonic); if (t.room !== undefined) keepRoom(t, t.room); if (t.bore) { const B = t.bore; delete t.bore; keepBore(t, B); } if (t.meal && !own(DISHES, t.meal[0])) t.meal = null;
   for (const n in t.sk) drop(t.sk, n, own(tree(t), n)); t.keys = t.keys.map(n => own(tree(t), n) || USUAL.includes(n) /* a novice has the button of the great skill already */ ? n : null); if (t.leaf !== undefined || t.leaves) keepPages(t, t.leaf, t.leaves); for (const id in t.tales) drop(t.tales, id, own(TALES, id)); if (t.track && !t.tales[t.track]) t.track = null; if (Array.isArray(t.friends)) t.friends = t.friends.filter(f => !MADE.includes(f?.id)); stats(t); return t; }
 
 /** what he has already had of the letters and the codes of the owner of this server (somsee.mjs): got = letter -> when, cup = coupon -> how often, at = when, ops = the last codes that went through; and of the shop for diamonds (cash.mjs): dia = how many he has, sum = how many ever came, tops = which top-ups he has had, have = what is his for good, buys = the last purchases. His page does not hear of it */

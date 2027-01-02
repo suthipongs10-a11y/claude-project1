@@ -2,7 +2,7 @@
 import { advert } from './ads.js';
 import { add, own, int, key, holds, SMITH } from './acts.js';
 import { ITEMS, FULL, RICH, base, spare, stats, valid } from './items.js';
-import { SHOPS, STORE, buy, sell, stash, fetchBack, canStall, openStall, offer, recall, want, unwant, aside, collect, closeStall, signed, fromShop, isBasket, SIT } from './trade.js';
+import { SHOPS, STORE, buy, sell, stash, fetchBack, canStall, openStall, offer, recall, want, unwant, aside, collect, closeStall, signed, fromShop, isBasket, SIT, enlarge } from './trade.js';
 import { SMELT, smelt, BLEND, blend } from './refine.js';
 import { SCHOLAR, deliver } from './cargo.js';
 import { MADE, isSmith, make, choices } from './craft.js';
@@ -74,6 +74,8 @@ export const opens = (lv, was = lv - 1) => DISH.filter(k => DISHES[k].lv > was &
 
 // ---- the store room. k = one key and n of it, or a list of keys and all there is of them: then the answer is how many kinds went
 const move = (f, from) => (w, k, n) => { const { t } = w; if (!w.near(STAFF, 4)) return 0; const go = (q, m) => key(q) && Object.hasOwn(from(t), q) ? f(t, q, m) : 0; return Array.isArray(k) ? list(k, STORE) ? k.reduce((s, q) => s + (go(q, FULL) ? 1 : 0), 0) : 0 : int(n, 1, FULL) ? go(k, n) : 0; };
+/** a bigger bag; paid = the price he has seen */
+add({ enlarge: ({ t }, paid) => enlarge(t, paid) });
 add({ stash: move(stash, t => t.bag), fetch: move(fetchBack, t => t.store) });
 
 // ---- the shop of a player. Things on it are named by their key: one may have been sold since the window was drawn

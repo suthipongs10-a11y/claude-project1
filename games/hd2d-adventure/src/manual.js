@@ -350,6 +350,10 @@ const auto = { id: 'auto', name: 'ออโต้', icon: 'propeller', line: '�
     'ออโต้หยิบของในช่องลัดก่อน เรียงจากช่องแรก กับข้าวที่วางไว้ก็กินให้ ถ้าในช่องไม่มีอะไรที่ช่วยได้ จะหยิบยาแบบขวดหรือผลไม้ป่าจากกระเป๋า',
     'อยากคุมเองว่าใช้ขวดไหน ติ๊ก "กินเฉพาะของที่วางในช่องลัด" ของในช่องหมดแล้วออโต้จะหยุดกิน',
     { tip: 'ตอนเริ่มเล่นปิดไว้ทั้งสองอย่าง ยาของคุณจะไม่หายไปเอง' } ] },
+  { h: 'ให้ออโต้กินอาหารและทาน้ำมันเคลือบ', b: [
+    { steps: ['เปิดตั้งค่าออโต้ เลื่อนไปที่ "อาหารและน้ำมันเคลือบ"', 'แตะช่อง "อาหาร" หรือ "น้ำมันเคลือบ" แล้วเลือกของที่มีในกระเป๋า', 'ระหว่างสู้ พอหมดเวลา ออโต้จะใช้ชิ้นใหม่ให้เองจนของหมด'] },
+    'ถ้าคุณกินหรือทาอย่างอื่นไว้เอง ออโต้จะรอให้หมดเวลาก่อน แล้วค่อยใช้ของที่ตั้งไว้',
+    { tip: 'เลือกน้ำมันธาตุที่ชนะมอนสเตอร์ในแผนที่นั้น จะตีแรงขึ้นทุกครั้ง' } ] },
   { h: 'ฮีลเองและเดินหลบ', b: [
     'อาชีพที่มีสกิลฮีลตั้งได้ว่าให้ฮีลเมื่อ HP ต่ำกว่ากี่ % ในหัวข้อ "ฮีลเอง" ติ๊ก "ฮีลเพื่อนด้วย" แล้วจะเดินเข้าไปฮีลเพื่อนที่ HP ต่ำกว่าที่ตั้งไว้ก่อน แล้วค่อยกลับไปตี',
     'หัวข้อ "เดินหลบ" เลือกได้ว่าจะให้ออโต้หลบและถอยให้ไหม สายตีใกล้ที่อยากยืนตีติดตัวให้เอาเครื่องหมายออก แต่ท่าใหญ่ของบอสต้องกดหลบเอง',
@@ -672,7 +676,7 @@ return [level, job, skill, attr, legend, god];
 
 // ---- things and money
 function part_c() {
-  const { REALMS } = $realms, { ITEMS, GRADES, SLOT, SLOTS, SEEN, RATE, SMELT, BLEND, SPOILS, facts, BOOSTS, STEPS_UP, SOUL_RATE, HOLE, FULL, adds, join, label, power, gives, gemFacts, gemPower, gemPlace, setFacts, rowName, quote, oreFor, price, extra } = $items, { BEASTS, BEAST, WINGED, shares, coins } = $bestiary, { SHOPS, ask, bid, ROOM, STORE, PLACES, WANTS, WIDE } = $trade, { LOTS, WEEK, boon, feeOf, layOf, LEAST } = $clan, { recipe, odds, oilFor } = $craft, { DISHES, DISH, MENU, dishWords, cookLv, twice } = $food, { COAT_SECS, STRONG } = $kinds, { JOBS, FIRST, SECOND } = $jobs, { TALES } = $tales;
+  const { REALMS } = $realms, { ITEMS, GRADES, SLOT, SLOTS, SEEN, RATE, SMELT, BLEND, SPOILS, facts, BOOSTS, STEPS_UP, SOUL_RATE, HOLE, FULL, adds, join, label, power, gives, gemFacts, gemPower, gemPlace, setFacts, rowName, quote, oreFor, price, extra } = $items, { BEASTS, BEAST, WINGED, shares, coins } = $bestiary, { SHOPS, ask, bid, ROOM, MORE, SEWN, STORE, PLACES, WANTS, WIDE } = $trade, { LOTS, WEEK, boon, feeOf, layOf, LEAST } = $clan, { recipe, odds, oilFor } = $craft, { DISHES, DISH, MENU, dishWords, cookLv, twice } = $food, { COAT_SECS, STRONG } = $kinds, { JOBS, FIRST, SECOND } = $jobs, { TALES } = $tales;
 const num = n => Math.round(n).toLocaleString('en-US'), pc = (v, d = 1) => `${+(v * 100).toFixed(d)}%`, nm = id => ITEMS[id].name, names = L => L.map(nm).join(' '), gold = id => `${num(ask(id))} เหรียญ`;
 const days = Math.round(WEEK / 86400e3);
 
@@ -901,8 +905,10 @@ const store = { id: 'store', name: 'คลังและตลาดกลา�
   { h: 'คลังเก็บของ', b: [
     'คุยกับผู้ดูแลคลังในเมืองธารศิลา หรือในค่ายของแผนที่อื่น มีแท็บ "ฝากของ" และ "ถอนของ" ฝากที่ไหนก็ถอนได้ทุกที่ เพราะเป็นคลังเดียวกัน และไม่มีค่าฝาก',
     'ตัวละครทุกตัวในบัญชีใช้คลังนี้ร่วมกัน ฝากด้วยตัวหนึ่งแล้วให้อีกตัวมาถอนได้',
-    { rows: [['กระเป๋ารับของตกได้', `${ROOM} ชนิด`], ['คลังเก็บได้', `${STORE} ชนิด`], ['ของชนิดเดียวกัน', `ซ้อนได้ ${num(FULL)} ชิ้น`]] },
+    { rows: [['กระเป๋ารับของตกได้', `${ROOM} ช่อง ช่องละชนิด ขยายได้ถึง ${ROOM + MORE * SEWN.length} ช่อง`], ['คลังเก็บได้', `${STORE} ชนิด`], ['ของชนิดเดียวกัน', `ซ้อนได้ ${num(FULL)} ชิ้น`]] },
     'ถ้ากระเป๋าเต็ม ของชนิดใหม่ที่เก็บได้จะไปรอในคลังให้เอง',
+    'เปิดกระเป๋าแล้วดูแถบ "ช่องที่ใช้" ใต้แท็บ จะเห็นว่าใช้ไปกี่ช่อง ของที่ใส่อยู่นับด้วย ตัวเลขใต้ชื่อแท็บคือจำนวนช่องในแท็บนั้น ถ้าเต็ม ปุ่มกระเป๋าบนจอจะขึ้นป้าย "เต็ม"',
+    `อยากได้ที่เพิ่ม กด "ขยาย" ในแถบนั้น ได้ครั้งละ ${MORE} ช่อง ราคาขั้นต่อไปแพงขึ้นเรื่อย ๆ คือ ${SEWN.map(num).join(' ')} เหรียญ ขยายแยกกันของแต่ละตัวละคร`,
     { warn: 'ของในคลังใช้ตีบวก ทำอาหาร หรือขายไม่ได้ ต้องถอนออกมาก่อน ส่วนของที่ใส่อยู่ต้องถอดก่อนฝาก' },
     { go: [['ไปหาผู้ดูแลคลัง', { npc: 'ผู้ดูแลคลัง' }]] } ] },
   { h: 'ขายที่ตลาดกลาง', b: [

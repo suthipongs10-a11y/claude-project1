@@ -7,7 +7,7 @@
 import { fairOf } from './trade.js';
 import { dayOf } from './bond.js';
 import { ITEMS, FULL, take } from './items.js';
-import { pocket, kinds, ROOM } from './trade.js';
+import { pocket, kinds, roomOf } from './trade.js';
 import { climb, TOP } from './jobs.js';
 import { HOLD } from './gems.js';
 import { mark } from './ledger.js';
@@ -46,7 +46,7 @@ export function deliver(t, lv, now, i, w, b, keep = {}) {
   const d = c.d | 1 << i, all = d === ALL, pay = [q.pay, ...(all ? [BANDS[b][4]] : [])], gems = t.gem ? GEMS + (all ? GEMS_ALL : 0) : 0; let sent = false; fairOf(t).cargo = { w, b, d };
   for (const [id, n] of pay) if (pocket(t, id, n)) sent = true; if (gems) t.gem.n = Math.min(HOLD, t.gem.n + gems); mark(t, 'cargo'); return { pay, gems, xp: lore(lv, b), all, sent }; }
 /** is there room for all that he is paid: of each kind he can hold only so many, in the bag or, when that has no place for another kind, in the store room */
-export function fits(t, c, i) { const L = {}; for (const [id, n] of [c.L[i].pay, ...((c.d | 1 << i) === ALL ? [BANDS[c.b][4]] : [])]) L[id] = (L[id] || 0) + n; const full = kinds(t.bag) >= ROOM; return Object.keys(L).every(id => ((full && !(id in t.bag) ? t.store?.[id] : t.bag[id]) || 0) + L[id] <= FULL); }
+export function fits(t, c, i) { const L = {}; for (const [id, n] of [c.L[i].pay, ...((c.d | 1 << i) === ALL ? [BANDS[c.b][4]] : [])]) L[id] = (L[id] || 0) + n; const full = kinds(t.bag) >= roomOf(t); return Object.keys(L).every(id => ((full && !(id in t.bag) ? t.store?.[id] : t.bag[id]) || 0) + L[id] <= FULL); }
 /** out of a save */
 export const keepCargo = q => q && typeof q === 'object' && Number.isSafeInteger(q.w) && q.w > 0 && Number.isSafeInteger(q.b) && BANDS[q.b] && q.d > 0 && q.d <= ALL ? { w: q.w, b: q.b, d: Math.floor(q.d) } : null;
 export const isAsked = id => !!ITEMS[id] && BANDS.some(q => q[2].includes(id));

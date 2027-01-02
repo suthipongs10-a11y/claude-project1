@@ -7,7 +7,7 @@ import { KINDS } from './beasts.js';
 import { FIRST, SECOND, points, steps, ready as grown } from './jobs.js';
 import { MADE } from './craft.js';
 import { attrPoints, canRaise } from './attr.js';
-import { ROOM } from './trade.js';
+import { roomOf, sewing } from './trade.js';
 import { CHAPTERS, GROUPS } from './manual.js';
 import { itemCard } from './card.js';
 import { paint, browse, shed } from './look.js';
@@ -58,7 +58,7 @@ export class Almanac {
     if (T.job && sk) add('honey', `แต้มสกิลเหลือ ${num(sk)} แต้ม`, 'อัพท่าที่ใช้บ่อยก่อน จะเห็นผลที่สุด', ['อัพสกิล', { open: 'skill' }]);
     if (B && v(B) > v(T.arm) * 1.02) add(base(B), `มี${label(B)} อยู่ในกระเป๋า`, power(B) - (T.arm ? power(T.arm) : 0) >= 1 ? `แรงกว่าอาวุธที่ถืออยู่ ${num(power(B) - (T.arm ? power(T.arm) : 0))} แต้มพลังโจมตี` : 'เข้ากับสายของคุณ ท่าของสายจะแรงขึ้น', ['เปิดกระเป๋า', { open: 'bag' }]);
     const goes = k => item(k).slot && item(k).slot !== 'arm' && !wornAt(T, k) && !why(T, k, lv) ? placeFor(T, k) : '', bare = SLOTS.filter(s => s !== 'arm' && !T[s] && bag.some(k => goes(k) === s)); if (bare.length) { const k = bag.find(q => goes(q) === bare[0]); add(base(k), `ช่อง${bare.map(s => SLOT[s]).slice(0, 3).join(' ')}ยังว่าง`, 'มีของที่ใส่ได้อยู่ในกระเป๋าแล้ว ใส่ไว้ดีกว่าเก็บ', ['เปิดกระเป๋า', { open: 'bag' }]); }
-    if (bag.length >= ROOM - 15) add('jelly', 'กระเป๋าใกล้เต็ม', `มี ${bag.length} จาก ${ROOM} อย่าง ฝากของที่ยังไม่ใช้ไว้ที่คลัง`, ['ไปหาผู้ดูแลคลัง', { npc: 'ผู้ดูแลคลัง' }]);
+    if (bag.length >= roomOf(T) - 15) add('jelly', 'กระเป๋าใกล้เต็ม', sewing(T) ? `มี ${bag.length} จาก ${roomOf(T)} ช่อง ฝากของที่ยังไม่ใช้ไว้ที่คลัง หรือกดขยายในหน้าต่างกระเป๋า` : `มี ${bag.length} จาก ${roomOf(T)} ช่อง ฝากของที่ยังไม่ใช้ไว้ที่คลัง`, ['ไปหาผู้ดูแลคลัง', { npc: 'ผู้ดูแลคลัง' }]);
     const q = T.arm && quote(T, T.arm); if (q && plus(T.arm) < 5 && (T.bag[q.ore] || 0) >= q.cost && T.gold >= q.gold && q.luck >= 0.6) add(q.ore, `ตีบวก${ITEMS[base(T.arm)].name}ได้`, `มีแร่พอแล้ว โอกาสสำเร็จ ${Math.round(q.luck * 100)}%`, ['ไปหาช่างตีเหล็ก', { npc: 'ช่างตีเหล็ก' }]);
     const prey = BEAST.filter(k => !BEASTS[k].boss && !BEASTS[k].mini && !KINDS[k].rare && BEASTS[k].lv <= lv + 1).sort((a, b) => BEASTS[b].lv - BEASTS[a].lv)[0]; if (prey) { const P = BEASTS[prey]; add(page(prey).map(q => q.id).find(id => id && !ITEMS[id].slot && !ITEMS[id].soul && !ITEMS[id].lure) || 'ore', `ที่ล่าเหมาะกับเลเวล ${lv}`, `${P.name} เลเวล ${P.lv} ที่${landName(P.land)}`, ['พาไปล่า', { hunt: prey }]); }
     if (lv >= 5 && !T.pets.length) add('ljelly' in ITEMS ? 'ljelly' : 'berry', 'ลองหาคู่หูสักตัว', 'มอนสเตอร์หลายชนิดจับมาเลี้ยงได้ ช่วยสู้และบางตัวขี่ได้', ['อ่านวิธีจับ', { read: 'pet' }]);
