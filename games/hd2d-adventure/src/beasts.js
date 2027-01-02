@@ -15,9 +15,9 @@ import { heightAt } from './map.js';
 import { toil } from './jobs.js';
 import { FAR } from './realms.js';
 import { WHO, kinds as small } from './minis.js';
-import { SWIFT, FORCE, PULSE } from './bout.js';
+import { SWIFT, FORCE, GUARD, PULSE } from './bout.js';
 import { HEART } from './god.js';
-import { answers, throng } from './siege.js';
+import { answers, throng, trample, waves } from './siege.js';
 import { clamp, lerp, angDiff, TAU } from './util.js';
 
 const R = Math.random, { fire, frost, foe, heal, shadow, venom, earth, silk, wind } = AURA, dir = (m, g) => Math.atan2(g.P.x - m.x, g.P.z - m.z);
@@ -42,7 +42,7 @@ const line = (n, step, r, o) => ({ rec: 0.6, hit: (m, g) => { const a0 = g ? dir
 /** gone, and back somewhere else: behind the target, or away from it */
 const blink = (where, o) => ({ w: 0.32, act: 0.36, rec: 0.12, r: [0, 10], during: (m, u) => m.solve(u), hit: (m, g) => { m.puff(); if (g) { const a = dir(m, g), s = where === 'behind' ? [g.P.x + Math.sin(a) * 1.5, g.P.z + Math.cos(a) * 1.5] : [m.x - Math.sin(a) * 4.6, m.z - Math.cos(a) * 4.6], [x, z] = m.footing(...s, g.P.y); m.put(x, z); m.h = dir(m, g); m.puff(); } }, run: (m, dt, u) => m.solve(1 - u), end: m => { m.solve(0); o.next >= 0 && m.queue(o.next); }, ...o });
 const guard = o => ({ a: 'guard', act: 2.2, hold: true, w: 0.3, rec: 0.3, r: [0, 9], at: 0.9, armor: true, hit: m => { m.shell = true; }, end: m => { m.shell = false; }, ...o });
-const summon = (kind, n, o) => ({ r: [0, 40], w: 0.8, rec: 0.7, armor: true, hit: m => { m.arena.sound.roar(); m.arena.vfx.ring(m.x, m.y, m.z, 4, o.au || foe, 0.6); m.arena.quakeAt(m, 0.6); m.arena.call(m, kind, n); }, ...o });
+const summon = (kind, n, o) => ({ r: [0, 40], w: 0.8, rec: 0.7, armor: true, hit: m => { m.arena.sound.roar(); m.arena.vfx.ring(m.x, m.y, m.z, 4, o.au || foe, 0.6); m.arena.quakeAt(m, 0.6); m.arena.call(m, kind, n); o.then?.(m); }, ...o });
 /** down into the ground, and out again under the target */
 const burrow = (T, r, o) => ({ w: 0.55, act: T + 0.75, rec: 0.6, r: [3, 26], armor: true, during: (m, u, dt) => { m.dusty(dt, 60, 1.4); m.solve(clamp(u * 1.3 - 0.3)); }, hit: m => { m.under = true; m.solve(0); m.spot = null; },
   run: (m, dt, u, g) => { const t = u * (T + 0.75); m.dusty(dt, m.boss ? 55 : 30, m.boss ? 1.6 : 1); if (t < T) { if (g) { const d = Math.hypot(g.P.x - m.x, g.P.z - m.z), v = Math.min(d / dt, m.boss ? 7.5 : 6.5); m.h = dir(m, g); m.slide(d > 0.2 ? v : 0, dt); } } else if (!m.spot) { m.spot = true; m.tell(m.x, m.z, r, 0.72, p => { m.under = false; m.burst(p, earth, m.boss); m.arena.fx.dust(p.x, p.y, p.z, 26, 2.2); }); } },
@@ -177,11 +177,11 @@ const kit = { R, AURA, fire, frost, foe, heal, shadow, venom, earth, silk, wind,
 for (const p of FAR) { const K = p.kinds(kit); for (const k in p.who) { const [lv, name, , boss] = p.who[k]; KINDS[k] = { name, lv, ...(boss ? { boss: true } : {}), ...K[k] }; } }
 { const K = small(kit); for (const k in WHO) { const [lv, name] = WHO[k]; KINDS[k] = { name, lv, ...K[k] }; } }
 /** the great ones, bosses and mini-bosses alike (but for the mild golem, who walks among those still learning): half as much life again, half as much force in every blow, and a hide that turns aside a third of whatever comes, steel and spells alike
- *  (as if they had half as much life once more). CREW: the strongest of their land, who come when the fight begins, and with a boss once more when he is hurt. MAD: near the end these lose their temper */
+ *  (as if they had half as much life once more). CREW: the strongest of their land, who come when the fight begins, when it is hurt, and again and again for as long as it lasts (WAVE in bout.js). MAD: near the end these lose their temper: every boss but the God, and some of the mini-bosses (FRENZY in bout.js) */
 export const STURDY = 1.5, HIDE = 1 - 1 / 1.5, CREW = { king: ['goblin', 1], monolith: ['shade', 2], treant: ['stump', 2], worm: ['mummy', 2], mammoth: ['yeti', 2], drake: ['turtle', 2], lich: ['ghost', 2], tiger: ['panda', 2], arachne: ['mantis', 2], boneking: ['reaper', 2], emperor: ['anubis', 2],
   darkboar: ['goblin', 1], roc: ['goblin', 1], bear: ['stump', 1], toad: ['stump', 1], antlion: ['mummy', 2], lizard: ['cactus', 2], alpha: ['yeti', 1], walrus: ['yeti', 2], cerberus: ['imp', 2], titan: ['turtle', 2], phoenix: ['salamander', 2], scarecrow: ['skeleton', 2], gargoyle: ['bat', 2], dullahan: ['ghost', 2],
   oni: ['panda', 2], ninetail: ['tigerling', 2], loong: ['crane', 2], centipede: ['beetle', 2], maneater: ['mantis', 1], wyrm: ['reaper', 2], headsman: ['dread', 2], minotaur: ['sphinx', 2], sobek: ['djinn', 2], fallen: ['anubis', 2], kraken: ['angler', 2], leviathan: ['tidelord', 2], arbiter: ['acolyte', 2], warchief: ['orcaxe', 2], demonking: ['helmace', 2] },
-  MAD = new Set(['mammoth', 'drake', 'tiger', 'boneking', 'emperor', 'darkboar', 'bear', 'alpha', 'cerberus', 'dullahan', 'oni', 'centipede', 'headsman', 'minotaur', 'kraken', 'leviathan', 'warchief', 'demonking']), FURY = 1.3;
+  MAD = new Set(['king', 'monolith', 'treant', 'worm', 'mammoth', 'drake', 'lich', 'warchief', 'tiger', 'demonking', 'arachne', 'leviathan', 'boneking', 'arbiter', 'emperor', 'darkboar', 'bear', 'alpha', 'cerberus', 'dullahan', 'oni', 'centipede', 'headsman', 'minotaur', 'kraken']), FURY = 1.4;
 /** the great ones below this level meet people who are still learning: their guards come as before, and they have no blow for a whole party */
 export const EASE = 20;
 /** what each of them needs on top [life, force] to be what a great one has to be: nobody of its own level, whatever his trade, fells it alone, and a party does. Measured, not guessed: README, "ความเก่งของบอสและมินิบอส" */
@@ -189,11 +189,14 @@ export const RANK = {
   king: [2.65, 2.35], monolith: [1.3, 1.25], treant: [1.12, 1.95], worm: [3.44, 2.3], mammoth: [3.77, 3.49], drake: [3.94, 3.4], lich: [14.49, 2.86], tiger: [1.84, 2.18], arachne: [4.02, 3.14], boneking: [2.03, 2.56], emperor: [4.2, 3.07],
   roc: [7, 1.27], antlion: [5.06, 1.96], walrus: [6.4, 2.92], phoenix: [8.36, 2.83], cerberus: [10.25, 3.46], scarecrow: [6.21, 2.64], oni: [4.83, 1.72], centipede: [9.89, 2.11], headsman: [6.89, 3.33], bear: [3.6, 1.88], lizard: [6.44, 3.37], darkboar: [4.9, 1.74],
   toad: [3.3, 2.07], alpha: [3.99, 2.92], titan: [6.75, 3.35], gargoyle: [8.36, 2.38], ninetail: [6.48, 1.95], maneater: [9.18, 3.02], fallen: [7.2, 3.3], dullahan: [17.82, 3], wyrm: [5.4, 2.62], loong: [7.43, 2.59], minotaur: [4.37, 2.34], sobek: [3.9, 2.56], kraken: [4.73, 2.44], leviathan: [2.7, 2.21], arbiter: [2.46, 2.16], warchief: [3.22, 3.48], demonking: [4.6, 4.2] };
+/** [level, so many times its life] of a helper of the great one K of level lv: its guards are picked ones, the others it calls are as everywhere */
+export const helper = (kind, K, lv, guard) => guard && K.lv >= EASE ? [Math.max(1, lv - GUARD.below), lv < GUARD.from ? GUARD.life : GUARD.more] : [Math.min(KINDS[kind].lv, lv), 1];
 /** and everybody else in the wild: a quarter more life, a quarter more force in blows and skills, and a hide as if they had a quarter more life once again */
 export const TOUGH = 1.25, PELT = 1 - 1 / TOUGH;
 for (const k in KINDS) { const K = KINDS[k]; if (K.mild) { K.def = PELT; continue; } if (!K.boss && !K.mini) { K.k *= TOUGH; K.dmg = (K.dmg || 1) * TOUGH; K.def = PELT; continue; } K.k *= STURDY; { const [life, force] = RANK[k] || [1, 1]; K.k *= life; K.dmg = (K.dmg || 1) * STURDY * FORCE * force; } if (K.v) K.v *= SWIFT; K.heart = K.god ? HEART : K.boss ? PULSE.boss : PULSE.mini; K.def = HIDE; /* a plain blow gives no sign on the ground, only the great moves do: one has to watch its hands */ K.skills?.forEach(s => { if (!s.hp && (s.plain ?? (s.cd || 0) <= 2.4)) s.plain = true; }); K.mad = MAD.has(k); const C = CREW[k]; if (!C || !K.skills) continue; const has = K.skills.map(s => s.a);
-  /* last of all, so that the numbers of the others stay: pages tell each other a skill by its number */ K.skills = [...K.skills, { n: 'เรียกองครักษ์', a: ['roar', 'howl', 'summon', 'cast'].find(a => has.includes(a)) || has.find(Boolean), hp: K.lv < EASE ? K.boss ? [0.93, 0.45] : [0.93] : K.boss ? [0.93, 0.6, 0.3] : [0.93, 0.45], ...summon(C[0], C[1], { au: K.au, w: 0.7, rec: 0.5 }) }]; }
+  /* last of all, so that the numbers of the others stay: pages tell each other a skill by its number */ K.skills = [...K.skills, { n: 'เรียกองครักษ์', a: ['roar', 'howl', 'summon', 'cast'].find(a => has.includes(a)) || has.find(Boolean), hp: K.lv < EASE ? K.boss ? [0.93, 0.45] : [0.93] : K.boss ? [0.93, 0.6, 0.3] : [0.93, 0.45], ...summon(C[0], C[1], { au: K.au, w: 0.7, rec: 0.5, then: m => { m.waveT = m.arena.time; } }) }]; }
 /* and what every great one does to whoever shoots at it from where it cannot come (siege.js); behind all others for the same reason */ for (const k in KINDS) { const K = KINDS[k]; if ((K.boss || K.mini) && !K.mild && K.skills) K.skills = [...K.skills, ...answers(K, CREW[k]), ...(K.god || K.lv < EASE ? [] : [throng(K)])]; }
+/* behind those again: the guards that keep coming, and what it does out of its mind */ for (const k in KINDS) { const K = KINDS[k]; if (!(K.boss || K.mini) || K.mild || !K.skills || !CREW[k]) continue; const t = K.mad && K.lv >= EASE && trample(K); K.skills = [...K.skills, waves(K, CREW[k], K.lv < EASE), ...(t ? [t] : [])]; }
 /** how the ordinary ones behave: calm = harms nobody who does not harm it, kin = comes to help when one of its own is beaten close by, sense = goes for whoever uses a skill
  *  near it. Whoever is not calm goes for everybody who comes near. In the first land nearly all are calm; the higher the land, the fewer. The great ones are left out */
 export const HABIT = { calm: 'slime boar wasp crab shroom stump steed cactus elephant frost turtle medusa puffer hermit panda hare hedgehog ram otter armadillo jadelion', kin: 'wasp goblin wolf bat seahorse pirate monkey triton brood shark bonehound orcaxe orcbrute tidelord anubis meerkat hyena crow scarab', sense: 'mummy frost imp ghost warlock medusa eel siren moth angler reaper djinn lampghost charwood cocoon orcseer evileye' };

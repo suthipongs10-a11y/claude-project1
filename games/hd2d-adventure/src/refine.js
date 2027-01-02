@@ -35,8 +35,9 @@ export function forge(t, key, boost = null, rnd = Math.random) { if (whyForge(t,
 /** what a plus gives to something that is not a weapon (a weapon: four in a hundred more attack, see power): HP and a harder skin */
 export const PLUS = { hearts: 0.05, def: 0.002 }, LESS = 0.6 /* armour, shields, cloaks and shoes: there are many places on a body */;
 
-// ---- scrap into ore: [what comes out, what goes in ('' = any scrap from foes), how many]
-export const SMELT = [['bronze', '', 5], ['lunar', 'bronze', 5], ['aegis', 'lunar', 3], ['stellar', 'lunar', 6]];
+// ---- scrap into ore: [what comes out, what goes in ('' = any scrap from foes), how many]. Lunar is the end of it: the smith sells that without end, so whoever could melt it on into
+// stellar and aegis bought himself every plus. Those two have to be won: from foes, great ones, boxes, crystals, or for the spoils in BLEND
+export const SMELT = [['bronze', '', 5], ['lunar', 'bronze', 5]];
 export const stuffOf = t => IDS.reduce((s, id) => s + (ITEMS[id].stuff ? t.bag[id] || 0 : 0), 0);
 /** how many could be made. keep = { id: so many are wanted for something else and stay } */
 export const canSmelt = (t, id, keep = {}) => { const r = SMELT.find(q => q[0] === id); if (!r) return 0; const have = r[1] ? t.bag[r[1]] || 0 : IDS.reduce((s, i) => s + (ITEMS[i].stuff ? Math.max(0, (t.bag[i] || 0) - (keep[i] || 0)) : 0), 0); return Math.min(FULL - (t.bag[id] || 0), Math.floor(have / r[2])); };

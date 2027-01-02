@@ -20,6 +20,18 @@ export const SWIFT = 1.9, FORCE = 1.25;
 export const HEAVY = 1.5, AFTER = 0.55;
 /** and between two moves they breathe for this share of the time only */
 export const BREATH = 0.25;
+/** near the end a great one loses its temper (MAD in beasts.js). from: below this share of its life, a boss and a mini-boss; quick: so much faster every move, run: so much faster on its feet, rest: so much shorter it
+ *  stands between two moves, cool: so much sooner each skill is there again, its guards too; turn: every so many s it goes for somebody else of those who fight it, unless somebody has taunted it */
+export const FRENZY = { from: { boss: 0.35, mini: 0.3 }, quick: 1.4, run: 1.5, rest: 2.8, cool: 2, turn: 5, near: 22 };
+/** the guards of a great one come again and again for as long as it fights. boss, mini: s between two times, ease: so much longer below level EASE (beasts.js); most: so many helpers about it at once at the most, wild: when
+ *  it has lost its temper; crowd: from so many who fight it on comes one more each time */
+export const WAVE = { boss: 14, mini: 22, ease: 1.8, most: 5, wild: 7, crowd: 4 };
+/** whoever comes to a boss without anybody beside him (for near m around it, the fallen count too) is hit so much harder by it. Those who bring others meet it as it is */
+export const LONE = { hit: 1.4, near: 35 };
+/** and they are the best of their kind: as strong as their master less so many levels, and with so much more life, from level `from` on with more still: there a party sweeps them away at a stroke. Those of the great ones below EASE are as they always were */
+export const GUARD = { below: 3, life: 1.6, from: 50, more: 3.2 };
+/** so many helpers of one master teach something, those that come later do not */
+export const WELL = 15;
 /** but however angry it is: so many s are left at the least between the first sign and the blow, of a plain one and of a great one. Hard to get away from, never impossible */
 export const NOTICE = [0.34, 0.5];
 /** a great one does not strike where somebody stood, but where he is: while it draws back its arm it turns and steps after him, run = metres a second, turn = radians a second, and what it has drawn goes along,

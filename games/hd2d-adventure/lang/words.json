@@ -3964,8 +3964,8 @@
 "谢啦，往后就交给大叔照顾吧"
 ],
 "ขอเข้า": [
-"Apply",
-"申请"
+"Ask to join",
+"申请加入"
 ],
 "ขอเข้ากิลด์": [
 "Guild application",
@@ -10383,10 +10383,6 @@
 "Eternal Web Throne",
 "永恒蛛网王座"
 ],
-"บางตัวคลั่งเมื่อใกล้ตาย ตีแรงขึ้นอีก {0} ขยับไวขึ้น และแทบไม่พัก ชื่อบนหลอดเลือดจะเปลี่ยนเป็นสีแดง ตัวที่คลั่งได้คือ {1}": [
-"Some become Enraged near death, hitting {0} harder, moving faster and barely pausing. Their names turn red on the HP bar. These enemies can become Enraged: {1}",
-"有些怪物濒死时会狂暴，伤害提高{0}，移动加快，几乎不停手。HP条上的名字会变红。会狂暴的怪物有{1}"
-],
 "บางฝูงมีมอนสเตอร์จากชั้นข้าง ๆ มาปน และเลเวลไม่เท่ากับตัวที่ชั้นเดิม ดูเลขบนหัวก่อนเข้าไป": [
 "Some packs include monsters from adjacent floors at different levels than back home. Check overhead numbers before moving in",
 "有些怪群混有相邻楼层的怪物，等级与原楼层不同。靠近前先看头顶数字"
@@ -13138,14 +13134,6 @@
 "มอนสเตอร์เลเวล 12 ถึง 39 ช่างตีเหล็ก และหลอมจากแร่สัมฤทธิ์": [
 "Lv. 12 to 39 monsters, Town Smith and smelting Bronze Ore",
 "12至39级怪物、铁匠和青铜矿熔炼"
-],
-"มอนสเตอร์เลเวล 36 ขึ้นไป บอส และหลอมจากแร่จันทรา": [
-"Lv. 36+ monsters, bosses and smelting Moon Ore",
-"36级及以上怪物、首领和月之矿熔炼"
-],
-"มอนสเตอร์เลเวล 5 ขึ้นไป บอส และหลอมจากแร่จันทรา": [
-"Lv. 5+ monsters, bosses and smelting Moon Ore",
-"5级及以上怪物、首领和月之矿熔炼"
 ],
 "มอนสเตอร์เลเวลสูงให้ EXP มากกว่าหลายเท่า จึงควรย้ายแผนที่ตามเลเวล": [
 "Higher-level monsters give several times more EXP, so change maps as you level up",
@@ -18302,10 +18290,6 @@
 "หลอมแร่": [
 "Smelt ore",
 "熔炼矿石"
-],
-"หลอมได้ที่ร้านนี้ หรือหาจากมอนสเตอร์": [
-"Smelt here or get it from monsters",
-"本店熔炼或怪物掉落"
 ],
 "หลังจากนั้น {0} เพื่อขึ้น กดอีกครั้งเพื่อลง ต้องยืนบนพื้นก่อนจึงขึ้นได้": [
 "After that, {0} to mount up. Use it again to dismount. You must be standing on the ground to mount",
@@ -34254,5 +34238,201 @@
 "มี {0} จาก {1} ช่อง ฝากของที่ยังไม่ใช้ไว้ที่คลัง": [
 "{0} of {1} slots used. Store what you don't need",
 "已用{0}/{1}格。把不用的物品存入仓库"
+],
+"นอกจากนั้นองครักษ์ยังมาเพิ่มเรื่อย ๆ ตลอดการสู้ บอสเรียกทุกราว {0} วินาที มินิบอสทุกราว {1} วินาที ตัวที่เลเวลต่ำกว่า {2} ห่างกว่านี้ องครักษ์แยกกันไปหาคนละคน กดขัดท่าตอนมันกำลังเรียก ชุดนั้นจะไม่มา ลูกน้องที่มาทีหลังมาก ๆ ไม่ให้ EXP": [
+"On top of that, boss guards keep coming for the whole fight: about every {0} seconds from a boss and every {1} seconds from a mini boss, less often below Lv. {2}. The guards split up and each goes for a different player. Interrupt the call and that group never arrives. After a great many helpers, later ones give no EXP",
+"此外，整场战斗中护卫会不断增援：首领约每{0}秒一批，小首领约每{1}秒一批，{2}级以下的间隔更长。护卫会分头追击不同的玩家。在它召唤时打断，那一批就不会来。召唤过多之后，后来的手下不再给予经验"
+],
+"ใกล้ตายแล้วมันจะคลั่ง บอสเมื่อเลือดต่ำกว่า {0} มินิบอสเมื่อต่ำกว่า {1} ตีแรงขึ้นอีก {2} ขยับไวขึ้น แทบไม่พัก ใช้สกิลถี่ขึ้นเท่าตัว และเรียกองครักษ์ถี่ขึ้น ชื่อบนหลอดเลือดจะเปลี่ยนเป็นสีแดง ตัวที่คลั่งได้คือ {3}": [
+"Near death they become Enraged: bosses below {0} HP, mini bosses below {1}. They hit {2} harder, move faster, barely pause, use skills twice as often and call guards more often. Their names turn red on the HP bar. These can become Enraged: {3}",
+"濒死时会进入狂暴：首领HP低于{0}，小首领低于{1}。伤害提高{2}，动作加快，几乎不停手，技能频率翻倍，召唤护卫也更频繁。HP条上的名字会变红。会狂暴的有：{3}"
+],
+"หาจากมอนสเตอร์และบอส หรือแลกด้วยวัตถุดิบที่ร้านนี้": [
+"Get it from monsters and bosses, or trade materials for it here",
+"从怪物和首领获得，或在本店用材料兑换"
+],
+"บอสเรียกลูกน้องไม่หยุด และคลั่งตอนใกล้ตาย": [
+"Bosses keep calling guards and rage near death",
+"首领不断召唤护卫，濒死时狂暴"
+],
+"บอสและมินิบอสเรียกองครักษ์มาเพิ่มเรื่อย ๆ ตลอดการสู้ กดขัดท่าตอนมันกำลังเรียก ชุดนั้นจะไม่มา": [
+"Bosses and mini bosses now keep calling guards for the whole fight. Interrupt the call and that group never arrives",
+"首领和小首领会在整场战斗中不断召唤护卫。在召唤时打断，那一批就不会来"
+],
+"ใกล้ตายแล้วคลั่ง ตีแรงขึ้น เร็วขึ้น ใช้สกิลถี่ขึ้น และไล่กระทืบทีละคนสามครั้งติด เห็นวงแดงให้แยกกันวิ่ง": [
+"Near death they become Enraged: harder hits, faster moves, more skills, and a Trample that leaps at three players in a row. When you see red circles, split up and run",
+"濒死时会狂暴：伤害更高、动作更快、技能更频繁，还会连续三次跃起践踏不同的玩家。看到红圈就分散跑开"
+],
+"ไปสู้บอสคนเดียวจะโดนตีแรงกว่าเดิม ชวนเพื่อนไปด้วยกันดีกว่า": [
+"Bosses hit harder if you face them alone, so bring your friends",
+"独自挑战首领会受到更高的伤害，叫上朋友一起去吧"
+],
+"ของที่ตีบวกไว้แล้วและแร่ที่มีอยู่ไม่หายไปไหน": [
+"Your refined items and the ore you already have stay exactly as they are",
+"已精炼的装备和现有的矿石都不受影响"
+],
+"ไล่กระทืบ": [
+"Trample",
+"连环践踏"
+],
+"มอนสเตอร์เลเวล 36 ขึ้นไป บอส และแลกด้วยวัตถุดิบที่ช่างตีเหล็ก": [
+"Lv. 36+ monsters, bosses and trading materials at the Town Smith",
+"36级及以上怪物、首领，或在铁匠处用材料兑换"
+],
+"มอนสเตอร์เลเวล 5 ขึ้นไป บอส และแลกด้วยวัตถุดิบที่ช่างตีเหล็ก": [
+"Lv. 5+ monsters, bosses and trading materials at the Town Smith",
+"5级及以上怪物、首领，或在铁匠处用材料兑换"
+],
+"{0}กับ{1}หลอมจากแร่อื่นไม่ได้ หาได้จากมอนสเตอร์ บอส กล่องสุ่ม ร้านแลกคริสตัล และร้านกิลด์ หรือแลกด้วยวัตถุดิบตามตารางข้างบน": [
+"{0} and {1} can’t be smelted from other ores. Get them from monsters, bosses, mystery boxes, the crystal trader and the Guild Shop, or trade materials for them as shown in the table above",
+"{0}和{1}不能用其他矿石熔炼，可从怪物、首领、神秘箱、水晶兑换处和公会商店获得，或按上表用材料兑换"
+],
+"มาสู้บอสเลเวล {0} ขึ้นไปคนเดียว มันจะตีแรงขึ้นอีก {1} มีเพื่อนมาด้วยจะเจอแรงตามปกติ ({2}แรงเท่าเดิมเสมอ)": [
+"Face a Lv. {0}+ boss alone and it hits {1} harder. Bring friends and it hits with its usual strength ({2} always hits the same)",
+"独自挑战{0}级及以上的首领时，它的伤害提高{1}。有同伴在场则为正常伤害（{2}始终不变）"
+],
+"ตอนเริ่มคลั่งมันกระแทกคนที่ยืนชิดให้กระเด็น แล้ววิ่งไล่เปลี่ยนตัวไปเรื่อย ๆ ตัวที่เดินได้และเลเวล {0} ขึ้นไปมีท่าไล่กระทืบ กระโดดทับสามครั้งติดกัน เปลี่ยนคนทุกครั้ง มีวงแดงบอกจุดลงทุกครั้ง อย่ายืนรวมกัน สกิลที่ทำให้มอนสเตอร์หันมาตีเรา เช่น ประกาศศึก ดึงให้มันไม่เปลี่ยนตัวได้ แต่ท่าไล่กระทืบยังไปหาคนอื่น": [
+"As the rage begins, anyone standing close is thrown back, and then it keeps switching from one player to the next. Those that can walk and are Lv. {0}+ also have Trample: three leaps in a row, changing its victim each time, always with a red circle where it lands. Don’t bunch up. Skills that draw monsters to you, such as Declaration of War, stop it from switching, but Trample still goes for the others",
+"刚进入狂暴时，它会震飞身边的人，随后不断更换追击目标。能行走且{0}级及以上的还会使用“连环践踏”：连续三次跃击，每次更换目标，每次落点都有红圈。不要扎堆。能吸引怪物攻击自己的技能（如宣战）可以阻止它更换目标，但“连环践踏”仍会扑向其他人"
+],
+"แร่ดาราและแร่เกราะแก้วหลอมจากแร่จันทราไม่ได้แล้ว ยังหาได้จากมอนสเตอร์ บอส และกล่องสุ่ม หรือแลกด้วยวัตถุดิบที่ช่างตีเหล็ก": [
+"Star Ore and Crystal Armor Ore can no longer be smelted from Moon Ore. You can still get them from monsters, bosses and mystery boxes, or trade materials at the Town Smith",
+"星辰矿和晶甲矿不能再用月之矿熔炼。仍可从怪物、首领和神秘箱获得，或在铁匠处用材料兑换"
+],
+"ไปแลกแร่": [
+"Trade for ore",
+"去兑换矿石"
+],
+"กด \"ตั้งปาร์ตี้\" ในแท็บ \"ปาร์ตี้\" แล้วคนอื่นจะเห็นและขอเข้ามาได้ ใครยังไม่มีปาร์ตี้ก็ดูรายชื่อปาร์ตี้ที่เปิดรับอยู่ได้ในแท็บเดียวกัน": [
+"Press \"Create party\" in the \"Party\" tab and others can see it and ask to join. If you have no party yet, the same tab lists the parties that are open.",
+"在“队伍”页点“创建队伍”，其他玩家就能看到并申请加入。还没有队伍的人，也可以在同一页查看正在招人的队伍。"
+],
+"หัวหน้ากดรับเอง": [
+"Leader approves",
+"队长审批"
+],
+"ใครขอเข้ามา หัวหน้าเป็นคนกดรับ": [
+"The leader accepts each request",
+"每个申请都由队长同意"
+],
+"กิลด์และเพื่อน": [
+"Guild and friends",
+"公会和好友"
+],
+"คนในกิลด์เดียวกันและเพื่อนของหัวหน้าเข้าได้เลย คนอื่นต้องรอกดรับ": [
+"The leader's guild members and friends join at once. Others wait for approval.",
+"队长的公会成员和好友可直接加入，其他人需等待同意"
+],
+"ทุกคน": [
+"Everyone",
+"所有人"
+],
+"ใครก็เข้าได้เลยจนกว่าจะเต็ม": [
+"Anyone can join at once until the party is full",
+"任何人都可直接加入，直到满员"
+],
+"ปิดรับ": [
+"Closed",
+"不招人"
+],
+"เข้าได้เฉพาะคนที่หัวหน้าชวน": [
+"Only people the leader invites can join",
+"只有队长邀请的人才能加入"
+],
+"ตั้งปาร์ตี้แล้วให้คนอื่นขอเข้าได้": [
+"Create a party and let others ask to join",
+"创建队伍，让其他玩家申请加入"
+],
+"เปิดหน้าต่างเพื่อนและปาร์ตี้ แท็บ \"ปาร์ตี้\" กด \"ตั้งปาร์ตี้\" แล้วคนอื่นจะเห็นและขอเข้ามาได้": [
+"Open the friends and party window, go to the \"Party\" tab and press \"Create party\". Others can then see it and ask to join.",
+"打开好友与队伍窗口，在“队伍”页点“创建队伍”，其他玩家就能看到并申请加入。"
+],
+"หัวหน้าเลือกได้ว่าใครเข้าได้เลย คนในกิลด์และเพื่อน หรือทุกคน หรือจะกดรับเองทีละคนก็ได้": [
+"The leader chooses who joins at once: guild members and friends, or everyone. Or approve each person yourself.",
+"队长可设置谁能直接加入：公会成员和好友，或所有人，也可以逐个审批。"
+],
+"ยังไม่มีปาร์ตี้ ดูรายชื่อปาร์ตี้ที่เปิดรับอยู่ในแท็บเดียวกัน แล้วกดขอเข้าได้ทันที": [
+"No party yet? See the open parties in the same tab and ask to join right away.",
+"还没有队伍？在同一页查看正在招人的队伍，立即申请加入。"
+],
+"ใครขอเข้ามา คุณเป็นคนกดรับหรือไม่รับ": [
+"You accept or decline each request",
+"每个申请都由你决定是否同意"
+],
+"คนในกิลด์เดียวกันและเพื่อนเข้าได้เลย คนอื่นขอเข้ามาให้คุณกดรับ": [
+"Your guild members and friends join at once. Others ask and you decide.",
+"你的公会成员和好友可直接加入，其他人申请后由你决定"
+],
+"ทุกคนเข้าได้เลยจนกว่าจะเต็ม": [
+"Everyone can join at once until the party is full",
+"所有人都可直接加入，直到满员"
+],
+"ไม่มีใครขอเข้าได้ เข้าได้เฉพาะคนที่คุณชวน": [
+"Nobody can ask to join. Only people you invite can.",
+"无法申请加入，只有你邀请的人才能加入"
+],
+"{0} เลเวล {1} ขอเข้าปาร์ตี้ {2} เพื่อตอบ": [
+"{0} (Lv. {1}) asks to join your party. {2} to respond",
+"{0}（{1}级）申请加入你的队伍。{2}回复"
+],
+"เข้าปาร์ตี้ของ {0} ไม่ได้ตอนนี้": [
+"You can't join {0}'s party right now",
+"现在无法加入{0}的队伍"
+],
+"ปาร์ตี้ของ {0} เต็มแล้ว": [
+"{0}'s party is full",
+"{0}的队伍已满"
+],
+"คุณมีปาร์ตี้อยู่แล้ว ออกก่อนแล้วค่อยเข้าปาร์ตี้อื่น": [
+"You are already in a party. Leave it before joining another.",
+"你已经在队伍中，请先离开再加入其他队伍"
+],
+"รับ {0} เข้าปาร์ตี้": [
+"Let {0} join the party",
+"同意{0}加入队伍"
+],
+"ขอเข้าปาร์ตี้": [
+"Ask to join party",
+"申请加入队伍"
+],
+"ปาร์ตี้ที่เปิดรับอยู่": [
+"Open parties",
+"正在招人的队伍"
+],
+"ตอนนี้ยังไม่มีปาร์ตี้ที่เปิดรับ ตั้งปาร์ตี้เองแล้วให้คนอื่นขอเข้ามาก็ได้": [
+"No party is open right now. Create your own and let others ask to join.",
+"现在没有招人的队伍。你可以自己创建，让其他人申请加入。"
+],
+"ตั้งปาร์ตี้": [
+"Create party",
+"创建队伍"
+],
+"เลิกปาร์ตี้": [
+"Close party",
+"解散队伍"
+],
+"เข้าปาร์ตี้": [
+"Join party",
+"加入队伍"
+],
+"ปาร์ตี้ {0}/{1}": [
+"Party {0}/{1}",
+"队伍 {0}/{1}"
+],
+"ตั้งปาร์ตี้แล้ว คนอื่นเห็นและขอเข้าได้": [
+"Party created. Others can see it and ask to join.",
+"队伍已创建，其他玩家可以看到并申请加入。"
+],
+"ขอเข้าปาร์ตี้ของ {0} แล้ว รอหัวหน้ากดรับ": [
+"Asked to join {0}'s party. Waiting for the leader.",
+"已申请加入{0}的队伍，等待队长同意"
+],
+"วิธีรับคนเข้าปาร์ตี้": [
+"How players join",
+"如何加入队伍"
+],
+"อยากเข้าปาร์ตี้ของคุณ": [
+"Wants to join your party",
+"想加入你的队伍"
 ]
 }
