@@ -9,6 +9,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { LANGS, TAG } from './tongue.mjs';
 import { WORDS } from './web_words.mjs';
+import { PRIVACY, SINCE } from './web_privacy.mjs';
 
 const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'), put = (s, q) => s.replace(/\{(\w+)\}/g, (m, k) => q[k] ?? m), CLASSES = ['knight', 'mage', 'archer', 'priest', 'assassin', 'merchant'], OWN = { th: 'ไทย', en: 'English', zh: '简体中文' };
 export const CSP = `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://i.ytimg.com; media-src 'self'; font-src 'self'; connect-src 'self'; frame-src https://www.youtube-nocookie.com; form-action 'none'; base-uri 'none'; frame-ancestors 'none'`;
@@ -26,8 +27,8 @@ export class Web {
   route(host, url, full = url) {
     host = String(host || '').toLowerCase().replace(/:\d+$/, ''); if (host === `www.${this.site}`) return { to: `https://${this.site}${/^\/[^/\\]/.test(full) || full === '/' ? full : '/'}` }; const home = host === this.site;
     if (home) { if (url === '/index.html') return { to: `${this.play}/` }; if (url === '/robots.txt') return { text: `User-agent: *\nDisallow: /api/\nDisallow: /somsee\nSitemap: https://${this.site}/sitemap.xml\n`, type: 'text/plain' }; if (url === '/sitemap.xml') return { text: this.map(), type: 'application/xml' }; }
-    const m = home ? /^(?:\/(en|zh))?(?:\/(guide|monsters|credits))?\/?$/.exec(url) : /^\/web(?:\/(en|zh))?(?:\/(guide|monsters|credits))?\/?$/.exec(url); return m ? { page: m[2] || 'home', lang: m[1] || 'th', home } : null; }
-  map() { const at = (l, p) => `https://${this.site}${this.way(l, p, '')}`; return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${['home', 'guide', 'monsters', 'credits'].flatMap(p => LANGS.map(l => `<url><loc>${at(l, p)}</loc>${LANGS.map(k => `<xhtml:link rel="alternate" hreflang="${TAG[k]}" href="${at(k, p)}"/>`).join('')}</url>`)).join('')}</urlset>\n`; }
+    const m = home ? /^(?:\/(en|zh))?(?:\/(guide|monsters|credits|privacy))?\/?$/.exec(url) : /^\/web(?:\/(en|zh))?(?:\/(guide|monsters|credits|privacy))?\/?$/.exec(url); return m ? { page: m[2] || 'home', lang: m[1] || 'th', home } : null; }
+  map() { const at = (l, p) => `https://${this.site}${this.way(l, p, '')}`; return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${['home', 'guide', 'monsters', 'credits', 'privacy'].flatMap(p => LANGS.map(l => `<url><loc>${at(l, p)}</loc>${LANGS.map(k => `<xhtml:link rel="alternate" hreflang="${TAG[k]}" href="${at(k, p)}"/>`).join('')}</url>`)).join('')}</urlset>\n`; }
   way(l, page, base) { return `${base}${l === 'th' ? '' : '/' + l}${page === 'home' ? '' : '/' + page}` || '/'; }
   /** the body of a page. Made once; the game's files do not change while the server runs */
   page(r) { const k = `${r.page}.${r.lang}.${r.home}`; if (!this.made.has(k)) this.made.set(k, this.make(r).then(s => this.o.files.own(`/web.${k}`, s), e => { this.made.delete(k); throw e; })); return this.made.get(k); }
@@ -51,8 +52,8 @@ export class Web {
 <link rel="icon" type="image/png" href="/web/img/icon.png?${v}"><link rel="stylesheet" href="/web/site.css?${v}"><script src="/web/site.js?${v}" defer></script></head>
 <body data-lang="${lang}" data-words="${esc(JSON.stringify(words))}" class="${page}"><a class="skip" href="#main">${w.game}</a>
 <header id="bar"><a class="logo" href="${here}">God Class <span>Online</span></a><button id="more" type="button" aria-expanded="false" aria-controls="nav">${w.menu}</button><nav id="nav">${nav}</nav><div class="langs" role="group" aria-label="${w.langs}">${langs}</div><a class="go small" href="${esc(play)}">${w.play}</a></header>
-<main id="main">${page === 'guide' ? this.guide(G, lang, w, at) : page === 'monsters' ? this.monsters(G, w) : page === 'credits' ? this.credits(G, w) : this.home(G, w, { play, join, langs, guide: at(lang, 'guide'), book: at(lang, 'monsters') })}</main>
-<footer><div><b class="logo">God Class <span>Online</span></b><p>${w.foot}</p></div><nav>${nav}<a href="${at(lang, 'credits')}"${page === 'credits' ? ' aria-current="page"' : ''}>${w.credits}</a><a class="page" hidden rel="noopener" target="_blank">${w.page}</a></nav></footer></body></html>`; }
+<main id="main">${page === 'guide' ? this.guide(G, lang, w, at) : page === 'monsters' ? this.monsters(G, w) : page === 'credits' ? this.credits(G, w) : page === 'privacy' ? this.privacy(lang, w) : this.home(G, w, { play, join, langs, guide: at(lang, 'guide'), book: at(lang, 'monsters') })}</main>
+<footer><div><b class="logo">God Class <span>Online</span></b><p>${w.foot}</p></div><nav>${nav}<a href="${at(lang, 'credits')}"${page === 'credits' ? ' aria-current="page"' : ''}>${w.credits}</a><a href="${at(lang, 'privacy')}"${page === 'privacy' ? ' aria-current="page"' : ''}>${w.privacy}</a><a class="page" hidden rel="noopener" target="_blank">${w.page}</a></nav></footer></body></html>`; }
 
   home(G, w, { play, join, langs, guide, book }) {
     play = esc(play); join = esc(join); const lands = Object.values(G.REALMS), sea = lands.filter(r => r.floor), dry = lands.filter(r => !r.floor).sort((a, b) => a.lv[0] - b.lv[0]), many = n => n.toLocaleString('en-US'), items = Object.keys(G.ITEMS).length, go = `<a class="go" href="${play}">${w.play}</a>`, new2 = `<a class="go soft" href="${join}">${w.join}</a>`;
@@ -90,6 +91,11 @@ export class Web {
   credits(G, w) {
     const row = ([who, what, where, terms]) => `<li><h3>${esc(who)}</h3><p>${esc(what)}</p><a href="https://${esc(where)}" target="_blank" rel="noopener noreferrer">${esc(where)}</a><small>${esc(terms)}</small></li>`;
     return `<div class="thanks"><h1>${w.credits}</h1><p class="sub">${w.creditsS}</p><h2>${w.sounds}</h2><p>${w.soundsS}</p><ul>${G.CREDITS.map(row).join('')}</ul><h2>${w.tools}</h2><ul>${[['three.js', w.three, 'threejs.org', 'MIT'], ['Mitr · Cadson Demak', w.font, 'fonts.google.com/specimen/Mitr', 'SIL OFL 1.1'], ['Nunito · The Nunito Project Authors', w.digits, 'fonts.google.com/specimen/Nunito', 'SIL OFL 1.1']].map(row).join('')}</ul></div>`; }
+
+  /** what the game keeps of its players, why, and for how long (web_privacy.mjs) */
+  privacy(lang, w) {
+    const page = '<a href="https://www.facebook.com/GodClassOnline" target="_blank" rel="noopener noreferrer">facebook.com/GodClassOnline</a>', line = s => put(esc(s), { page });
+    return `<div class="law"><h1>${w.privacy}</h1><p class="sub">${w.privacyS}</p><p class="when">${w.since} ${SINCE[lang]}</p>${PRIVACY[lang].map(([h, L]) => `<h2>${esc(h)}</h2>${L.length > 1 ? `<ul>${L.map(s => `<li>${line(s)}</li>`).join('')}</ul>` : `<p>${line(L[0])}</p>`}`).join('')}</div>`; }
 
   // ---- the guide: the chapters of the adventure book (src/manual.js), written for somebody who has not begun yet
   guide(G, lang, w, at) {

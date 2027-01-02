@@ -69,7 +69,7 @@ curl -fsSL https://raw.githubusercontent.com/suthipongs10-a11y/claude-project1/c
 
 ### เข้าเกมด้วย Google
 
-1. เปิด https://console.cloud.google.com/auth/clients แล้วสร้างโปรเจกต์ (ครั้งแรกจะให้กรอกชื่อแอปกับอีเมลติดต่อ เลือกผู้ใช้แบบ External)
+1. เปิด https://console.cloud.google.com/auth/clients แล้วสร้างโปรเจกต์ (ครั้งแรกจะให้กรอกชื่อแอปกับอีเมลติดต่อ เลือกผู้ใช้แบบ External) แล้วที่เมนู Branding ใส่ Application home page `https://godclassonline.com/` ใส่ privacy policy link `https://godclassonline.com/privacy` และ Authorized domain `godclassonline.com` ไม่อย่างนั้นปุ่ม Publish app จะกดไม่ได้
 2. กด Create client เลือก **Web application** แล้วใส่ใน **Authorized redirect URIs**: `https://play.godclassonline.com/api/google/back` (ถ้ายังเปิดให้เล่นที่โดเมนอื่น เพิ่ม `https://<โดเมนนั้น>/api/google/back` ด้วย)
 3. เอา Client ID กับ Client secret ไปใส่ใน somsee หน้า "หน้าเว็บ" การ์ด "เข้าเกมด้วย Google" ห้ามส่ง secret ให้ใครหรือใส่ลงใน GitHub
 4. ที่เมนู Audience กด **Publish app** ไม่อย่างนั้นจะเข้าได้เฉพาะคนที่อยู่ในรายชื่อทดสอบ
