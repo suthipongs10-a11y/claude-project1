@@ -9,7 +9,7 @@ import { X0, Z0, CELL, heightAt, waterAt } from './map.js';
 import { features } from './props.js';
 import { reel } from './errand.js';
 import { horns } from './hud.js';
-import { $, el, css, button, Win } from './ui.js';
+import { $, el, css, button, Win, Z, seen } from './ui.js';
 import { clamp, TAU } from './util.js';
 
 const NONE = { t: [], a: null }, name = k => BEASTS[k]?.name || KINDS[k].name, /** in a narrow tile these two must not be cut in the middle of a word: joined with U+2060 */ whole = s => s.replace('นิรันดร์', 'นิ\u2060รัน\u2060ดร์').replace('เดอร์', 'เด\u2060อร์'), cut = Intl.Segmenter && new Intl.Segmenter('th'), /** and these phrases not at all */ one = s => cut ? Array.from(cut.segment(s), g => g.segment).join('\u2060') : s, SLEEPS = 'โกเลมผู้พิทักษ์จะตื่นเมื่อจบภารกิจช่วงแรกและถึงเลเวล ' + WAKE, SHOW = 5; // seconds the ring lies on the ground after the button was pressed
@@ -100,7 +100,7 @@ export class Duty {
     const tick = (text, on, f, set) => { const l = el('label'), i = key(el('input'), f); i.type = 'checkbox'; i.checked = on; i.onchange = () => set(i.checked); l.append(i, text); return l; }; b.append(tick('สู้กลับเมื่อโดนตัวอื่นตี', o.back, 'back', v => { o.back = v; this.set(); }));
     // where
     head('ตีตรงไหน'); const where = el('div', 'duty-row'); where.append(press('ทั้งแผนที่', !p.a, 'all', () => this.put({ a: null })), press('เฉพาะบริเวณ', !!p.a, 'zone', () => { if (!p.a) this.middle(h.P.x, h.P.z); })); b.append(where);
-    const m = key(button('', e => { if (!e.detail) return this.middle(h.P.x, h.P.z); const r = m.firstChild.getBoundingClientRect(), V = h.hud.L.view; this.middle(V.x0 + (e.clientX - r.left) / r.width * V.w, V.z0 + (e.clientY - r.top) / r.height * V.h, true); }, 'duty-map'), 'map'); m.setAttribute('aria-label', 'แผนที่ แตะเพื่อปักบริเวณ'); m.append(this.map = el('canvas')); b.append(m);
+    const m = key(button('', e => { if (!e.detail) return this.middle(h.P.x, h.P.z); const r = seen(m.firstChild, Z.w), V = h.hud.L.view; this.middle(V.x0 + (e.clientX - r.left) / r.width * V.w, V.z0 + (e.clientY - r.top) / r.height * V.h, true); }, 'duty-map'), 'map'); m.setAttribute('aria-label', 'แผนที่ แตะเพื่อปักบริเวณ'); m.append(this.map = el('canvas')); b.append(m);
     if (p.a) { const s = el('div', 'duty-row duty-size'); s.append(el('span', '', 'ขนาด')); for (const [t, r] of SIZES) s.append(press(t, p.a[2] === r, 'r' + r, () => this.put({ a: [p.a[0], p.a[1], r] }))); s.append(key(button('ที่ฉันยืน', () => this.middle(h.P.x, h.P.z)), 'me')); b.append(s); }
     const F0 = this.found(), gone = p.a ? p.t.filter(k => !F0.includes(k)) : [], miss = p.t.length ? !F0.some(k => p.t.includes(k)) : !F0.length, line = this.note || (this.asleep(F0.filter(k => !p.t.length || p.t.includes(k))) ? SLEEPS : !p.a ? 'แตะแผนที่เพื่อปักบริเวณที่อยากให้อยู่' : miss ? p.t.length ? 'บริเวณนี้ไม่มีตัวที่เลือกไว้ แตะแผนที่เพื่อย้าย' : 'บริเวณนี้ไม่มีมอนสเตอร์ แตะแผนที่เพื่อย้าย' : `บริเวณนี้มี${F0.map(name).join(' ')} ${gone.length ? `แต่ไม่มี${gone.map(name).join('กับ')} ` : ''}แตะแผนที่เพื่อย้าย`); b.append(el('p', 'duty-note ' + (this.note || (p.a && miss) || gone.length ? 'bad' : 'dim'), line)); this.chart();
     // how

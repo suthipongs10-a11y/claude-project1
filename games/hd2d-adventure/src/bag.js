@@ -16,7 +16,7 @@ import { SLOTS } from './wares.js';
 import { gemi } from './gemshop.js';
 import { slotTile } from './quick.js';
 import { handy } from './orders.js';
-import { $, el, pic, tile, coins, num, button, named, gradeName } from './ui.js';
+import { $, el, pic, tile, coins, num, button, named, gradeName, Z } from './ui.js';
 
 const SHOW = { knight: 'slashC', mage: 'castC', archer: 'shoot', priest: 'castC', assassin: 'stabC', merchant: 'slashC', novice: 'kick' };
 /** the leaves of the bag: [id, name, the heaps of it as [heading, which things]]; the first holds what is worn, sorted by the place it is worn at */
@@ -38,7 +38,7 @@ export class Bag {
     if (this.drag || e.button || this.tab !== 'use') return; const q = e.target.closest?.('.qRow .qs'), t = q || e.target.closest?.('#bAll .tile'), key = q ? this.o.quick().k[q.dataset.q] : t?.dataset.k; if (!key || !handy(key) || (!q && !this.o.T().bag[key])) return;
     const D = this.drag = { id: e.pointerId, key, from: q ? +q.dataset.q : -1, x: e.clientX, y: e.clientY, touch: e.pointerType !== 'mouse', g: null }; if (D.touch) D.wait = setTimeout(() => { if (this.drag === D) this.lift(D.x, D.y); }, 230); }
   lift(x, y) { const D = this.drag; clearTimeout(D.wait); try { this.d.setPointerCapture(D.id); } catch { /* it is gone already */ } D.g = el('div', 'qGhost'); D.g.append(pic(D.key)); this.d.append(D.g); this.glide(x, y); }
-  glide(x, y) { const D = this.drag; D.g.style.transform = `translate(${x - 25}px,${y - (D.touch ? 52 : 25)}px)`; const on = this.above(x, y, D.touch); for (const b of this.d.querySelectorAll('.qRow .qs')) b.classList.toggle('over', b === on); }
+  glide(x, y) { const D = this.drag; D.g.style.transform = `translate(${x / Z.w - 25}px,${y / Z.w - (D.touch ? 52 : 25)}px)`; const on = this.above(x, y, D.touch); for (const b of this.d.querySelectorAll('.qRow .qs')) b.classList.toggle('over', b === on); }
   /** the slot meant: the one under the pointer, or under the picture, which floats over a finger */
   above(x, y, touch) { const at = v => document.elementFromPoint(x, v)?.closest?.('#bag .qRow .qs'); return at(y) || (touch && at(y - 27)) || null; }
   slide(e) { const D = this.drag; if (!D || e.pointerId !== D.id) return; if (!D.touch && !e.buttons) { /* let go outside the window */ this.let(); return this.fill(); } if (Math.hypot(e.clientX - D.x, e.clientY - D.y) >= 10) D.far = true; if (!D.g) { if (Math.hypot(e.clientX - D.x, e.clientY - D.y) < (D.touch ? 10 : 7)) return; if (D.touch && D.from < 0) return this.let(); this.lift(e.clientX, e.clientY); } e.preventDefault(); this.glide(e.clientX, e.clientY); }

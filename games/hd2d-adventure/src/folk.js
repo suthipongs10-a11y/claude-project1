@@ -1,4 +1,5 @@
 // What moves in a land besides monsters: townsfolk and their animals, fires, the windmill, the fountain, and which place you are in.
+import { Z, seen } from './ui.js';
 import * as THREE from 'three';
 import { Builder, features, mat, SOLID } from './props.js';
 import { withShadow } from './shading.js';
@@ -47,7 +48,7 @@ export class Folk {
       if (f === talk) { const fs = Math.max(15, Math.round(16 * u)), side = f.side = o.w < 621 && o.h > o.w ? 122 : 8, max = Math.min(300, o.w - side - 34); /* upright phone: right of the round buttons */ g.font = `400 ${fs}px ${FONT}`; f.lines = f.max === max && f.lines || wrap(g, f.q || f.say, max); f.max = max; const w = Math.max(...f.lines.map(l => g.measureText(l).width)) + 26, lh = fs * 1.5, h = f.lines.length * lh + 14; if (o.h < 460 && p[1] - 18 * u - h > 106) p[0] = Math.max(p[0], w / 2 + 372); /* phone held sideways: beside the errands, not over them */ const x = clamp(p[0], w / 2 + side, o.w - w / 2 - 8), lo = side > 8 ? under() : -1e9, y0 = p[1] - 18 * u - h, y = f.by = lo - y0 > 24 || (o.h < 460 && y0 < 106 /* the row of buttons on a phone held sideways */) ? null /* no room for it: the errands say what to do */ : Math.max(y0, lo); if (y === null) continue; o.said = [x - w / 2, x + w / 2, y, y + h]; /* a companion's name keeps out of it */ g.globalAlpha = f.near; g.fillStyle = 'rgba(15,24,19,.88)'; g.strokeStyle = 'rgba(251,243,223,.45)'; g.lineWidth = 1; g.beginPath(); g.roundRect(x - w / 2, y, w, h, 5); g.fill(); g.stroke(); g.fillStyle = '#fbf3df'; f.lines.forEach((l, i) => g.fillText(l, x, y + 7 + lh * (i + 0.5))); g.globalAlpha = 1; } } }
 }
 /** phone held upright: what is said stays below the errands (looked up twice a second) */
-let low = 0, lowT = -1e9; const under = () => { const n = performance.now(); if (n - lowT > 500) { lowT = n; const r = document.getElementById('tasks')?.getBoundingClientRect(); low = r?.height ? r.bottom + 6 : 0; } return low; };
+let low = 0, lowT = -1e9; const under = () => { const n = performance.now(); if (n - lowT > 500) { lowT = n; const r = document.getElementById('tasks'), q = r && seen(r, Z.h); low = q?.height ? q.bottom + 6 : 0; } return low; };
 const seg = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('th', { granularity: 'word' }) : null;
 /** Thai has no spaces between words, so lines are cut at word boundaries */
 export function wrap(g, t, max) { const W = seg ? [...seg.segment(t)].map(q => q.segment) : t.split(/(?<= )/), out = ['']; for (const w of W) { const i = out.length - 1; if (g.measureText(out[i] + w).width > max && out[i]) out.push(w.trimStart()); else out[i] += w; } return out; }

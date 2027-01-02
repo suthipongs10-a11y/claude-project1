@@ -10,7 +10,7 @@ import { title } from './jobs.js';
 import { WIDE, worth } from './trade.js';
 import { paint, ready } from './look.js';
 import { LANDS } from './lands.js';
-import { $, el, css, num, coins, pic, named, gradeName, tile, button, stepper, Win } from './ui.js';
+import { $, el, css, num, coins, pic, named, gradeName, tile, button, stepper, Win, Z, seen } from './ui.js';
 import { Net } from './net.js';
 import { HEAPS, heap } from './market.js';
 
@@ -105,8 +105,8 @@ export class Barter {
 
   // ---- a mouse can also carry things from the bag onto the table and back
   hold(e) { const t = e.target.closest?.('.tile'), E = this.E, d = this.d; if (e.button || e.pointerType !== 'mouse' || !t || this.page !== 'trade' || !d) return; const bag = E.bags.contains(t), k = 'give'; if (!bag && !E[k].slots.contains(t)) return; this.drag = { id: e.pointerId, k, bag, key: t.dataset.k, x: e.clientX, y: e.clientY, g: null }; }
-  move(e) { const q = this.drag; if (!q || e.pointerId !== q.id) return; if (!q.g) { if (Math.hypot(e.clientX - q.x, e.clientY - q.y) < 7) return; q.g = el('div', 'bt-ghost'); q.g.append(pic(q.key)); this.win.d.append(q.g); } e.preventDefault(); q.g.style.transform = `translate(${e.clientX - 27}px,${e.clientY - 34}px)`; this.E[q.k].s.classList.toggle('over', q.bag && this.above(q, e)); }
-  above(q, e) { const r = this.E[q.k].s.getBoundingClientRect(); return e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom; }
+  move(e) { const q = this.drag; if (!q || e.pointerId !== q.id) return; if (!q.g) { if (Math.hypot(e.clientX - q.x, e.clientY - q.y) < 7) return; q.g = el('div', 'bt-ghost'); q.g.append(pic(q.key)); this.win.d.append(q.g); } e.preventDefault(); q.g.style.transform = `translate(${e.clientX / Z.w - 27}px,${e.clientY / Z.w - 34}px)`; this.E[q.k].s.classList.toggle('over', q.bag && this.above(q, e)); }
+  above(q, e) { const r = seen(this.E[q.k].s, Z.w); return e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom; }
   drop(e, off) { const q = this.drag; if (!q || e.pointerId !== q.id) return; this.drag = null; if (!q.g) return; q.g.remove(); /* the click that comes after it is none */ this.ate = true; setTimeout(() => { this.ate = false; }, 60); if (!this.d || this.page !== 'trade') return; this.E[q.k].s.classList.remove('over'); if (off) return; const on = this.above(q, e); if (q.bag && on) this.tap(q.k, q.key, true); else if (!q.bag && !on) { this.act = [q.k, q.key]; this.edit(q.k, q.key, 0); this.paint(); } }
 
   // ---- the window

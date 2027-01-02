@@ -8,6 +8,15 @@ export const $ = id => document.getElementById(id);
 export const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 export const css = (id, text) => { if (!$(id)) { const s = el('style'); s.id = id; s.textContent = text; document.head.append(s); } };
 document.documentElement.style.setProperty('--n', ICONS.length);
+/** how large the windows (w) and what stands on the screen (h) are drawn: chosen in power.js. Lengths inside of them are in their own, smaller or larger, points */
+export const Z = { w: 1, h: 1, old: null, unit: null };
+/** older browsers tell where a part that is drawn smaller stands in its own points, newer ones in those of the page */
+const old = () => Z.old ??= (() => { const e = el('div'); e.style.cssText = 'position:fixed;left:0;top:0;width:100px;height:1px;zoom:.5;visibility:hidden'; document.body.append(e); const w = e.getBoundingClientRect().width; e.remove(); return w > 75; })();
+/** whether 100vw inside of a part that is drawn smaller is smaller, too (Chrome), or still the whole screen (Safari): what a length in vw or dvh has to be divided by */
+export const unit = z => z === 1 ? 1 : (Z.unit ??= (() => { const wide = s => { const e = el('div'); e.style.cssText = `position:fixed;left:0;top:0;height:1px;visibility:hidden;${s}`; document.body.append(e); const w = e.getBoundingClientRect().width; e.remove(); return w; }; return wide('width:100vw;zoom:.5') / wide('width:1000px;zoom:.5') < 1.5 * wide('width:100vw') / 1000; })()) ? z : 1;
+const times = (e, k) => { const r = e.getBoundingClientRect(); return k === 1 ? r : { left: r.left * k, top: r.top * k, right: r.right * k, bottom: r.bottom * k, width: r.width * k, height: r.height * k }; };
+/** where it stands on the page, as the pointer counts; and the same in the points of its own window (z = Z.w or Z.h) */
+export const seen = (e, z) => times(e, z !== 1 && old() ? z : 1), own = (e, z) => times(e, z !== 1 && !old() ? 1 / z : 1);
 /** 1234567 -> 1,234,567 */
 export const num = n => Math.round(n).toLocaleString('en-US');
 /** a count of coins with the coin beside it */

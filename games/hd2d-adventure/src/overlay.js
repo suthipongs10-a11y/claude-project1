@@ -22,6 +22,8 @@ export class Overlay {
     g.setTransform(1, 0, 0, 1, 0, 0); for (const a of A.reverse()) if (!a.out) paint(g, a.o, a.x * this.d, (a.y - a.o.lift) * this.d, a.q); g.setTransform(this.d, 0, 0, this.d, 0, 0); /* the speech and the names that are drawn after this count in the points of the page */ this.dirty = true; }
   /** what somebody lost (or got back), over the head */
   life(P, v, up) { const css = up ? '#7dffa0' : '#ff5a4e', q = this.list.find(o => o.who === P && o.css === css && o.t < 0.3); if (q) { q.n += v; q.s = (up ? '+' : '-') + q.n; q.t = 0.03; return; } this.add({ who: P, n: v, x: P.x, y: P.y + 1.75, z: P.z, s: (up ? '+' : '-') + v, css, k: 1.15, life: 0.9, big: 19, dx: up ? -26 : 26, up: 46 }); }
+  /** what a foe was worth. A pack that falls at once is one number, not a tower of them over the fighters */
+  exp(x, y, z, v) { const say = n => `+${n < 10 ? Math.max(0.1, Math.round(n * 10) / 10) : Math.round(n).toLocaleString('en')} EXP`, q = this.list.find(o => o.xp !== undefined && o.t < 0.35 && Math.hypot(o.x - x, o.z - z) < 4); if (q) { q.xp += v; q.cnt++; q.s = `${say(q.xp)} x${q.cnt}`; q.t = Math.min(q.t, 0.1); return; } this.text(x, y, z, say(v), '#c6f58a', 0.86); Object.assign(this.list.at(-1), { xp: v, cnt: 1 }); }
   text(x, y, z, s, css, k = 1) { for (const q of this.list) if (q.call && q.t < 0.5 && Math.hypot(q.x - x, q.z - z) < 3) y += 0.55; this.add({ x, y, z, s, css, k, life: 1.15, big: 18, dx: 0, up: 26, call: true }); }
   /** what was just picked up: the same thing adds up in one line, and no more than five lines stand over each other (the coins always stay) */
   got(P, name, n, css) {

@@ -243,6 +243,7 @@ async function boot() {
   /** companions: they come and go; quietly = without a word about it */
   const quest = new Quest({ P, F, T: () => T, folk: () => land.folk.list, home: () => land.id === 'home', act: (...a) => host.act(...a), got: (id, n) => got(id, n, 'quest'), done: () => { hud.banner('พร้อมออกเดินทาง', AURA.gold.css, 3); hud.hint(`${input.touch ? 'แตะแผนที่เล็ก' : 'กด M เปิดแผนที่'} ดูจุดล่ามอนสเตอร์และดินแดนอื่น`, 9); }, hud, sound, vfx, overlay, touch: () => input.touch, floor: heightAt });
   arena.felled = m => { if (!T || host.led /* there the server counts */) return; if (m?.minion || !BEASTS[m?.kind]) return void host.tell({ do: 'fell' }); beaten(T, m.kind); host.tell({ do: 'slay', kind: m.kind, lv: m.lv }); };
+  arena.earned = (m, v) => { if (!host.led) host.power?.earned({ v, kind: m.kind, x: m.x, z: m.z }); };
   // ---- the parts that came with trades, companions and the kitchen. Each gets the same host and may have:
   // enter() another land or character, leave() out of it, begin() play starts, update(g, dt) game time and real time, draw(overlay, camera, time),
   // use() what can be done here (see Uses), hear(ev, L) something happened (for the eyes and ears only: what it changes is done by then, L = what the errands made of it), safe = a window is open and nothing may hurt the hero, mark = {x, z, css, name} on the maps

@@ -1,6 +1,6 @@
 // A look at a thing without leaving the page one reads: the card of whatever the mouse points at, beside the pointer, as long as it is there. A click or a tap
 // (or Enter on a row that was reached with the keys) opens the same card to stay, with everything on it that can be pressed.
-import { el, css, button, pic } from './ui.js';
+import { el, css, button, pic, Z } from './ui.js';
 import { itemCard } from './card.js';
 import { ITEMS, JOBS, WAYS, base, grade, label, split, shade } from './items.js';
 
@@ -32,8 +32,8 @@ export class Glance {
     else { const L = el('div', 'may'); e.setAttribute('aria-label', q.title); for (const id of q.L) { const w = el('div'); w.append(pic(id, 'sm'), el('span', shade(id) ? 'g' + shade(id) : '', ITEMS[id].name), el('small', '', owner(id))); L.append(w); } e.append(el('h4', '', q.title), el('p', '', q.say), L); }
     if (!stay) e.append(el('p', 'more', 'คลิกเพื่อดูทั้งหมด')); this.win.d.append(e); if (!stay) e.classList.toggle('cut', e.scrollHeight > e.clientHeight + 2); }
   /** beside the pointer, where there is more room, and never over the edge */
-  put(x, y) { const e = this.e, w = e.offsetWidth, h = e.offsetHeight, W = innerWidth, H = innerHeight, l = x + 22 + w < W - 8 ? x + 22 : x - 22 - w > 8 ? x - 22 - w : Math.max(8, W - 8 - w); e.style.transform = `translate(${Math.round(l)}px,${Math.round(Math.max(8, Math.min(H - 8 - h, y - 60)))}px)`; }
-  middle() { const e = this.e; e.style.transform = `translate(${Math.round((innerWidth - e.offsetWidth) / 2)}px,${Math.round((innerHeight - e.offsetHeight) / 2)}px)`; }
+  put(x, y) { x /= Z.w; y /= Z.w; const e = this.e, w = e.offsetWidth, h = e.offsetHeight, W = innerWidth / Z.w, H = innerHeight / Z.w, l = x + 22 + w < W - 8 ? x + 22 : x - 22 - w > 8 ? x - 22 - w : Math.max(8, W - 8 - w); e.style.transform = `translate(${Math.round(l)}px,${Math.round(Math.max(8, Math.min(H - 8 - h, y - 60)))}px)`; }
+  middle() { const e = this.e; e.style.transform = `translate(${Math.round((innerWidth / Z.w - e.offsetWidth) / 2)}px,${Math.round((innerHeight / Z.w - e.offsetHeight) / 2)}px)`; }
   /** quiet = the window itself is gone, or another card comes: the keys go nowhere */
   close(quiet) { if (!this.e) return; const r = this.r, back = this.stay && !quiet; if (!quiet) this.at = this.now; this.e.remove(); this.e = this.r = null; this.stay = false; r.classList.remove('seen'); if (back && r.isConnected) r.focus({ preventScroll: true }); }
   /** the page was written anew under it */

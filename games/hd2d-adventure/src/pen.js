@@ -16,7 +16,7 @@ import { BEASTS } from './bestiary.js';
 import { LANDS } from './lands.js';
 import { TALES } from './tales.js';
 import { reel } from './errand.js';
-import { $, el, css, num, coins, pic, named, button, Win } from './ui.js';
+import { $, el, css, num, coins, pic, named, button, Win, Z, own } from './ui.js';
 
 const one = v => +v.toFixed(1);
 /** how a ride compares to one's own feet */
@@ -97,9 +97,9 @@ export class Pen {
   named() { const n = this.newName, T = this.h.T; clearTimeout(this.nameT); this.newName = null; if (n && T && T.pets.includes(n[0]) && this.h.act('petName', T.pets.indexOf(n[0]), n[1]) && this.pet) this.tell(); }
   tell() { const p = this.pet, b = this.win.body.querySelector('.penRow [aria-pressed=true]'); if (b) { b.setAttribute('aria-label', `${p.name} เลเวล ${p.lv}`); b.querySelector('span').textContent = p.name; } const q = this.win.foot.querySelector('span'); if (q) q.textContent = this.where(p); }
   /** fills the window again; what was pressed stays under the finger, whatever has grown above it */
-  hold() { const B = this.win.body, f = this.f, at = () => f && B.querySelector(`[data-f="${f}"]`)?.getBoundingClientRect().top, y = at(); this.win.fill(); const z = at(); if (y !== undefined && z !== undefined && Math.abs(z - y) > 1) B.scrollTop += z - y; }
+  hold() { const B = this.win.body, f = this.f, at = () => { const e = f && B.querySelector(`[data-f="${f}"]`); return e ? own(e, Z.w).top : undefined; }, y = at(); this.win.fill(); const z = at(); if (y !== undefined && z !== undefined && Math.abs(z - y) > 1) B.scrollTop += z - y; }
   /** scrolls so far that at least h pixels of it can be seen */
-  show(q, h) { const B = this.win.body, e = B.querySelector(q); if (!e) return; const r = e.getBoundingClientRect(), b = B.getBoundingClientRect(), miss = Math.min(r.bottom, r.top + h) - b.bottom; if (miss > 0) B.scrollTop += miss; }
+  show(q, h) { const B = this.win.body, e = B.querySelector(q); if (!e) return; const r = own(e, Z.w), b = own(B, Z.w), miss = Math.min(r.bottom, r.top + h) - b.bottom; if (miss > 0) B.scrollTop += miss; }
   where(p) { if (this.h.mount.on && steedOf(this.h.T) === p) return `กำลังขี่${p.name}อยู่`; return this.h.T.pets[this.h.T.pet] === p ? `${p.name}กำลังเดินไปกับเรา` : `${p.name}พักอยู่ในคอก`; }
 
   // ---- the window
@@ -139,7 +139,7 @@ export class Pen {
 
   gear(to, T, p) {
     const at = el('div', 'penSlots'); to.append(el('h3', '', 'ของที่ใส่'), at);
-    for (const s in PSLOT) { const k = p[s], b = this.key('g' + s, '', () => { const B = this.win.body, y = b.getBoundingClientRect().top; this.slot = this.slot === s ? '' : s; this.hot = ''; this.win.fill(); /* on a phone the figure grows for this: the place under the finger stays */ const e = B.querySelector(`[data-f=g${s}]`); if (e) B.scrollTop += e.getBoundingClientRect().top - y; }, 'penSlot'), v = el('span'); b.setAttribute('aria-expanded', this.slot === s); if (k) v.append(named(k), el('small', '', words(k))); else v.append(PSLOT[s], el('small', '', `กดเพื่อเลือก${PSLOT[s]}`)); b.append(k ? pic(k) : el('i', 'penHole'), v); at.append(b); }
+    for (const s in PSLOT) { const k = p[s], b = this.key('g' + s, '', () => { const B = this.win.body, y = own(b, Z.w).top; this.slot = this.slot === s ? '' : s; this.hot = ''; this.win.fill(); /* on a phone the figure grows for this: the place under the finger stays */ const e = B.querySelector(`[data-f=g${s}]`); if (e) B.scrollTop += own(e, Z.w).top - y; }, 'penSlot'), v = el('span'); b.setAttribute('aria-expanded', this.slot === s); if (k) v.append(named(k), el('small', '', words(k))); else v.append(PSLOT[s], el('small', '', `กดเพื่อเลือก${PSLOT[s]}`)); b.append(k ? pic(k) : el('i', 'penHole'), v); at.append(b); }
     const s = this.slot; if (!s) return; const list = el('div', 'penBag'), put = (k, n) => { const e = el('div', 'penGear' + (k === this.hot ? ' hot' : '')), v = el('div'), on = p[s] === k && !n, why = on ? '' : whyDress(p, k); v.append(named(k, n), el('small', '', words(k))); if (why) v.append(el('small', 'bad', why)); e.append(pic(k), v, this.key((on ? 'off' : 'on:') + k, on ? 'ถอดออก' : 'ใส่', () => { if (!this.h.act('petWear', T.pets.indexOf(p), s, on ? null : k)) return; this.hot = ''; this.f = 'g' + s; this.h.sound.cloth(); if (on) this.h.sound.chime(0); else this.cheer(0); this.done(); this.win.fill(); }, on ? '' : 'put', why)); list.append(e); };
     if (p[s]) put(p[s], 0); const bag = Object.keys(T.bag).filter(k => item(k)?.pslot === s).sort((a, b) => item(b).lv - item(a).lv || split(b)[1] - split(a)[1]); for (const k of bag) put(k, T.bag[k]);
     /* what is still to be found, and where */ const have = new Set([...bag, p[s]].filter(Boolean).map(k => split(k)[0])); for (const id of IDS) { const I = ITEMS[id]; if (I.pslot !== s || have.has(id)) continue; const e = el('div', 'penGear none'), v = el('div'); v.append(el('span', 'dim', I.name), el('small', '', `หาได้จาก ${I.from}`)); e.append(pic(id), v, el('small', '', `เลเวล ${I.lv}`)); list.append(e); } to.append(list); }

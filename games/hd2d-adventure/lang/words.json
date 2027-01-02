@@ -32510,5 +32510,157 @@
 "ข้อความบนอาวุธบอกธาตุตรงกับชื่อธาตุในเกมแล้ว สายฟ้าคือธาตุลม น้ำแข็งคือธาตุน้ำ": [
 "Weapon texts now use the same element names as the rest of the game: lightning is Wind, ice is Water",
 "武器说明现已使用游戏内统一的属性名称：闪电为风属性，冰为水属性"
+],
+"เล็กมาก": [
+"Very small",
+"很小"
+],
+"เล็ก": [
+"Small",
+"小"
+],
+"ใหญ่": [
+"Large",
+"大"
+],
+"ขนาดหน้าต่างและปุ่ม": [
+"Size of windows and buttons",
+"窗口与按钮大小"
+],
+"หน้าต่าง เช่นกระเป๋า สกิล ตลาด": [
+"Windows, such as bag, skills and market",
+"窗口，如背包、技能、集市"
+],
+"ปุ่ม แชท และข้อความบนจอ": [
+"Buttons, chat and text on screen",
+"屏幕上的按钮、聊天和文字"
+],
+"EXP ที่ได้ต่อตัว": [
+"EXP per monster",
+"每只怪物的 EXP"
+],
+"ตัวเลขบนจอ": [
+"Numbers on screen",
+"屏幕数字"
+],
+"ขึ้นเหนือมอนสเตอร์ตอนล้มได้": [
+"Shown above a monster when it falls",
+"击倒怪物时显示在其上方"
+],
+"บอกในแชท": [
+"Show in chat",
+"在聊天中显示"
+],
+"อยู่ในแท็บของ ตัวชนิดเดียวกันรวมเป็นบรรทัดเดียว": [
+"In the Items tab; the same kind is added up in one line",
+"在物品标签中，同种怪物合并为一行"
+],
+"จากเพื่อนในปาร์ตี้ · {0}": [
+"from a party member · {0}",
+"来自队友 · {0}"
+],
+" · {0} ตัว รวม +{1}": [
+" · {0} defeated, total +{1}",
+" · {0} 只，共 +{1}"
+],
+"เลเวลสูงก่อน": [
+"Highest level first",
+"等级从高到低"
+],
+"เลเวลต่ำก่อน": [
+"Lowest level first",
+"等级从低到高"
+],
+"ที่{0}ใส่ได้": [
+"Usable by {0}",
+"{0}可穿戴"
+],
+"ทุกชนิด": [
+"All kinds",
+"所有种类"
+],
+"ใส่ได้ทุกช่อง": [
+"Any slot",
+"所有部位"
+],
+"ชนิดของ": [
+"Kind",
+"种类"
+],
+"ล้างตัวกรองทั้งหมด": [
+"Clear all filters",
+"清除所有筛选"
+],
+"แตะหมวดด้านบน เช่นอุปกรณ์ ผลึกวิญญาณ แร่ตีบวก วัสดุ หรือไข่ เพื่อดูเฉพาะของแบบนั้น": [
+"Tap a category at the top, such as gear, Soul Crystals, refining ore, materials or eggs, to see only those",
+"点击上方的分类，如装备、魂晶、精炼矿石、材料或蛋，只看该类物品"
+],
+"ช่อง \"ทุกอาชีพ\" เลือกดูเฉพาะของที่อาชีพไหนใส่ได้ ช่อง \"ทุกชนิด\" เลือกอาวุธ หมวก เกราะ รองเท้า และอื่น ๆ": [
+"\"All classes\" shows only what a class can wear. \"All kinds\" picks weapons, hats, armour, shoes and more",
+"「所有职业」只显示某职业可穿戴的物品，「所有种类」可选武器、帽子、铠甲、鞋子等"
+],
+"ช่องมุมขวาบนเรียงตามราคาถูกหรือแพง เลเวลสูงหรือต่ำ หรือของที่มาใหม่": [
+"The box at the top right sorts by price, by level, or by newest",
+"右上角可按价格、等级或最新上架排序"
+],
+"หาไม่เจอ กด \"ล้างตัวกรองทั้งหมด\" แล้วเริ่มใหม่": [
+"Nothing found? Press \"Clear all filters\" and start again",
+"找不到时，点击「清除所有筛选」重新开始"
+],
+"ขนาดหน้าต่าง และ EXP ต่อตัว": [
+"Window size and EXP per monster",
+"窗口大小与每只怪物的 EXP"
+],
+"หน้าต่าง": [
+"Windows",
+"窗口"
+],
+"ย่อกระเป๋า สกิล ตลาด และหน้าต่างอื่นทั้งหมด จอคอมใหญ่ ๆ เลือกให้ใหญ่ขึ้นได้ด้วย": [
+"Shrinks the bag, skills, market and every other window. On a large computer screen they can be made larger, too",
+"缩小背包、技能、集市及其他所有窗口，大屏电脑也可以放大"
+],
+"ย่อทุกอย่างที่อยู่บนจอตอนเล่น": [
+"Shrinks everything that stands on the screen while you play",
+"缩小游戏中屏幕上的所有界面"
+],
+"EXP ตัวเลขบนจอ": [
+"EXP numbers on screen",
+"屏幕 EXP 数字"
+],
+"ขึ้นเหนือมอนสเตอร์ทุกตัวที่ล้มได้": [
+"Shown above every monster you defeat",
+"显示在每只被击倒的怪物上方"
+],
+"EXP บอกในแชท": [
+"EXP in chat",
+"聊天中的 EXP"
+],
+"อยู่ในแท็บ \"ของ\" บอกต่อตัวและยอดรวมของชนิดนั้น": [
+"In the \"Items\" tab: EXP per monster and the total for that kind",
+"在「物品」标签中，显示单只与同种合计"
+],
+"เครื่องจำขนาดที่เลือกไว้ให้ ถ้าเปลี่ยนเครื่องต้องตั้งใหม่": [
+"This device remembers your choice; on another device, set it again",
+"本设备会记住你的选择，更换设备需重新设置"
+],
+"เห็น EXP ต่อตัว ปรับขนาดหน้าต่าง และหาของในตลาดง่ายขึ้น": [
+"EXP per monster, window size, and an easier market",
+"显示每只怪物的 EXP、可调窗口大小、集市更好找"
+],
+"ล้มมอนสเตอร์แล้วเห็นเลยว่าได้ EXP เท่าไร ทั้งตัวเลขบนจอและในแชทแท็บ \"ของ\" ปิดได้ถ้าไม่อยากเห็น": [
+"See how much EXP each monster gives, on screen and in the \"Items\" chat tab. You can turn it off",
+"击倒怪物即可看到获得的 EXP，显示在屏幕和聊天「物品」标签中，可关闭"
+],
+"ตลาดกลางเลือกดูตามอาชีพ ชนิดของ และหมวดได้ เรียงตามเลเวลหรือราคาได้ทั้งสองทาง": [
+"The Central Market can be filtered by class, kind and category, and sorted by level or price either way",
+"中央集市可按职业、种类和分类筛选，并可按等级或价格双向排序"
+],
+"{0}ปุ่มสามขีด แล้วเลือก \"หน้าจอและแบต\" จะมีที่ตั้งสองเรื่องนี้": [
+"{0} the three-line button and choose \"Screen and battery\"; both settings are there",
+"{0}三横线按钮，选择「画面与电量」，即可找到这两项设置"
+],
+"ปรับขนาดหน้าต่างกับปุ่มและข้อความบนจอให้เล็กลงได้ อยู่ในเมนูสามขีด หัวข้อ \"หน้าจอและแบต\"": [
+"Windows, buttons and text on screen can be made smaller: three-line menu, \"Screen and battery\"",
+"可缩小窗口、按钮和屏幕文字：三横线菜单 →「画面与电量」"
 ]
 }

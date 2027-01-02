@@ -1,6 +1,6 @@
 // Feelings over the head: a small slime laughs, cries or runs away for everybody who stands near. Chosen from a little board beside the chat,
 // with the key / or by writing /lol and the like into the chat. Over the line goes only which one it is (the same word as a blow: 'do', see crowd.js).
-import { el, css, $, button } from './ui.js';
+import { el, css, $, button, Z, own } from './ui.js';
 import { clamp } from './util.js';
 import { EMOTES, rowOfEmote, rowOfWord } from './social.js';
 
@@ -26,7 +26,7 @@ export class Emotes {
   /** keys = it was opened by a key: the first one is ready to be taken. false = the keys are wanted elsewhere already */
   open(on, keys) {
     if (on && !this.may || on === this.on) return; const P = this.p; P.classList.toggle('on', on); this.b.setAttribute('aria-expanded', on); if (!on) { if (keys !== false) $('view').focus(); return; }
-    this.h.crowd.chat.open(false); this.h.input.keys.clear(); const W = innerWidth, H = innerHeight, n = this.n = H < 480 ? 8 : 4, w = Math.min(W - 16, n * 74 + 28), r = this.b.getBoundingClientRect(); P.style.setProperty('--n', n); P.style.width = w + 'px'; const h = P.offsetHeight, up = r.top > H / 2; P.style.left = clamp(r.left - 8, 8, Math.max(8, W - w - 8)) + 'px'; P.style.top = clamp(up ? r.top - h - 8 : r.bottom + 8, 8, Math.max(8, H - h - 8)) + 'px'; if (keys) P.querySelector('.g button').focus({ preventScroll: true }); }
+    this.h.crowd.chat.open(false); this.h.input.keys.clear(); const W = innerWidth / Z.h, H = innerHeight / Z.h, n = this.n = innerHeight < 480 ? 8 : 4, w = Math.min(W - 16, n * 74 + 28), r = own(this.b, Z.h); P.style.setProperty('--n', n); P.style.width = w + 'px'; const h = P.offsetHeight, up = r.top > H / 2; P.style.left = clamp(r.left - 8, 8, Math.max(8, W - w - 8)) + 'px'; P.style.top = clamp(up ? r.top - h - 8 : r.bottom + 8, 8, Math.max(8, H - h - 8)) + 'px'; if (keys) P.querySelector('.g button').focus({ preventScroll: true }); }
   /** mine: for everybody near. The companions that the game makes up answer with the same */
   play(id) {
     const r = rowOfEmote(id), h = this.h; if (r < 0 || !this.may || this.clock - this.last < WAIT) return false; this.last = this.clock; this.live.set('me', { r, t: 0 }); h.crowd.net.act('em_' + id, h.P.heading); h.sound.tone?.(740, 1180, 0.09, 0.035, 'sine'); return true; }

@@ -9,7 +9,7 @@ import { Booth, bake } from './booth.js';
 import { FULL, label, price, words, shade, spare, order, grade, GRADES } from './items.js';
 import { itemCard } from './card.js';
 import { others } from './market.js';
-import { el, css, num, coins, pic, named, gradeName, tile, button, stepper, Win } from './ui.js';
+import { el, css, num, coins, pic, named, gradeName, tile, button, stepper, Win, Z, seen } from './ui.js';
 
 const SIGHT = 34 /* m: so far away a sign can be read */, MOST = 12 /* signs at once, the nearest first */, STAND = 52, STANDS = 10 /* cloths and stalls of others that are drawn */, MORE = 4 /* so many beyond that stay when they are there already: nothing comes and goes with every step */, NEAR = 4.4 /* m from the goods to who looks at them */, SLOTS = 8 /* in the basket */, CSS = '#ffd08a', FRONT = 2.1;
 /** the picture on a sign: a bag, the crown of a merchant, the hammer of a Black Smith */
@@ -162,9 +162,9 @@ export class Shops {
   // ---- dragging. A finger drags by the picture, so that the rest of the list can still be pushed up and down; a mouse takes hold anywhere
   hold(e, key, inside, grip) { if (e.button || (e.pointerType !== 'mouse' && !grip) || this.wait) return; this.ate = false; this.lift(); this.drag = { id: e.pointerId, key, inside, x: e.clientX, y: e.clientY, g: null }; }
   move(e) {
-    const d = this.drag; if (!d || e.pointerId !== d.id) return; if (!d.g) { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 7) return; d.g = el('div', 'shop-ghost'); d.g.append(pic(d.key)); this.w.d.append(d.g); try { this.w.d.setPointerCapture(e.pointerId); } catch { /* it has left already */ } } e.preventDefault(); d.g.style.transform = `translate(${e.clientX - 27}px,${e.clientY - 34}px)`; this.w.foot.querySelector('.shop-slots')?.classList.toggle('over', !d.inside && this.above(e)); }
+    const d = this.drag; if (!d || e.pointerId !== d.id) return; if (!d.g) { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 7) return; d.g = el('div', 'shop-ghost'); d.g.append(pic(d.key)); this.w.d.append(d.g); try { this.w.d.setPointerCapture(e.pointerId); } catch { /* it has left already */ } } e.preventDefault(); d.g.style.transform = `translate(${e.clientX / Z.w - 27}px,${e.clientY / Z.w - 34}px)`; this.w.foot.querySelector('.shop-slots')?.classList.toggle('over', !d.inside && this.above(e)); }
   /** is it over the basket: the whole side with the slots counts, nobody has to aim */
-  above(e) { const r = this.w.foot.getBoundingClientRect(); return e.clientX > r.left - 6 && e.clientX < r.right + 6 && e.clientY > r.top - 6 && e.clientY < r.bottom + 6; }
+  above(e) { const r = seen(this.w.foot, Z.w); return e.clientX > r.left - 6 && e.clientX < r.right + 6 && e.clientY > r.top - 6 && e.clientY < r.bottom + 6; }
   drop(e, off) { const d = this.drag; if (!d || e.pointerId !== d.id) return; const was = !!d.g; this.lift(); if (!was) return; /* the click that comes after it is none */ this.ate = true; setTimeout(() => this.ate = false, 60); if (off) return this.w.fill(); const on = this.above(e); if (d.inside && !on) this.out(d.key); else if (!d.inside && on) this.add(d.key); else this.w.fill(); }
   lift() { this.drag?.g?.remove(); this.drag = null; this.w?.foot.querySelector('.shop-slots')?.classList.remove('over'); }
 }

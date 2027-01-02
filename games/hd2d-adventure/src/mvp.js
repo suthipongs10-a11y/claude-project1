@@ -82,7 +82,7 @@ export class Mvp {
     if (me && (q.mine || many)) { const best = me.mvp && q.boss; if (me.part > 0) A.loot?.(q, me.part, best); A.felled?.(q); /* for an errand every helping hand counts */ if (best) more = q.exp * LEARN * (1 + lift(h.T, 'exp') + tutor(h.T, h.F.level)); } else if (pals) { A.loot?.(q, pals, false); A.felled?.(q); } if (!h.T) return; /* somebody on trial wins nothing, and nobody is there to draw it */
     if (top && q.boss) { if (top.me) { if (q.mine || many) { this.show(h.P, top.name, true); h.crowd?.net?.act('mvp'); h.crowd?.herald?.cry('mvp', q.kind); } } else { const o = h.crowd.men.get(top.peer); if (o) this.crown(top.peer, o, top.name); } }
     else if (top && many) { const P = top.me ? h.P : h.crowd.men.get(top.peer)?.P; if (P) { h.overlay.text(P.x, P.y + 2.4, P.z, 'ผลงานอันดับ 1', '#ffd76a', 1.15); h.vfx.motes(P.x, P.y, P.z, 0.6, AURA.gold, 14, 2.4); } }
-    if (more) h.exp(more); /* after the letters: a new level waits behind them, and does not wipe out the word of the victory */ if (L.length > 1 && (me || L.some(r => r.id[0] === 'b'))) this.list(q, L, me); }
+    if (more) { h.exp(more); if (q.kind) h.power?.earned({ v: more, kind: q.kind, x: q.x, z: q.z, n: 0 }); } /* after the letters: a new level waits behind them, and does not wipe out the word of the victory */ if (L.length > 1 && (me || L.some(r => r.id[0] === 'b'))) this.list(q, L, me); }
   /** the same moment when the server kept the book: L = his list, the best first, q = the foe that fell */
   over(q, L) {
     const h = this.h, me = L.find(r => r.me), top = L.find(r => r.mvp), many = L.filter(r => !r.bot).length > 1; this.ended = this.ended.filter(e => sec() - e.at < 400).slice(-20); this.ended.push({ ...q, D: { ids: new Set(), rows: new Map() }, open: false, at: sec() });
@@ -161,7 +161,7 @@ const CSS = `
 #deeds p{margin:4px 0 0;text-align:center;font-size:13px;color:#ffe2a0}
 .touch #deeds{right:auto;left:50%;top:12px;transform:translateX(-50%);width:204px}.touch:has(#boss.on) #deeds{top:66px}.touch:has(#deeds.on) #combo,.touch.crowned #combo{visibility:hidden}
 .touch #deeds div:nth-of-type(n+4):not(.me){display:none}.touch:has(#deeds.on) #chat:not(.on) ol{visibility:hidden}
-body:not(.touch):has(#skill.on) #deeds{right:448px}
+body:not(.touch):has(#skill.on) #deeds{right:calc(448px*var(--zw,1)/var(--zh,1))}
 @media (orientation:landscape){.touch:has(#deeds.on) :is(#tasks,#gems){visibility:hidden}.touch #deeds{width:clamp(150px,calc(var(--vw) - 640px),264px)}.touch #deeds p{font-size:12px;white-space:nowrap}}
 @media (orientation:portrait){.touch #deeds{left:auto;right:14px;transform:none;top:calc(var(--tb,168px) + 6px);width:min(264px,calc(var(--vw) - 144px))}.touch:has(#boss.on) #deeds{top:calc(max(var(--bp),var(--tb,168px)) + 52px)}}
 @media (orientation:portrait) and (max-width:380px){.touch #deeds div:nth-of-type(n+3):not(.me){display:none}.touch #deeds p{font-size:12px;white-space:nowrap}}`;
